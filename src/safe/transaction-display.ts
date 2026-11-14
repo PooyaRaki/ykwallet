@@ -1,9 +1,16 @@
 import { type Address, type Hex, formatEther, isAddressEqual, size, zeroAddress } from 'viem';
 import { toPrintable } from '../utils/printable.ts';
-import type { DecodedCall, SafeOperation, SigningRequest, TransactionReport } from '../types/safe.types.ts';
+import type {
+  DecodedCall,
+  MultiSendTransaction,
+  SafeOperation,
+  SigningRequest,
+  TransactionReport,
+} from '../types/safe.types.ts';
 import {
   CHAIN_NAMES,
   FUNCTION_LABELS,
+  MULTISEND_SELF_TARGET_NOTE,
   MULTISEND_UNVERIFIED_NOTE,
   NATIVE_CURRENCIES,
   OPERATION,
@@ -32,7 +39,7 @@ const NEST_INDENT = 2;
 const WARNING_PREFIX = '!!! WARNING: ';
 
 /**
- * Formats one `label: value` line with the value aligned.
+ * Formats one `label: value` line with the value aligned, and at least one space after a long label.
  *
  * @param indent - Leading spaces.
  * @param label - Field name.
@@ -40,7 +47,23 @@ const WARNING_PREFIX = '!!! WARNING: ';
  * @returns The line.
  */
 function field(indent: number, label: string, value: string): string {
-  return `${' '.repeat(indent)}${`${label}:`.padEnd(VALUE_COLUMN - indent)}${value}`;
+  return `${' '.repeat(indent)}${`${label}:`.padEnd(VALUE_COLUMN - indent - 1)} ${value}`;
+}
+
+/**
+ * Resolves the target of a MultiSend inner transaction: the canonical MultiSend contracts (1.4.1 and later) replace
+ * a zero `to` with `address()`, which under the DELEGATECALL is the Safe.
+ *
+ * @param transaction - Inner transaction.
+ * @param safeAddress - The Safe.
+ * @returns The address actually called, and whether it was encoded as zero.
+ */
+function innerTarget(
+  transaction: MultiSendTransaction,
+  safeAddress: Address,
+): { readonly to: Address; readonly encodedAsZero: boolean } {
+  const encodedAsZero = isAddressEqual(transaction.to, zeroAddress);
+  return { to: encodedAsZero ? safeAddress : transaction.to, encodedAsZero };
 }
 
 /**
@@ -64,16 +87,37 @@ function operationName(operation: SafeOperation): string {
   return OPERATION_NAMES.get(operation) as string;
 }
 
+/** What {@link callLines} needs to know about the outer transaction. */
+interface DisplayContext {
+  /** Native currency symbol for inner transaction values. */
+  readonly currency: string;
+  /** The Safe, shown for inner targets encoded as 0x0. */
+  readonly safeAddress: Address;
+}
+
+/**
+ * Describes the target of a MultiSend inner transaction.
+ *
+ * @param transaction - Inner transaction.
+ * @param safeAddress - The Safe.
+ * @returns The address, with a note if it was encoded as 0x0.
+ */
+function innerTargetLabel(transaction: MultiSendTransaction, safeAddress: Address): string {
+  const { to, encodedAsZero } = innerTarget(transaction, safeAddress);
+  return encodedAsZero ? `${to} ${MULTISEND_SELF_TARGET_NOTE}` : to;
+}
+
 /**
  * Describes decoded calldata.
  *
  * @param call - Decoded call.
  * @param data - Its raw calldata.
  * @param indent - Leading spaces.
- * @param currency - Native currency symbol for inner transaction values.
+ * @param context - Currency and Safe address.
  * @returns The lines.
  */
-function callLines(call: DecodedCall, data: Hex, indent: number, currency: string): string[] {
+function callLines(call: DecodedCall, data: Hex, indent: number, context: DisplayContext): string[] {
+  const { currency, safeAddress } = context;
   switch (call.kind) {
     case 'none':
       return [field(indent, 'Call', 'none (no calldata)')];
@@ -89,10 +133,10 @@ function callLines(call: DecodedCall, data: Hex, indent: number, currency: strin
           field(
             indent + NEST_INDENT,
             `#${index + 1}`,
-            `${operationName(transaction.operation)} to ${transaction.to}, value ${formatValue(transaction.value, currency)}, ` +
-              `data ${size(transaction.data)} bytes`,
+            `${operationName(transaction.operation)} to ${innerTargetLabel(transaction, safeAddress)}, ` +
+              `value ${formatValue(transaction.value, currency)}, data ${size(transaction.data)} bytes`,
           ),
-          ...callLines(inner, transaction.data, indent + 2 * NEST_INDENT, currency),
+          ...callLines(inner, transaction.data, indent + 2 * NEST_INDENT, context),
         ]),
       ];
     case 'nestedMultiSend':
@@ -127,7 +171,7 @@ function decodedCallWarnings(site: CallSite, safeAddress: Address): string[] {
     }
     case 'multiSend':
       return call.transactions.flatMap(({ transaction, call: inner }, index) =>
-        callWarnings({ ...transaction, call: inner }, safeAddress).map(
+        callWarnings({ ...transaction, to: innerTarget(transaction, safeAddress).to, call: inner }, safeAddress).map(
           (warning) => `MultiSend #${index + 1}: ${warning}`,
         ),
       );
@@ -203,7 +247,7 @@ export function describeTransaction(request: SigningRequest, signer: Address): T
     field(FIELD_INDENT, 'Value', formatValue(transaction.value, currency)),
     field(FIELD_INDENT, 'Operation', operationName(transaction.operation)),
     field(FIELD_INDENT, 'Data', `${size(transaction.data)} bytes`),
-    ...callLines(call, transaction.data, FIELD_INDENT, currency),
+    ...callLines(call, transaction.data, FIELD_INDENT, { currency, safeAddress: transaction.safeAddress }),
     field(FIELD_INDENT, 'safeTxGas', String(transaction.safeTxGas)),
     field(FIELD_INDENT, 'baseGas', String(transaction.baseGas)),
     field(FIELD_INDENT, 'gasPrice', String(transaction.gasPrice)),

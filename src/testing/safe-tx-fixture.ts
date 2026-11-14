@@ -26,6 +26,7 @@ export const testAbi = parseAbi([
   'function enableModule(address module)',
   'function disableModule(address prevModule, address module)',
   'function setGuard(address guard)',
+  'function setModuleGuard(address moduleGuard)',
   'function setFallbackHandler(address handler)',
   'function multiSend(bytes transactions)',
 ]);

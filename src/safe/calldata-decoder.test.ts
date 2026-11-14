@@ -78,6 +78,7 @@ const KNOWN_CALLS = [
     ],
   ],
   ['setGuard', [TOKEN_ADDRESS], [['guard', TOKEN_ADDRESS]]],
+  ['setModuleGuard', [TOKEN_ADDRESS], [['moduleGuard', TOKEN_ADDRESS]]],
   ['setFallbackHandler', [TOKEN_ADDRESS], [['handler', TOKEN_ADDRESS]]],
 ] as const;
 

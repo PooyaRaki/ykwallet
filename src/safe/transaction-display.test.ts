@@ -157,6 +157,18 @@ describe('describeTransaction MultiSend display', () => {
     ]);
   });
 
+  it('shows an inner target encoded as 0x0 as the Safe address, which MultiSend substitutes for it', () => {
+    const payload = packMultiSend([
+      { operation: 0, to: ZERO_ADDRESS, value: 0n, data: call('setModuleGuard', [RECIPIENT]) },
+    ]);
+    const { lines } = describeTransaction(request({ data: multiSendData(payload), operation: 1 }), signer);
+    expect(lines).toContain(
+      `    #1:            CALL to ${SAFE_ADDRESS} (encoded as 0x0 = the Safe itself), value 0 ETH (0 wei), data 36 bytes`,
+    );
+    expect(lines).toContain('      Call:        Safe setModuleGuard');
+    expect(lines).toContain(`        moduleGuard: ${RECIPIENT}`);
+  });
+
   it('shows a nested MultiSend raw', () => {
     const nested = multiSendData(packMultiSend([{ operation: 0, to: TOKEN_ADDRESS, value: 0n, data: TRANSFER_DATA }]));
     const outer = packMultiSend([{ operation: 0, to: RECIPIENT, value: 0n, data: nested }]);
@@ -178,7 +190,9 @@ describe('describeTransaction warnings', () => {
       'The transaction calls the Safe itself (a Safe configuration change)',
     ]);
   });
+});
 
+describe('describeTransaction Safe configuration warnings', () => {
   it.each([
     ['addOwnerWithThreshold', [RECIPIENT, 2n], 'adds a Safe owner and changes the threshold'],
     ['removeOwner', [RECIPIENT, RECIPIENT, 1n], 'removes a Safe owner and changes the threshold'],
@@ -188,6 +202,11 @@ describe('describeTransaction warnings', () => {
     ['disableModule', [RECIPIENT, RECIPIENT], 'disables a Safe module'],
     ['setGuard', [RECIPIENT], 'sets the Safe guard, which can block every future transaction'],
     [
+      'setModuleGuard',
+      [RECIPIENT],
+      'sets the Safe module guard, which can block or allow every future module transaction',
+    ],
+    [
       'setFallbackHandler',
       [RECIPIENT],
       'sets the Safe fallback handler, which handles any call the Safe does not know',
@@ -195,7 +214,9 @@ describe('describeTransaction warnings', () => {
   ])('warns about %s', (name, args, warning) => {
     expect(warningsFor({ data: call(name, args) })).toEqual([`Safe configuration change: ${name} ${warning}`]);
   });
+});
 
+describe('describeTransaction refund and calldata warnings', () => {
   it('warns about a nonzero gasPrice, gasToken and refundReceiver', () => {
     expect(warningsFor({ gasPrice: '1', gasToken: TOKEN_ADDRESS, refundReceiver: RECIPIENT })).toEqual([
       'Nonzero gasPrice (1): the Safe pays the executor a gas refund, which can drain funds',
@@ -240,6 +261,22 @@ describe('describeTransaction MultiSend warnings', () => {
       'MultiSend #4: Unknown calldata (selector 0xdeadbeef): this tool cannot show what the call does',
       'MultiSend #5: Nested MultiSend not decoded: its transactions are shown as raw hex only',
     ]);
+  });
+
+  it('treats an inner target encoded as 0x0 as a call to the Safe itself', () => {
+    const payload = packMultiSend([
+      { operation: 0, to: ZERO_ADDRESS, value: 0n, data: call('setModuleGuard', [RECIPIENT]) },
+    ]);
+    expect(warningsFor({ data: multiSendData(payload), operation: 1 })).toEqual([
+      "DELEGATECALL: the target's code runs as the Safe itself and can take full control of it",
+      'MultiSend #1: The transaction calls the Safe itself (a Safe configuration change)',
+      'MultiSend #1: Safe configuration change: setModuleGuard sets the Safe module guard, which can block or allow ' +
+        'every future module transaction',
+    ]);
+  });
+
+  it('does not substitute the Safe for a top-level target of 0x0', () => {
+    expect(warningsFor({ to: ZERO_ADDRESS, data: '0x' })).toEqual([]);
   });
 
   it('renders warnings prominently, after the details', () => {

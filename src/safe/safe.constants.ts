@@ -91,7 +91,13 @@ export const MULTISEND_LAYOUT = {
 /** Size of a function selector. */
 export const SELECTOR_BYTES = 4;
 
-/** Calls this tool decodes: ERC-20 transfers and approvals, Safe configuration changes and MultiSend. */
+/**
+ * Shown after an inner MultiSend target encoded as the zero address: the canonical MultiSend and MultiSendCallOnly
+ * (1.4.1 and later) replace it with `address()`, which under the DELEGATECALL is the Safe itself.
+ */
+export const MULTISEND_SELF_TARGET_NOTE = '(encoded as 0x0 = the Safe itself)';
+
+/** Calls this tool decodes: ERC-20 transfers and approvals, Safe (up to 1.5.0) configuration changes and MultiSend. */
 export const KNOWN_FUNCTIONS_ABI = parseAbi([
   'function transfer(address to, uint256 amount)',
   'function approve(address spender, uint256 amount)',
@@ -104,6 +110,7 @@ export const KNOWN_FUNCTIONS_ABI = parseAbi([
   'function enableModule(address module)',
   'function disableModule(address prevModule, address module)',
   'function setGuard(address guard)',
+  'function setModuleGuard(address moduleGuard)',
   'function setFallbackHandler(address handler)',
   'function multiSend(bytes transactions)',
 ]);
@@ -120,6 +127,7 @@ export const FUNCTION_LABELS: ReadonlyMap<string, string> = new Map([
   ['enableModule', 'Safe enableModule'],
   ['disableModule', 'Safe disableModule'],
   ['setGuard', 'Safe setGuard'],
+  ['setModuleGuard', 'Safe setModuleGuard'],
   ['setFallbackHandler', 'Safe setFallbackHandler'],
 ]);
 
@@ -132,5 +140,6 @@ export const SAFE_CONFIG_WARNINGS: ReadonlyMap<string, string> = new Map([
   ['enableModule', 'enables a Safe module, which can execute any transaction without the owners'],
   ['disableModule', 'disables a Safe module'],
   ['setGuard', 'sets the Safe guard, which can block every future transaction'],
+  ['setModuleGuard', 'sets the Safe module guard, which can block or allow every future module transaction'],
   ['setFallbackHandler', 'sets the Safe fallback handler, which handles any call the Safe does not know'],
 ]);
