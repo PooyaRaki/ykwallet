@@ -2,3 +2,8 @@
 exact = true
 frozenLockfile = true
 minimumReleaseAge = 604800 # 7 days, in seconds: refuse package versions published less than a week ago
+
+[test]
+# Enforced by `bun test --coverage` (part of `bun run check`). src/sign.ts is not in the report: it is the entry
+# point that loads the native pcsclite binding, so no test imports it; its logic lives in src/cli/sign-command.ts.
+coverageThreshold = { lines = 0.99, functions = 1.0 }
