@@ -44,9 +44,11 @@ What the tool does about each:
   that key (the signature must recover to the chosen address), but it could capture the PIN and whatever you confirm.
   Only connect devices you trust.
 - **Terminal.** The terminal stays in raw mode for the whole command. Keys typed before a prompt are discarded, so
-  type-ahead never becomes an answer. The tool only signs after you type `sign`. The visible prompts accept at most 3
-  characters (key number), 1 (`y`/`N`) or 4 (`sign`); characters beyond that are echoed as `*` and the answer is
-  rejected, so a PIN typed at the wrong prompt is mostly masked (its first characters are still shown).
+  type-ahead never becomes an answer. The tool only signs after you type `sign`. A visible prompt echoes a typed character in
+  clear only if the text so far, including that character, is a prefix of a valid answer: `1` to `N` for the key
+  choice, `y`, `Y`, `n` or `N` for the single-key confirmation, a prefix of `sign` for the transaction confirmation,
+  and a prefix of `yes` for the last-PIN-try confirmation. Every other character is echoed as `*`, and the answer is
+  rejected. So a PIN typed at the `sign` or `yes` prompt shows only `*`.
 - **Network.** None. The tool never opens a network connection.
 
 ## The PIN
@@ -77,6 +79,10 @@ Do this before you set the PINs: switching the KDF on can return the PINs to the
 
 The tool refuses to sign with a card that does not meet this policy. `--i-accept-insecure-card` overrides the
 refusal and prints a loud warning. Do not use it for real funds.
+
+A blocked user PIN (no PIN tries left) is always refused, right after the card is read in the signing session and
+before the transaction is shown; `--i-accept-insecure-card` does not override this. With one try left, the tool asks
+you to type `yes` right before the PIN prompt.
 
 | Requirement                            | Why                                                                                                                         | How to set it                                     |
 | -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
@@ -114,8 +120,8 @@ on-chain. The old key is removed only in the last step.
 2. On that second YubiKey, generate a new secp256k1 signature key on the device (in GnuPG,
    `gpg --expert --card-edit`, then `admin`, then `key-attr` to choose ECC and secp256k1 for the signature key, then
    `generate`, and decline the off-card backup). This overwrites whatever keys that YubiKey held.
-3. Attest that the key was generated on the card. See Yubico's OpenPGP attestation documentation
-   (<https://developers.yubico.com/PGP/Attestation.html>). `ykman openpgp keys attest sig <file>` produces the
+3. Attest that the key was generated on the card. See Yubico's OpenPGP attestation documentation on
+   developers.yubico.com. `ykman openpgp keys attest sig <file>` produces the
    attestation certificate for the signature key. It is signed by the device's attestation intermediate certificate
    (`ykman openpgp certificates export att <file>`), which chains to Yubico's root CA. Verify the whole chain, and
    check that the attested public key is the new key. Verify these ykman commands against your ykman version.

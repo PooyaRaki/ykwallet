@@ -24,22 +24,10 @@ export const UTF8 = {
 /** A key number as typed: decimal digits without a leading zero. */
 export const KEY_CHOICE_PATTERN = /^[1-9]\d*$/u;
 
-/**
- * Longest answer each visible prompt accepts. Characters beyond it are echoed as `*` and the answer is rejected, so a
- * PIN typed at the wrong prompt is mostly masked.
- */
-export const VISIBLE_ANSWER_MAX_LENGTH = {
-  /** A key number. */
-  KEY_CHOICE: 3,
-  /** `y` or `N`. */
-  YES_NO: 1,
-  /** `sign`. */
-  CONFIRM: 4,
-  /** `yes`, before the last PIN try. */
-  LAST_PIN_TRY: 3,
-} as const;
+/** Accepted answers of the single-key confirmation (`y` proceeds, the others decline). */
+export const YES_NO_ANSWERS: readonly string[] = ['y', 'Y', 'n', 'N'];
 
-/** Echoed for each character typed beyond a visible prompt's maximum length. */
+/** Echoed, on a visible prompt, for each character that does not keep the text a prefix of an accepted answer. */
 export const OVERFLOW_ECHO = '*';
 
 /** How long input is discarded before each prompt is written, so type-ahead never becomes an answer. */

@@ -109,21 +109,24 @@ describe('selectYubiKey without --signer', () => {
     expect(stderr).toBe(`Discovered YubiKeys:\n${listA}\n${listBusy}\nUse this YubiKey? [y/N]: ${typed}\n`);
   });
 
-  it.each(['n', ''])('aborts when a single key is not confirmed (%p)', async (typed) => {
+  it.each(['n', 'N', ''])('aborts when a single key is not confirmed (%p)', async (typed) => {
     const { outcome } = await select([keyA], undefined, `${typed}\r`);
     expect((outcome as Error).message).toBe('No YubiKey selected');
   });
 
-  it('masks and rejects a confirmation longer than one character (a mistyped PIN)', async () => {
-    const { outcome, stderr } = await select([keyA], undefined, '123456\r');
-    expect((outcome as Error).message).toBe('YubiKey choice is longer than 1 character');
-    expect(stderr).toEndWith('Use this YubiKey? [y/N]: 1*****\n');
+  it.each([
+    ['123456', '******'],
+    ['yes', 'y**'],
+  ])('masks and rejects %p at the confirmation of a single key', async (typed, echo) => {
+    const { outcome, stderr } = await select([keyA], undefined, `${typed}\r`);
+    expect((outcome as Error).message).toBe('Invalid YubiKey choice: not an accepted answer');
+    expect(stderr).toEndWith(`Use this YubiKey? [y/N]: ${echo}\n`);
   });
 
-  it('masks and rejects a key number longer than three characters (a mistyped PIN)', async () => {
+  it('masks every character that is not a prefix of a listed key number', async () => {
     const { outcome, stderr } = await select([keyA, keyB], undefined, '123456\r');
-    expect((outcome as Error).message).toBe('YubiKey choice is longer than 3 characters');
-    expect(stderr).toEndWith('Select a YubiKey [1-2]: 123***\n');
+    expect((outcome as Error).message).toBe('Invalid YubiKey choice: not an accepted answer');
+    expect(stderr).toEndWith('Select a YubiKey [1-2]: 1*****\n');
   });
 
   it('fails with a hint when no key is usable', async () => {

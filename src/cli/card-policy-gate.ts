@@ -1,17 +1,22 @@
 import type { CardInfo } from '../types/card.types.ts';
 import type { TextOutput } from '../types/cli.types.ts';
 import { describeCardRecommendations, evaluateCardPolicy } from '../openpgp/card-policy.ts';
+import { PIN_BLOCKED_MESSAGE } from './cli.constants.ts';
 
 /**
- * Applies the card policy: prints violations and refuses unless overridden (then prints a loud warning), and prints
- * the recommendations.
+ * Applies the card policy: refuses a blocked user PIN (no tries left) unconditionally, before anything is shown;
+ * then prints violations and refuses unless overridden (then prints a loud warning), and prints the recommendations.
  *
  * @param info - Card info read in the signing session.
  * @param acceptInsecureCard - True if `--i-accept-insecure-card` was given.
  * @param stderr - Output.
- * @throws If the card violates the policy and the override was not given.
+ * @throws If the user PIN is blocked (even with the override), or the card violates the policy and the override was
+ * not given.
  */
 export function enforceCardPolicy(info: CardInfo, acceptInsecureCard: boolean, stderr: TextOutput): void {
+  if (info.pinTriesLeft === 0) {
+    throw new Error(PIN_BLOCKED_MESSAGE);
+  }
   const violations = evaluateCardPolicy(info);
   for (const violation of violations) {
     stderr.write(`Policy violation: ${violation}\n`);

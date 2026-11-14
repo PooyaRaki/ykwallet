@@ -49,15 +49,19 @@ describe('confirmPinTries', () => {
     expect(screen).toBe(`PIN tries left: 1\n${lastTryPrompt}yes\n`);
   });
 
-  it.each(['y', 'YES', 'no', ''])('aborts on %p when only one try is left', async (answer) => {
+  it.each(['y', 'ye', ''])('aborts on %p when only one try is left', async (answer) => {
     const { outcome } = await check(1, `${answer}\r`);
     expect((outcome as Error).message).toBe('PIN entry aborted by user');
   });
 
-  it('masks and rejects an answer longer than "yes" (a PIN typed too early)', async () => {
-    const { outcome, screen } = await check(1, '123456\r');
-    expect((outcome as Error).message).toBe('Last PIN try confirmation is longer than 3 characters');
-    expect(screen).toEndWith(`${lastTryPrompt}123***\n`);
+  it.each([
+    ['123456', '******'],
+    ['YES', '***'],
+    ['no', '**'],
+  ])('masks and rejects %p (not a prefix of "yes")', async (typed, echo) => {
+    const { outcome, screen } = await check(1, `${typed}\r`);
+    expect((outcome as Error).message).toBe('Invalid Last PIN try confirmation: not an accepted answer');
+    expect(screen).toEndWith(`${lastTryPrompt}${echo}\n`);
   });
 
   it('cancels on Ctrl+C at the extra prompt', async () => {

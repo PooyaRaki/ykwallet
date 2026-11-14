@@ -220,20 +220,24 @@ describe('runSignCommand reset failures', () => {
 });
 
 describe('runSignCommand PIN tries', () => {
-  it('refuses a blocked PIN before the PIN prompt, sending no VERIFY', async () => {
-    const card = fakeCard({ pwStatus: '00 7F 7F 7F 00 00 03' });
-    const reader = new FakeReader('Yubico YubiKey 0', { card });
-    const { exitCode, stdout, stderr, contexts } = await runSign([txFile], [[reader]], ['y\r', 'sign\r']);
-    expect(exitCode).toBe(1);
-    expect(stderr).toEndWith(
-      'PIN tries left: 0\n' +
-        'Error: The user PIN is blocked; unblock it with the reset code or admin PIN (outside this tool)\n',
-    );
-    expect(stderr).not.toContain('YubiKey user PIN');
-    expect(card.headers).not.toContain('00200081');
-    expect(allResetAndReleased([reader], contexts)).toBe(true);
-    expect(stdout).toBe('');
-  });
+  it.each([[[]], [['--i-accept-insecure-card']]])(
+    'refuses a blocked PIN right after the card info read, before the transaction and the confirmation (%p)',
+    async (extra) => {
+      const card = fakeCard({ pwStatus: '00 7F 7F 7F 00 00 03' });
+      const reader = new FakeReader('Yubico YubiKey 0', { card });
+      const { exitCode, stdout, stderr, contexts } = await runSign([txFile, ...extra], [[reader]], ['y\r']);
+      expect(exitCode).toBe(1);
+      expect(stderr).toEndWith(
+        'Use this YubiKey? [y/N]: y\n' +
+          'Error: The user PIN is blocked; unblock it with the reset code or admin PIN (outside this tool)\n',
+      );
+      expect(stderr).not.toContain('Safe transaction to sign');
+      expect(stderr).not.toContain('Type "sign"');
+      expect(card.headers).not.toContain('00200081');
+      expect(allResetAndReleased([reader], contexts)).toBe(true);
+      expect(stdout).toBe('');
+    },
+  );
 
   it('signs on the last try only after "yes"', async () => {
     const card = fakeCard({ pwStatus: '00 7F 7F 7F 01 00 03' });
@@ -248,7 +252,7 @@ describe('runSignCommand PIN tries', () => {
   it('aborts on the last try without "yes", sending no VERIFY', async () => {
     const card = fakeCard({ pwStatus: '00 7F 7F 7F 01 00 03' });
     const reader = new FakeReader('Yubico YubiKey 0', { card });
-    const { exitCode, stderr } = await runSign([txFile], [[reader]], ['y\r', 'sign\r', 'n\r']);
+    const { exitCode, stderr } = await runSign([txFile], [[reader]], ['y\r', 'sign\r', 'ye\r']);
     expect(exitCode).toBe(1);
     expect(stderr).toEndWith('Error: PIN entry aborted by user\n');
     expect(card.headers).not.toContain('00200081');

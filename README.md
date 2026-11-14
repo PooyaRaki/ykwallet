@@ -37,11 +37,12 @@ Run it in an interactive terminal; it refuses to run if stdin is not a TTY. The 
 2. It lists the connected YubiKeys (serial, firmware, signer address), reading them only. Pick one by number, or
    confirm the only one with `y`. With `--signer`, exactly one key must have that address.
 3. It opens an exclusive session to that card and checks that the serial and address are unchanged. It then applies
-   the card policy (see [SECURITY.md](SECURITY.md#card-policy)).
+   the card policy (see [SECURITY.md](SECURITY.md#card-policy)). A blocked user PIN is refused here, even with
+   `--i-accept-insecure-card`; unblock it with the reset code or admin PIN first.
 4. It shows the decoded transaction, the `safeTxHash`, the signer and any warnings. Type `sign` to go on; any other
    answer aborts.
-5. It shows how many PIN tries are left. With none left it refuses (unblock the PIN with the reset code or admin PIN
-   first); with one left, type `yes` to go on. Enter the user PIN (PW1), then touch the YubiKey.
+5. It shows how many PIN tries are left; with one left, type `yes` to go on. Enter the user PIN (PW1), then touch the
+   YubiKey.
 
 Only the signature goes to stdout (`0x` followed by 130 hex digits). Prompts, the transaction details and errors go
 to stderr, so `bun sign tx.json > signature.txt` works. If the tool reports that no YubiKey was found and GnuPG is

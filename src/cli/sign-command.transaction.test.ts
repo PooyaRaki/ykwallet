@@ -49,7 +49,7 @@ describe('runSignCommand transaction verification', () => {
     );
     expect(exitCode).toBe(1);
     expect(stdout).toBe('');
-    expect(stderr).toEndWith('(anything else aborts): Sign\nError: Signing aborted by user\n');
+    expect(stderr).toEndWith('(anything else aborts): ****\nError: Invalid Confirmation: not an accepted answer\n');
     expect(stderr).not.toContain('YubiKey user PIN');
     expect(card.headers).not.toContain('00200081');
     expect(card.headers).not.toContain('002A9E9A');

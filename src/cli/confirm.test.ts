@@ -61,24 +61,30 @@ describe('confirmSigningRequest', () => {
     expect(screen).toEndWith(`${prompt}sign\n`);
   });
 
-  it.each(['Sign', 'SIGN', 'yes', 'y', ''])('aborts on %p', async (answer) => {
+  it.each(['', 's', 'sig'])('aborts on %p', async (answer) => {
     const { outcome } = await confirm(`${answer}\r`);
     expect((outcome as Error).message).toBe('Signing aborted by user');
   });
 
-  it.each(['sign ', ' sign', 'signn'])('rejects %p, which is longer than "sign"', async (answer) => {
+  it.each(['sign ', ' sign', 'signn', 'yes', 'Sign'])('rejects %p, which is not a prefix of "sign"', async (answer) => {
     const { outcome } = await confirm(`${answer}\r`);
-    expect((outcome as Error).message).toBe('Confirmation is longer than 4 characters');
+    expect((outcome as Error).message).toBe('Invalid Confirmation: not an accepted answer');
   });
 
-  it('masks a mistyped PIN beyond four characters', async () => {
+  it('echoes a prefix of "sign" in clear and aborts on it', async () => {
+    const { outcome, screen } = await confirm('si\r');
+    expect((outcome as Error).message).toBe('Signing aborted by user');
+    expect(screen).toEndWith(`${prompt}si\n`);
+  });
+
+  it('echoes a PIN typed at the prompt as * only', async () => {
     const { outcome, screen } = await confirm('123456\r');
-    expect((outcome as Error).message).toBe('Confirmation is longer than 4 characters');
-    expect(screen).toEndWith(`${prompt}1234**\n`);
+    expect((outcome as Error).message).toBe('Invalid Confirmation: not an accepted answer');
+    expect(screen).toEndWith(`${prompt}******\n`);
   });
 
   it('never takes "sign" typed before the prompt as the answer', async () => {
-    const { outcome } = await confirm('n\r', 'sign\r');
+    const { outcome } = await confirm('si\r', 'sign\r');
     expect((outcome as Error).message).toBe('Signing aborted by user');
   });
 

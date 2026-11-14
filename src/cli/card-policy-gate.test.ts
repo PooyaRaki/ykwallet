@@ -46,4 +46,12 @@ describe('enforceCardPolicy', () => {
       '!!! WARNING: --i-accept-insecure-card given: signing with a card that violates the signing policy !!!\n',
     );
   });
+
+  it.each([false, true])('refuses a blocked PIN unconditionally (override %p), before anything else', (override) => {
+    const stderr = new FakeOutput();
+    expect(() => enforceCardPolicy({ ...insecure, pinTriesLeft: 0 }, override, stderr)).toThrow(
+      'The user PIN is blocked; unblock it with the reset code or admin PIN (outside this tool)',
+    );
+    expect(stderr.text).toBe('');
+  });
 });

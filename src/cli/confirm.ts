@@ -2,7 +2,7 @@ import type { RawTerminal } from './raw-terminal.ts';
 import { readVisibleLine } from './tty-input.ts';
 import type { TextOutput } from '../types/cli.types.ts';
 import type { SigningRequest } from '../types/safe.types.ts';
-import { CONFIRM_ANSWER, CONFIRM_PROMPT, VISIBLE_ANSWER_MAX_LENGTH } from './cli.constants.ts';
+import { CONFIRM_ANSWER, CONFIRM_PROMPT } from './cli.constants.ts';
 import type { AvailableYubiKey } from '../types/yubikey.types.ts';
 import { describeTransaction, renderTransactionReport } from '../safe/transaction-display.ts';
 
@@ -19,7 +19,7 @@ interface ConfirmIo {
  * @param request - The transaction and its computed hash.
  * @param key - The chosen and re-checked key.
  * @param io - Raw terminal and output.
- * @throws "Signing aborted by user" on any other answer (an answer longer than `sign` is rejected as too long);
+ * @throws "Signing aborted by user" on any other prefix of `sign`, and "Invalid Confirmation" on anything else;
  * {@link InputCancelledError} on Ctrl+C or Ctrl+D.
  */
 export async function confirmSigningRequest(
@@ -31,7 +31,7 @@ export async function confirmSigningRequest(
   const answer = await readVisibleLine(io.terminal, io.stderr, {
     prompt: CONFIRM_PROMPT,
     label: 'Confirmation',
-    maxLength: VISIBLE_ANSWER_MAX_LENGTH.CONFIRM,
+    validAnswers: [CONFIRM_ANSWER],
   });
   if (answer !== CONFIRM_ANSWER) {
     throw new Error('Signing aborted by user');

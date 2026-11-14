@@ -13,8 +13,11 @@ interface InputRequest {
 
 /** A visible input request. */
 interface VisibleInputRequest extends InputRequest {
-  /** Longest valid answer; characters beyond it are echoed as `*` and make the answer invalid. */
-  readonly maxLength: number;
+  /**
+   * Every accepted answer. A character is echoed in clear only if the text so far, including it, is a prefix of one
+   * of them; any other character is echoed as `*` and makes the answer invalid.
+   */
+  readonly validAnswers: readonly string[];
 }
 
 /** A masked input request. */
@@ -78,9 +81,9 @@ function removeLastCharacter(buffer: Buffer, length: number): number {
 
 /** What a visible prompt has read so far. */
 interface VisibleLineState {
-  /** The answer, at most the prompt's maximum length. */
+  /** The answer so far: always a prefix of an accepted answer. */
   line: string;
-  /** Characters typed beyond the maximum length (echoed as `*`, not kept). */
+  /** Characters typed after the text stopped being a prefix of an accepted answer (echoed as `*`, not kept). */
   overflow: number;
 }
 
@@ -102,17 +105,23 @@ function eraseVisible(state: VisibleLineState, output: TextOutput): void {
 }
 
 /**
- * Adds a printable character to a visible prompt: kept and echoed up to the maximum length, counted and echoed as
- * `*` beyond it.
+ * Adds a printable character to a visible prompt: kept and echoed in clear while the text stays a prefix of an
+ * accepted answer; otherwise counted and echoed as `*`.
  *
  * @param state - What was read so far.
  * @param character - The character typed.
- * @param maxLength - Longest valid answer.
+ * @param validAnswers - The accepted answers.
  * @param output - Where the echo goes.
  */
-function appendVisible(state: VisibleLineState, character: string, maxLength: number, output: TextOutput): void {
-  if (state.line.length < maxLength) {
-    state.line += character;
+function appendVisible(
+  state: VisibleLineState,
+  character: string,
+  validAnswers: readonly string[],
+  output: TextOutput,
+): void {
+  const candidate = `${state.line}${character}`;
+  if (state.overflow === 0 && validAnswers.some((answer) => answer.startsWith(candidate))) {
+    state.line = candidate;
     output.write(character);
   } else {
     state.overflow += 1;
@@ -167,22 +176,23 @@ export async function readMaskedInput(
 /**
  * Reads a short visible answer (a number, `y`, `sign`) from the raw terminal, echoing printable ASCII itself.
  * Other control and non-ASCII bytes are ignored. Keystrokes typed before the prompt is written are discarded.
- * Characters beyond `maxLength` are not kept: each is echoed as `*` (backspace removes them first), and Enter then
- * rejects the answer. So the line never grows past `maxLength`, and a PIN typed here by mistake is mostly masked.
+ * A character is echoed in clear only if the text so far, including it, is a prefix of an accepted answer. Every
+ * other character is echoed as `*` and not kept (backspace removes those first), and Enter then rejects the answer.
+ * So a PIN typed here by mistake shows only `*` unless it starts like an accepted answer.
  *
  * @param terminal - The raw terminal.
  * @param output - Where the prompt and echo go (stderr).
- * @param request - Prompt, label and maximum length.
- * @returns The line typed, at most `maxLength` characters.
+ * @param request - Prompt, label and accepted answers.
+ * @returns The line typed: a prefix of an accepted answer (possibly empty, or the whole answer).
  * @throws {InputCancelledError} On Ctrl+C or Ctrl+D.
- * @throws If more than `maxLength` characters were typed.
+ * @throws If a character left the accepted answers.
  */
 export async function readVisibleLine(
   terminal: RawTerminal,
   output: TextOutput,
   request: VisibleInputRequest,
 ): Promise<string> {
-  const { label, maxLength } = request;
+  const { label, validAnswers } = request;
   const state: VisibleLineState = { line: '', overflow: 0 };
   await terminal.read(output, request.prompt, (byte) => {
     assertNotCancelled(byte, label);
@@ -192,12 +202,12 @@ export async function readVisibleLine(
     if (isBackspace(byte)) {
       eraseVisible(state, output);
     } else if (byte >= PRINTABLE_ASCII.FIRST && byte <= PRINTABLE_ASCII.LAST) {
-      appendVisible(state, String.fromCharCode(byte), maxLength, output);
+      appendVisible(state, String.fromCharCode(byte), validAnswers, output);
     }
     return false;
   });
   if (state.overflow > 0) {
-    throw new Error(`${label} is longer than ${maxLength} character${maxLength === 1 ? '' : 's'}`);
+    throw new Error(`Invalid ${label}: not an accepted answer`);
   }
   return state.line;
 }

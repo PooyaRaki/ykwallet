@@ -7,7 +7,7 @@ import { toPrintable } from '../utils/printable.ts';
 import { formatFirmware } from '../openpgp/firmware.ts';
 import { NO_USABLE_MESSAGE } from '../yubikey/yubikey.constants.ts';
 import type { TextOutput } from '../types/cli.types.ts';
-import { DUPLICATE_IDENTITY_MESSAGE, VISIBLE_ANSWER_MAX_LENGTH } from './cli.constants.ts';
+import { DUPLICATE_IDENTITY_MESSAGE, YES_NO_ANSWERS } from './cli.constants.ts';
 import type { AvailableYubiKey, DiscoveredYubiKey } from '../types/yubikey.types.ts';
 
 /** Terminal streams used for the selection. */
@@ -108,7 +108,7 @@ async function pickInteractively(available: readonly AvailableYubiKey[], io: Sel
     const answer = await readVisibleLine(io.terminal, io.stderr, {
       prompt: 'Use this YubiKey? [y/N]: ',
       label: 'YubiKey choice',
-      maxLength: VISIBLE_ANSWER_MAX_LENGTH.YES_NO,
+      validAnswers: YES_NO_ANSWERS,
     });
     if (answer !== 'y' && answer !== 'Y') {
       throw new Error('No YubiKey selected');
@@ -118,7 +118,7 @@ async function pickInteractively(available: readonly AvailableYubiKey[], io: Sel
   const answer = await readVisibleLine(io.terminal, io.stderr, {
     prompt: `Select a YubiKey [1-${available.length}]: `,
     label: 'YubiKey choice',
-    maxLength: VISIBLE_ANSWER_MAX_LENGTH.KEY_CHOICE,
+    validAnswers: Array.from({ length: available.length }, (_, position) => String(position + 1)),
   });
   const index = parseWith(keyChoiceSchema(available.length), answer, 'YubiKey choice');
   return available[index] as AvailableYubiKey;
