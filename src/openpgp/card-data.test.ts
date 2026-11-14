@@ -1,12 +1,6 @@
 import { describe, expect, test as it } from 'bun:test';
 import { MAX_KDF_ITERATION_OCTETS } from './card.constants.ts';
-import {
-  parseFirmwareVersion,
-  parseKdfDo,
-  parsePinValidForMultipleSignatures,
-  parseSerial,
-  parseTouchPolicy,
-} from './card-data.ts';
+import { parseFirmwareVersion, parseKdfDo, parsePwStatus, parseSerial, parseTouchPolicy } from './card-data.ts';
 
 function hex(value: string): Buffer {
   return Buffer.from(value.replaceAll(' ', ''), 'hex');
@@ -53,14 +47,25 @@ describe('parseTouchPolicy', () => {
 });
 
 describe('PW status parsing', () => {
-  it('reads the first PW status byte', () => {
-    expect(parsePinValidForMultipleSignatures(hex('00 7F 7F 7F 03 00 03'))).toBe(false);
-    expect(parsePinValidForMultipleSignatures(hex('01 7F 7F 7F 03 00 03'))).toBe(true);
+  it('reads the PW1 validity (byte 0) and the PW1 retry counter (byte 4)', () => {
+    expect(parsePwStatus(hex('00 7F 7F 7F 03 00 03'))).toEqual({
+      pinValidForMultipleSignatures: false,
+      pinTriesLeft: 3,
+    });
+    expect(parsePwStatus(hex('01 7F 7F 7F 01 02 00'))).toEqual({
+      pinValidForMultipleSignatures: true,
+      pinTriesLeft: 1,
+    });
+    expect(parsePwStatus(hex('00 7F 7F 7F 00 00 03')).pinTriesLeft).toBe(0);
   });
 
-  it('rejects an empty or unexpected value', () => {
-    expect(() => parsePinValidForMultipleSignatures(hex(''))).toThrow('Invalid PW status');
-    expect(() => parsePinValidForMultipleSignatures(hex('02'))).toThrow('Invalid PW status');
+  it.each([
+    ['empty', ''],
+    ['an unexpected first byte', '02 7F 7F 7F 03 00 03'],
+    ['too short for the retry counters', '00 7F 7F 7F 03 00'],
+    ['too long', '00 7F 7F 7F 03 00 03 00'],
+  ])('rejects a value that is %s', (_name, value) => {
+    expect(() => parsePwStatus(hex(value))).toThrow('Invalid PW status');
   });
 });
 

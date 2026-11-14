@@ -35,6 +35,8 @@ export const VISIBLE_ANSWER_MAX_LENGTH = {
   YES_NO: 1,
   /** `sign`. */
   CONFIRM: 4,
+  /** `yes`, before the last PIN try. */
+  LAST_PIN_TRY: 3,
 } as const;
 
 /** Echoed for each character typed beyond a visible prompt's maximum length. */
@@ -70,6 +72,17 @@ export const SIGNAL_CLOSE_TIMEOUT_MS = 2000;
 
 /** Usage line. */
 export const USAGE = 'Usage: bun sign <safe-tx.json> [--signer 0x<address>] [--i-accept-insecure-card]';
+
+/** Refusal when the PW1 retry counter is 0. */
+export const PIN_BLOCKED_MESSAGE =
+  'The user PIN is blocked; unblock it with the reset code or admin PIN (outside this tool)';
+
+/** Extra prompt before the PIN when only one try is left. */
+export const LAST_PIN_TRY_PROMPT =
+  'Only 1 PIN try left: a wrong PIN blocks the PIN. Type "yes" to enter the PIN (anything else aborts): ';
+
+/** The only answer to {@link LAST_PIN_TRY_PROMPT} that proceeds to the PIN prompt. */
+export const LAST_PIN_TRY_ANSWER = 'yes';
 
 /** Prompt for the user PIN. */
 export const PIN_PROMPT = 'YubiKey user PIN: ';

@@ -2,12 +2,13 @@ import { z } from 'zod';
 import { secp256k1 } from '@noble/curves/secp256k1';
 import { bufferOfLength, bufferSchema } from '../utils/buffer.schemas.ts';
 import { SCALAR_BYTES } from '../signature/signature.constants.ts';
-import type { FirmwareVersion, KdfHashAlgorithm } from '../types/card.types.ts';
+import type { FirmwareVersion, KdfHashAlgorithm, PwStatus } from '../types/card.types.ts';
 import {
   AID_LENGTH,
   KDF_HASH_ID,
   PW1_VALIDITY,
   KDF_SALT_LENGTH,
+  PW_STATUS_LAYOUT,
   AID_SERIAL_OFFSET,
   AID_SERIAL_LENGTH,
   FIRMWARE_VERSION_LENGTH,
@@ -82,12 +83,24 @@ export const firmwareVersionSchema = bufferOfLength(FIRMWARE_VERSION_LENGTH).tra
   }),
 );
 
-/** The PW status bytes (DO C4), transformed to whether PW1 stays valid for several signatures. */
-export const pwStatusSchema = bufferSchema
-  .refine((status) => status.at(0) === PW1_VALIDITY.ONCE || status.at(0) === PW1_VALIDITY.MULTIPLE, {
-    message: 'first byte must be 00 or 01',
-  })
-  .transform((status) => status.at(0) === PW1_VALIDITY.MULTIPLE);
+/**
+ * The PW status bytes (DO C4), 7 bytes, transformed to whether PW1 stays valid for several signatures (byte 0) and
+ * the remaining PW1 tries (byte 4).
+ */
+export const pwStatusSchema = bufferOfLength(PW_STATUS_LAYOUT.LENGTH)
+  .refine(
+    (status) => {
+      const validity = status.at(PW_STATUS_LAYOUT.PW1_VALIDITY_INDEX);
+      return validity === PW1_VALIDITY.ONCE || validity === PW1_VALIDITY.MULTIPLE;
+    },
+    { message: 'first byte must be 00 or 01' },
+  )
+  .transform(
+    (status): PwStatus => ({
+      pinValidForMultipleSignatures: status.at(PW_STATUS_LAYOUT.PW1_VALIDITY_INDEX) === PW1_VALIDITY.MULTIPLE,
+      pinTriesLeft: status.readUInt8(PW_STATUS_LAYOUT.PW1_RETRIES_INDEX),
+    }),
+  );
 
 /** The fields of an iterated-salted S2K KDF-DO (tags 82, 83, 84), decoded. */
 export const iteratedSaltedS2kSchema = z.object({

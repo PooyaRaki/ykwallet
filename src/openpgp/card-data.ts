@@ -1,7 +1,7 @@
 import { readTlvSequence } from '../apdu/ber-tlv.ts';
 import { formatTag } from '../utils/hex.ts';
 import { parseWith } from '../utils/validation.ts';
-import type { FirmwareVersion, KdfParameters, TouchPolicy } from '../types/card.types.ts';
+import type { FirmwareVersion, KdfParameters, PwStatus, TouchPolicy } from '../types/card.types.ts';
 import {
   KDF_TAG,
   KDF_ALGORITHM,
@@ -119,13 +119,13 @@ export function parseTouchPolicy(uif: Buffer | undefined): TouchPolicy {
 }
 
 /**
- * Decodes whether PW1 stays valid for several signatures.
+ * Decodes the PW status bytes: whether PW1 stays valid for several signatures, and the remaining PW1 tries.
  *
  * @param pwStatus - Value of DO C4.
- * @returns True if one VERIFY allows multiple PSO:CDS.
- * @throws If the first byte is missing or not 00/01.
+ * @returns The PW1 validity (byte 0) and retry counter (byte 4).
+ * @throws If the value is not 7 bytes or the first byte is not 00/01.
  */
-export function parsePinValidForMultipleSignatures(pwStatus: Buffer): boolean {
+export function parsePwStatus(pwStatus: Buffer): PwStatus {
   return parseWith(pwStatusSchema, pwStatus, 'PW status');
 }
 

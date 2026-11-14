@@ -4,13 +4,7 @@ import { isFirmwareOlderThan } from './firmware.ts';
 import { ApduStatusError } from '../apdu/apdu.response.ts';
 import { DATA_OBJECT_TAG, MIN_KDF_FIRMWARE, ABSENT_STATUS_WORDS } from './card.constants.ts';
 import { getData, getYubicoVersion } from './openpgp.commands.ts';
-import {
-  parseKdfDo,
-  parseSerial,
-  parseTouchPolicy,
-  parseFirmwareVersion,
-  parsePinValidForMultipleSignatures,
-} from './card-data.ts';
+import { parseKdfDo, parseSerial, parseTouchPolicy, parseFirmwareVersion, parsePwStatus } from './card-data.ts';
 
 /**
  * Reads a data object the card may not have. Only for data objects whose absence fails closed (D6 → `unknown`).
@@ -76,7 +70,7 @@ async function readKdfDo(transmit: Transmit, firmwareVersion: FirmwareVersion): 
 }
 
 /**
- * Reads the card serial, firmware version, signature touch policy, PW1 validity and KDF. Read-only.
+ * Reads the card serial, firmware version, signature touch policy, PW1 validity and retry counter, and KDF. Read-only.
  * The OpenPGP application must already be selected.
  *
  * @param transmit - Card transport.
@@ -87,9 +81,7 @@ export async function readCardInfo(transmit: Transmit): Promise<CardInfo> {
   const serial = parseSerial(await getData(transmit, DATA_OBJECT_TAG.AID));
   const firmwareVersion = parseFirmwareVersion(await readYubicoVersion(transmit));
   const signatureTouchPolicy = parseTouchPolicy(await readOptionalData(transmit, DATA_OBJECT_TAG.UIF_SIGNATURE));
-  const pinValidForMultipleSignatures = parsePinValidForMultipleSignatures(
-    await getData(transmit, DATA_OBJECT_TAG.PW_STATUS),
-  );
+  const pwStatus = parsePwStatus(await getData(transmit, DATA_OBJECT_TAG.PW_STATUS));
   const kdf = parseKdfDo(await readKdfDo(transmit, firmwareVersion));
-  return { serial, firmwareVersion, signatureTouchPolicy, pinValidForMultipleSignatures, kdf };
+  return { serial, firmwareVersion, signatureTouchPolicy, ...pwStatus, kdf };
 }

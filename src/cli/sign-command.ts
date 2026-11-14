@@ -16,6 +16,7 @@ import { PW1_MAX_LENGTH } from '../openpgp/openpgp.constants.ts';
 import { withYubiKeySession } from '../yubikey/yubikey.connection.ts';
 import { DEFAULT_READER_TIMING } from '../yubikey/yubikey.constants.ts';
 import { confirmSigningRequest } from './confirm.ts';
+import { confirmPinTries } from './pin-tries.ts';
 import { loadSigningRequest } from '../safe/safe-transaction.ts';
 import { discoverYubiKeys, readKeyIdentity } from '../yubikey/yubikey.discovery.ts';
 import type { AvailableYubiKey, KeyIdentity } from '../types/yubikey.types.ts';
@@ -45,8 +46,8 @@ function assertSameKey(key: AvailableYubiKey, identity: KeyIdentity): void {
 }
 
 /**
- * Flow steps 5–9 inside the exclusive session: re-check the key, apply the card policy, confirm, read the PIN,
- * verify and sign.
+ * Flow steps 5–9 inside the exclusive session: re-check the key, apply the card policy, confirm, check the remaining
+ * PIN tries, read the PIN, verify and sign.
  *
  * @param transmit - Card transport of the session.
  * @param context - Dependencies, chosen key, request and override flag.
@@ -63,8 +64,14 @@ async function signInSession(transmit: Transmit, context: SessionContext): Promi
     hash: request.hash,
     signer: key.address,
     kdf: identity.info.kdf,
-    readPin: () =>
-      readMaskedInput(terminal, deps.stderr, { prompt: PIN_PROMPT, label: 'PIN', maxBytes: PW1_MAX_LENGTH }),
+    readPin: async () => {
+      await confirmPinTries(identity.info.pinTriesLeft, { terminal, stderr: deps.stderr });
+      return await readMaskedInput(terminal, deps.stderr, {
+        prompt: PIN_PROMPT,
+        label: 'PIN',
+        maxBytes: PW1_MAX_LENGTH,
+      });
+    },
     observer: { onAwaitingTouch: () => deps.stderr.write('Touch your YubiKey…\n') },
   });
 }

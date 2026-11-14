@@ -28,6 +28,14 @@ export type KdfParameters =
       readonly pw1Salt: Buffer;
     };
 
+/** What this tool uses from the PW status bytes (DO C4). */
+export interface PwStatus {
+  /** True if one PIN verification allows several signatures (PW status byte 0 is 01). */
+  readonly pinValidForMultipleSignatures: boolean;
+  /** Remaining tries of the user PIN, PW1 (PW status byte 4); 0 means the PIN is blocked. */
+  readonly pinTriesLeft: number;
+}
+
 /** Read-only facts about an OpenPGP card, used for key selection and the card policy. */
 export interface CardInfo {
   /** Card serial number from the AID, as 8 upper-case hex digits. */
@@ -36,8 +44,10 @@ export interface CardInfo {
   readonly firmwareVersion: FirmwareVersion;
   /** Touch policy of the signature key. */
   readonly signatureTouchPolicy: TouchPolicy;
-  /** True if one PIN verification allows several signatures (PW status byte 1 is 01). */
+  /** True if one PIN verification allows several signatures (PW status byte 0 is 01). */
   readonly pinValidForMultipleSignatures: boolean;
+  /** Remaining tries of the user PIN, PW1 (PW status byte 4); 0 means the PIN is blocked. */
+  readonly pinTriesLeft: number;
   /** PIN key derivation configured on the card. */
   readonly kdf: KdfParameters;
 }

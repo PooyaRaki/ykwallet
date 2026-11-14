@@ -40,7 +40,8 @@ Run it in an interactive terminal; it refuses to run if stdin is not a TTY. The 
    the card policy (see [SECURITY.md](SECURITY.md#card-policy)).
 4. It shows the decoded transaction, the `safeTxHash`, the signer and any warnings. Type `sign` to go on; any other
    answer aborts.
-5. Enter the user PIN (PW1), then touch the YubiKey.
+5. It shows how many PIN tries are left. With none left it refuses (unblock the PIN with the reset code or admin PIN
+   first); with one left, type `yes` to go on. Enter the user PIN (PW1), then touch the YubiKey.
 
 Only the signature goes to stdout (`0x` followed by 130 hex digits). Prompts, the transaction details and errors go
 to stderr, so `bun sign tx.json > signature.txt` works. If the tool reports that no YubiKey was found and GnuPG is

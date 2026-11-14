@@ -49,6 +49,7 @@ describe('readCardInfo', () => {
       firmwareVersion: { major: 5, minor: 7, patch: 2 },
       signatureTouchPolicy: 'fixed',
       pinValidForMultipleSignatures: false,
+      pinTriesLeft: 3,
       kdf: {
         kind: 'iterated-salted-s2k',
         hashAlgorithm: 'sha256',
@@ -133,6 +134,11 @@ describe('readCardInfo errors and flags', () => {
   it('reports a PIN valid for multiple signatures', async () => {
     const { transmit } = fakeCard([[pwStatus, '01 7F 7F 7F 03 00 03 90 00']]);
     expect((await readCardInfo(transmit)).pinValidForMultipleSignatures).toBe(true);
+  });
+
+  it('reports the PW1 retry counter', async () => {
+    const { transmit } = fakeCard([[pwStatus, '00 7F 7F 7F 01 00 03 90 00']]);
+    expect((await readCardInfo(transmit)).pinTriesLeft).toBe(1);
   });
 
   it('rejects a card whose AID is not OpenPGP', async () => {

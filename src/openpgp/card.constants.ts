@@ -30,6 +30,16 @@ export const TOUCH_POLICY_BY_UIF: readonly TouchPolicy[] = ['off', 'on', 'fixed'
 /** Touch policies that require a touch for every signature. */
 export const REQUIRED_TOUCH_POLICIES: readonly TouchPolicy[] = ['on', 'fixed'];
 
+/** Layout of the PW status bytes (DO C4). */
+export const PW_STATUS_LAYOUT = {
+  /** Size of the structure. */
+  LENGTH: 7,
+  /** PW1 validity: one or several PSO:CDS per VERIFY. */
+  PW1_VALIDITY_INDEX: 0,
+  /** Remaining tries of PW1 (the user PIN). */
+  PW1_RETRIES_INDEX: 4,
+} as const;
+
 /** First PW status byte values. */
 export const PW1_VALIDITY = {
   /** PW1 is valid for one PSO:CDS only. */
