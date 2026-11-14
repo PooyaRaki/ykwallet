@@ -61,6 +61,9 @@ export const KDF_HASH_ID = {
 /** Length in bytes of the KDF iteration count (big-endian). */
 export const KDF_ITERATION_COUNT_LENGTH = 4;
 
+/** Most octets the S2K may hash (256 MiB); a larger count from the card is refused before hashing starts. */
+export const MAX_KDF_ITERATION_OCTETS = 2 ** 28;
+
 /** Length in bytes of the KDF salt. */
 export const KDF_SALT_LENGTH = 8;
 

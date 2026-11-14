@@ -1,7 +1,7 @@
 import { findTlvValue } from '../apdu/ber-tlv.ts';
 import { parseWith } from '../utils/validation.ts';
 import type { FirmwareVersion, KdfParameters, TouchPolicy } from '../types/card.types.ts';
-import { KDF_TAG, KDF_ALGORITHM, TOUCH_POLICY_BY_UIF } from './card.constants.ts';
+import { KDF_TAG, KDF_ALGORITHM, TOUCH_POLICY_BY_UIF, MAX_KDF_ITERATION_OCTETS } from './card.constants.ts';
 import { aidSerialSchema, pwStatusSchema, firmwareVersionSchema, iteratedSaltedS2kSchema } from './openpgp.schemas.ts';
 
 /** KDF parameters of a card without KDF. */
@@ -39,6 +39,20 @@ function decodeKdfDo(kdfDo: Buffer): KdfParameters {
     pw1Salt: findTlvValue(kdfDo, KDF_TAG.PW1_SALT),
   };
   return { kind: 'iterated-salted-s2k', ...parseWith(iteratedSaltedS2kSchema, fields, 'KDF-DO') };
+}
+
+/**
+ * Refuses a KDF whose iteration count would make the S2K hash an unreasonable amount of data.
+ *
+ * @param kdf - Decoded KDF parameters.
+ * @returns The same parameters.
+ * @throws "KDF iteration count too large" if the count exceeds `MAX_KDF_ITERATION_OCTETS`.
+ */
+function assertIterationCountWithinCap(kdf: KdfParameters): KdfParameters {
+  if (kdf.kind === 'iterated-salted-s2k' && kdf.iterationCount > MAX_KDF_ITERATION_OCTETS) {
+    throw new Error(`KDF iteration count too large (${kdf.iterationCount} > ${MAX_KDF_ITERATION_OCTETS} octets)`);
+  }
+  return kdf;
 }
 
 /**
@@ -90,15 +104,17 @@ export function parsePinValidForMultipleSignatures(pwStatus: Buffer): boolean {
  *
  * @param kdfDo - Value of DO F9, or `undefined` if the card does not have it.
  * @returns `none` for an absent, empty or `81 01 00` KDF-DO, else the iterated-salted S2K parameters.
- * @throws "unsupported KDF" for anything else.
+ * @throws "unsupported KDF" for anything else, and "KDF iteration count too large" above `MAX_KDF_ITERATION_OCTETS`.
  */
 export function parseKdfDo(kdfDo: Buffer | undefined): KdfParameters {
   if (kdfDo === undefined || kdfDo.length === 0) {
     return KDF_NONE;
   }
+  let kdf: KdfParameters;
   try {
-    return decodeKdfDo(kdfDo);
+    kdf = decodeKdfDo(kdfDo);
   } catch (cause) {
     throw new Error('Card uses an unsupported KDF (KDF-DO not understood)', { cause });
   }
+  return assertIterationCountWithinCap(kdf);
 }

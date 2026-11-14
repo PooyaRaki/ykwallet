@@ -1,4 +1,5 @@
 import { describe, expect, test as it } from 'bun:test';
+import { MAX_KDF_ITERATION_OCTETS } from './card.constants.ts';
 import {
   parseFirmwareVersion,
   parseKdfDo,
@@ -83,15 +84,25 @@ describe('parseKdfDo', () => {
   });
 
   it('parses SHA-512 and copies the salt', () => {
-    const kdfDo = hex('81 01 03 82 01 0A 83 04 FF FF FF FF 84 08 01 02 03 04 05 06 07 08');
+    const kdfDo = hex('81 01 03 82 01 0A 83 04 00 00 10 00 84 08 01 02 03 04 05 06 07 08');
     const kdf = parseKdfDo(kdfDo);
     kdfDo.fill(0);
     expect(kdf).toEqual({
       kind: 'iterated-salted-s2k',
       hashAlgorithm: 'sha512',
-      iterationCount: 0xff_ff_ff_ff,
+      iterationCount: 0x10_00,
       pw1Salt: hex('01 02 03 04 05 06 07 08'),
     });
+  });
+
+  it('accepts an iteration count of exactly the cap', () => {
+    const kdfDo = hex('81 01 03 82 01 08 83 04 10 00 00 00 84 08 01 02 03 04 05 06 07 08');
+    expect(parseKdfDo(kdfDo)).toMatchObject({ iterationCount: MAX_KDF_ITERATION_OCTETS });
+  });
+
+  it('rejects an iteration count above the cap', () => {
+    const kdfDo = hex('81 01 03 82 01 08 83 04 10 00 00 01 84 08 01 02 03 04 05 06 07 08');
+    expect(() => parseKdfDo(kdfDo)).toThrow('KDF iteration count too large');
   });
 
   it.each([
