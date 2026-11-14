@@ -1,8 +1,10 @@
 import { describe, expect, test as it } from 'bun:test';
 import type { KdfParameters } from '#src/types/card.types.ts';
-import { derivePinVerifier } from '#src/openpgp/kdf.ts';
+import { createKdfDo, derivePinVerifier } from '#src/openpgp/kdf.ts';
+import { parseKdfDo } from '#src/openpgp/card-data.ts';
+import { DEFAULT_ADMIN_PIN, DEFAULT_USER_PIN } from '#src/openpgp/openpgp.constants.ts';
 import { MAX_KDF_ITERATION_OCTETS } from '#src/openpgp/card.constants.ts';
-import { fakePin } from '#src/testing/faker.ts';
+import { fakeBytes, fakePin } from '#src/testing/faker.ts';
 
 // Expected digests were computed once with an independent implementation (Python hashlib):
 //   unit = salt + pin; data = (unit * n)[:max(count, len(unit))]; hashlib.new(h, data).hexdigest()
@@ -17,7 +19,10 @@ const pin = Buffer.from('123456', 'utf8');
  *
  * @returns {KdfParameters} The KDF parameters.
  */
-function s2k(hashAlgorithm: 'sha256' | 'sha512', iterationCount: number): KdfParameters {
+function s2k(
+  hashAlgorithm: 'sha256' | 'sha512',
+  iterationCount: number,
+): Extract<KdfParameters, { kind: 'iterated-salted-s2k' }> {
   return { kind: 'iterated-salted-s2k', hashAlgorithm, iterationCount, pw1Salt: salt, pw3Salt: undefined };
 }
 
@@ -69,6 +74,43 @@ describe('derivePinVerifier', () => {
   it('refuses an iteration count above the cap itself, before hashing', () => {
     expect(() => derivePinVerifier(pin, s2k('sha256', MAX_KDF_ITERATION_OCTETS + 1))).toThrow(
       'KDF iteration count too large',
+    );
+  });
+});
+
+describe('derivePinVerifier for the admin PIN', () => {
+  it('uses the PW3 salt when the KDF-DO has one', () => {
+    const pw3Salt = fakeBytes(8);
+    const kdf: KdfParameters = { ...s2k('sha256', 20), pw3Salt };
+    const expected = derivePinVerifier(pin, { ...s2k('sha256', 20), pw1Salt: pw3Salt });
+    expect(derivePinVerifier(pin, kdf, 'admin')).toEqual(expected);
+  });
+
+  it('falls back to the PW1 salt without a PW3 salt', () => {
+    expect(derivePinVerifier(pin, s2k('sha256', 20), 'admin')).toEqual(derivePinVerifier(pin, s2k('sha256', 20)));
+  });
+});
+
+describe('createKdfDo', () => {
+  it('encodes parameters that parse back to the same KDF', () => {
+    const { kdf, encoded } = createKdfDo(fakeBytes);
+    expect(parseKdfDo(encoded)).toEqual(kdf);
+  });
+
+  it('writes the tags in order with the initial hashes of the default PINs', () => {
+    const { kdf, encoded } = createKdfDo(fakeBytes);
+    const userHash = derivePinVerifier(Buffer.from(DEFAULT_USER_PIN), kdf);
+    const adminHash = derivePinVerifier(Buffer.from(DEFAULT_ADMIN_PIN), kdf, 'admin');
+    const tags: number[] = [];
+    let offset = 0;
+    while (offset < encoded.length) {
+      tags.push(encoded.readUInt8(offset));
+      offset += 2 + encoded.readUInt8(offset + 1);
+    }
+    expect(tags).toEqual([0x81, 0x82, 0x83, 0x84, 0x85, 0x86, 0x87, 0x88]);
+    expect(encoded.subarray(0, 12).toString('hex')).toBe('810103820108830400780000');
+    expect(encoded.subarray(-68).toString('hex')).toBe(
+      `8720${userHash.toString('hex')}8820${adminHash.toString('hex')}`,
     );
   });
 });

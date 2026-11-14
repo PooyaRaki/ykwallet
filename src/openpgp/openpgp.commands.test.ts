@@ -1,5 +1,4 @@
 import { describe, expect, test as it } from 'bun:test';
-import type { Transmit } from '#src/types/apdu.types.ts';
 import type { KdfParameters } from '#src/types/card.types.ts';
 import {
   computeDigitalSignature,
@@ -10,38 +9,7 @@ import {
 } from '#src/openpgp/openpgp.commands.ts';
 import { fakeBytes, fakePin } from '#src/testing/faker.ts';
 import { hexBytes } from '#src/testing/hex-bytes.ts';
-
-/** Records the APDUs passed to transmit: the live buffer and a copy taken at transmit time. */
-interface Recorded {
-  readonly transmit: Transmit;
-  readonly live: Buffer[];
-  readonly copies: Buffer[];
-}
-
-/**
- * Builds a transmit that answers every APDU with the same response.
- *
- * @param {string} response - The raw response, as spaced hex.
- *
- * @returns {Recorded} The transmit function, the APDUs it received, and copies taken on receipt.
- */
-function answering(response: string): Recorded {
-  const live: Buffer[] = [];
-  const copies: Buffer[] = [];
-  /**
-   * Records the APDU (and a copy of it, to compare after zeroing) and answers.
-   *
-   * @param {Buffer} apdu - The command APDU.
-   *
-   * @returns {Promise<Buffer>} The fixed response.
-   */
-  const transmit: Transmit = (apdu) => {
-    live.push(apdu);
-    copies.push(Buffer.from(apdu));
-    return Promise.resolve(hexBytes(response));
-  };
-  return { transmit, live, copies };
-}
+import { answering } from '#src/testing/recording-transmit.ts';
 
 const point =
   '04 0832944c 5e70446e e843315f 523239a4 26c80f61 c2866da8 2d8c6269 eb537453 ' +

@@ -57,7 +57,10 @@ export const KDF_TAG = {
   HASH_ALGORITHM: 0x82,
   ITERATION_COUNT: 0x83,
   PW1_SALT: 0x84,
+  RESETTING_CODE_SALT: 0x85,
   PW3_SALT: 0x86,
+  PW1_INITIAL_HASH: 0x87,
+  PW3_INITIAL_HASH: 0x88,
 } as const;
 
 /**
@@ -78,6 +81,9 @@ export const KDF_HASH_ID = {
   SHA256: 0x08,
   SHA512: 0x0a,
 } as const;
+
+/** Iteration count (octets hashed) of the KDF that setup writes: 0x780000, ykman's default. */
+export const KDF_SETUP_ITERATION_COUNT = 0x78_00_00;
 
 /** Length in bytes of the KDF iteration count (big-endian). */
 export const KDF_ITERATION_COUNT_LENGTH = 4;

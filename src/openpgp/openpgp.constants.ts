@@ -8,6 +8,10 @@ export const OPENPGP_INS = {
   GENERATE_ASYMMETRIC_KEY_PAIR: 0x47,
   PERFORM_SECURITY_OPERATION: 0x2a,
   GET_DATA: 0xca,
+  PUT_DATA: 0xda,
+  PUT_DATA_ODD: 0xdb,
+  CHANGE_REFERENCE_DATA: 0x24,
+  RESET_RETRY_COUNTER: 0x2c,
 } as const;
 
 /** P1/P2 parameters for the OpenPGP commands this tool sends. */
@@ -16,6 +20,10 @@ export const OPENPGP_PARAMS = {
   READ_PUBLIC_KEY: [0x81, 0x00],
   VERIFY_PW1_SIGN: [0x00, 0x81],
   COMPUTE_DIGITAL_SIGNATURE: [0x9e, 0x9a],
+  VERIFY_PW3: [0x00, 0x83],
+  PUT_DATA_KEY_IMPORT: [0x3f, 0xff],
+  CHANGE_PW3: [0x00, 0x83],
+  RESET_PW1: [0x02, 0x81],
 } as const;
 
 /** P1 of GET DATA for a simple data object (P2 carries the tag). */
@@ -37,6 +45,18 @@ export const PW1_MIN_LENGTH = 6;
 
 /** Maximum length of the OpenPGP user PIN (PW1), in bytes. */
 export const PW1_MAX_LENGTH = 127;
+
+/** Minimum length of the OpenPGP admin PIN (PW3), in bytes. */
+export const PW3_MIN_LENGTH = 8;
+
+/** Maximum length of the OpenPGP admin PIN (PW3), in bytes. */
+export const PW3_MAX_LENGTH = 127;
+
+/** The user PIN of a freshly reset card. */
+export const DEFAULT_USER_PIN = '123456';
+
+/** The admin PIN of a freshly reset card. */
+export const DEFAULT_ADMIN_PIN = '12345678';
 
 /** Size in bytes of an uncompressed secp256k1 point (`04 ‖ x ‖ y`). */
 export const UNCOMPRESSED_POINT_BYTES = 65;

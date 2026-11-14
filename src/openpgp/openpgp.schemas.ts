@@ -12,11 +12,13 @@ import {
   AID_SERIAL_LENGTH,
   KDF_ITERATION_COUNT_LENGTH,
 } from '#src/openpgp/card.constants.ts';
-import { isOnSecp256k1, isValidPinLength } from '#src/openpgp/openpgp.validators.ts';
+import { isOnSecp256k1, isValidAdminPinLength, isValidPinLength } from '#src/openpgp/openpgp.validators.ts';
 import {
   OPENPGP_AID,
   PW1_MAX_LENGTH,
   PW1_MIN_LENGTH,
+  PW3_MAX_LENGTH,
+  PW3_MIN_LENGTH,
   UNCOMPRESSED_POINT_BYTES,
   UNCOMPRESSED_POINT_PREFIX,
 } from '#src/openpgp/openpgp.constants.ts';
@@ -24,6 +26,11 @@ import {
 /** The raw OpenPGP user PIN (PW1) as bytes, checked before any KDF is applied: 6–127 bytes. */
 export const pinBytesSchema = bufferSchema.refine((pin) => isValidPinLength(pin.length), {
   message: `PIN must be ${PW1_MIN_LENGTH}–${PW1_MAX_LENGTH} bytes`,
+});
+
+/** The raw OpenPGP admin PIN (PW3) as bytes, checked before any KDF is applied: 8–127 bytes. */
+export const adminPinBytesSchema = bufferSchema.refine((pin) => isValidAdminPinLength(pin.length), {
+  message: `Admin PIN must be ${PW3_MIN_LENGTH}–${PW3_MAX_LENGTH} bytes`,
 });
 
 /** The digest sent to the card for signing. */

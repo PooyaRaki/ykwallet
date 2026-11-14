@@ -1,0 +1,138 @@
+import { sendCommand } from '#src/apdu/apdu.transport.ts';
+import { derivePinVerifier } from '#src/openpgp/kdf.ts';
+import { parseWith } from '#src/utils/validation/validation.ts';
+import { buildKeyImportData } from '#src/openpgp/key-import.ts';
+import { formatTag } from '#src/utils/encoding/hex.ts';
+import type { Transmit } from '#src/types/apdu.types.ts';
+import type { KdfParameters } from '#src/types/card.types.ts';
+import type { SealedSecret } from '#src/secrets/sealed-secret.ts';
+import { adminPinBytesSchema, pinBytesSchema } from '#src/openpgp/openpgp.schemas.ts';
+import { OPENPGP_INS, OPENPGP_PARAMS } from '#src/openpgp/openpgp.constants.ts';
+
+/**
+ * Verifies the admin PIN (PW3), applying the card's KDF first. The derived verifier and the encoded APDU are zeroed
+ * after transmit; the caller owns `pin` and must zero it.
+ *
+ * @param {Transmit} transmit - Sends one raw APDU to the card.
+ * @param {Buffer} pin - The raw admin PIN bytes (8–127; not modified).
+ * @param {KdfParameters} kdf - The card's KDF parameters.
+ *
+ * @throws {Error} If the PIN is malformed or wrong (the message includes the remaining tries, never the PIN).
+ */
+export async function verifyAdminPin(transmit: Transmit, pin: Buffer, kdf: KdfParameters): Promise<void> {
+  const verifier = derivePinVerifier(parseWith(adminPinBytesSchema, pin, 'Admin PIN'), kdf, 'admin');
+  try {
+    await sendCommand(transmit, {
+      ins: OPENPGP_INS.VERIFY,
+      params: OPENPGP_PARAMS.VERIFY_PW3,
+      data: verifier,
+      description: 'Admin PIN',
+      sensitive: true,
+    });
+  } finally {
+    verifier.fill(0);
+  }
+}
+
+/**
+ * Writes a data object with PUT DATA. Needs the admin PIN verified first.
+ *
+ * @param {Transmit} transmit - Sends one raw APDU to the card.
+ * @param {number} tag - Single-byte data object tag (sent as P2).
+ * @param {Buffer} data - The data object's new value (not modified).
+ * @param {string} description - Names the write in error messages.
+ *
+ * @throws {ApduStatusError} If the card rejects the write.
+ */
+export async function putData(transmit: Transmit, tag: number, data: Buffer, description: string): Promise<void> {
+  await sendCommand(transmit, {
+    ins: OPENPGP_INS.PUT_DATA,
+    params: [0x00, tag],
+    data,
+    description: `${description} (PUT DATA ${formatTag(tag)})`,
+  });
+}
+
+/**
+ * Imports the private key into the signature slot. The plaintext import data and the encoded APDU are zeroed after
+ * transmit. Needs the admin PIN verified first.
+ *
+ * @param {Transmit} transmit - Sends one raw APDU to the card.
+ * @param {SealedSecret} key - The 32-byte private key; the caller destroys it.
+ *
+ * @throws {ApduStatusError} If the card rejects the import.
+ */
+export async function importSignatureKey(transmit: Transmit, key: SealedSecret): Promise<void> {
+  const data = buildKeyImportData(key);
+  try {
+    await sendCommand(transmit, {
+      ins: OPENPGP_INS.PUT_DATA_ODD,
+      params: OPENPGP_PARAMS.PUT_DATA_KEY_IMPORT,
+      data,
+      description: 'Import signature key',
+      sensitive: true,
+    });
+  } finally {
+    data.fill(0);
+  }
+}
+
+/**
+ * Sets a new user PIN (PW1) with RESET RETRY COUNTER. Needs the admin PIN verified first. The derived verifier and
+ * the encoded APDU are zeroed after transmit; the caller owns `newPin` and must zero it.
+ *
+ * @param {Transmit} transmit - Sends one raw APDU to the card.
+ * @param {Buffer} newPin - The new raw user PIN bytes (6–127; not modified).
+ * @param {KdfParameters} kdf - The card's KDF parameters.
+ *
+ * @throws {Error} If the PIN is malformed (the message never includes the PIN) or the card rejects the change.
+ */
+export async function resetUserPin(transmit: Transmit, newPin: Buffer, kdf: KdfParameters): Promise<void> {
+  const verifier = derivePinVerifier(parseWith(pinBytesSchema, newPin, 'New PIN'), kdf);
+  try {
+    await sendCommand(transmit, {
+      ins: OPENPGP_INS.RESET_RETRY_COUNTER,
+      params: OPENPGP_PARAMS.RESET_PW1,
+      data: verifier,
+      description: 'Set user PIN',
+      sensitive: true,
+    });
+  } finally {
+    verifier.fill(0);
+  }
+}
+
+/**
+ * Changes the admin PIN (PW3), sending `oldVerifier ‖ newVerifier`. Both verifiers, their concatenation and the
+ * encoded APDU are zeroed after transmit; the caller owns both raw PINs and must zero them.
+ *
+ * @param {Transmit} transmit - Sends one raw APDU to the card.
+ * @param {Buffer} oldPin - The current raw admin PIN bytes (8–127; not modified).
+ * @param {Buffer} newPin - The new raw admin PIN bytes (8–127; not modified).
+ * @param {KdfParameters} kdf - The card's KDF parameters.
+ *
+ * @throws {Error} If a PIN is malformed (the message never includes the PIN) or the card rejects the change.
+ */
+export async function changeAdminPin(
+  transmit: Transmit,
+  oldPin: Buffer,
+  newPin: Buffer,
+  kdf: KdfParameters,
+): Promise<void> {
+  const oldVerifier = derivePinVerifier(parseWith(adminPinBytesSchema, oldPin, 'Old admin PIN'), kdf, 'admin');
+  const newVerifier = derivePinVerifier(parseWith(adminPinBytesSchema, newPin, 'New admin PIN'), kdf, 'admin');
+  const data = Buffer.concat([oldVerifier, newVerifier]);
+  try {
+    await sendCommand(transmit, {
+      ins: OPENPGP_INS.CHANGE_REFERENCE_DATA,
+      params: OPENPGP_PARAMS.CHANGE_PW3,
+      data,
+      description: 'Change admin PIN',
+      sensitive: true,
+    });
+  } finally {
+    oldVerifier.fill(0);
+    newVerifier.fill(0);
+    data.fill(0);
+  }
+}

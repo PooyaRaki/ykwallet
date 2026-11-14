@@ -4,6 +4,9 @@ export type TouchPolicy = 'off' | 'on' | 'fixed' | 'cached' | 'cached-fixed' | '
 /** Hash algorithm of the OpenPGP iterated-salted S2K. */
 export type KdfHashAlgorithm = 'sha256' | 'sha512';
 
+/** Which PIN a KDF applies to: the user PIN (PW1) or the admin PIN (PW3). */
+export type PinReference = 'user' | 'admin';
+
 /** PIN key derivation configured on the card (KDF-DO F9). */
 export type KdfParameters =
   | {
