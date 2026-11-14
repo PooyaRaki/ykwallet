@@ -1,5 +1,5 @@
 import type { Hex } from 'viem';
-import { HEX_RADIX, BITS_PER_BYTE, BYTE_MAX, HEX_CHARS_PER_BYTE } from './encoding.constants.ts';
+import { HEX_RADIX, BITS_PER_BYTE, BYTE_MAX, HEX_CHARS_PER_BYTE, TWO_BYTE_TAG_MAX } from './encoding.constants.ts';
 
 /**
  * Encodes a buffer as a `0x`-prefixed hex string.
@@ -47,7 +47,11 @@ export function bufferToBigInt(buffer: Buffer): bigint {
  *
  * @param tag - Tag value (0 to 0xFFFF).
  * @returns E.g. `07`, `4F` or `5F50`.
+ * @throws If `tag` is not an integer from 0 to 0xFFFF.
  */
 export function formatTag(tag: number): string {
+  if (!Number.isInteger(tag) || tag < 0 || tag > TWO_BYTE_TAG_MAX) {
+    throw new Error(`Invalid data object tag ${tag}`);
+  }
   return toPaddedHex(tag, tag > BYTE_MAX ? 2 : 1).toUpperCase();
 }

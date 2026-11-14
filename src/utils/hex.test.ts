@@ -1,5 +1,6 @@
 import { describe, expect, test as it } from 'bun:test';
 import { bufferToBigInt, bufferToHex, formatTag, hexToBuffer, toPaddedHex } from './hex.ts';
+import { TWO_BYTE_TAG_MAX } from './encoding.constants.ts';
 
 describe('hex helpers', () => {
   it('bufferToHex', () => {
@@ -25,7 +26,15 @@ describe('hex helpers', () => {
   it('formatTag pads to 2 upper-case hex digits, or 4 for a two-byte tag', () => {
     expect(formatTag(0x07)).toBe('07');
     expect(formatTag(0x4f)).toBe('4F');
-    expect(formatTag(0x1_01)).toBe('0101');
-    expect(formatTag(0x5f_50)).toBe('5F50');
+    // biome-ignore lint/style/useNumericSeparators: a two-byte tag, written as in the OpenPGP card spec.
+    expect(formatTag(0x0101)).toBe('0101');
+    // biome-ignore lint/style/useNumericSeparators: a two-byte tag, written as in the OpenPGP card spec.
+    expect(formatTag(0x5f50)).toBe('5F50');
+    expect(formatTag(0)).toBe('00');
+    expect(formatTag(TWO_BYTE_TAG_MAX)).toBe('FFFF');
+  });
+
+  it.each([-1, 1.5, TWO_BYTE_TAG_MAX + 1, Number.NaN, Number.POSITIVE_INFINITY])('formatTag rejects %p', (tag) => {
+    expect(() => formatTag(tag)).toThrow('Invalid data object tag');
   });
 });

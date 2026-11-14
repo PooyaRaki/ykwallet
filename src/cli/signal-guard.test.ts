@@ -107,4 +107,17 @@ describe('handOverSignals', () => {
     interactive.remove();
     expect(signals.handlerCount()).toBe(0);
   });
+
+  it('reinstalls the interactive handlers when installing the session guard throws', () => {
+    const signals = new FakeSignals();
+    const interactive = createExitOnSignal(signals);
+    interactive.install();
+    const guard = handOverSignals(interactive, () => {
+      throw new Error('guard failed');
+    });
+    expect(() => guard(() => Promise.resolve())).toThrow('guard failed');
+    expect(signals.handlerCount()).toBe(2);
+    signals.emit('SIGINT');
+    expect(signals.exitCodes).toEqual([130]);
+  });
 });

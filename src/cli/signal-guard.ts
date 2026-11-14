@@ -105,7 +105,7 @@ export function createExitOnSignal(signals: Pick<ProcessSignals, 'on' | 'removeL
 
 /**
  * Wraps a session guard so that exactly one handler set is active at a time: the interactive handlers are removed
- * while the session guard is installed, and installed again once it is released.
+ * while the session guard is installed, and installed again once it is released (or if installing it throws).
  *
  * @param interactive - The interactive-phase handlers.
  * @param guard - The card session guard.
@@ -114,7 +114,13 @@ export function createExitOnSignal(signals: Pick<ProcessSignals, 'on' | 'removeL
 export function handOverSignals(interactive: SignalHandlers, guard: SessionGuard): SessionGuard {
   return (close) => {
     interactive.remove();
-    const release = guard(close);
+    let release: () => void;
+    try {
+      release = guard(close);
+    } catch (error) {
+      interactive.install();
+      throw error;
+    }
     return (): void => {
       release();
       interactive.install();
