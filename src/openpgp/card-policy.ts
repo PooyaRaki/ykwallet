@@ -1,32 +1,6 @@
-import type { CardInfo, FirmwareVersion } from '../types/card.types.ts';
+import type { CardInfo } from '../types/card.types.ts';
+import { formatFirmware, isFirmwareOlderThan } from './firmware.ts';
 import { MIN_SAFE_FIRMWARE, REQUIRED_TOUCH_POLICIES } from './card.constants.ts';
-
-/**
- * Formats a firmware version as `major.minor.patch`.
- *
- * @param version - Firmware version.
- * @returns The formatted version.
- */
-function formatFirmware(version: FirmwareVersion): string {
-  return `${version.major}.${version.minor}.${version.patch}`;
-}
-
-/**
- * Checks whether `version` is older than `minimum`.
- *
- * @param version - Version to check.
- * @param minimum - Minimum version.
- * @returns True if `version` < `minimum`.
- */
-function isOlderThan(version: FirmwareVersion, minimum: FirmwareVersion): boolean {
-  if (version.major !== minimum.major) {
-    return version.major < minimum.major;
-  }
-  if (version.minor !== minimum.minor) {
-    return version.minor < minimum.minor;
-  }
-  return version.patch < minimum.patch;
-}
 
 /**
  * Lists the ways a card falls short of the signing policy. KDF absence is not a violation.
@@ -36,7 +10,7 @@ function isOlderThan(version: FirmwareVersion, minimum: FirmwareVersion): boolea
  */
 export function evaluateCardPolicy(info: CardInfo): readonly string[] {
   const violations: string[] = [];
-  if (isOlderThan(info.firmwareVersion, MIN_SAFE_FIRMWARE)) {
+  if (isFirmwareOlderThan(info.firmwareVersion, MIN_SAFE_FIRMWARE)) {
     violations.push(
       `Firmware ${formatFirmware(info.firmwareVersion)} is vulnerable to EUCLEAK (YSA-2024-03): the signing key ` +
         `can be extracted with physical access; use a YubiKey with firmware ${formatFirmware(MIN_SAFE_FIRMWARE)} or later`,

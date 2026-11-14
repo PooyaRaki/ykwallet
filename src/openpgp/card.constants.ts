@@ -72,3 +72,9 @@ export const S2K_BLOCK_BYTES = 65_536;
 
 /** First firmware not affected by EUCLEAK (YSA-2024-03). */
 export const MIN_SAFE_FIRMWARE: FirmwareVersion = { major: 5, minor: 7, patch: 0 };
+
+/** First firmware with KDF-DO support; from here on the card must report F9, or we refuse to send the PIN. */
+export const MIN_KDF_FIRMWARE: FirmwareVersion = { major: 5, minor: 2, patch: 0 };
+
+/** Status words meaning "data object absent / not supported" (6A88, 6A82, 6B00, 6D00). */
+export const ABSENT_STATUS_WORDS: readonly number[] = [0x6a_88, 0x6a_82, 0x6b_00, 0x6d_00];

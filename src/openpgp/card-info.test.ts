@@ -73,14 +73,60 @@ describe('readCardInfo', () => {
     const { transmit } = fakeCard([[uif, '6A 88']]);
     expect((await readCardInfo(transmit)).signatureTouchPolicy).toBe('unknown');
   });
+});
 
-  it('treats a rejected KDF-DO read as KDF none', async () => {
-    const { transmit } = fakeCard([[kdfDo, '6A 88']]);
+describe('readCardInfo KDF-DO handling', () => {
+  it.each(['6F 00', '69 82', '6A 88', '6D 00'])(
+    'fails closed when F9 is rejected with %s on firmware 5.7.2',
+    async (sw) => {
+      const { transmit } = fakeCard([[kdfDo, sw]]);
+      await expect(readCardInfo(transmit)).rejects.toThrow(
+        'Card did not report its KDF settings; refusing to send the PIN',
+      );
+    },
+  );
+
+  it('fails closed when F9 is absent (6A88) on firmware 5.4.3', async () => {
+    const { transmit } = fakeCard([
+      [version, '05 04 03 90 00'],
+      [kdfDo, '6A 88'],
+    ]);
+    await expect(readCardInfo(transmit)).rejects.toThrow('refusing to send the PIN');
+  });
+
+  it('fails closed on F9 absent at exactly firmware 5.2.0', async () => {
+    const { transmit } = fakeCard([
+      [version, '05 02 00 90 00'],
+      [kdfDo, '6A 88'],
+    ]);
+    await expect(readCardInfo(transmit)).rejects.toThrow('refusing to send the PIN');
+  });
+
+  it.each(['6A 88', '6A 82', '6B 00', '6D 00'])('treats F9 → %s on firmware 5.1.2 as KDF none', async (sw) => {
+    const { transmit } = fakeCard([
+      [version, '05 01 02 90 00'],
+      [kdfDo, sw],
+    ]);
     expect((await readCardInfo(transmit)).kdf).toEqual({ kind: 'none' });
   });
 
-  it('propagates transport failures of optional reads', async () => {
-    const { transmit } = fakeCard([[kdfDo, '90']]);
+  it.each([
+    ['6F 00', 'SW=6F00'],
+    ['69 82', 'SW=6982'],
+  ])('rethrows F9 → %s on firmware 5.1.2 as a clear error', async (sw, named) => {
+    const { transmit } = fakeCard([
+      [version, '05 01 02 90 00'],
+      [kdfDo, sw],
+    ]);
+    const error = await readCardInfo(transmit).catch((caught: unknown) => caught);
+    expect(String(error)).toContain('Reading the KDF settings failed');
+    expect(String(error)).toContain(named);
+  });
+});
+
+describe('readCardInfo errors and flags', () => {
+  it.each([uif, kdfDo])('propagates transport failures of %s', async (apdu) => {
+    const { transmit } = fakeCard([[apdu, '90']]);
     await expect(readCardInfo(transmit)).rejects.toThrow('Invalid card response');
   });
 
