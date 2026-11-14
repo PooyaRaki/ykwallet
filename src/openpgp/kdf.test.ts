@@ -1,0 +1,63 @@
+import { describe, expect, test as it } from 'bun:test';
+import type { KdfParameters } from '../types/card.types.ts';
+import { derivePinVerifier } from './kdf.ts';
+
+// Expected digests were computed once with an independent implementation (Python hashlib):
+//   unit = salt + pin; data = (unit * n)[:max(count, len(unit))]; hashlib.new(h, data).hexdigest()
+const salt = Buffer.from('0102030405060708', 'hex');
+const pin = Buffer.from('123456', 'utf8');
+
+/**
+ * Builds iterated-salted S2K parameters for the test PIN salt.
+ *
+ * @param hashAlgorithm - Hash to use.
+ * @param iterationCount - Number of octets to hash.
+ * @returns The KDF parameters.
+ */
+function s2k(hashAlgorithm: 'sha256' | 'sha512', iterationCount: number): KdfParameters {
+  return { kind: 'iterated-salted-s2k', hashAlgorithm, iterationCount, pw1Salt: salt };
+}
+
+describe('derivePinVerifier', () => {
+  it('returns a copy of the PIN when KDF is off', () => {
+    const verifier = derivePinVerifier(pin, { kind: 'none' });
+    expect(verifier).toEqual(pin);
+    verifier.fill(0);
+    expect(pin.toString('utf8')).toBe('123456');
+  });
+
+  it.each([
+    { hash: 'sha256', count: 10, expected: '1ae0f104 3e1492a1 acffc231 9de52fa4 713cf4bf d7123563 345550f0 da8eee9a' },
+    { hash: 'sha256', count: 20, expected: '55afbadc a2968df8 494c1f80 aa85cb18 996a4217 e33b206b 0ec65319 e329ad3f' },
+    {
+      hash: 'sha256',
+      count: 65_536,
+      expected: '11d50ae2 dcc9cf90 35684691 92fee943 69203b01 0e9671b2 7738ad80 bd800cca',
+    },
+    {
+      hash: 'sha256',
+      count: 200_003,
+      expected: '34144074 49d658d6 233247dd a2815668 f161dfca e79cb194 921576cb aa7c4138',
+    },
+    {
+      hash: 'sha512',
+      count: 65_536,
+      expected:
+        'e1208484 b4b89829 e5008524 87ec2c41 e0177550 dbcaa9e3 a1e530c5 779a8a38 78a2454d f3810389 60897ac5 2a878d11 6c01ee38 de7167ec 0139dd28 ff07a7aa',
+    },
+    {
+      hash: 'sha512',
+      count: 0x78_00_00,
+      expected:
+        '4142dc26 0ee2141f bffb2d53 23e32db0 c50b761d 1b71ede7 12da355f 8d3fb44d 5b803e86 d2afc7a5 0524fa45 d5747f0d d40b525c 13e5cdfc 002ff8db 21108019',
+    },
+  ] as const)('matches hashlib for $hash with count $count', ({ hash, count, expected }) => {
+    expect(derivePinVerifier(pin, s2k(hash, count))).toEqual(Buffer.from(expected.replaceAll(' ', ''), 'hex'));
+  });
+
+  it('does not modify the PIN or the salt', () => {
+    derivePinVerifier(pin, s2k('sha256', 65_536));
+    expect(pin.toString('utf8')).toBe('123456');
+    expect(salt.toString('hex')).toBe('0102030405060708');
+  });
+});

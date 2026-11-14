@@ -22,9 +22,11 @@ import { isSuccess, hasMoreData, createStatusError, parseApduResponse } from './
  */
 function encodeCommand(command: ApduCommand): Buffer {
   const { ins, params, data, expectResponse = false } = parseWith(apduCommandSchema, command, 'APDU command');
-  const body = data.length > 0 ? concatBytes(data.length, data) : Buffer.alloc(0);
-  const expectedLength = expectResponse ? Buffer.from([LE_MAX]) : Buffer.alloc(0);
-  return concatBytes(CLA, ins, ...params, body, expectedLength);
+  // Lc and data are spread straight into the final buffer, so a sensitive payload is never copied into an
+  // intermediate buffer that would escape zeroing.
+  const body = data.length > 0 ? [data.length, data] : [];
+  const expectedLength = expectResponse ? [LE_MAX] : [];
+  return concatBytes(CLA, ins, ...params, ...body, ...expectedLength);
 }
 
 /**

@@ -5,6 +5,7 @@ import { parseRawSignature } from '../signature/ecdsa.ts';
 import { bufferToHex, hexToBuffer } from '../utils/hex.ts';
 import type { SignedHash } from '../types/signature.types.ts';
 import { toRecoverableSignature } from '../signature/recovery.ts';
+import { readCardInfo } from '../openpgp/card-info.ts';
 import type { SignSafeTxHashRequest } from '../types/safe.types.ts';
 import {
   selectOpenPgp,
@@ -38,7 +39,13 @@ export async function signSafeTxHash(request: SignSafeTxHashRequest): Promise<Si
   const signer = await readSignerAddress(transmit);
   observer.onSignerResolved(signer, hash);
 
-  await verifySigningPin(transmit, pin);
+  const { kdf } = await readCardInfo(transmit);
+  const pinBytes = Buffer.from(pin, 'utf8');
+  try {
+    await verifySigningPin(transmit, pinBytes, kdf);
+  } finally {
+    pinBytes.fill(0);
+  }
   observer.onAwaitingTouch();
   const rawSignature = await computeDigitalSignature(transmit, hexToBuffer(hash));
 

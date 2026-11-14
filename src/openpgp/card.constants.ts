@@ -1,0 +1,71 @@
+import type { FirmwareVersion, TouchPolicy } from '../types/card.types.ts';
+
+/** Tags of the data objects read with GET DATA. */
+export const DATA_OBJECT_TAG = {
+  /** Application identifier. */
+  AID: 0x4f,
+  /** PW status bytes. */
+  PW_STATUS: 0xc4,
+  /** User interaction flag (touch policy) of the signature key. */
+  UIF_SIGNATURE: 0xd6,
+  /** KDF-DO. */
+  KDF: 0xf9,
+} as const;
+
+/** Length in bytes of the full OpenPGP card AID. */
+export const AID_LENGTH = 16;
+
+/** Offset of the 4-byte serial number inside the AID. */
+export const AID_SERIAL_OFFSET = 10;
+
+/** Length in bytes of the serial number inside the AID. */
+export const AID_SERIAL_LENGTH = 4;
+
+/** Length in bytes of the Yubico GET VERSION response (major, minor, patch). */
+export const FIRMWARE_VERSION_LENGTH = 3;
+
+/** Touch policies indexed by the first byte of the UIF data object. */
+export const TOUCH_POLICY_BY_UIF: readonly TouchPolicy[] = ['off', 'on', 'fixed', 'cached', 'cached-fixed'];
+
+/** Touch policies that require a touch for every signature. */
+export const REQUIRED_TOUCH_POLICIES: readonly TouchPolicy[] = ['on', 'fixed'];
+
+/** First PW status byte values. */
+export const PW1_VALIDITY = {
+  /** PW1 is valid for one PSO:CDS only. */
+  ONCE: 0x00,
+  /** PW1 stays valid for several PSO:CDS. */
+  MULTIPLE: 0x01,
+} as const;
+
+/** Tags inside the KDF-DO. */
+export const KDF_TAG = {
+  ALGORITHM: 0x81,
+  HASH_ALGORITHM: 0x82,
+  ITERATION_COUNT: 0x83,
+  PW1_SALT: 0x84,
+} as const;
+
+/** KDF algorithm identifiers (KDF-DO tag 81). */
+export const KDF_ALGORITHM = {
+  NONE: 0x00,
+  ITERATED_SALTED_S2K: 0x03,
+} as const;
+
+/** KDF hash algorithm identifiers (KDF-DO tag 82, OpenPGP hash algorithm ids). */
+export const KDF_HASH_ID = {
+  SHA256: 0x08,
+  SHA512: 0x0a,
+} as const;
+
+/** Length in bytes of the KDF iteration count (big-endian). */
+export const KDF_ITERATION_COUNT_LENGTH = 4;
+
+/** Length in bytes of the KDF salt. */
+export const KDF_SALT_LENGTH = 8;
+
+/** Size of the repeated `salt ‖ PIN` block fed to the hash per update during S2K. */
+export const S2K_BLOCK_BYTES = 65_536;
+
+/** First firmware not affected by EUCLEAK (YSA-2024-03). */
+export const MIN_SAFE_FIRMWARE: FirmwareVersion = { major: 5, minor: 7, patch: 0 };
