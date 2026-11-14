@@ -1,7 +1,7 @@
 # YubiKey Safe Signer
 
 A command-line tool that signs [Safe](https://safe.global) multisig transactions with the OpenPGP signature key of a
-YubiKey, over PC/SC. It reads the transaction from a JSON file, checks it, computes the EIP-712 `safeTxHash` itself,
+YubiKey, over PC/SC. It takes the transaction as a JSON argument, checks it, computes the EIP-712 `safeTxHash` itself,
 shows you what the transaction does, and prints a 65-byte owner signature (`r‖s‖v`, `v` = 27/28) that Safe accepts.
 
 The tool never uses the network and never writes to the card. See [SECURITY.md](SECURITY.md) for the threat model and
@@ -28,12 +28,20 @@ refuses to change the lockfile. `@pokusew/pcsclite` is the only dependency allow
 ## Usage
 
 ```sh
-bun sign <safe-tx.json> [--signer 0x<address>] [--i-accept-insecure-card]
+bun sign '<safe-tx-json>' [--signer 0x<address>] [--i-accept-insecure-card]
 ```
+
+Pass the transaction JSON itself as the first argument, in single quotes so the shell leaves it alone:
+
+```sh
+bun sign '{"safeAddress":"0x…","chainId":11155111,…}' --signer 0x<address>
+```
+
+The JSON may span several lines inside the quotes. If you have it saved, `bun sign "$(cat tx.json)"` also works.
 
 Run it in an interactive terminal; it refuses to run if stdin is not a TTY. The steps are:
 
-1. It validates the file and computes the `safeTxHash`. If the file has a `safeTxHash`, it must match.
+1. It validates the JSON and computes the `safeTxHash`. If the JSON has a `safeTxHash`, it must match.
 2. It lists the connected YubiKeys (serial, firmware, signer address), reading them only. Pick one by number, or
    confirm the only one with `y`. With `--signer`, exactly one key must have that address.
 3. It opens an exclusive session to that card and checks that the serial and address are unchanged. It then applies
@@ -45,32 +53,32 @@ Run it in an interactive terminal; it refuses to run if stdin is not a TTY. The 
    YubiKey.
 
 Only the signature goes to stdout (`0x` followed by 130 hex digits). Prompts, the transaction details and errors go
-to stderr, so `bun sign tx.json > signature.txt` works. If the tool reports that no YubiKey was found and GnuPG is
+to stderr, so `bun sign '<safe-tx-json>' > signature.txt` works. If the tool reports that no YubiKey was found and GnuPG is
 running, run `gpgconf --kill scdaemon`, because scdaemon holds the card.
 
 ### Options
 
 | Option                     | Meaning                                                                                                                                      |
 | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `<safe-tx.json>`           | The transaction file (required, exactly one).                                                                                                |
+| `'<safe-tx-json>'`         | The transaction as JSON text (required, exactly one).                                                                                        |
 | `--signer 0x<address>`     | Use the YubiKey whose signature key has this address, instead of asking. The address must be all lower case or have a valid EIP-55 checksum. |
 | `--i-accept-insecure-card` | Sign even if the card breaks the card policy, with a loud warning. Not recommended.                                                          |
 
 ### Exit codes
 
-| Code  | Meaning                                                                                                                                                                           |
-| ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `0`   | Signed. The signature is on stdout.                                                                                                                                               |
-| `1`   | Any error or refusal, including invalid arguments or file, hash mismatch, card policy violation, a wrong PIN, or an answer other than `sign`. One `Error: …` line goes to stderr. |
-| `129` | SIGHUP (the terminal went away).                                                                                                                                                  |
-| `130` | Cancelled with Ctrl+C or Ctrl+D at a prompt, or SIGINT. A cancelled prompt prints `… cancelled` (for example `PIN entry cancelled`), without the `Error:` prefix.                 |
-| `143` | SIGTERM.                                                                                                                                                                          |
+| Code  | Meaning                                                                                                                                                                                       |
+| ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `0`   | Signed. The signature is on stdout.                                                                                                                                                           |
+| `1`   | Any error or refusal, including invalid arguments or transaction JSON, hash mismatch, card policy violation, a wrong PIN, or an answer other than `sign`. One `Error: …` line goes to stderr. |
+| `129` | SIGHUP (the terminal went away).                                                                                                                                                              |
+| `130` | Cancelled with Ctrl+C or Ctrl+D at a prompt, or SIGINT. A cancelled prompt prints `… cancelled` (for example `PIN entry cancelled`), without the `Error:` prefix.                             |
+| `143` | SIGTERM.                                                                                                                                                                                      |
 
 On SIGINT, SIGTERM or SIGHUP during the card session, the tool resets the card and then exits. It always restores the
 terminal. If stdin closes or fails while a prompt waits for input, the tool fails with `Error: Terminal input closed`
 (exit code `1`) and resets the card.
 
-## The transaction file
+## The transaction JSON
 
 ```json
 {
@@ -104,12 +112,12 @@ The addresses above are fake. The example is an ERC-20 `transfer` of 1000 units 
 | `operation`                                          | `0` (CALL) or `1` (DELEGATECALL).                                                    |
 | `safeTxHash`                                         | Optional. If present, it must equal the hash the tool computes.                      |
 
-The file must be a regular file of at most 1 MiB and valid UTF-8 JSON. Unknown keys and repeated keys are refused.
+The JSON must be at most 1 MiB. Unknown keys and repeated keys are refused.
 
 The transaction fields (`to` to `nonce`) and `safeTxHash` have the same names and values as in the Safe Transaction
 Service API response for a multisig transaction and in the transaction details in Safe{Wallet}. `safeAddress` is the
 API's `safe` field, `chainId` is the network, and `safeVersion` is the Safe's version, shown in Safe{Wallet} under
-Settings. The tool never uses the network, so get these values on another machine and copy the file over. When
+Settings. The tool never uses the network, so get these values on another machine and copy them over. When
 copying from the API, write numbers as decimal strings, write a `null` `data` as `"0x"`, and leave out the other
 fields. Including `safeTxHash` is recommended: the tool then refuses to sign if any field was copied wrong.
 

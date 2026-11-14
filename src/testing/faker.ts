@@ -1,0 +1,108 @@
+import { faker } from '@faker-js/faker';
+import { type Address, type Hex, getAddress } from 'viem';
+import type { FirmwareVersion } from '#src/types/yubikey.types.ts';
+import { LOWER_CASE_HEX_LETTER, UPPER_CASE_HEX_LETTER } from '#src/testing/testing.constants.ts';
+
+/**
+ * A random checksummed address with both upper- and lower-case letters, so that changing the case of one letter
+ * always breaks its checksum and its all-upper-case form is never the checksummed one.
+ *
+ * @returns {Address} A checksummed address with mixed-case letters.
+ */
+export function fakeAddress(): Address {
+  const address = getAddress(faker.finance.ethereumAddress());
+  return LOWER_CASE_HEX_LETTER.test(address) && UPPER_CASE_HEX_LETTER.test(address) ? address : fakeAddress();
+}
+
+/**
+ * A random byte value.
+ *
+ * @returns {number} An integer from 0 to 255.
+ */
+export function fakeByte(): number {
+  return faker.number.int({ min: 0, max: 0xff });
+}
+
+/**
+ * Random bytes.
+ *
+ * @param {number} length - How many bytes.
+ *
+ * @returns {Buffer} A new buffer of that length.
+ */
+export function fakeBytes(length: number): Buffer {
+  return Buffer.from(faker.helpers.multiple(fakeByte, { count: length }));
+}
+
+/**
+ * A random 32-byte hash.
+ *
+ * @returns {Hex} 64 lower-case hex digits after `0x`.
+ */
+export function fakeHash(): Hex {
+  return `0x${fakeBytes(32).toString('hex')}`;
+}
+
+/**
+ * A random card serial, as the card info reports it.
+ *
+ * @returns {string} 8 upper-case hex digits.
+ */
+export function fakeSerial(): string {
+  return fakeBytes(4).toString('hex').toUpperCase();
+}
+
+/**
+ * A random numeric PIN (valid for the card, and never a prefix of a prompt answer).
+ *
+ * @returns {string} 6 to 8 decimal digits.
+ */
+export function fakePin(): string {
+  return faker.string.numeric({ length: { min: 6, max: 8 }, allowLeadingZeros: true });
+}
+
+/**
+ * Distinct YubiKey reader names.
+ *
+ * @param {number} count - How many names.
+ *
+ * @returns {string[]} The names, in sorted order.
+ */
+export function fakeReaderNames(count: number): string[] {
+  return faker.helpers
+    .uniqueArray(() => `Yubico YubiKey OTP+FIDO+CCID ${faker.string.numeric(2)} 00`, count)
+    .toSorted((left, right) => left.localeCompare(right));
+}
+
+/**
+ * One random YubiKey reader name.
+ *
+ * @returns {string} A name that matches the YubiKey reader pattern.
+ */
+export function fakeReaderName(): string {
+  return fakeReaderNames(1)[0] ?? '';
+}
+
+/**
+ * A random decimal string of a uint256 field.
+ *
+ * @param {bigint} [max] - The largest value (default 2^64).
+ *
+ * @returns {string} A decimal number from 1 to `max`.
+ */
+export function fakeUint(max = 2n ** 64n): string {
+  return faker.number.bigInt({ min: 1n, max }).toString();
+}
+
+/**
+ * A random firmware version whose parts are all at least 1, so a lower version exists in each part.
+ *
+ * @returns {FirmwareVersion} Major, minor and patch from 1 to 9.
+ */
+export function fakeFirmwareVersion(): FirmwareVersion {
+  return {
+    major: faker.number.int({ min: 1, max: 9 }),
+    minor: faker.number.int({ min: 1, max: 9 }),
+    patch: faker.number.int({ min: 1, max: 9 }),
+  };
+}

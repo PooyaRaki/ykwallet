@@ -1,43 +1,29 @@
-// Runs the sign command end to end with fakes. Only imported by tests.
-import { type Hex, recoverAddress } from 'viem';
-import { FakeOutput } from './fake-output.ts';
-import { FakeContext } from './fake-context.ts';
-import { FakeSignals } from './fake-signals.ts';
-import { FakeTerminal } from './fake-terminal.ts';
-import type { FakeReader } from './fake-reader.ts';
-import { runSignCommand } from '../cli/sign-command.ts';
-import type { PcscFactory } from '../types/yubikey.types.ts';
-
-/** A single signature line on stdout. */
-const signatureLine = /^0x[0-9a-f]{130}\n$/u;
-
-/** Short reader timings for tests. */
-const timing = { timeoutMs: 60, settleMs: 5 } as const;
-
-/** Result of one CLI run. */
-export interface Run {
-  readonly exitCode: number;
-  readonly stdout: string;
-  readonly stderr: string;
-  readonly terminal: FakeTerminal;
-  readonly contexts: FakeContext[];
-  readonly signals: FakeSignals;
-}
-
-/** Fakes a test wants to control itself. */
-export interface RunFakes {
-  readonly signals?: FakeSignals;
-  readonly terminal?: FakeTerminal;
-}
+import { type Hex, isHex, recoverAddress } from 'viem';
+import { FakeOutput } from '#src/testing/fake-output.ts';
+import { FakeContext } from '#src/testing/fake-context.ts';
+import { FakeSignals } from '#src/testing/fake-signals.ts';
+import { FakeTerminal } from '#src/testing/fake-terminal.ts';
+import type { FakeReader } from '#src/testing/fake-reader.ts';
+import { runSignCommand } from '#src/cli/sign-command.ts';
+import type { PcscFactory } from '#src/types/yubikey.types.ts';
+import type { Run, RunFakes } from '#src/types/testing.types.ts';
+import { signatureLine, timing } from '#src/testing/testing.constants.ts';
 
 /**
  * Builds a PC/SC factory; each call creates a context announcing the next set of readers (the last set repeats).
  *
- * @param readerSets - Readers per context: the first for discovery, the second for the signing session.
- * @returns The factory and the contexts it created.
+ * @param {...FakeReader[]} readerSets - Readers per context: the first for discovery, the second for the signing
+ * session.
+ *
+ * @returns {{ factory: PcscFactory; contexts: FakeContext[] }} The factory, and every context it created so far.
  */
 export function fakePcsc(...readerSets: FakeReader[][]): { factory: PcscFactory; contexts: FakeContext[] } {
   const contexts: FakeContext[] = [];
+  /**
+   * Creates the next context and announces its readers on the next microtask.
+   *
+   * @returns {FakeContext} The new context.
+   */
   const factory: PcscFactory = () => {
     const context = new FakeContext();
     const readers = readerSets[Math.min(contexts.length, readerSets.length - 1)] ?? [];
@@ -55,11 +41,12 @@ export function fakePcsc(...readerSets: FakeReader[][]): { factory: PcscFactory;
 /**
  * Runs the sign command with fakes; the terminal's screen is stderr.
  *
- * @param args - Command-line arguments.
- * @param readerSets - Readers per PC/SC context.
- * @param typed - Keystrokes for each prompt, in order.
- * @param fakes - Signals and terminal to use instead of fresh ones.
- * @returns What happened.
+ * @param {readonly string[]} args - The command-line arguments.
+ * @param {FakeReader[][]} readerSets - Readers per PC/SC context, as for {@link fakePcsc}.
+ * @param {readonly string[]} [typed] - Keystrokes for each prompt, in order.
+ * @param {RunFakes} [fakes] - Signals and terminal to use instead of fresh ones.
+ *
+ * @returns {Promise<Run>} The exit code, both outputs, and the fakes for further checks.
  */
 export async function runSign(
   args: readonly string[],
@@ -88,9 +75,10 @@ export async function runSign(
 /**
  * Checks that every connection ended with a reset and every context was released exactly once.
  *
- * @param readers - Readers used.
- * @param contexts - Contexts created.
- * @returns True if so.
+ * @param {readonly FakeReader[]} readers - Every reader used in the run.
+ * @param {readonly FakeContext[]} contexts - Every PC/SC context created in the run.
+ *
+ * @returns {boolean} `true` when nothing was left connected or open.
  */
 export function allResetAndReleased(readers: readonly FakeReader[], contexts: readonly FakeContext[]): boolean {
   return (
@@ -103,10 +91,12 @@ export function allResetAndReleased(readers: readonly FakeReader[], contexts: re
 /**
  * Recovers the signer of the signature printed on stdout.
  *
- * @param stdout - Captured stdout.
- * @param hash - The hash that was signed.
- * @returns The recovered address, or undefined if stdout is not exactly one signature line.
+ * @param {string} stdout - What the command printed on stdout.
+ * @param {Hex} hash - The safeTxHash that was signed.
+ *
+ * @returns {Promise<Hex | undefined>} The recovered address, or undefined if stdout is not exactly one signature line.
  */
 export async function signerOf(stdout: string, hash: Hex): Promise<Hex | undefined> {
-  return signatureLine.test(stdout) ? await recoverAddress({ hash, signature: stdout.trim() as Hex }) : undefined;
+  const signature = stdout.trim();
+  return signatureLine.test(stdout) && isHex(signature) ? await recoverAddress({ hash, signature }) : undefined;
 }

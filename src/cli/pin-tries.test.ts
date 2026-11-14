@@ -1,8 +1,10 @@
 import { describe, expect, test as it } from 'bun:test';
-import { confirmPinTries } from './pin-tries.ts';
-import { RawTerminal } from './raw-terminal.ts';
-import { FakeTerminal } from '../testing/fake-terminal.ts';
-import { InputCancelledError } from './input-cancelled-error.ts';
+import { confirmPinTries } from '#src/cli/pin-tries.ts';
+import { RawTerminal } from '#src/cli/raw-terminal.ts';
+import { FakeTerminal } from '#src/testing/fake-terminal.ts';
+import { InputCancelledError } from '#src/cli/input-cancelled-error.ts';
+import { fakePin } from '#src/testing/faker.ts';
+import { asError } from '#src/testing/as-error.ts';
 
 const lastTryPrompt =
   'Only 1 PIN try left: a wrong PIN blocks the PIN. Type "yes" to enter the PIN (anything else aborts): ';
@@ -10,9 +12,10 @@ const lastTryPrompt =
 /**
  * Runs the PIN tries check with a scripted answer.
  *
- * @param triesLeft - PW1 retry counter.
- * @param answer - Keystrokes typed at the extra prompt, if one is expected.
- * @returns The outcome and the screen.
+ * @param {number} triesLeft - PIN tries the card reports.
+ * @param {string} [answer] - What the user types at the last-try prompt.
+ *
+ * @returns {Promise<{ outcome: unknown; screen: string }>} `proceed` or the error, and everything shown.
  */
 async function check(triesLeft: number, answer?: string): Promise<{ outcome: unknown; screen: string }> {
   const terminal = new FakeTerminal();
@@ -37,7 +40,7 @@ describe('confirmPinTries', () => {
 
   it('refuses a blocked PIN (0 tries left) without prompting', async () => {
     const { outcome, screen } = await check(0);
-    expect((outcome as Error).message).toBe(
+    expect(asError(outcome).message).toBe(
       'The user PIN is blocked; unblock it with the reset code or admin PIN (outside this tool)',
     );
     expect(screen).toBe('PIN tries left: 0\n');
@@ -51,16 +54,17 @@ describe('confirmPinTries', () => {
 
   it.each(['y', 'ye', ''])('aborts on %p when only one try is left', async (answer) => {
     const { outcome } = await check(1, `${answer}\r`);
-    expect((outcome as Error).message).toBe('PIN entry aborted by user');
+    expect(asError(outcome).message).toBe('PIN entry aborted by user');
   });
 
+  const pin = fakePin();
   it.each([
-    ['123456', '******'],
+    [pin, '*'.repeat(pin.length)],
     ['YES', '***'],
     ['no', '**'],
   ])('masks and rejects %p (not a prefix of "yes")', async (typed, echo) => {
     const { outcome, screen } = await check(1, `${typed}\r`);
-    expect((outcome as Error).message).toBe('Invalid Last PIN try confirmation: not an accepted answer');
+    expect(asError(outcome).message).toBe('Invalid Last PIN try confirmation: not an accepted answer');
     expect(screen).toEndWith(`${lastTryPrompt}${echo}\n`);
   });
 

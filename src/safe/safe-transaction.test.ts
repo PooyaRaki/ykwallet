@@ -1,20 +1,13 @@
 import { describe, expect, test as it } from 'bun:test';
-import { chmod, mkdtemp } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { type Hex, concat, encodeAbiParameters, keccak256, toBytes } from 'viem';
-import { computeSafeTxHash, loadSigningRequest } from './safe-transaction.ts';
-import { parseWith } from '../utils/validation.ts';
-import { safeTransactionSchema } from './safe.schemas.ts';
-import type { SafeTransaction } from '../types/safe.types.ts';
-import {
-  RECIPIENT,
-  SAFE_ADDRESS,
-  TRANSFER_DATA,
-  multiSendData,
-  transactionJson,
-  writeTempFile,
-} from '../testing/safe-tx-fixture.ts';
+import { computeSafeTxHash, parseSigningRequest } from '#src/safe/safe-transaction.ts';
+import { parseWith } from '#src/utils/validation/validation.ts';
+import { safeTransactionSchema } from '#src/safe/safe.schemas.ts';
+import type { SafeTransaction } from '#src/types/safe.types.ts';
+import { fakeHash } from '#src/testing/faker.ts';
+import { NONCE, RECIPIENT, SAFE_ADDRESS, TRANSFER_DATA } from '#src/testing/safe-tx-fixture.constants.ts';
+import { multiSendData } from '#src/testing/multisend-fixture.ts';
+import { transactionJson } from '#src/testing/safe-tx-fixture.ts';
 
 /** `SafeTx` type hash as hard-coded in the Safe contracts (v1.3.0+). */
 // biome-ignore lint/security/noSecrets: public constant from the Safe contracts.
@@ -27,8 +20,9 @@ const DOMAIN_SEPARATOR_TYPEHASH = '0x47e79534a245952e8b16893a336b85a3d9ea9fa8c57
  * Computes the safeTxHash the way `Safe.getTransactionHash` does, without viem's typed-data helpers:
  * keccak256(0x1901 ‖ domainSeparator ‖ keccak256(abi.encode(SAFE_TX_TYPEHASH, …, keccak256(data), …))).
  *
- * @param tx - Transaction.
- * @returns The hash.
+ * @param {SafeTransaction} tx - The validated transaction.
+ *
+ * @returns {Hex} The safeTxHash.
  */
 function manualSafeTxHash(tx: SafeTransaction): Hex {
   const domainSeparator = keccak256(
@@ -73,8 +67,9 @@ function manualSafeTxHash(tx: SafeTransaction): Hex {
 /**
  * Parses a fixture transaction.
  *
- * @param overrides - Fields to change.
- * @returns The validated transaction.
+ * @param {Record<string, unknown>} [overrides] - Fields to replace or add.
+ *
+ * @returns {SafeTransaction} The validated transaction.
  */
 function transaction(overrides: Record<string, unknown> = {}): SafeTransaction {
   return parseWith(safeTransactionSchema, transactionJson(overrides), 'transaction');
@@ -120,101 +115,85 @@ describe('Safe transaction hash', () => {
 
   it('changes when any signed field changes', () => {
     const base = computeSafeTxHash(transaction());
-    expect(computeSafeTxHash(transaction({ nonce: '8' }))).not.toBe(base);
+    expect(computeSafeTxHash(transaction({ nonce: (BigInt(NONCE) + 1n).toString() }))).not.toBe(base);
     expect(computeSafeTxHash(transaction({ chainId: 10 }))).not.toBe(base);
     expect(computeSafeTxHash(transaction({ safeAddress: RECIPIENT }))).not.toBe(base);
   });
 });
 
-describe('loadSigningRequest', () => {
-  it('loads the file and computes the hash locally', async () => {
-    const path = await writeTempFile(JSON.stringify(transactionJson()));
-    const request = await loadSigningRequest(path);
+describe('parseSigningRequest', () => {
+  it('parses the JSON and computes the hash locally', () => {
+    const request = parseSigningRequest(JSON.stringify(transactionJson()));
     expect(request.transaction).toEqual(transaction());
     expect(request.hash).toBe(manualSafeTxHash(transaction()));
   });
 
-  it('accepts a safeTxHash in the file that matches (in any case)', async () => {
+  it('accepts a safeTxHash in the JSON that matches (in any case)', () => {
     const hash = manualSafeTxHash(transaction());
-    const path = await writeTempFile(
-      JSON.stringify(transactionJson({ safeTxHash: hash.toUpperCase().replace('0X', '0x') })),
-    );
-    expect((await loadSigningRequest(path)).hash).toBe(hash);
+    const json = JSON.stringify(transactionJson({ safeTxHash: hash.toUpperCase().replace('0X', '0x') }));
+    expect(parseSigningRequest(json).hash).toBe(hash);
   });
 
-  it('aborts when the safeTxHash in the file differs from the computed one', async () => {
-    const claimed = `0x${'ab'.repeat(32)}`;
-    const path = await writeTempFile(JSON.stringify(transactionJson({ safeTxHash: claimed })));
-    await expect(loadSigningRequest(path)).rejects.toThrow(
-      `The safeTxHash in the transaction file (${claimed}) does not match the hash computed from its fields ` +
+  it('aborts when the safeTxHash in the JSON differs from the computed one', () => {
+    const claimed = fakeHash();
+    const json = JSON.stringify(transactionJson({ safeTxHash: claimed }));
+    expect(() => parseSigningRequest(json)).toThrow(
+      `The safeTxHash in the transaction (${claimed}) does not match the hash computed from its fields ` +
         `(${manualSafeTxHash(transaction())}); refusing to sign`,
     );
   });
 
-  it('decodes the calldata once, including MultiSend', async () => {
-    const path = await writeTempFile(JSON.stringify(transactionJson()));
-    expect((await loadSigningRequest(path)).call).toMatchObject({ kind: 'function', name: 'transfer' });
+  it('decodes the calldata once, including MultiSend', () => {
+    expect(parseSigningRequest(JSON.stringify(transactionJson())).call).toMatchObject({
+      kind: 'function',
+      name: 'transfer',
+    });
   });
 
-  it('refuses a malformed MultiSend payload while loading', async () => {
-    const path = await writeTempFile(JSON.stringify(transactionJson({ data: multiSendData('0x00') })));
-    await expect(loadSigningRequest(path)).rejects.toThrow('Malformed MultiSend payload');
+  it('refuses a malformed MultiSend payload while parsing', () => {
+    const json = JSON.stringify(transactionJson({ data: multiSendData('0x00') }));
+    expect(() => parseSigningRequest(json)).toThrow('Malformed MultiSend payload');
   });
 
-  it('refuses a duplicate key, even one spelled with escapes', async () => {
+  it('refuses a duplicate key, even one spelled with escapes', () => {
     const json = JSON.stringify(transactionJson());
     const duplicate = json.replace('{', `{"d\\u0061ta":"${TRANSFER_DATA}",`);
-    const path = await writeTempFile(duplicate);
-    await expect(loadSigningRequest(path)).rejects.toThrow('Duplicate key in transaction JSON: data');
+    expect(() => parseSigningRequest(duplicate)).toThrow('Duplicate key in transaction JSON: data');
   });
 
-  it('makes a duplicate key printable in the error', async () => {
-    const path = await writeTempFile('{"\\u001b":1,"\\u001b":2}');
-    await expect(loadSigningRequest(path)).rejects.toThrow('Duplicate key in transaction JSON: \\u{1b}');
+  it('makes a duplicate key printable in the error', () => {
+    expect(() => parseSigningRequest('{"\\u001b":1,"\\u001b":2}')).toThrow(
+      'Duplicate key in transaction JSON: \\u{1b}',
+    );
   });
 
-  it('reports schema errors with the field name', async () => {
-    const path = await writeTempFile(JSON.stringify(transactionJson({ safeVersion: '1.1.1' })));
-    await expect(loadSigningRequest(path)).rejects.toThrow('Invalid transaction file: ');
-    await expect(loadSigningRequest(path)).rejects.toThrow('safeVersion');
+  it('reports schema errors with the field name', () => {
+    const json = JSON.stringify(transactionJson({ safeVersion: '1.1.1' }));
+    expect(() => parseSigningRequest(json)).toThrow('Invalid transaction: ');
+    expect(() => parseSigningRequest(json)).toThrow('safeVersion');
   });
 });
 
-describe('loadSigningRequest file checks', () => {
-  it('refuses malformed JSON with a clear error', async () => {
-    const path = await writeTempFile('{"safeAddress": ');
-    await expect(loadSigningRequest(path)).rejects.toThrow('Transaction file is not valid JSON');
+describe('parseSigningRequest JSON checks', () => {
+  it('refuses malformed JSON with a clear error', () => {
+    expect(() => parseSigningRequest('{"safeAddress": ')).toThrow('Transaction is not valid JSON');
   });
 
-  it('refuses invalid UTF-8', async () => {
-    const path = await writeTempFile(Buffer.from([0x7b, 0xff, 0x7d]));
-    await expect(loadSigningRequest(path)).rejects.toThrow('Transaction file is not valid UTF-8');
+  it('refuses JSON larger than 1 MiB without parsing it', () => {
+    expect(() => parseSigningRequest(' '.repeat(1024 * 1024 + 1))).toThrow(
+      'Transaction JSON is larger than 1048576 bytes',
+    );
   });
 
-  it('refuses a file larger than 1 MiB without parsing it', async () => {
-    const path = await writeTempFile(Buffer.alloc(1024 * 1024 + 1, 0x20));
-    await expect(loadSigningRequest(path)).rejects.toThrow('Transaction file is larger than 1048576 bytes');
-  });
-
-  it('accepts exactly 1 MiB (whitespace padding)', async () => {
+  it('counts the size in UTF-8 bytes, not characters', () => {
     const json = JSON.stringify(transactionJson());
-    const path = await writeTempFile(json.padEnd(1024 * 1024, ' '));
-    expect((await loadSigningRequest(path)).transaction.nonce).toBe(7n);
+    const padded = `${json.padEnd(1024 * 1024 - 1, ' ')}\u00e9`;
+    expect(padded).toHaveLength(1024 * 1024);
+    expect(() => parseSigningRequest(padded)).toThrow('Transaction JSON is larger than 1048576 bytes');
   });
 
-  it('refuses something that is not a regular file', async () => {
-    const directory = await mkdtemp(join(tmpdir(), 'safe-tx-'));
-    await expect(loadSigningRequest(directory)).rejects.toThrow('Transaction file must be a regular file');
-  });
-
-  it('reports a file it may not open', async () => {
-    const path = await writeTempFile(JSON.stringify(transactionJson()));
-    await chmod(path, 0o000);
-    await expect(loadSigningRequest(path)).rejects.toThrow(`Cannot read the transaction file "${path}" (EACCES)`);
-  });
-
-  it('reports a missing file', async () => {
-    const missing = join(await mkdtemp(join(tmpdir(), 'safe-tx-')), 'missing.json');
-    await expect(loadSigningRequest(missing)).rejects.toThrow(`Cannot read the transaction file "${missing}" (ENOENT)`);
+  it('accepts exactly 1 MiB (whitespace padding)', () => {
+    const json = JSON.stringify(transactionJson());
+    expect(parseSigningRequest(json.padEnd(1024 * 1024, ' ')).transaction.nonce).toBe(BigInt(NONCE));
   });
 });

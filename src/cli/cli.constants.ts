@@ -1,3 +1,4 @@
+import type { TerminationSignal } from '#src/types/cli.types.ts';
 /** Keystroke bytes the raw terminal readers act on. */
 export const KEY = {
   CARRIAGE_RETURN: 0x0d,
@@ -59,7 +60,7 @@ export const EXIT_CODE = {
 export const SIGNAL_CLOSE_TIMEOUT_MS = 2000;
 
 /** Usage line. */
-export const USAGE = 'Usage: bun sign <safe-tx.json> [--signer 0x<address>] [--i-accept-insecure-card]';
+export const USAGE = "Usage: bun sign '<safe-tx-json>' [--signer 0x<address>] [--i-accept-insecure-card]";
 
 /** Refusal when the PW1 retry counter is 0. */
 export const PIN_BLOCKED_MESSAGE =
@@ -80,3 +81,10 @@ export const CONFIRM_PROMPT = 'Type "sign" to sign this transaction with the Yub
 
 /** The only confirmation that proceeds to the PIN prompt. */
 export const CONFIRM_ANSWER = 'sign';
+
+/** Exit code per handled signal (128 + signal number). */
+export const EXIT_CODE_BY_SIGNAL: ReadonlyMap<TerminationSignal, number> = new Map([
+  ['SIGINT', EXIT_CODE.CANCELLED],
+  ['SIGTERM', EXIT_CODE.TERMINATED],
+  ['SIGHUP', EXIT_CODE.HANGUP],
+]);

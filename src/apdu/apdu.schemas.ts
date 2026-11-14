@@ -1,11 +1,11 @@
 import { z } from 'zod';
-import { bufferSchema } from '../utils/buffer.schemas.ts';
+import { bufferSchema } from '#src/utils/encoding/buffer.schemas.ts';
+import { BYTE_MAX } from '#src/utils/encoding/encoding.constants.ts';
 import {
-  BYTE_MAX,
   STATUS_WORD_LENGTH,
   MAX_SHORT_COMMAND_DATA_LENGTH,
   MAX_SHORT_RESPONSE_DATA_LENGTH,
-} from './apdu.constants.ts';
+} from '#src/apdu/apdu.constants.ts';
 
 /** A single unsigned byte (0–255). */
 export const byteSchema = z.int().min(0).max(BYTE_MAX);

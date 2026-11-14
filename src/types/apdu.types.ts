@@ -1,9 +1,4 @@
-/**
- * Sends a raw APDU to the card.
- *
- * @param apdu - Encoded command APDU.
- * @returns The raw response: data followed by the two status word bytes (SW1 SW2).
- */
+/** Sends a raw APDU to the card. */
 export type Transmit = (apdu: Buffer) => Promise<Buffer>;
 
 /** One allowlist entry: a command header, and optionally the only command data allowed with it. */

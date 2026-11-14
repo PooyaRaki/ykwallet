@@ -1,22 +1,14 @@
-import { readByte } from '../utils/bytes.ts';
-import { toPaddedHex } from '../utils/hex.ts';
-import { ALLOWED_COMMANDS, CLA } from './apdu.constants.ts';
-import type { AllowedCommand } from '../types/apdu.types.ts';
-
-/** Offsets of the header bytes in an encoded command APDU. */
-const HEADER_OFFSET = { CLA: 0, INS: 1, P1: 2, P2: 3, LC: 4 } as const;
-
-/** Bytes before the command data of a short APDU with data: header and Lc. */
-const DATA_OFFSET = HEADER_OFFSET.LC + 1;
-
-/** Length of the Le byte that may follow the command data. */
-const LE_LENGTH = 1;
+import { readByte } from '#src/utils/encoding/bytes.ts';
+import { toPaddedHex } from '#src/utils/encoding/hex.ts';
+import { ALLOWED_COMMANDS, CLA, HEADER_OFFSET, DATA_OFFSET, LE_LENGTH } from '#src/apdu/apdu.constants.ts';
+import type { AllowedCommand } from '#src/types/apdu.types.ts';
 
 /**
  * Formats a byte as two upper-case hex digits.
  *
- * @param value - Byte value.
- * @returns The formatted byte, e.g. `0A`.
+ * @param {number} value - The byte to format (0–255).
+ *
+ * @returns {string} The formatted byte, e.g. `0A`.
  */
 function formatByte(value: number): string {
   return toPaddedHex(value, 1).toUpperCase();
@@ -26,9 +18,10 @@ function formatByte(value: number): string {
  * Checks that the command data of a short APDU is exactly `expected`: Lc equals its length, the data follows, and at
  * most an Le byte comes after it.
  *
- * @param apdu - Encoded command APDU.
- * @param expected - The only data allowed.
- * @returns True if the data field is exactly `expected`.
+ * @param {Buffer} apdu - The encoded command APDU.
+ * @param {readonly number[]} expected - The only command data the allowlist entry accepts.
+ *
+ * @returns {boolean} `true` when the data field matches exactly.
  */
 function hasExactData(apdu: Buffer, expected: readonly number[]): boolean {
   const dataEnd = DATA_OFFSET + expected.length;
@@ -43,8 +36,9 @@ function hasExactData(apdu: Buffer, expected: readonly number[]): boolean {
  * Refuses any encoded command APDU that is not on the allowlist: the CLA must be `00`, the (INS, P1, P2) triple must
  * be listed, and where the entry fixes the command data (SELECT, READ PUBLIC KEY) the data must match exactly.
  *
- * @param apdu - Encoded command APDU about to be transmitted.
- * @throws If the APDU is not allowed; the message names the header, and says when only the command data is wrong.
+ * @param {Buffer} apdu - The encoded command APDU, checked before it is transmitted.
+ *
+ * @throws {Error} If the APDU is not allowed; the message names the header, and says when only the command data is wrong.
  */
 export function assertAllowedApdu(apdu: Buffer): void {
   const cla = readByte(apdu, HEADER_OFFSET.CLA);

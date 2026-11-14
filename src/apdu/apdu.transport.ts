@@ -1,7 +1,7 @@
-import { concatBytes } from '../utils/bytes.ts';
-import { assertAllowedApdu } from './apdu.allowlist.ts';
-import { parseWith } from '../utils/validation.ts';
-import type { Transmit, ApduCommand, ApduResponse } from '../types/apdu.types.ts';
+import { concatBytes } from '#src/utils/encoding/bytes.ts';
+import { assertAllowedApdu } from '#src/apdu/apdu.allowlist.ts';
+import { parseWith } from '#src/utils/validation/validation.ts';
+import type { Transmit, ApduCommand, ApduResponse } from '#src/types/apdu.types.ts';
 import {
   CLA,
   LE_MAX,
@@ -9,16 +9,18 @@ import {
   GET_RESPONSE_PARAMS,
   MAX_CHAINED_RESPONSES,
   MAX_TOTAL_RESPONSE_BYTES,
-} from './apdu.constants.ts';
-import { byteSchema, apduCommandSchema, rawApduResponseSchema } from './apdu.schemas.ts';
-import { isSuccess, hasMoreData, createStatusError, parseApduResponse } from './apdu.response.ts';
+} from '#src/apdu/apdu.constants.ts';
+import { byteSchema, apduCommandSchema, rawApduResponseSchema } from '#src/apdu/apdu.schemas.ts';
+import { isSuccess, hasMoreData, createStatusError, parseApduResponse } from '#src/apdu/apdu.response.ts';
 
 /**
  * Encodes a short-form command APDU (ISO 7816-3 cases 1–4): CLA INS P1 P2 [Lc data] [Le].
  * Lc is omitted when there is no data, so case 1 is the bare header and case 2 is the header plus Le.
  *
- * @param command - Command to encode.
- * @returns The encoded APDU.
+ * @param {ApduCommand} command - The command to encode; validated before encoding.
+ *
+ * @returns {Buffer} The encoded APDU. For a sensitive command the caller zeroes it after use.
+ * @throws {Error} If the command fails schema validation.
  */
 function encodeCommand(command: ApduCommand): Buffer {
   const { ins, params, data, expectResponse = false } = parseWith(apduCommandSchema, command, 'APDU command');
@@ -32,8 +34,10 @@ function encodeCommand(command: ApduCommand): Buffer {
 /**
  * Encodes a GET RESPONSE APDU.
  *
- * @param length - Number of bytes to fetch (SW2 of the preceding 61xx response).
- * @returns The encoded APDU.
+ * @param {number} length - Number of bytes to fetch (SW2 of the preceding 61xx response).
+ *
+ * @returns {Buffer} The encoded GET RESPONSE APDU.
+ * @throws {Error} If `length` is not a byte.
  */
 function encodeGetResponse(length: number): Buffer {
   return concatBytes(
@@ -48,10 +52,11 @@ function encodeGetResponse(length: number): Buffer {
  * Checks an APDU against the allowlist, sends it, and parses the response.
  * Every APDU, including GET RESPONSE, goes through here, so nothing outside the allowlist reaches the card.
  *
- * @param transmit - Card transport.
- * @param apdu - Encoded APDU.
- * @returns The parsed response.
- * @throws If the APDU is not on the allowlist (nothing is transmitted).
+ * @param {Transmit} transmit - Sends one raw APDU to the card.
+ * @param {Buffer} apdu - The encoded command APDU.
+ *
+ * @returns {Promise<ApduResponse>} The card's response, split into data and status word.
+ * @throws {Error} If the APDU is not on the allowlist (nothing is transmitted).
  */
 async function exchange(transmit: Transmit, apdu: Buffer): Promise<ApduResponse> {
   assertAllowedApdu(apdu);
@@ -61,10 +66,11 @@ async function exchange(transmit: Transmit, apdu: Buffer): Promise<ApduResponse>
 /**
  * Follows 61xx chaining by issuing GET RESPONSE until the card has no more data.
  *
- * @param transmit - Card transport.
- * @param firstResponse - Response to the original command.
- * @returns The final response, with the data of every chunk concatenated.
- * @throws If the card chains more than `MAX_CHAINED_RESPONSES` follow-ups or more than `MAX_TOTAL_RESPONSE_BYTES` bytes.
+ * @param {Transmit} transmit - Sends one raw APDU to the card.
+ * @param {ApduResponse} firstResponse - The response to the original command.
+ *
+ * @returns {Promise<ApduResponse>} The final response, with the data of every chunk concatenated.
+ * @throws {Error} If the card chains more than `MAX_CHAINED_RESPONSES` follow-ups or more than `MAX_TOTAL_RESPONSE_BYTES` bytes.
  */
 async function collectChainedResponse(transmit: Transmit, firstResponse: ApduResponse): Promise<ApduResponse> {
   let response = firstResponse;
@@ -91,10 +97,12 @@ async function collectChainedResponse(transmit: Transmit, firstResponse: ApduRes
  * Sends a short APDU, follows 61xx GET RESPONSE chaining, and checks the final status word.
  * For a `sensitive` command, the encoded APDU is zeroed once the exchange ends, whether it succeeded or not.
  *
- * @param transmit - Card transport.
- * @param command - Command to send.
- * @returns The complete response data.
- * @throws If the command is not allowed or the card returns any status other than 9000.
+ * @param {Transmit} transmit - Sends one raw APDU to the card.
+ * @param {ApduCommand} command - The command to send.
+ *
+ * @returns {Promise<Buffer>} The response data, without the status word.
+ * @throws {ApduStatusError} If the card returns any status other than 9000.
+ * @throws {Error} If the command is not on the allowlist.
  */
 export async function sendCommand(transmit: Transmit, command: ApduCommand): Promise<Buffer> {
   const apdu = encodeCommand(command);

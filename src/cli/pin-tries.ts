@@ -1,25 +1,19 @@
-import type { RawTerminal } from './raw-terminal.ts';
-import { readVisibleLine } from './tty-input.ts';
-import type { TextOutput } from '../types/cli.types.ts';
-import { LAST_PIN_TRY_ANSWER, LAST_PIN_TRY_PROMPT, PIN_BLOCKED_MESSAGE } from './cli.constants.ts';
-
-/** Terminal streams used for the check. */
-interface PinTriesIo {
-  readonly terminal: RawTerminal;
-  readonly stderr: TextOutput;
-}
+import { readVisibleLine } from '#src/cli/tty-input.ts';
+import { LAST_PIN_TRY_ANSWER, LAST_PIN_TRY_PROMPT, PIN_BLOCKED_MESSAGE } from '#src/cli/cli.constants.ts';
+import type { PromptIo } from '#src/types/cli.types.ts';
 
 /**
  * Runs right before the PIN prompt: prints the remaining PIN tries and, on the last try, requires the user to type
  * `yes` first, so a mistyped PIN does not block the card unnoticed. A blocked PIN is refused earlier, by the card
  * policy gate; it is refused here too, as a second line of defence.
  *
- * @param triesLeft - PW1 retry counter read from the card in this session.
- * @param io - Raw terminal and output.
- * @throws If the PIN is blocked, or on the last try if the answer is not `yes`; {@link InputCancelledError} on Ctrl+C
- * or Ctrl+D.
+ * @param {number} triesLeft - User PIN tries the card reports as remaining.
+ * @param {PromptIo} io - The terminal to read from and the stream to print to.
+ *
+ * @throws {Error} If the PIN is blocked, or on the last try if the answer is not `yes`.
+ * @throws {InputCancelledError} On Ctrl+C or Ctrl+D.
  */
-export async function confirmPinTries(triesLeft: number, io: PinTriesIo): Promise<void> {
+export async function confirmPinTries(triesLeft: number, io: PromptIo): Promise<void> {
   io.stderr.write(`PIN tries left: ${triesLeft}\n`);
   if (triesLeft === 0) {
     throw new Error(PIN_BLOCKED_MESSAGE);

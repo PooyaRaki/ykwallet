@@ -1,21 +1,25 @@
 import { z } from 'zod';
-import { KEY_CHOICE_PATTERN } from './cli.constants.ts';
-import { addressSchema } from '../utils/address.schemas.ts';
-
-/** The `--signer` address, all lower case or with a valid EIP-55 checksum; transformed to its checksummed form. */
-export const signerAddressSchema = addressSchema;
+import { KEY_CHOICE_PATTERN } from '#src/cli/cli.constants.ts';
 
 /**
- * Builds the schema for a key number typed by the user.
+ * Builds the schema for a choice typed from a numbered list: it accepts `1` to `choices.length` (decimal digits
+ * only) and turns the answer into the chosen item.
  *
- * @param count - Number of keys offered.
- * @returns A schema accepting `1` to `count` (decimal digits only), transformed to the zero-based index.
+ * @param {readonly T[]} choices - The items in the order they were listed.
+ *
+ * @returns {z.ZodType<T, string>} A schema that parses the typed number into the chosen item.
  */
-export function keyChoiceSchema(count: number): z.ZodType<number, string> {
+export function listChoiceSchema<T>(choices: readonly T[]): z.ZodType<T, string> {
+  const message = `must be a number from 1 to ${choices.length}`;
   return z
     .string()
-    .regex(KEY_CHOICE_PATTERN, { message: `must be a number from 1 to ${count}` })
-    .transform(Number)
-    .pipe(z.number().max(count, { message: `must be a number from 1 to ${count}` }))
-    .transform((choice) => choice - 1);
+    .regex(KEY_CHOICE_PATTERN, { message })
+    .transform((answer, context) => {
+      const choice = choices[Number(answer) - 1];
+      if (choice === undefined) {
+        context.addIssue({ code: 'custom', message });
+        return z.NEVER;
+      }
+      return choice;
+    });
 }

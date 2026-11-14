@@ -1,41 +1,47 @@
 import { describe, expect, test as it } from 'bun:test';
-import { type Hex, getAddress } from 'viem';
-import { selectYubiKey } from './key-selection.ts';
-import type { DiscoveredYubiKey } from '../types/yubikey.types.ts';
-import { RawTerminal } from './raw-terminal.ts';
-import { FakeTerminal } from '../testing/fake-terminal.ts';
-import { CODE_POINT as CP, char, escaped } from '../testing/unicode.ts';
+import type { Hex } from 'viem';
+import { selectYubiKey } from '#src/cli/key-selection.ts';
+import type { DiscoveredYubiKey } from '#src/types/yubikey.types.ts';
+import { RawTerminal } from '#src/cli/raw-terminal.ts';
+import { FakeTerminal } from '#src/testing/fake-terminal.ts';
+import { CODE_POINT as CP } from '#src/testing/testing.constants.ts';
+import { char, escaped } from '#src/testing/unicode.ts';
+import { fakeAddress, fakePin, fakeReaderNames, fakeSerial } from '#src/testing/faker.ts';
+import { asError } from '#src/testing/as-error.ts';
+import { lowerCaseHex } from '#src/utils/encoding/hex.ts';
 
-const addressA: Hex = getAddress(`0x${'a1'.repeat(20)}`);
-const addressB: Hex = getAddress(`0x${'b2'.repeat(20)}`);
+const addressA: Hex = fakeAddress();
+const addressB: Hex = fakeAddress();
+const [readerA = '', readerBusy = '', readerB = ''] = fakeReaderNames(3);
 
 const keyA: DiscoveredYubiKey = {
   available: true,
-  readerName: 'Yubico YubiKey 0',
-  serial: '00000001',
+  readerName: readerA,
+  serial: fakeSerial(),
   firmwareVersion: { major: 5, minor: 7, patch: 2 },
   address: addressA,
 };
 const keyB: DiscoveredYubiKey = {
   available: true,
-  readerName: 'Yubico YubiKey 2',
-  serial: '00000002',
+  readerName: readerB,
+  serial: fakeSerial(),
   firmwareVersion: { major: 5, minor: 4, patch: 3 },
   address: addressB,
 };
-const busy: DiscoveredYubiKey = { available: false, readerName: 'Yubico YubiKey 1', reason: 'Sharing violation' };
+const busy: DiscoveredYubiKey = { available: false, readerName: readerBusy, reason: 'Sharing violation' };
 
-const listA = `  1) serial 00000001  firmware 5.7.2  ${addressA}  (Yubico YubiKey 0)`;
-const listBusy = '  -) unavailable: Sharing violation  (Yubico YubiKey 1)';
-const listB = `  2) serial 00000002  firmware 5.4.3  ${addressB}  (Yubico YubiKey 2)`;
+const listA = `  1) serial ${keyA.serial}  firmware 5.7.2  ${addressA}  (${readerA})`;
+const listBusy = `  -) unavailable: Sharing violation  (${readerBusy})`;
+const listB = `  2) serial ${keyB.serial}  firmware 5.4.3  ${addressB}  (${readerB})`;
 
 /**
  * Runs the selection with scripted keystrokes.
  *
- * @param keys - Discovered keys.
- * @param signer - `--signer` value.
- * @param typed - Keystrokes for the prompt, if one is expected.
- * @returns The outcome and what was written to stderr.
+ * @param {readonly DiscoveredYubiKey[]} keys - The discovered keys.
+ * @param {Hex | undefined} signer - The `--signer` address, if any.
+ * @param {string} [typed] - What the user types at the prompt.
+ *
+ * @returns {Promise<{ outcome: unknown; stderr: string }>} The chosen key or the error, and everything shown.
  */
 async function select(
   keys: readonly DiscoveredYubiKey[],
@@ -56,15 +62,15 @@ async function select(
 
 describe('selectYubiKey with --signer', () => {
   it('picks the one key whose address matches, case-insensitively, without prompting', async () => {
-    const { outcome, stderr } = await select([keyA, busy, keyB], addressB.toLowerCase() as Hex);
+    const { outcome, stderr } = await select([keyA, busy, keyB], lowerCaseHex(addressB));
     expect(outcome).toBe(keyB);
-    expect(stderr).toBe(`Using YubiKey:\n  *) serial 00000002  firmware 5.4.3  ${addressB}  (Yubico YubiKey 2)\n`);
+    expect(stderr).toBe(`Using YubiKey:\n  *) serial ${keyB.serial}  firmware 5.4.3  ${addressB}  (${readerB})\n`);
   });
 
   it('aborts with the discovered list when no key matches', async () => {
-    const other: Hex = `0x${'00'.repeat(20)}`;
+    const other: Hex = fakeAddress();
     const { outcome, stderr } = await select([keyA, busy], other);
-    expect((outcome as Error).message).toBe(`No discovered YubiKey has the signer address ${other}`);
+    expect(asError(outcome).message).toBe(`No discovered YubiKey has the signer address ${other}`);
     expect(stderr).toBe(`Discovered YubiKeys:\n${listA}\n${listBusy}\n`);
   });
 });
@@ -74,13 +80,13 @@ describe('selectYubiKey duplicate identities', () => {
     'Two connected devices report the same serial or address; refusing (possible counterfeit device)';
 
   it.each([
-    ['address', { ...keyB, address: addressA.toLowerCase() as Hex }],
+    ['address', { ...keyB, address: lowerCaseHex(addressA) }],
     ['serial', { ...keyB, serial: keyA.serial }],
   ])('refuses two usable keys with the same %s, with or without --signer', async (_name, twin) => {
     for (const signer of [addressA, undefined]) {
       // biome-ignore lint/performance/noAwaitInLoops: two runs, one after the other.
       const { outcome, stderr } = await select([keyA, busy, twin], signer, '1\r');
-      expect((outcome as Error).message).toBe(duplicateMessage);
+      expect(asError(outcome).message).toBe(duplicateMessage);
       expect(stderr).not.toContain('Select a YubiKey');
     }
   });
@@ -100,7 +106,7 @@ describe('selectYubiKey without --signer', () => {
 
   it.each(['0', '3', '1x', '01', ''])('rejects the choice %p', async (typed) => {
     const { outcome } = await select([keyA, keyB], undefined, `${typed}\r`);
-    expect((outcome as Error).message).toStartWith('Invalid YubiKey choice: ');
+    expect(asError(outcome).message).toStartWith('Invalid YubiKey choice: ');
   });
 
   it.each(['y', 'Y'])('asks to confirm a single key and accepts %p', async (typed) => {
@@ -111,27 +117,28 @@ describe('selectYubiKey without --signer', () => {
 
   it.each(['n', 'N', ''])('aborts when a single key is not confirmed (%p)', async (typed) => {
     const { outcome } = await select([keyA], undefined, `${typed}\r`);
-    expect((outcome as Error).message).toBe('No YubiKey selected');
+    expect(asError(outcome).message).toBe('No YubiKey selected');
   });
 
+  const pin = fakePin();
   it.each([
-    ['123456', '******'],
+    [pin, '*'.repeat(pin.length)],
     ['yes', 'y**'],
   ])('masks and rejects %p at the confirmation of a single key', async (typed, echo) => {
     const { outcome, stderr } = await select([keyA], undefined, `${typed}\r`);
-    expect((outcome as Error).message).toBe('Invalid YubiKey choice: not an accepted answer');
+    expect(asError(outcome).message).toBe('Invalid YubiKey choice: not an accepted answer');
     expect(stderr).toEndWith(`Use this YubiKey? [y/N]: ${echo}\n`);
   });
 
   it('masks every character that is not a prefix of a listed key number', async () => {
     const { outcome, stderr } = await select([keyA, keyB], undefined, '123456\r');
-    expect((outcome as Error).message).toBe('Invalid YubiKey choice: not an accepted answer');
+    expect(asError(outcome).message).toBe('Invalid YubiKey choice: not an accepted answer');
     expect(stderr).toEndWith('Select a YubiKey [1-2]: 1*****\n');
   });
 
   it('fails with a hint when no key is usable', async () => {
     const { outcome, stderr } = await select([busy], undefined);
-    expect((outcome as Error).message).toBe('No usable YubiKey found. If gpg is running, run: gpgconf --kill scdaemon');
+    expect(asError(outcome).message).toBe('No usable YubiKey found. If gpg is running, run: gpgconf --kill scdaemon');
     expect(stderr).toBe(`Discovered YubiKeys:\n${listBusy}\n`);
   });
 });
@@ -149,7 +156,7 @@ describe('selectYubiKey display safety', () => {
     };
     const { stderr } = await select([hostile, failing], undefined, 'y\r');
     const escapedName = `Yubico YubiKey${escaped(CP.ESC)}[2J${escaped(CP.RIGHT_TO_LEFT_OVERRIDE)}0`;
-    expect(stderr).toContain(`  1) serial 00000001  firmware 5.7.2  ${addressA}  (${escapedName})`);
+    expect(stderr).toContain(`  1) serial ${keyA.serial}  firmware 5.7.2  ${addressA}  (${escapedName})`);
     expect(stderr).toContain(
       `  -) unavailable: card says ${escaped(CP.ESC)}]0;pwned${escaped(CP.BEL)}  (Yubico${escaped(CP.CR)}YubiKey 1)`,
     );

@@ -1,4 +1,5 @@
-import { parseAbi } from 'viem';
+import { type Hex, parseAbi, toFunctionSelector } from 'viem';
+import type { SafeOperation } from '#src/types/safe.types.ts';
 
 /** Safe versions whose EIP-712 domain is `{ chainId, verifyingContract }`; older ones use another domain. */
 export const SUPPORTED_SAFE_VERSIONS = ['1.3.0', '1.4.1', '1.5.0'] as const;
@@ -20,8 +21,8 @@ export const SAFE_TX_TYPES = {
   ],
 } as const;
 
-/** Largest transaction file accepted (1 MiB). */
-export const MAX_TRANSACTION_FILE_BYTES = 1024 * 1024;
+/** Largest transaction JSON accepted, in UTF-8 bytes (1 MiB). */
+export const MAX_TRANSACTION_JSON_BYTES = 1024 * 1024;
 
 /** A uint256 as a decimal string: digits only, no sign, no leading zero. */
 export const DECIMAL_PATTERN = /^(?:0|[1-9][0-9]*)$/u;
@@ -29,17 +30,17 @@ export const DECIMAL_PATTERN = /^(?:0|[1-9][0-9]*)$/u;
 /** Number of decimal digits of 2^256 - 1. */
 export const MAX_UINT256_DIGITS = 78;
 
-/** `0x`-prefixed hex bytes (possibly none). */
-export const HEX_DATA_PATTERN = /^0x(?:[0-9a-fA-F]{2})*$/u;
+/** The hex digits of whole bytes (possibly none), after the `0x` prefix. */
+export const HEX_BYTES_DIGITS_PATTERN = /^(?:[0-9a-fA-F]{2})*$/u;
 
 /** Safe operation codes. */
 export const OPERATION = { CALL: 0, DELEGATECALL: 1 } as const;
 
 /** Display names of the operation codes. */
-export const OPERATION_NAMES: ReadonlyMap<number, string> = new Map([
-  [OPERATION.CALL, 'CALL'],
-  [OPERATION.DELEGATECALL, 'DELEGATECALL'],
-]);
+export const OPERATION_NAMES: Readonly<Record<SafeOperation, string>> = {
+  [OPERATION.CALL]: 'CALL',
+  [OPERATION.DELEGATECALL]: 'DELEGATECALL',
+};
 
 /** Names of well-known chains. */
 export const CHAIN_NAMES: ReadonlyMap<number, string> = new Map([
@@ -115,6 +116,9 @@ export const KNOWN_FUNCTIONS_ABI = parseAbi([
   'function multiSend(bytes transactions)',
 ]);
 
+/** Selectors of the functions this tool decodes. */
+export const KNOWN_SELECTORS: ReadonlySet<Hex> = new Set(KNOWN_FUNCTIONS_ABI.map((item) => toFunctionSelector(item)));
+
 /** What each known function is, as shown to the user. */
 export const FUNCTION_LABELS: ReadonlyMap<string, string> = new Map([
   ['transfer', 'ERC-20 transfer'],
@@ -143,3 +147,18 @@ export const SAFE_CONFIG_WARNINGS: ReadonlyMap<string, string> = new Map([
   ['setModuleGuard', 'sets the Safe module guard, which can block or allow every future module transaction'],
   ['setFallbackHandler', 'sets the Safe fallback handler, which handles any call the Safe does not know'],
 ]);
+
+/** Error message for any payload that does not split exactly into packed transactions. */
+export const MALFORMED = 'Malformed MultiSend payload';
+
+/** Column where field values start. */
+export const VALUE_COLUMN = 19;
+
+/** Indentation of top-level fields. */
+export const FIELD_INDENT = 2;
+
+/** Extra indentation per nesting level. */
+export const NEST_INDENT = 2;
+
+/** Prefix of each rendered warning. */
+export const WARNING_PREFIX = '!!! WARNING: ';

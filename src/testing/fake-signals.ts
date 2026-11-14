@@ -1,6 +1,5 @@
-// Test double for the process signal API. Only imported by tests.
 import { EventEmitter } from 'node:events';
-import type { ProcessSignals, TerminationSignal } from '../types/cli.types.ts';
+import type { ProcessSignals, TerminationSignal } from '#src/types/cli.types.ts';
 
 /** A fake process that records exit codes instead of exiting. */
 export class FakeSignals extends EventEmitter implements ProcessSignals {
@@ -12,6 +11,7 @@ export class FakeSignals extends EventEmitter implements ProcessSignals {
   readonly exited: Promise<number>;
   private readonly resolveExited: (code: number) => void;
 
+  /** Creates a process with no handlers and no exits yet. */
   constructor() {
     super();
     const { promise, resolve } = Promise.withResolvers<number>();
@@ -22,7 +22,7 @@ export class FakeSignals extends EventEmitter implements ProcessSignals {
   /**
    * Records an exit.
    *
-   * @param code - Exit code.
+   * @param {number} code - The exit code.
    */
   exit(code: number): void {
     this.exitCodes.push(code);
@@ -32,7 +32,7 @@ export class FakeSignals extends EventEmitter implements ProcessSignals {
   /**
    * Records a raised signal and delivers it to the installed handlers.
    *
-   * @param signal - Signal raised.
+   * @param {TerminationSignal} signal - The signal to raise.
    */
   raise(signal: TerminationSignal): void {
     this.raised.push(signal);
@@ -42,7 +42,7 @@ export class FakeSignals extends EventEmitter implements ProcessSignals {
   /**
    * Counts the handlers installed for SIGINT, SIGTERM and SIGHUP.
    *
-   * @returns The number of handlers.
+   * @returns {number} The total number of listeners on those three signals.
    */
   handlerCount(): number {
     return this.listenerCount('SIGINT') + this.listenerCount('SIGTERM') + this.listenerCount('SIGHUP');

@@ -1,20 +1,11 @@
-import type { SessionGuard } from '../types/yubikey.types.ts';
-import { EXIT_CODE, SIGNAL_CLOSE_TIMEOUT_MS } from './cli.constants.ts';
-import type { ProcessSignals, TerminationSignal } from '../types/cli.types.ts';
-
-/** Exit code per handled signal (128 + signal number). */
-const EXIT_CODE_BY_SIGNAL: ReadonlyMap<TerminationSignal, number> = new Map([
-  ['SIGINT', EXIT_CODE.CANCELLED],
-  ['SIGTERM', EXIT_CODE.TERMINATED],
-  ['SIGHUP', EXIT_CODE.HANGUP],
-]);
+import type { ProcessSignals, SignalHandlers } from '#src/types/cli.types.ts';
+import { SIGNAL_CLOSE_TIMEOUT_MS, EXIT_CODE_BY_SIGNAL } from '#src/cli/cli.constants.ts';
 
 /**
  * Waits for `close` to settle, or for the timeout, whichever comes first. Never rejects.
  *
- * @param close - Closes the session.
- * @param timeoutMs - Upper bound on the wait.
- * @returns A promise that resolves when the wait is over.
+ * @param {() => Promise<void>} close - Resets the card and releases PC/SC.
+ * @param {number} timeoutMs - The longest wait, in milliseconds.
  */
 async function closeWithin(close: () => Promise<void>, timeoutMs: number): Promise<void> {
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -29,103 +20,61 @@ async function closeWithin(close: () => Promise<void>, timeoutMs: number): Promi
 }
 
 /**
- * Builds a session guard that handles SIGINT, SIGTERM and SIGHUP while a card session is open: the first signal resets
- * the card and releases PC/SC (bounded by `timeoutMs`), then exits with 130 (SIGINT), 143 (SIGTERM) or 129 (SIGHUP);
- * a second signal while closing exits at once.
+ * Installs the command's SIGINT, SIGTERM and SIGHUP handlers, once, for the whole command. A signal exits with 130,
+ * 143 or 129, calling `beforeExit` first (to restore the terminal).
  *
- * @param signals - The process signal API.
- * @param timeoutMs - How long to wait for the reset before exiting anyway.
- * @returns The guard; calling it installs the handlers and returns their remover.
+ * While a card session is open (see {@link SignalHandlers.guardSession}), the first signal resets the card and
+ * releases PC/SC before exiting, waiting at most `timeoutMs`; a second signal while that runs exits at once.
+ *
+ * @param {ProcessSignals} signals - The process signal API (faked in tests).
+ * @param {() => void} beforeExit - Runs right before exiting, e.g. to restore the terminal.
+ * @param {number} [timeoutMs] - The longest wait for the session to close, in milliseconds.
+ *
+ * @returns {SignalHandlers} Handles to guard a card session and to remove the handlers.
  */
-export function createSignalGuard(
-  signals: Pick<ProcessSignals, 'on' | 'removeListener' | 'exit'>,
+export function installSignalHandlers(
+  signals: ProcessSignals,
+  beforeExit: () => void,
   timeoutMs = SIGNAL_CLOSE_TIMEOUT_MS,
-): SessionGuard {
-  return (close) => {
-    let closing = false;
-    const handlers = [...EXIT_CODE_BY_SIGNAL].map(([signal, code]) => {
-      /** Closes the session and exits, or exits at once if already closing. */
-      function onSignal(): void {
-        if (closing) {
-          signals.exit(code);
-          return;
-        }
-        closing = true;
-        closeWithin(close, timeoutMs).then(() => signals.exit(code));
-      }
-      signals.on(signal, onSignal);
-      return [signal, onSignal] as const;
-    });
-    return (): void => {
-      for (const [signal, handler] of handlers) {
-        signals.removeListener(signal, handler);
-      }
-    };
-  };
-}
+): SignalHandlers {
+  let closeSession: (() => Promise<void>) | undefined;
+  let closing = false;
 
-/** A set of SIGINT/SIGTERM/SIGHUP handlers that can be installed and removed. */
-export interface SignalHandlers {
-  /** Installs the handlers; does nothing if they are already installed. */
-  readonly install: () => void;
-  /** Removes the handlers; does nothing if they are not installed. */
-  readonly remove: () => void;
-}
+  /**
+   * Restores the terminal, then exits.
+   *
+   * @param {number} code - The process exit code.
+   */
+  function exit(code: number): void {
+    beforeExit();
+    signals.exit(code);
+  }
 
-/**
- * Builds handlers that exit with 130 on SIGINT, 143 on SIGTERM and 129 on SIGHUP, for the interactive phase outside a
- * card session
- * (wrap `signals.exit` to restore the terminal first). Not installed until {@link SignalHandlers.install} is called.
- *
- * @param signals - The process signal API.
- * @returns The handlers.
- */
-export function createExitOnSignal(signals: Pick<ProcessSignals, 'on' | 'removeListener' | 'exit'>): SignalHandlers {
-  const handlers = [...EXIT_CODE_BY_SIGNAL].map(([signal, code]) => [signal, () => signals.exit(code)] as const);
-  let installed = false;
-  return {
-    install: (): void => {
-      if (installed) {
+  const handlers = [...EXIT_CODE_BY_SIGNAL].map(([signal, code]) => {
+    /** Exits at once, or first closes the open card session (once). */
+    function onSignal(): void {
+      if (closeSession === undefined || closing) {
+        exit(code);
         return;
       }
-      installed = true;
-      for (const [signal, handler] of handlers) {
-        signals.on(signal, handler);
-      }
-    },
-    remove: (): void => {
-      if (!installed) {
-        return;
-      }
-      installed = false;
-      for (const [signal, handler] of handlers) {
-        signals.removeListener(signal, handler);
-      }
-    },
-  };
-}
-
-/**
- * Wraps a session guard so that exactly one handler set is active at a time: the interactive handlers are removed
- * while the session guard is installed, and installed again once it is released (or if installing it throws).
- *
- * @param interactive - The interactive-phase handlers.
- * @param guard - The card session guard.
- * @returns The wrapped guard.
- */
-export function handOverSignals(interactive: SignalHandlers, guard: SessionGuard): SessionGuard {
-  return (close) => {
-    interactive.remove();
-    let release: () => void;
-    try {
-      release = guard(close);
-    } catch (error) {
-      interactive.install();
-      throw error;
+      closing = true;
+      closeWithin(closeSession, timeoutMs).then(() => exit(code));
     }
-    return (): void => {
-      release();
-      interactive.install();
-    };
+    signals.on(signal, onSignal);
+    return [signal, onSignal] as const;
+  });
+
+  return {
+    guardSession: (close) => {
+      closeSession = close;
+      return () => {
+        closeSession = undefined;
+      };
+    },
+    remove: () => {
+      for (const [signal, onSignal] of handlers) {
+        signals.removeListener(signal, onSignal);
+      }
+    },
   };
 }

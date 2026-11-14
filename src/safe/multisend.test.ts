@@ -1,10 +1,17 @@
 import { describe, expect, test as it } from 'bun:test';
-import type { Hex } from 'viem';
-import { parseMultiSendTransactions } from './multisend.ts';
-import { RECIPIENT, TOKEN_ADDRESS, TRANSFER_DATA, packMultiSend } from '../testing/safe-tx-fixture.ts';
+import { faker } from '@faker-js/faker';
+import { type Hex, concat, maxUint256, size, slice } from 'viem';
+import { parseMultiSendTransactions } from '#src/safe/multisend.ts';
+import { RECIPIENT, TOKEN_ADDRESS, TRANSFER_DATA } from '#src/testing/safe-tx-fixture.constants.ts';
+import { packMultiSend } from '#src/testing/multisend-fixture.ts';
 
 const transfer = { operation: 0, to: TOKEN_ADDRESS, value: 0n, data: TRANSFER_DATA } as const;
-const payment = { operation: 1, to: RECIPIENT, value: 2n ** 255n, data: '0x' } as const;
+const payment = {
+  operation: 1,
+  to: RECIPIENT,
+  value: faker.number.bigInt({ min: 1n, max: maxUint256 }),
+  data: '0x',
+} as const;
 
 describe('parseMultiSendTransactions', () => {
   it('decodes packed transactions in order, with checksummed addresses', () => {
@@ -29,14 +36,16 @@ describe('parseMultiSendTransactions malformed payloads', () => {
     expect(() => parseMultiSendTransactions('0x')).toThrow('Malformed MultiSend payload');
   });
 
-  it.each([
-    ['a truncated header', packed.slice(0, 2 + 2 * 40) as Hex],
-    ['truncated data', packed.slice(0, -2) as Hex],
-    ['a trailing byte', `${packed}00` as Hex],
-    ['trailing garbage shorter than a header', `${packed}${'00'.repeat(84)}` as Hex],
-    ['an operation other than 0 or 1', `0x02${packed.slice(4)}` as Hex],
-    ['a data length beyond the payload', `${packed.slice(0, 2 + 2 * 53)}${'ff'.repeat(32)}` as Hex],
-  ])('refuses %s', (_name, payload) => {
+  const malformed: [string, Hex][] = [
+    ['a truncated header', slice(packed, 0, 40)],
+    ['truncated data', slice(packed, 0, size(packed) - 1)],
+    ['a trailing byte', `${packed}00`],
+    ['trailing garbage shorter than a header', `${packed}${'00'.repeat(84)}`],
+    ['an operation other than 0 or 1', `0x02${packed.slice(4)}`],
+    ['a data length beyond the payload', concat([slice(packed, 0, 53), `0x${'ff'.repeat(32)}`])],
+  ];
+
+  it.each(malformed)('refuses %s', (_name, payload) => {
     expect(() => parseMultiSendTransactions(payload)).toThrow('Malformed MultiSend payload');
   });
 });

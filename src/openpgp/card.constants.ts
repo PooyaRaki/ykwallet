@@ -1,4 +1,5 @@
-import type { FirmwareVersion, TouchPolicy } from '../types/card.types.ts';
+import { sha256, sha512 } from '@noble/hashes/sha2';
+import type { KdfParameters, TouchPolicy } from '#src/types/card.types.ts';
 
 /** Tags of the data objects read with GET DATA. */
 export const DATA_OBJECT_TAG = {
@@ -21,14 +22,8 @@ export const AID_SERIAL_OFFSET = 10;
 /** Length in bytes of the serial number inside the AID. */
 export const AID_SERIAL_LENGTH = 4;
 
-/** Length in bytes of the Yubico GET VERSION response (major, minor, patch). */
-export const FIRMWARE_VERSION_LENGTH = 3;
-
 /** Touch policies indexed by the first byte of the UIF data object. */
 export const TOUCH_POLICY_BY_UIF: readonly TouchPolicy[] = ['off', 'on', 'fixed', 'cached', 'cached-fixed'];
-
-/** Touch policies that require a touch for every signature. */
-export const REQUIRED_TOUCH_POLICIES: readonly TouchPolicy[] = ['on', 'fixed'];
 
 /** Layout of the PW status bytes (DO C4). */
 export const PW_STATUS_LAYOUT = {
@@ -87,11 +82,11 @@ export const KDF_SALT_LENGTH = 8;
 /** Size of the repeated `salt ‖ PIN` block fed to the hash per update during S2K. */
 export const S2K_BLOCK_BYTES = 65_536;
 
-/** First firmware not affected by EUCLEAK (YSA-2024-03). */
-export const MIN_SAFE_FIRMWARE: FirmwareVersion = { major: 5, minor: 7, patch: 0 };
-
-/** First firmware with KDF-DO support; from here on the card must report F9, or we refuse to send the PIN. */
-export const MIN_KDF_FIRMWARE: FirmwareVersion = { major: 5, minor: 2, patch: 0 };
-
 /** Status words meaning "data object absent / not supported" (6A88, 6A82, 6B00, 6D00). */
 export const ABSENT_STATUS_WORDS: readonly number[] = [0x6a_88, 0x6a_82, 0x6b_00, 0x6d_00];
+
+/** KDF parameters of a card without KDF. */
+export const KDF_NONE: KdfParameters = { kind: 'none' };
+
+/** Hash constructors for the supported KDF hash algorithms. */
+export const HASHES = { sha256, sha512 } as const;

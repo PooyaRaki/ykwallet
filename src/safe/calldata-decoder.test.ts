@@ -1,27 +1,29 @@
 import { describe, expect, test as it } from 'bun:test';
-import { type Hex, encodeFunctionData } from 'viem';
-import { decodeCalldata } from './calldata-decoder.ts';
+import { type Hex, size, slice } from 'viem';
+import { decodeCalldata } from '#src/safe/calldata-decoder.ts';
+import { fakeAddress, fakeUint } from '#src/testing/faker.ts';
 import {
   RECIPIENT,
   SAFE_ADDRESS,
   TOKEN_ADDRESS,
+  TRANSFER_AMOUNT,
   TRANSFER_DATA,
-  multiSendData,
-  packMultiSend,
-  testAbi,
-} from '../testing/safe-tx-fixture.ts';
+} from '#src/testing/safe-tx-fixture.constants.ts';
+import { multiSendData, packMultiSend } from '#src/testing/multisend-fixture.ts';
+import { encodeTestCall } from '#src/testing/test-calldata.ts';
 
 const owner = RECIPIENT;
-const sentinel = '0x0000000000000000000000000000000000000001';
+const sentinel = fakeAddress();
+const transferFromAmount = BigInt(fakeUint());
 
 /** Known calls: function, arguments, and the named arguments the decoder must return. */
 const KNOWN_CALLS = [
   [
     'transfer',
-    [RECIPIENT, 1000n],
+    [RECIPIENT, TRANSFER_AMOUNT],
     [
       ['to', RECIPIENT],
-      ['amount', 1000n],
+      ['amount', TRANSFER_AMOUNT],
     ],
   ],
   [
@@ -34,11 +36,11 @@ const KNOWN_CALLS = [
   ],
   [
     'transferFrom',
-    [SAFE_ADDRESS, RECIPIENT, 5n],
+    [SAFE_ADDRESS, RECIPIENT, transferFromAmount],
     [
       ['from', SAFE_ADDRESS],
       ['to', RECIPIENT],
-      ['amount', 5n],
+      ['amount', transferFromAmount],
     ],
   ],
   [
@@ -84,7 +86,7 @@ const KNOWN_CALLS = [
 
 describe('decodeCalldata known functions', () => {
   it.each(KNOWN_CALLS)('decodes %s with its argument names', (name, args, expected) => {
-    const data = encodeFunctionData({ abi: testAbi, functionName: name, args } as never);
+    const data = encodeTestCall(name, args);
     expect(decodeCalldata(data)).toEqual({
       kind: 'function',
       name,
@@ -93,7 +95,7 @@ describe('decodeCalldata known functions', () => {
   });
 
   it('accepts upper-case hex digits in the calldata', () => {
-    expect(decodeCalldata(TRANSFER_DATA.toUpperCase().replace('0X', '0x') as Hex)).toMatchObject({
+    expect(decodeCalldata(`0x${TRANSFER_DATA.slice(2).toUpperCase()}`)).toMatchObject({
       kind: 'function',
       name: 'transfer',
     });
@@ -121,15 +123,17 @@ describe('decodeCalldata unknown and non-canonical calldata', () => {
     });
   });
 
-  it.each([
-    ['truncated arguments', TRANSFER_DATA.slice(0, -2) as Hex],
-    ['trailing bytes', `${TRANSFER_DATA}00` as Hex],
-    ['dirty upper bits in an address', `0xa9059cbb${'ff'.repeat(12)}${TRANSFER_DATA.slice(34)}` as Hex],
-    ['a non-canonical bytes offset', `0x8d80ff0a${'40'.padStart(64, '0')}${'00'.repeat(64)}` as Hex],
-  ])('reports %s as unknown, not as the known function', (_name, data) => {
+  const nonCanonical: [string, Hex][] = [
+    ['truncated arguments', slice(TRANSFER_DATA, 0, size(TRANSFER_DATA) - 1)],
+    ['trailing bytes', `${TRANSFER_DATA}00`],
+    ['dirty upper bits in an address', `0xa9059cbb${'ff'.repeat(12)}${TRANSFER_DATA.slice(34)}`],
+    ['a non-canonical bytes offset', `0x8d80ff0a${'40'.padStart(64, '0')}${'00'.repeat(64)}`],
+  ];
+
+  it.each(nonCanonical)('reports %s as unknown, not as the known function', (_name, data) => {
     expect(decodeCalldata(data)).toEqual({
       kind: 'unknown',
-      selector: data.slice(0, 10) as Hex,
+      selector: slice(data, 0, 4),
       reason: 'arguments are not a canonical ABI encoding for this selector',
     });
   });
@@ -149,7 +153,7 @@ describe('decodeCalldata MultiSend', () => {
             name: 'transfer',
             args: [
               { name: 'to', value: RECIPIENT },
-              { name: 'amount', value: 1000n },
+              { name: 'amount', value: TRANSFER_AMOUNT },
             ],
           },
         },

@@ -1,12 +1,13 @@
 import { type Address, type Hex, formatEther, isAddressEqual, size, zeroAddress } from 'viem';
-import { toPrintable } from '../utils/printable.ts';
+import { toPrintable } from '#src/utils/text/printable.ts';
 import type {
   DecodedCall,
   MultiSendTransaction,
-  SafeOperation,
   SigningRequest,
   TransactionReport,
-} from '../types/safe.types.ts';
+  CallSite,
+  DisplayContext,
+} from '#src/types/safe.types.ts';
 import {
   CHAIN_NAMES,
   FUNCTION_LABELS,
@@ -19,32 +20,20 @@ import {
   UNKNOWN_CHAIN_NAME,
   UNKNOWN_NATIVE_CURRENCY,
   UNLIMITED_APPROVAL_THRESHOLD,
-} from './safe.constants.ts';
-
-/** One call to describe: the Safe transaction itself or a MultiSend inner transaction. */
-interface CallSite {
-  readonly operation: SafeOperation;
-  readonly to: Address;
-  readonly data: Hex;
-  readonly call: DecodedCall;
-}
-
-/** Column where field values start. */
-const VALUE_COLUMN = 19;
-/** Indentation of top-level fields. */
-const FIELD_INDENT = 2;
-/** Extra indentation per nesting level. */
-const NEST_INDENT = 2;
-/** Prefix of each rendered warning. */
-const WARNING_PREFIX = '!!! WARNING: ';
+  VALUE_COLUMN,
+  FIELD_INDENT,
+  NEST_INDENT,
+  WARNING_PREFIX,
+} from '#src/safe/safe.constants.ts';
 
 /**
  * Formats one `label: value` line with the value aligned, and at least one space after a long label.
  *
- * @param indent - Leading spaces.
- * @param label - Field name.
- * @param value - Field value.
- * @returns The line.
+ * @param {number} indent - Leading spaces.
+ * @param {string} label - The field name, without the colon.
+ * @param {string} value - The field value.
+ *
+ * @returns {string} The formatted line, without a newline.
  */
 function field(indent: number, label: string, value: string): string {
   return `${' '.repeat(indent)}${`${label}:`.padEnd(VALUE_COLUMN - indent - 1)} ${value}`;
@@ -54,9 +43,10 @@ function field(indent: number, label: string, value: string): string {
  * Resolves the target of a MultiSend inner transaction: the canonical MultiSend contracts (1.4.1 and later) replace
  * a zero `to` with `address()`, which under the DELEGATECALL is the Safe.
  *
- * @param transaction - Inner transaction.
- * @param safeAddress - The Safe.
- * @returns The address actually called, and whether it was encoded as zero.
+ * @param {MultiSendTransaction} transaction - The inner transaction.
+ * @param {Address} safeAddress - The Safe that runs the MultiSend.
+ *
+ * @returns {{ readonly to: Address; readonly encodedAsZero: boolean }} The real target, and whether `to` was zero.
  */
 function innerTarget(
   transaction: MultiSendTransaction,
@@ -69,38 +59,22 @@ function innerTarget(
 /**
  * Formats a wei amount in whole units of the chain's native currency and in wei.
  *
- * @param wei - Amount.
- * @param currency - Native currency symbol, or "native units" for an unknown chain.
- * @returns E.g. `1.5 ETH (1500000000000000000 wei)`.
+ * @param {bigint} wei - The amount in wei.
+ * @param {string} currency - The native currency symbol, e.g. `ETH`.
+ *
+ * @returns {string} E.g. `1.5 ETH (1500000000000000000 wei)`.
  */
 function formatValue(wei: bigint, currency: string): string {
   return `${formatEther(wei)} ${currency} (${wei} wei)`;
 }
 
 /**
- * Names an operation.
- *
- * @param operation - 0 or 1.
- * @returns CALL or DELEGATECALL.
- */
-function operationName(operation: SafeOperation): string {
-  return OPERATION_NAMES.get(operation) as string;
-}
-
-/** What {@link callLines} needs to know about the outer transaction. */
-interface DisplayContext {
-  /** Native currency symbol for inner transaction values. */
-  readonly currency: string;
-  /** The Safe, shown for inner targets encoded as 0x0. */
-  readonly safeAddress: Address;
-}
-
-/**
  * Describes the target of a MultiSend inner transaction.
  *
- * @param transaction - Inner transaction.
- * @param safeAddress - The Safe.
- * @returns The address, with a note if it was encoded as 0x0.
+ * @param {MultiSendTransaction} transaction - The inner transaction.
+ * @param {Address} safeAddress - The Safe that runs the MultiSend.
+ *
+ * @returns {string} The target address, with a note when a zero `to` stands for the Safe.
  */
 function innerTargetLabel(transaction: MultiSendTransaction, safeAddress: Address): string {
   const { to, encodedAsZero } = innerTarget(transaction, safeAddress);
@@ -110,11 +84,12 @@ function innerTargetLabel(transaction: MultiSendTransaction, safeAddress: Addres
 /**
  * Describes decoded calldata.
  *
- * @param call - Decoded call.
- * @param data - Its raw calldata.
- * @param indent - Leading spaces.
- * @param context - Currency and Safe address.
- * @returns The lines.
+ * @param {DecodedCall} call - The decoded calldata.
+ * @param {Hex} data - The raw calldata, shown when it cannot be decoded.
+ * @param {number} indent - Leading spaces of the first line.
+ * @param {DisplayContext} context - The native currency and the Safe address.
+ *
+ * @returns {string[]} The report lines.
  */
 function callLines(call: DecodedCall, data: Hex, indent: number, context: DisplayContext): string[] {
   const { currency, safeAddress } = context;
@@ -133,7 +108,7 @@ function callLines(call: DecodedCall, data: Hex, indent: number, context: Displa
           field(
             indent + NEST_INDENT,
             `#${index + 1}`,
-            `${operationName(transaction.operation)} to ${innerTargetLabel(transaction, safeAddress)}, ` +
+            `${OPERATION_NAMES[transaction.operation]} to ${innerTargetLabel(transaction, safeAddress)}, ` +
               `value ${formatValue(transaction.value, currency)}, data ${size(transaction.data)} bytes`,
           ),
           ...callLines(inner, transaction.data, indent + 2 * NEST_INDENT, context),
@@ -151,9 +126,10 @@ function callLines(call: DecodedCall, data: Hex, indent: number, context: Displa
 /**
  * Lists the risks of a decoded call itself.
  *
- * @param site - The call.
- * @param safeAddress - The Safe.
- * @returns Warnings.
+ * @param {CallSite} site - The call's operation, target, data and decoded calldata.
+ * @param {Address} safeAddress - The Safe that signs.
+ *
+ * @returns {string[]} The warnings, possibly none.
  */
 function decodedCallWarnings(site: CallSite, safeAddress: Address): string[] {
   const { call } = site;
@@ -164,8 +140,9 @@ function decodedCallWarnings(site: CallSite, safeAddress: Address): string[] {
         return [`Safe configuration change: ${call.name} ${configChange}`];
       }
       const [spender, amount] = call.args;
-      if (call.name === 'approve' && (amount?.value as bigint) >= UNLIMITED_APPROVAL_THRESHOLD) {
-        return [`Unlimited/excessive approval: ${spender?.value} may spend ${amount?.value} units of ${site.to}`];
+      const value = amount?.value;
+      if (call.name === 'approve' && typeof value === 'bigint' && value >= UNLIMITED_APPROVAL_THRESHOLD) {
+        return [`Unlimited/excessive approval: ${spender?.value} may spend ${value} units of ${site.to}`];
       }
       return [];
     }
@@ -187,9 +164,10 @@ function decodedCallWarnings(site: CallSite, safeAddress: Address): string[] {
 /**
  * Lists the risks of a call: DELEGATECALL, a call to the Safe itself, and those of its decoded calldata.
  *
- * @param site - The call.
- * @param safeAddress - The Safe.
- * @returns Warnings.
+ * @param {CallSite} site - The call's operation, target, data and decoded calldata.
+ * @param {Address} safeAddress - The Safe that signs.
+ *
+ * @returns {string[]} The warnings, possibly none.
  */
 function callWarnings(site: CallSite, safeAddress: Address): string[] {
   const warnings: string[] = [];
@@ -205,8 +183,9 @@ function callWarnings(site: CallSite, safeAddress: Address): string[] {
 /**
  * Lists the gas refund risks: a refund paid by the Safe can drain it.
  *
- * @param request - What will be signed.
- * @returns Warnings.
+ * @param {SigningRequest} request - The request whose transaction is checked.
+ *
+ * @returns {string[]} The warnings, possibly none.
  */
 function refundWarnings({ transaction }: SigningRequest): string[] {
   const warnings: string[] = [];
@@ -230,9 +209,10 @@ function refundWarnings({ transaction }: SigningRequest): string[] {
  * Describes what is about to be signed: every transaction field, the decoded calldata (MultiSend inner transactions
  * one level deep), the locally computed safeTxHash and the signer, plus the warnings.
  *
- * @param request - The transaction and its computed hash.
- * @param signer - Address of the chosen key.
- * @returns The lines and warnings.
+ * @param {SigningRequest} request - The transaction, its hash and the decoded calldata.
+ * @param {Address} signer - The address of the selected key.
+ *
+ * @returns {TransactionReport} The detail lines and the warnings, not yet made printable.
  */
 export function describeTransaction(request: SigningRequest, signer: Address): TransactionReport {
   const { transaction, hash, call } = request;
@@ -245,7 +225,7 @@ export function describeTransaction(request: SigningRequest, signer: Address): T
     field(FIELD_INDENT, 'Nonce', String(transaction.nonce)),
     field(FIELD_INDENT, 'To', transaction.to),
     field(FIELD_INDENT, 'Value', formatValue(transaction.value, currency)),
-    field(FIELD_INDENT, 'Operation', operationName(transaction.operation)),
+    field(FIELD_INDENT, 'Operation', OPERATION_NAMES[transaction.operation]),
     field(FIELD_INDENT, 'Data', `${size(transaction.data)} bytes`),
     ...callLines(call, transaction.data, FIELD_INDENT, { currency, safeAddress: transaction.safeAddress }),
     field(FIELD_INDENT, 'safeTxGas', String(transaction.safeTxGas)),
@@ -264,8 +244,9 @@ export function describeTransaction(request: SigningRequest, signer: Address): T
  * Renders a report for the terminal: the details, then each warning on its own prominent line. Every line is made
  * printable, so nothing in the file can inject terminal escape sequences.
  *
- * @param report - Lines and warnings.
- * @returns The text, ending with a newline.
+ * @param {TransactionReport} report - The detail lines and the warnings.
+ *
+ * @returns {string} The text to print, ending with a newline.
  */
 export function renderTransactionReport(report: TransactionReport): string {
   const warnings =

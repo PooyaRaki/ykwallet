@@ -1,12 +1,13 @@
-import { RECOVERY_IDS } from './signature.constants.ts';
+import { RECOVERY_IDS } from '#src/signature/signature.constants.ts';
 import { type Hex, isAddressEqual, recoverAddress } from 'viem';
-import type { SignatureScalars } from '../types/signature.types.ts';
+import type { SignatureScalars } from '#src/types/signature.types.ts';
 
 /**
  * Builds the 65-byte r‖s‖v signatures for every possible recovery id.
  *
- * @param scalars - Signature scalars.
- * @returns One candidate signature per `v` value.
+ * @param {SignatureScalars} scalars - `r` and `s` as hex digits.
+ *
+ * @returns {Hex[]} One candidate signature per recovery id.
  */
 function buildCandidates(scalars: SignatureScalars): Hex[] {
   return RECOVERY_IDS.map((recoveryId): Hex => `0x${scalars.r}${scalars.s}${recoveryId}`);
@@ -15,10 +16,11 @@ function buildCandidates(scalars: SignatureScalars): Hex[] {
 /**
  * Checks whether a signature over `hash` recovers to `signer`.
  *
- * @param hash - Signed hash.
- * @param signature - Candidate 65-byte signature.
- * @param signer - Expected signer address.
- * @returns True if the recovered address matches.
+ * @param {Hex} hash - The signed 32-byte hash.
+ * @param {Hex} signature - A 65-byte candidate signature.
+ * @param {Hex} signer - The expected address.
+ *
+ * @returns {Promise<boolean>} `true` when the recovered address equals `signer`.
  */
 async function recoversTo(hash: Hex, signature: Hex, signer: Hex): Promise<boolean> {
   return isAddressEqual(await recoverAddress({ hash, signature }), signer);
@@ -27,11 +29,12 @@ async function recoversTo(hash: Hex, signature: Hex, signer: Hex): Promise<boole
 /**
  * Picks the recovery id that makes the signature recover to `signer`.
  *
- * @param hash - Signed hash.
- * @param scalars - Signature scalars.
- * @param signer - Expected signer address.
- * @returns The 65-byte Ethereum signature (r‖s‖v, v = 27/28).
- * @throws If no recovery id yields `signer`.
+ * @param {Hex} hash - The signed 32-byte hash.
+ * @param {SignatureScalars} scalars - `r` and low-s `s` from the card.
+ * @param {Hex} signer - The address the signature must recover to.
+ *
+ * @returns {Promise<Hex>} The 65-byte Ethereum signature (r‖s‖v, v = 27/28).
+ * @throws {Error} If no recovery id yields `signer`.
  */
 export async function toRecoverableSignature(hash: Hex, scalars: SignatureScalars, signer: Hex): Promise<Hex> {
   const candidates = buildCandidates(scalars);

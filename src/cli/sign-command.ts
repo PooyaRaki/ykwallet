@@ -1,41 +1,35 @@
+// The `bun sign` command. Read `runSignCommand` (at the bottom) first: it lists the whole flow, step by step.
 import { type Hex, isAddressEqual } from 'viem';
-import { parseCliArguments } from './arguments.ts';
-import { selectYubiKey } from './key-selection.ts';
-import { enforceCardPolicy } from './card-policy-gate.ts';
-import type { Transmit } from '../types/apdu.types.ts';
-import { signSafeTxHash } from '../safe/safe-signer.ts';
-import { EXIT_CODE, PIN_PROMPT } from './cli.constants.ts';
-import type { SigningRequest } from '../types/safe.types.ts';
-import type { CliArguments, CliDependencies, ProcessSignals } from '../types/cli.types.ts';
-import { RawTerminal } from './raw-terminal.ts';
-import { readMaskedInput } from './tty-input.ts';
-import { toPrintable } from '../utils/printable.ts';
-import { type SignalHandlers, createExitOnSignal, createSignalGuard, handOverSignals } from './signal-guard.ts';
-import { InputCancelledError } from './input-cancelled-error.ts';
-import { PW1_MAX_LENGTH } from '../openpgp/openpgp.constants.ts';
-import { withYubiKeySession } from '../yubikey/yubikey.connection.ts';
-import { DEFAULT_READER_TIMING } from '../yubikey/yubikey.constants.ts';
-import { confirmSigningRequest } from './confirm.ts';
-import { confirmPinTries } from './pin-tries.ts';
-import { loadSigningRequest } from '../safe/safe-transaction.ts';
-import { discoverYubiKeys, readKeyIdentity } from '../yubikey/yubikey.discovery.ts';
-import type { AvailableYubiKey, KeyIdentity } from '../types/yubikey.types.ts';
-
-/** What the signing session needs. */
-interface SessionContext {
-  readonly deps: CliDependencies;
-  readonly terminal: RawTerminal;
-  readonly key: AvailableYubiKey;
-  readonly request: SigningRequest;
-  readonly acceptInsecureCard: boolean;
-}
+import { parseCliArguments } from '#src/cli/arguments.ts';
+import { selectYubiKey } from '#src/cli/key-selection.ts';
+import { enforceCardPolicy } from '#src/cli/card-policy-gate.ts';
+import type { Transmit } from '#src/types/apdu.types.ts';
+import { signSafeTxHash } from '#src/safe/safe-signer.ts';
+import { EXIT_CODE, PIN_PROMPT } from '#src/cli/cli.constants.ts';
+import type { CliArguments, CliDependencies, SessionContext, InteractivePhase } from '#src/types/cli.types.ts';
+import { RawTerminal } from '#src/cli/raw-terminal.ts';
+import { readMaskedInput } from '#src/cli/tty-input.ts';
+import { toPrintable } from '#src/utils/text/printable.ts';
+import { errorMessage } from '#src/utils/text/error-message.ts';
+import { installSignalHandlers } from '#src/cli/signal-guard.ts';
+import { InputCancelledError } from '#src/cli/input-cancelled-error.ts';
+import { PW1_MAX_LENGTH } from '#src/openpgp/openpgp.constants.ts';
+import { withYubiKeySession } from '#src/yubikey/yubikey.session.ts';
+import { DEFAULT_READER_TIMING } from '#src/yubikey/yubikey.constants.ts';
+import { confirmSigningRequest } from '#src/cli/confirm.ts';
+import { confirmPinTries } from '#src/cli/pin-tries.ts';
+import { parseSigningRequest } from '#src/safe/safe-transaction.ts';
+import { discoverYubiKeys, readKeyIdentity } from '#src/yubikey/yubikey.discovery.ts';
+import type { AvailableYubiKey, KeyIdentity } from '#src/types/yubikey.types.ts';
 
 /**
- * Checks that the card in the session is the one the user selected.
+ * Checks that the card in the session is the one the user selected during discovery (it could have been swapped in
+ * between).
  *
- * @param key - Selected key.
- * @param identity - Identity read in the session.
- * @throws If the serial or the address differs.
+ * @param {AvailableYubiKey} key - The key selected during discovery.
+ * @param {KeyIdentity} identity - What the card in the session reports.
+ *
+ * @throws {Error} If the serial or the address differs.
  */
 function assertSameKey(key: AvailableYubiKey, identity: KeyIdentity): void {
   if (identity.info.serial !== key.serial || !isAddressEqual(identity.address, key.address)) {
@@ -46,26 +40,30 @@ function assertSameKey(key: AvailableYubiKey, identity: KeyIdentity): void {
 }
 
 /**
- * Flow steps 5–9 inside the exclusive session: re-check the key, apply the card policy, confirm, check the remaining
- * PIN tries, read the PIN, verify and sign.
+ * Steps 5 to 8 of {@link runSignCommand}, inside the exclusive card session.
  *
- * @param transmit - Card transport of the session.
- * @param context - Dependencies, chosen key, request and override flag.
- * @returns The signature.
+ * @param {Transmit} transmit - Sends one raw APDU to the card in the session.
+ * @param {SessionContext} context - The dependencies, terminal, selected key, request and override flag.
+ *
+ * @returns {Promise<Hex>} The 65-byte Safe signature.
+ * @throws {Error} If the card changed, violates the policy, or any prompt or card command fails.
  */
 async function signInSession(transmit: Transmit, context: SessionContext): Promise<Hex> {
   const { deps, terminal, key, request } = context;
+  const io = { terminal, stderr: deps.stderr };
+
   const identity = await readKeyIdentity(transmit);
   assertSameKey(key, identity);
   enforceCardPolicy(identity.info, context.acceptInsecureCard, deps.stderr);
-  await confirmSigningRequest(request, key, { terminal, stderr: deps.stderr });
+  await confirmSigningRequest(request, key, io);
+
   return await signSafeTxHash({
     transmit,
     hash: request.hash,
     signer: key.address,
     kdf: identity.info.kdf,
     readPin: async () => {
-      await confirmPinTries(identity.info.pinTriesLeft, { terminal, stderr: deps.stderr });
+      await confirmPinTries(identity.info.pinTriesLeft, io);
       return await readMaskedInput(terminal, deps.stderr, {
         prompt: PIN_PROMPT,
         label: 'PIN',
@@ -77,14 +75,44 @@ async function signInSession(transmit: Transmit, context: SessionContext): Promi
 }
 
 /**
- * Prints a failure as one printable line (messages may carry card, PC/SC or file text) and picks the exit code.
+ * Steps 2 to 8 of {@link runSignCommand}, with the terminal in raw mode.
  *
- * @param error - What was thrown.
- * @param deps - Output streams.
- * @returns 130 for a cancelled prompt, 1 otherwise.
+ * @param {CliDependencies} deps - PC/SC, streams, signals and timing.
+ * @param {CliArguments} args - The parsed command-line arguments.
+ * @param {InteractivePhase} phase - The raw terminal and the installed signal handlers.
+ *
+ * @returns {Promise<Hex>} The 65-byte Safe signature.
+ * @throws {Error} If the transaction is invalid, no key is chosen, or signing fails.
+ */
+async function signInteractively(deps: CliDependencies, args: CliArguments, phase: InteractivePhase): Promise<Hex> {
+  const { terminal } = phase;
+  const timing = deps.timing ?? DEFAULT_READER_TIMING;
+
+  const request = parseSigningRequest(args.transactionJson);
+  const keys = await discoverYubiKeys(deps.createPcscContext, timing);
+  const key = await selectYubiKey(keys, args.signer, { terminal, stderr: deps.stderr });
+
+  const session = {
+    createContext: deps.createPcscContext,
+    readerName: key.readerName,
+    timing,
+    guard: phase.signalHandlers.guardSession,
+  };
+  return await withYubiKeySession(session, (connection) =>
+    signInSession(connection.transmit, { deps, terminal, key, request, acceptInsecureCard: args.acceptInsecureCard }),
+  );
+}
+
+/**
+ * Prints a failure as one printable line (messages may carry card, PC/SC or transaction text) and picks the exit code.
+ *
+ * @param {unknown} error - Whatever was thrown.
+ * @param {CliDependencies} deps - Provides the stderr stream.
+ *
+ * @returns {number} 130 for a cancelled prompt, 1 otherwise.
  */
 function reportFailure(error: unknown, deps: CliDependencies): number {
-  const message = toPrintable((error instanceof Error ? error.message : String(error)).replaceAll(/\s*\n\s*/gu, ' '));
+  const message = toPrintable(errorMessage(error).replaceAll(/\s*\n\s*/gu, ' '));
   if (error instanceof InputCancelledError) {
     deps.stderr.write(`${message}\n`);
     return EXIT_CODE.CANCELLED;
@@ -94,93 +122,37 @@ function reportFailure(error: unknown, deps: CliDependencies): number {
 }
 
 /**
- * Wraps the process signal API so that exiting from a signal handler first restores the terminal.
+ * The `bun sign` command. The flow:
  *
- * @param signals - The process signal API.
- * @param terminal - The raw terminal to restore.
- * @returns The wrapped API.
- */
-function restoringTerminalOnExit(
-  signals: ProcessSignals,
-  terminal: RawTerminal,
-): Pick<ProcessSignals, 'on' | 'removeListener' | 'exit'> {
-  return {
-    on: (signal, listener) => signals.on(signal, listener),
-    removeListener: (signal, listener) => signals.removeListener(signal, listener),
-    exit: (code) => {
-      terminal.close();
-      return signals.exit(code);
-    },
-  };
-}
-
-/** The raw terminal and the signal handlers of the interactive phase. */
-interface InteractivePhase {
-  readonly terminal: RawTerminal;
-  /** Exit handlers active outside the card session (the session guard replaces them while it is open). */
-  readonly interactiveSignals: SignalHandlers;
-}
-
-/**
- * Flow steps 2–10 with the terminal in raw mode: load the transaction file and compute its hash locally, discover and
- * select a key, then sign that hash in one exclusive session.
+ * 1. Parse the arguments, put the terminal in raw mode (fails at once without a TTY) and install the signal handlers.
+ * 2. Validate the Safe transaction JSON and compute its safeTxHash locally. No card has been touched yet.
+ * 3. Discover the connected YubiKeys, read-only.
+ * 4. Pick one: the `--signer` match, or the user's choice.
+ * 5. Open one exclusive session to it, check it is still the same key and apply the card policy.
+ * 6. Show the decoded transaction and require the user to type `sign`.
+ * 7. Show the PIN tries left, read the PIN and verify it.
+ * 8. Sign the locally computed hash (the card waits for a touch), and close the session with a card reset.
+ * 9. Print the signature to stdout.
  *
- * @param deps - Dependencies.
- * @param args - Validated arguments.
- * @param phase - The raw terminal and the interactive signal handlers.
- * @returns The signature.
- */
-async function signInteractively(deps: CliDependencies, args: CliArguments, phase: InteractivePhase): Promise<Hex> {
-  const { terminal } = phase;
-  const timing = deps.timing ?? DEFAULT_READER_TIMING;
-  const request = await loadSigningRequest(args.transactionFile);
-  const keys = await discoverYubiKeys(deps.createPcscContext, timing);
-  const key = await selectYubiKey(keys, args.signer, { terminal, stderr: deps.stderr });
-  const session = {
-    createContext: deps.createPcscContext,
-    readerName: key.readerName,
-    timing,
-    guard: handOverSignals(
-      phase.interactiveSignals,
-      createSignalGuard(restoringTerminalOnExit(deps.signals, terminal)),
-    ),
-  };
-  return await withYubiKeySession(session, (connection) =>
-    signInSession(connection.transmit, {
-      deps,
-      terminal,
-      key,
-      request,
-      acceptInsecureCard: args.acceptInsecureCard,
-    }),
-  );
-}
-
-/**
- * The `bun sign` command: parse arguments, put the terminal in raw mode (failing fast without a TTY), load and
- * validate the Safe transaction file and compute its safeTxHash locally, discover and select a YubiKey, then in one
- * exclusive session re-check it, apply the card policy, show the decoded transaction and require `sign`, read the
- * PIN, verify, sign the computed hash and print the signature to stdout. The terminal stays in raw mode until the end, so
- * type-ahead is never echoed nor taken as an answer; Ctrl+C outside a prompt raises SIGINT. SIGINT/SIGTERM/SIGHUP
- * restore the terminal and exit 130/143/129 (inside the card session they reset the card first); stdin ending or
- * failing during a prompt fails the command with exit 1. Prompts, progress and
- * errors go to stderr; errors are a single `Error: <message>` line.
+ * The terminal stays in raw mode until the end, so type-ahead is never echoed nor taken as an answer; Ctrl+C outside a
+ * prompt raises SIGINT. SIGINT, SIGTERM and SIGHUP restore the terminal and exit 130, 143 and 129 (inside the card
+ * session they reset the card first). Prompts, progress and errors go to stderr; an error is one `Error: …` line.
  *
- * @param deps - Arguments, terminal, output streams, signals and the PC/SC factory.
- * @returns The exit code: 0 on success, 1 on any error or refusal, 130 if the user cancelled.
+ * @param {CliDependencies} deps - PC/SC, arguments, streams, signals and timing.
+ *
+ * @returns {Promise<number>} The exit code: 0 on success, 1 on any error or refusal, 130 if the user cancelled.
  */
 export async function runSignCommand(deps: CliDependencies): Promise<number> {
   try {
     const args = parseCliArguments(deps.args);
     const terminal = RawTerminal.open(deps.terminal, { onInterrupt: () => deps.signals.raise('SIGINT') });
-    const interactiveSignals = createExitOnSignal(restoringTerminalOnExit(deps.signals, terminal));
-    interactiveSignals.install();
+    const signalHandlers = installSignalHandlers(deps.signals, () => terminal.close());
     try {
-      const signature = await signInteractively(deps, args, { terminal, interactiveSignals });
+      const signature = await signInteractively(deps, args, { terminal, signalHandlers });
       deps.stdout.write(`${signature}\n`);
       return EXIT_CODE.SUCCESS;
     } finally {
-      interactiveSignals.remove();
+      signalHandlers.remove();
       terminal.close();
     }
   } catch (error) {

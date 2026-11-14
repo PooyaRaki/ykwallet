@@ -1,15 +1,16 @@
 import { describe, expect, test as it } from 'bun:test';
-import { FakeOutput } from '../testing/fake-output.ts';
-import { enforceCardPolicy } from './card-policy-gate.ts';
-import type { CardInfo } from '../types/card.types.ts';
+import { FakeOutput } from '#src/testing/fake-output.ts';
+import { enforceCardPolicy } from '#src/cli/card-policy-gate.ts';
+import type { CardInfo } from '#src/types/yubikey.types.ts';
+import { fakeBytes, fakeSerial } from '#src/testing/faker.ts';
 
 const compliant: CardInfo = {
-  serial: '1A2B3C4D',
+  serial: fakeSerial(),
   firmwareVersion: { major: 5, minor: 7, patch: 2 },
   signatureTouchPolicy: 'fixed',
   pinValidForMultipleSignatures: false,
   pinTriesLeft: 3,
-  kdf: { kind: 'iterated-salted-s2k', hashAlgorithm: 'sha256', iterationCount: 1024, pw1Salt: Buffer.alloc(8) },
+  kdf: { kind: 'iterated-salted-s2k', hashAlgorithm: 'sha256', iterationCount: 1024, pw1Salt: fakeBytes(8) },
 };
 const insecure: CardInfo = { ...compliant, signatureTouchPolicy: 'off', pinValidForMultipleSignatures: true };
 

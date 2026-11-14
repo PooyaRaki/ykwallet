@@ -1,14 +1,16 @@
 import { describe, expect, test as it } from 'bun:test';
 import { type Hex, recoverAddress } from 'viem';
-import { signSafeTxHash } from './safe-signer.ts';
-import { fakeCard } from '../testing/fake-card.ts';
+import { signSafeTxHash } from '#src/safe/safe-signer.ts';
+import { fakeCard } from '#src/testing/fake-card.ts';
+import { fakeHash, fakePin } from '#src/testing/faker.ts';
 
-const hash: Hex = `0x${'ab'.repeat(32)}`;
+const hash: Hex = fakeHash();
 
 describe('Safe hash signing', () => {
   it('reads the PIN, verifies it, zeroes it, then signs and returns a low-s signature recovering to the signer', async () => {
     const card = fakeCard();
-    const pin = Buffer.from('123456');
+    const typed = fakePin();
+    const pin = Buffer.from(typed);
     const events: string[] = [];
     const signature = await signSafeTxHash({
       transmit: card.transmit,
@@ -25,13 +27,13 @@ describe('Safe hash signing', () => {
     expect(BigInt(`0x${signature.slice(66, 130)}`) <= 2n ** 255n).toBe(true);
     expect(events).toEqual(['pin', 'touch']);
     expect(card.headers).toEqual(['00200081', '002A9E9A']);
-    expect(card.verifiedPins).toEqual([Buffer.from('123456')]);
+    expect(card.verifiedPins).toEqual([Buffer.from(typed)]);
     expect(pin.every((byte) => byte === 0)).toBe(true);
   });
 
   it('zeroes the PIN and does not sign when VERIFY fails', async () => {
     const card = fakeCard({ verifyResponse: '63 C2' });
-    const pin = Buffer.from('000000');
+    const pin = Buffer.from(fakePin());
     const pending = signSafeTxHash({
       transmit: card.transmit,
       hash,
@@ -50,9 +52,9 @@ describe('Safe hash signing', () => {
     const pending = signSafeTxHash({
       transmit: card.transmit,
       hash,
-      signer: fakeCard({ keyByte: 0x22 }).address,
+      signer: fakeCard().address,
       kdf: { kind: 'none' },
-      readPin: () => Promise.resolve(Buffer.from('123456')),
+      readPin: () => Promise.resolve(Buffer.from(fakePin())),
       observer: { onAwaitingTouch: () => undefined },
     });
     await expect(pending).rejects.toThrow('Signature does not recover to the YubiKey address');

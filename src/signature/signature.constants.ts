@@ -7,6 +7,9 @@ export const SECP256K1_HALF_N = SECP256K1_N >> 1n;
 /** Size in bytes of a hash and of each signature scalar (r, s). */
 export const SCALAR_BYTES = 32;
 
+/** The hex digits of a 32-byte hash, after the `0x` prefix. */
+export const HASH32_DIGITS_PATTERN = /^[0-9a-fA-F]{64}$/u;
+
 /** Size in bytes of the raw r‖s signature returned by the card. */
 export const RAW_SIGNATURE_BYTES = SCALAR_BYTES * 2;
 

@@ -1,4 +1,4 @@
-import type { AllowedCommand } from '../types/apdu.types.ts';
+import type { AllowedCommand } from '#src/types/apdu.types.ts';
 
 /** APDU class byte (ISO 7816 interindustry, no secure messaging). */
 export const CLA = 0x00;
@@ -32,9 +32,6 @@ export const SW = {
   /** Mask selecting the retry count from SW2 in 63Cx. */
   LOW_NIBBLE: 0x0f,
 } as const;
-
-/** Largest value of a single byte. */
-export const BYTE_MAX = 0xff;
 
 /** Most GET RESPONSE follow-ups accepted for one command; a hostile card could otherwise chain forever. */
 export const MAX_CHAINED_RESPONSES = 8;
@@ -76,3 +73,12 @@ export const ALLOWED_COMMANDS: readonly AllowedCommand[] = [
   /** GET RESPONSE. */
   { ins: 0xc0, p1: 0x00, p2: 0x00 },
 ];
+
+/** Offsets of the header bytes in an encoded command APDU. */
+export const HEADER_OFFSET = { CLA: 0, INS: 1, P1: 2, P2: 3, LC: 4 } as const;
+
+/** Bytes before the command data of a short APDU with data: header and Lc. */
+export const DATA_OFFSET = HEADER_OFFSET.LC + 1;
+
+/** Length of the Le byte that may follow the command data. */
+export const LE_LENGTH = 1;

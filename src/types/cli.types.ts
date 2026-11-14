@@ -1,5 +1,7 @@
+import type { RawTerminal } from '#src/cli/raw-terminal.ts';
+import type { AvailableYubiKey, PcscFactory, ReaderTiming, SessionGuard } from '#src/types/yubikey.types.ts';
+import type { SigningRequest } from '#src/types/safe.types.ts';
 import type { Hex } from 'viem';
-import type { PcscFactory, ReaderTiming } from './yubikey.types.ts';
 
 /** The terminal input stream (process.stdin in production, a fake in tests). */
 export interface TerminalInput {
@@ -46,8 +48,8 @@ export interface ProcessSignals {
 
 /** Validated command-line arguments. */
 export interface CliArguments {
-  /** Path of the Safe transaction JSON file to verify and sign. */
-  readonly transactionFile: string;
+  /** The Safe transaction, as JSON text, to verify and sign. */
+  readonly transactionJson: string;
   /** Pins the signing key to this address, if given. */
   readonly signer: Hex | undefined;
   /** Allow signing with a card that violates the card policy. */
@@ -70,4 +72,83 @@ export interface CliDependencies {
   readonly createPcscContext: PcscFactory;
   /** Reader wait timings (defaults to the production values). */
   readonly timing?: ReaderTiming;
+}
+
+/** What an interactive step needs to ask the user something: the raw terminal to read from, stderr to write to. */
+export interface PromptIo {
+  readonly terminal: RawTerminal;
+  readonly stderr: TextOutput;
+}
+
+/**
+ * Handles one keystroke byte of an active prompt.
+ *
+ * @returns True when input is complete.
+ * @throws To abort input (cancel, too long).
+ */
+export type ByteHandler = (byte: number) => boolean;
+
+/** How the raw terminal behaves. */
+export interface RawTerminalOptions {
+  /**
+   * Called (after the terminal is restored) when Ctrl+C is typed while no prompt is active. Raw mode turns off the
+   * terminal's own SIGINT, so the caller raises it.
+   */
+  readonly onInterrupt: () => void;
+  /** How long to discard type-ahead before each prompt is written. */
+  readonly drainMs?: number;
+}
+
+/** What the signing session needs. */
+export interface SessionContext {
+  readonly deps: CliDependencies;
+  readonly terminal: RawTerminal;
+  readonly key: AvailableYubiKey;
+  readonly request: SigningRequest;
+  readonly acceptInsecureCard: boolean;
+}
+
+/** The raw terminal and the signal handlers, both set up once for the whole interactive command. */
+export interface InteractivePhase {
+  readonly terminal: RawTerminal;
+  readonly signalHandlers: SignalHandlers;
+}
+
+/** The command's SIGINT/SIGTERM/SIGHUP handlers. */
+export interface SignalHandlers {
+  /** Tells the handlers a card session is open, so a signal resets the card before exiting. */
+  readonly guardSession: SessionGuard;
+  /** Removes the handlers. */
+  readonly remove: () => void;
+}
+
+/** What to ask for. */
+export interface InputRequest {
+  /** Prompt written before reading. */
+  readonly prompt: string;
+  /** What is being entered, used in error messages (e.g. `PIN`). */
+  readonly label: string;
+}
+
+/** A visible input request. */
+export interface VisibleInputRequest extends InputRequest {
+  /**
+   * Every accepted answer. A character is echoed in clear only if the text so far, including it, is a prefix of one
+   * of them; any other character is echoed as `*` and makes the answer invalid.
+   */
+  readonly validAnswers: readonly string[];
+}
+
+/** A masked input request. */
+export interface MaskedInputRequest extends InputRequest {
+  /** Size of the fixed working buffer; longer input is an error. */
+  readonly maxBytes: number;
+}
+
+/** What a visible prompt has read so far. */
+export interface VisibleLineState {
+  /** The answer so far: always a prefix of an accepted answer. */
+  line: string;
+  /** Characters typed after the text stopped being a prefix of an accepted answer (echoed as `*`, not kept). */
+  overflow: number;
 }

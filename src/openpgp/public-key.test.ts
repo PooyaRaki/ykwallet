@@ -1,32 +1,36 @@
 import { describe, expect, test as it } from 'bun:test';
-import { extractEcPoint } from './public-key.ts';
-
-function hex(value: string): Buffer {
-  return Buffer.from(value.replaceAll(' ', ''), 'hex');
-}
+import { faker } from '@faker-js/faker';
+import { extractEcPoint } from '#src/openpgp/public-key.ts';
+import { hexBytes } from '#src/testing/hex-bytes.ts';
+import { fakeBytes } from '#src/testing/faker.ts';
 
 describe('extractEcPoint', () => {
+  const point = Buffer.concat([hexBytes('04'), fakeBytes(faker.number.int({ min: 1, max: 64 }))]);
+  const pointDo = Buffer.concat([hexBytes('86'), Buffer.from([point.length]), point]);
+
   it('extracts the point without a template', () => {
-    expect(extractEcPoint(hex('86 03 04 AA BB'))).toEqual(hex('04 AA BB'));
+    expect(extractEcPoint(pointDo)).toEqual(point);
   });
 
   it('extracts the point inside a 7F49 template', () => {
-    expect(extractEcPoint(hex('7F 49 05 86 03 04 AA BB'))).toEqual(hex('04 AA BB'));
+    expect(extractEcPoint(Buffer.concat([hexBytes('7F 49'), Buffer.from([pointDo.length]), pointDo]))).toEqual(point);
   });
 
   it('throws when there is no point', () => {
-    expect(() => extractEcPoint(hex('01 01 AA'))).toThrow('No public key');
+    expect(() => extractEcPoint(Buffer.concat([hexBytes('01 01'), fakeBytes(1)]))).toThrow('No public key');
   });
 
   it('throws when the template is empty', () => {
-    expect(() => extractEcPoint(hex('7F 49 00'))).toThrow('No public key');
+    expect(() => extractEcPoint(hexBytes('7F 49 00'))).toThrow('No public key');
   });
 
   it('does not search beyond the declared template length', () => {
-    expect(() => extractEcPoint(hex('7F 49 02 01 00 86 03 04 AA BB'))).toThrow('No public key');
+    const template = Buffer.concat([hexBytes('7F 49 02 01 00'), pointDo]);
+    expect(() => extractEcPoint(template)).toThrow('No public key');
   });
 
   it('throws when the template length runs past the buffer', () => {
-    expect(() => extractEcPoint(hex('7F 49 20 86 03 04 AA BB'))).toThrow('Truncated');
+    const template = Buffer.concat([hexBytes('7F 49'), Buffer.from([pointDo.length + 1]), pointDo]);
+    expect(() => extractEcPoint(template)).toThrow('Truncated');
   });
 });

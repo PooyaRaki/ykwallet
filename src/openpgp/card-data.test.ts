@@ -1,29 +1,19 @@
 import { describe, expect, test as it } from 'bun:test';
-import { MAX_KDF_ITERATION_OCTETS } from './card.constants.ts';
-import { parseFirmwareVersion, parseKdfDo, parsePwStatus, parseSerial, parseTouchPolicy } from './card-data.ts';
-
-function hex(value: string): Buffer {
-  return Buffer.from(value.replaceAll(' ', ''), 'hex');
-}
+import { MAX_KDF_ITERATION_OCTETS } from '#src/openpgp/card.constants.ts';
+import { parseKdfDo, parsePwStatus, parseSerial, parseTouchPolicy } from '#src/openpgp/card-data.ts';
+import { fakeBytes, fakeSerial } from '#src/testing/faker.ts';
+import { asError } from '#src/testing/as-error.ts';
+import { hexBytes } from '#src/testing/hex-bytes.ts';
 
 describe('parseSerial', () => {
   it('reads bytes 10..13 of the AID as upper-case hex', () => {
-    expect(parseSerial(hex('D2 76 00 01 24 01 03 04 00 06 1a 2b 3c 4d 00 00'))).toBe('1A2B3C4D');
+    const serial = fakeSerial();
+    expect(parseSerial(hexBytes(`D2 76 00 01 24 01 03 04 00 06 ${serial.toLowerCase()} 00 00`))).toBe(serial);
   });
 
   it('rejects a wrong length or prefix', () => {
-    expect(() => parseSerial(hex('D2 76 00 01 24 01 03 04 00 06 1a 2b 3c 4d 00'))).toThrow('Invalid AID');
-    expect(() => parseSerial(hex('D2 76 00 01 24 02 03 04 00 06 1a 2b 3c 4d 00 00'))).toThrow('Invalid AID');
-  });
-});
-
-describe('parseFirmwareVersion', () => {
-  it('reads major.minor.patch', () => {
-    expect(parseFirmwareVersion(hex('05 07 02'))).toEqual({ major: 5, minor: 7, patch: 2 });
-  });
-
-  it('rejects anything but 3 bytes', () => {
-    expect(() => parseFirmwareVersion(hex('05 07'))).toThrow('Invalid firmware version');
+    expect(() => parseSerial(hexBytes('D2 76 00 01 24 01 03 04 00 06 1a 2b 3c 4d 00'))).toThrow('Invalid AID');
+    expect(() => parseSerial(hexBytes('D2 76 00 01 24 02 03 04 00 06 1a 2b 3c 4d 00 00'))).toThrow('Invalid AID');
   });
 });
 
@@ -38,7 +28,7 @@ describe('parseTouchPolicy', () => {
     ['FF', 'unknown'],
     ['', 'unknown'],
   ] as const)('maps "%s" to %s', (data, policy) => {
-    expect(parseTouchPolicy(hex(data))).toBe(policy);
+    expect(parseTouchPolicy(hexBytes(data))).toBe(policy);
   });
 
   it('returns unknown when the DO could not be read', () => {
@@ -48,15 +38,15 @@ describe('parseTouchPolicy', () => {
 
 describe('PW status parsing', () => {
   it('reads the PW1 validity (byte 0) and the PW1 retry counter (byte 4)', () => {
-    expect(parsePwStatus(hex('00 7F 7F 7F 03 00 03'))).toEqual({
+    expect(parsePwStatus(hexBytes('00 7F 7F 7F 03 00 03'))).toEqual({
       pinValidForMultipleSignatures: false,
       pinTriesLeft: 3,
     });
-    expect(parsePwStatus(hex('01 7F 7F 7F 01 02 00'))).toEqual({
+    expect(parsePwStatus(hexBytes('01 7F 7F 7F 01 02 00'))).toEqual({
       pinValidForMultipleSignatures: true,
       pinTriesLeft: 1,
     });
-    expect(parsePwStatus(hex('00 7F 7F 7F 00 00 03')).pinTriesLeft).toBe(0);
+    expect(parsePwStatus(hexBytes('00 7F 7F 7F 00 00 03')).pinTriesLeft).toBe(0);
   });
 
   it.each([
@@ -65,48 +55,50 @@ describe('PW status parsing', () => {
     ['too short for the retry counters', '00 7F 7F 7F 03 00'],
     ['too long', '00 7F 7F 7F 03 00 03 00'],
   ])('rejects a value that is %s', (_name, value) => {
-    expect(() => parsePwStatus(hex(value))).toThrow('Invalid PW status');
+    expect(() => parsePwStatus(hexBytes(value))).toThrow('Invalid PW status');
   });
 });
 
 describe('parseKdfDo', () => {
   it('treats an absent, empty or 81 01 00 KDF-DO as none', () => {
     expect(parseKdfDo(undefined)).toEqual({ kind: 'none' });
-    expect(parseKdfDo(hex(''))).toEqual({ kind: 'none' });
-    expect(parseKdfDo(hex('81 01 00'))).toEqual({ kind: 'none' });
+    expect(parseKdfDo(hexBytes(''))).toEqual({ kind: 'none' });
+    expect(parseKdfDo(hexBytes('81 01 00'))).toEqual({ kind: 'none' });
   });
 
   it('parses iterated-salted S2K with SHA-256', () => {
-    const kdfDo = hex(
-      '81 01 03 82 01 08 83 04 00 78 00 00 84 08 01 02 03 04 05 06 07 08 85 08 AA AA AA AA AA AA AA AA',
+    const salt = fakeBytes(8);
+    const kdfDo = hexBytes(
+      `81 01 03 82 01 08 83 04 00 78 00 00 84 08 ${salt.toString('hex')} 85 08 ${fakeBytes(8).toString('hex')}`,
     );
     expect(parseKdfDo(kdfDo)).toEqual({
       kind: 'iterated-salted-s2k',
       hashAlgorithm: 'sha256',
       iterationCount: 0x78_00_00,
-      pw1Salt: hex('01 02 03 04 05 06 07 08'),
+      pw1Salt: salt,
     });
   });
 
   it('parses SHA-512 and copies the salt', () => {
-    const kdfDo = hex('81 01 03 82 01 0A 83 04 00 00 10 00 84 08 01 02 03 04 05 06 07 08');
+    const salt = fakeBytes(8);
+    const kdfDo = hexBytes(`81 01 03 82 01 0A 83 04 00 00 10 00 84 08 ${salt.toString('hex')}`);
     const kdf = parseKdfDo(kdfDo);
     kdfDo.fill(0);
     expect(kdf).toEqual({
       kind: 'iterated-salted-s2k',
       hashAlgorithm: 'sha512',
       iterationCount: 0x10_00,
-      pw1Salt: hex('01 02 03 04 05 06 07 08'),
+      pw1Salt: salt,
     });
   });
 
   it('accepts an iteration count of exactly the cap', () => {
-    const kdfDo = hex('81 01 03 82 01 08 83 04 10 00 00 00 84 08 01 02 03 04 05 06 07 08');
+    const kdfDo = hexBytes('81 01 03 82 01 08 83 04 10 00 00 00 84 08 01 02 03 04 05 06 07 08');
     expect(parseKdfDo(kdfDo)).toMatchObject({ iterationCount: MAX_KDF_ITERATION_OCTETS });
   });
 
   it('rejects an iteration count above the cap', () => {
-    const kdfDo = hex('81 01 03 82 01 08 83 04 10 00 00 01 84 08 01 02 03 04 05 06 07 08');
+    const kdfDo = hexBytes('81 01 03 82 01 08 83 04 10 00 00 01 84 08 01 02 03 04 05 06 07 08');
     expect(() => parseKdfDo(kdfDo)).toThrow('KDF iteration count too large');
   });
 
@@ -121,13 +113,13 @@ describe('parseKdfDo', () => {
     ['a short salt', '81 01 03 82 01 08 83 04 00 01 00 00 84 07 01 02 03 04 05 06 07'],
     ['malformed TLV', '81 05 03'],
   ])('throws unsupported KDF on %s', (_name, data) => {
-    expect(() => parseKdfDo(hex(data))).toThrow('unsupported KDF');
+    expect(() => parseKdfDo(hexBytes(data))).toThrow('unsupported KDF');
   });
 });
 
 describe('parseKdfDo tags', () => {
   it('accepts the other KDF-DO tags of the specification (85 to 88)', () => {
-    const kdfDo = hex(
+    const kdfDo = hexBytes(
       '81 01 03 82 01 08 83 04 00 00 10 00 84 08 01 02 03 04 05 06 07 08 ' +
         '85 01 AA 86 01 BB 87 02 CC CC 88 02 DD DD',
     );
@@ -151,12 +143,12 @@ describe('parseKdfDo tags', () => {
   ])('throws unsupported KDF on %s', (_name, data, cause) => {
     let error: unknown;
     try {
-      parseKdfDo(hex(data));
+      parseKdfDo(hexBytes(data));
     } catch (caught) {
       error = caught;
     }
     expect(error).toBeInstanceOf(Error);
-    expect((error as Error).message).toContain('unsupported KDF');
-    expect(((error as Error).cause as Error).message).toBe(cause);
+    expect(asError(error).message).toContain('unsupported KDF');
+    expect(asError(asError(error).cause).message).toBe(cause);
   });
 });

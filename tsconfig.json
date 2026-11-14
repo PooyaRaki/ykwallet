@@ -1,7 +1,6 @@
 {
   "$schema": "https://json.schemastore.org/tsconfig",
   "compilerOptions": {
-    // Environment (Bun)
     "target": "ESNext",
     "lib": ["ESNext"],
     "types": ["bun"],
@@ -11,15 +10,11 @@
     "resolveJsonModule": true,
     "allowImportingTsExtensions": true,
     "noEmit": true,
-
-    // Module / syntax safety
     "verbatimModuleSyntax": true,
     "isolatedModules": true,
     "erasableSyntaxOnly": true,
     "noUncheckedSideEffectImports": true,
     "forceConsistentCasingInFileNames": true,
-
-    // Type-checking strictness
     "strict": true,
     "noImplicitAny": true,
     "strictNullChecks": true,
@@ -40,8 +35,6 @@
     "noUnusedParameters": true,
     "allowUnreachableCode": false,
     "allowUnusedLabels": false,
-
-    // Third-party .d.ts files are not ours to fix
     "skipLibCheck": true
   },
   "include": ["src/**/*.ts"]

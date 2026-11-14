@@ -1,6 +1,25 @@
 import type { Hex } from 'viem';
-import type { Transmit } from './apdu.types.ts';
-import type { CardInfo, FirmwareVersion } from './card.types.ts';
+import type { Transmit } from '#src/types/apdu.types.ts';
+import type { KdfParameters, PwStatus, TouchPolicy } from '#src/types/card.types.ts';
+
+/** Yubico firmware version (major.minor.patch). */
+export interface FirmwareVersion {
+  readonly major: number;
+  readonly minor: number;
+  readonly patch: number;
+}
+
+/** Read-only facts about a YubiKey OpenPGP card, used for key selection and the card policy. */
+export interface CardInfo extends PwStatus {
+  /** Card serial number from the AID, as 8 upper-case hex digits. */
+  readonly serial: string;
+  /** Firmware version reported by Yubico GET VERSION. */
+  readonly firmwareVersion: FirmwareVersion;
+  /** Touch policy of the signature key. */
+  readonly signatureTouchPolicy: TouchPolicy;
+  /** PIN key derivation configured on the card. */
+  readonly kdf: KdfParameters;
+}
 
 /** An open, exclusive connection to the smart card inside a YubiKey. */
 export interface YubiKeyConnection {
@@ -124,3 +143,35 @@ export type DiscoveredYubiKey =
 
 /** A discovered YubiKey that can be used for signing. */
 export type AvailableYubiKey = Extract<DiscoveredYubiKey, { available: true }>;
+
+/** What to wait for. */
+export interface ReaderWait {
+  /** Which readers count. */
+  readonly accept: (reader: PcscReader) => boolean;
+  /** Timeout and settle delay. */
+  readonly timing: ReaderTiming;
+  /** Error message on timeout. */
+  readonly notFoundMessage: string;
+}
+
+/** How to open a signing session. */
+export interface SessionOptions {
+  /** Creates the PC/SC context. */
+  readonly createContext: PcscFactory;
+  /** Reader chosen during discovery. */
+  readonly readerName: string;
+  /** Reader wait timings. */
+  readonly timing: ReaderTiming;
+  /** Installed for the lifetime of the session (signal handlers). */
+  readonly guard: SessionGuard;
+}
+
+/** What to do on the events of a watched reader. */
+export interface ReaderEvents {
+  /** A status change. */
+  readonly onStatus: (reader: PcscReader, status: PcscReaderStatus) => void;
+  /** The reader was unplugged. */
+  readonly onEnd: (reader: PcscReader) => unknown;
+  /** A PC/SC error on the reader. */
+  readonly onError: (error: Error) => void;
+}

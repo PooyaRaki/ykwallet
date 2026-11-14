@@ -1,9 +1,6 @@
 import { type Hex, bytesToBigInt, bytesToHex, getAddress, hexToBytes } from 'viem';
-import type { MultiSendTransaction, SafeOperation } from '../types/safe.types.ts';
-import { MAX_MULTISEND_TRANSACTIONS, MULTISEND_LAYOUT, OPERATION } from './safe.constants.ts';
-
-/** Error message for any payload that does not split exactly into packed transactions. */
-const MALFORMED = 'Malformed MultiSend payload';
+import type { MultiSendTransaction, SafeOperation } from '#src/types/safe.types.ts';
+import { MAX_MULTISEND_TRANSACTIONS, MULTISEND_LAYOUT, OPERATION, MALFORMED } from '#src/safe/safe.constants.ts';
 
 /** Reads a packed payload front to back, refusing any read past its end. */
 class PackedReader {
@@ -11,16 +8,18 @@ class PackedReader {
   private offset = 0;
 
   /**
-   * @param bytes - The packed payload.
+   * Starts reading at the first byte.
+   *
+   * @param {Uint8Array} bytes - The packed payload.
    */
   constructor(bytes: Uint8Array) {
     this.bytes = bytes;
   }
 
   /**
-   * Whether bytes remain.
+   * Tells whether bytes remain.
    *
-   * @returns True until the payload is consumed.
+   * @returns {boolean} `true` until the payload is consumed.
    */
   hasMore(): boolean {
     return this.offset < this.bytes.length;
@@ -29,9 +28,10 @@ class PackedReader {
   /**
    * Takes the next bytes.
    *
-   * @param length - Number of bytes.
-   * @returns The bytes.
-   * @throws If fewer bytes remain.
+   * @param {bigint | number} length - Number of bytes to take.
+   *
+   * @returns {Uint8Array} A view of the bytes taken.
+   * @throws {Error} If fewer bytes remain.
    */
   take(length: bigint | number): Uint8Array {
     if (BigInt(length) > BigInt(this.bytes.length - this.offset)) {
@@ -46,9 +46,10 @@ class PackedReader {
 /**
  * Reads the operation byte of a packed transaction.
  *
- * @param reader - Payload reader.
- * @returns 0 (CALL) or 1 (DELEGATECALL).
- * @throws If the byte is anything else (the MultiSend contract would revert).
+ * @param {PackedReader} reader - The payload reader, positioned at an operation byte.
+ *
+ * @returns {SafeOperation} CALL (0) or DELEGATECALL (1).
+ * @throws {Error} If the byte is anything else (the MultiSend contract would revert).
  */
 function readOperation(reader: PackedReader): SafeOperation {
   const [operation] = reader.take(MULTISEND_LAYOUT.OPERATION_BYTES);
@@ -62,9 +63,10 @@ function readOperation(reader: PackedReader): SafeOperation {
  * Splits a MultiSend payload into its transactions. Each is packed as operation (uint8), to (20 bytes), value
  * (uint256), data length (uint256) and data. Every read is bounds-checked and the payload must be consumed exactly.
  *
- * @param payload - The `transactions` argument of `multiSend(bytes)`.
- * @returns The inner transactions, in order.
- * @throws "Malformed MultiSend payload" on an empty payload, an overrun, trailing bytes or a bad operation; also if
+ * @param {Hex} payload - The `transactions` argument of `multiSend(bytes)`.
+ *
+ * @returns {MultiSendTransaction[]} The inner transactions, in order.
+ * @throws {Error} "Malformed MultiSend payload" on an empty payload, an overrun, trailing bytes or a bad operation; also if
  * there are more than {@link MAX_MULTISEND_TRANSACTIONS} transactions.
  */
 export function parseMultiSendTransactions(payload: Hex): MultiSendTransaction[] {

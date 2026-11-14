@@ -1,17 +1,20 @@
 import { describe, expect, test as it } from 'bun:test';
-import { getAddress } from 'viem';
-import { parseWith } from '../utils/validation.ts';
-import { safeTransactionSchema } from './safe.schemas.ts';
-import { SAFE_ADDRESS, TOKEN_ADDRESS, TRANSFER_DATA, transactionJson } from '../testing/safe-tx-fixture.ts';
+import { getAddress, zeroAddress } from 'viem';
+import { parseWith } from '#src/utils/validation/validation.ts';
+import { safeTransactionSchema } from '#src/safe/safe.schemas.ts';
+import { NONCE, SAFE_ADDRESS, TOKEN_ADDRESS, TRANSFER_DATA } from '#src/testing/safe-tx-fixture.constants.ts';
+import { transactionJson } from '#src/testing/safe-tx-fixture.ts';
+import { fakeHash, fakeUint } from '#src/testing/faker.ts';
 
 /**
  * Validates a transaction JSON object.
  *
- * @param json - The object.
- * @returns The parsed transaction.
+ * @param {unknown} json - The parsed JSON.
+ *
+ * @returns {ReturnType<typeof safeTransactionSchema.parse>} The validated transaction.
  */
 function parse(json: unknown): ReturnType<typeof safeTransactionSchema.parse> {
-  return parseWith(safeTransactionSchema, json, 'transaction file');
+  return parseWith(safeTransactionSchema, json, 'transaction');
 }
 
 /** The checksummed fixture Safe with its first lower-case letter upper-cased, which breaks the checksum. */
@@ -19,20 +22,21 @@ const badChecksum = SAFE_ADDRESS.replace(/[a-f]/u, (letter) => letter.toUpperCas
 
 describe('safeTransactionSchema accepts', () => {
   it('a complete transaction, turning numbers into bigints and addresses into their checksummed form', () => {
-    expect(parse(transactionJson({ to: TOKEN_ADDRESS.toLowerCase(), value: '1500000000000000000' }))).toEqual({
+    const value = fakeUint(2n ** 256n - 1n);
+    expect(parse(transactionJson({ to: TOKEN_ADDRESS.toLowerCase(), value }))).toEqual({
       safeAddress: SAFE_ADDRESS,
       chainId: 1,
       safeVersion: '1.4.1',
       to: TOKEN_ADDRESS,
-      value: 1_500_000_000_000_000_000n,
+      value: BigInt(value),
       data: TRANSFER_DATA,
       operation: 0,
       safeTxGas: 0n,
       baseGas: 0n,
       gasPrice: 0n,
-      gasToken: '0x0000000000000000000000000000000000000000',
-      refundReceiver: '0x0000000000000000000000000000000000000000',
-      nonce: 7n,
+      gasToken: zeroAddress,
+      refundReceiver: zeroAddress,
+      nonce: BigInt(NONCE),
     });
   });
 
@@ -41,11 +45,20 @@ describe('safeTransactionSchema accepts', () => {
   });
 
   it('empty data, DELEGATECALL, upper-case hex data and a safeTxHash (lower-cased)', () => {
-    const hash = `0x${'AB'.repeat(32)}`;
-    const parsed = parse(transactionJson({ data: '0xABCDEF01', operation: 1, safeTxHash: hash }));
-    expect(parsed.data).toBe('0xabcdef01');
+    const hash = fakeHash();
+    const data = fakeHash();
+    /**
+     * Upper-cases the digits of a hex string.
+     *
+     * @param {string} hex - A `0x`-prefixed hex string.
+     *
+     * @returns {string} The same value with upper-case digits.
+     */
+    const upperCase = (hex: string): string => `0x${hex.slice(2).toUpperCase()}`;
+    const parsed = parse(transactionJson({ data: upperCase(data), operation: 1, safeTxHash: upperCase(hash) }));
+    expect(parsed.data).toBe(data);
     expect(parsed.operation).toBe(1);
-    expect(parsed.safeTxHash).toBe(hash.toLowerCase() as `0x${string}`);
+    expect(parsed.safeTxHash).toBe(hash);
     expect(parse(transactionJson({ data: '0x' })).data).toBe('0x');
   });
 
@@ -101,7 +114,7 @@ describe('safeTransactionSchema rejects', () => {
   });
 
   it.each([[null], [[]], ['tx'], [1]])('a non-object (%p)', (json: unknown) => {
-    expect(() => parse(json)).toThrow('Invalid transaction file');
+    expect(() => parse(json)).toThrow('Invalid transaction');
   });
 
   it('upper-case-only addresses that are not checksummed', () => {

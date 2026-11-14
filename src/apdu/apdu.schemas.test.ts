@@ -1,7 +1,15 @@
 import { describe, expect, test as it } from 'bun:test';
-import { apduCommandSchema, byteSchema, rawApduResponseSchema } from './apdu.schemas.ts';
+import { apduCommandSchema, byteSchema, rawApduResponseSchema } from '#src/apdu/apdu.schemas.ts';
+import { faker } from '@faker-js/faker';
+import { fakeBytes } from '#src/testing/faker.ts';
+import type { ApduCommand } from '#src/types/apdu.types.ts';
 
-const valid = { ins: 1, params: [0, 0] as [number, number], data: Buffer.alloc(0), description: 'X' };
+const valid: ApduCommand = {
+  ins: faker.number.int({ min: 0, max: 0xff }),
+  params: [faker.number.int({ min: 0, max: 0xff }), faker.number.int({ min: 0, max: 0xff })],
+  data: fakeBytes(faker.number.int({ min: 0, max: 0xff })),
+  description: faker.lorem.words(),
+};
 
 describe('byteSchema', () => {
   it('accepts 0..255 only', () => {

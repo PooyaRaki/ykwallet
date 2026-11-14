@@ -1,64 +1,55 @@
 import { parseArgs } from 'node:util';
-import { USAGE } from './cli.constants.ts';
-import { signerAddressSchema } from './cli.schemas.ts';
-import { parseWith } from '../utils/validation.ts';
-import type { CliArguments } from '../types/cli.types.ts';
+import { USAGE } from '#src/cli/cli.constants.ts';
+import { parseWith } from '#src/utils/validation/validation.ts';
+import { errorMessage } from '#src/utils/text/error-message.ts';
+import { addressSchema } from '#src/utils/validation/address.schemas.ts';
+import type { CliArguments } from '#src/types/cli.types.ts';
 
 /**
- * Parses the options and positionals strictly.
+ * Runs `node:util` `parseArgs` in strict mode, so unknown options and options without a value are refused.
  *
- * @param args - Arguments after the script name.
- * @returns The raw parsed values.
- * @throws With the usage line on unknown options, missing values or a wrong number of positionals.
- */
-function parseRaw(args: readonly string[]): { positional: string; signer: string | undefined; insecure: boolean } {
-  let parsed: ReturnType<typeof parseOptions>;
-  try {
-    parsed = parseOptions(args);
-  } catch (error) {
-    throw new Error(`${(error as Error).message}. ${USAGE}`, { cause: error });
-  }
-  const [positional, ...rest] = parsed.positionals;
-  if (positional === undefined || positional === '' || rest.length > 0) {
-    throw new Error(`Expected exactly one transaction file argument. ${USAGE}`);
-  }
-  return { positional, signer: parsed.values.signer, insecure: parsed.values['i-accept-insecure-card'] === true };
-}
-
-/**
- * Runs `node:util` `parseArgs` in strict mode with the supported options.
+ * @param {readonly string[]} args - Arguments after the script name.
  *
- * @param args - Arguments after the script name.
- * @returns The parsed values and positionals.
- * @throws On unknown options or malformed option values.
+ * @returns {{ values: object; positionals: string[] }} The recognised option values and the positional arguments.
+ * @throws {Error} With the usage line appended, on any malformed option.
  */
 function parseOptions(args: readonly string[]): {
   values: { signer?: string | undefined; 'i-accept-insecure-card'?: boolean | undefined };
   positionals: string[];
 } {
-  return parseArgs({
-    args: [...args],
-    strict: true,
-    allowPositionals: true,
-    options: {
-      signer: { type: 'string' },
-      'i-accept-insecure-card': { type: 'boolean' },
-    },
-  });
+  try {
+    return parseArgs({
+      args: [...args],
+      strict: true,
+      allowPositionals: true,
+      options: {
+        signer: { type: 'string' },
+        'i-accept-insecure-card': { type: 'boolean' },
+      },
+    });
+  } catch (error) {
+    throw new Error(`${errorMessage(error)}. ${USAGE}`, { cause: error });
+  }
 }
 
 /**
- * Parses and validates the command-line arguments.
+ * Parses and validates the command-line arguments: exactly one transaction JSON, plus the optional `--signer`
+ * address and `--i-accept-insecure-card` flag.
  *
- * @param args - Arguments after the script name (`process.argv.slice(2)`).
- * @returns The validated arguments.
- * @throws If the arguments are malformed (the message includes the usage line).
+ * @param {readonly string[]} args - Arguments after the script name (`process.argv.slice(2)`).
+ *
+ * @returns {CliArguments} The transaction JSON, the optional checksummed signer, and the override flag.
+ * @throws {Error} If the arguments are malformed (the message includes the usage line).
  */
 export function parseCliArguments(args: readonly string[]): CliArguments {
-  const { positional, signer, insecure } = parseRaw(args);
+  const { values, positionals } = parseOptions(args);
+  const [transactionJson, ...extra] = positionals;
+  if (transactionJson === undefined || transactionJson === '' || extra.length > 0) {
+    throw new Error(`Expected exactly one transaction JSON argument. ${USAGE}`);
+  }
   return {
-    transactionFile: positional,
-    signer: signer === undefined ? undefined : parseWith(signerAddressSchema, signer, '--signer'),
-    acceptInsecureCard: insecure,
+    transactionJson,
+    signer: values.signer === undefined ? undefined : parseWith(addressSchema, values.signer, '--signer'),
+    acceptInsecureCard: values['i-accept-insecure-card'] === true,
   };
 }

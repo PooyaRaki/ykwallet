@@ -1,23 +1,24 @@
 import { describe, expect, test as it } from 'bun:test';
-import { getAddress } from 'viem';
-import { confirmSigningRequest } from './confirm.ts';
-import { RawTerminal } from './raw-terminal.ts';
-import { parseWith } from '../utils/validation.ts';
-import { InputCancelledError } from './input-cancelled-error.ts';
-import { FakeTerminal } from '../testing/fake-terminal.ts';
-import type { AvailableYubiKey } from '../types/yubikey.types.ts';
-import { safeTransactionSchema } from '../safe/safe.schemas.ts';
-import { computeSafeTxHash } from '../safe/safe-transaction.ts';
-import { transactionJson } from '../testing/safe-tx-fixture.ts';
-import type { SigningRequest } from '../types/safe.types.ts';
-import { decodeCalldata } from '../safe/calldata-decoder.ts';
+import { confirmSigningRequest } from '#src/cli/confirm.ts';
+import { RawTerminal } from '#src/cli/raw-terminal.ts';
+import { parseWith } from '#src/utils/validation/validation.ts';
+import { InputCancelledError } from '#src/cli/input-cancelled-error.ts';
+import { FakeTerminal } from '#src/testing/fake-terminal.ts';
+import type { AvailableYubiKey } from '#src/types/yubikey.types.ts';
+import { safeTransactionSchema } from '#src/safe/safe.schemas.ts';
+import { computeSafeTxHash } from '#src/safe/safe-transaction.ts';
+import { transactionJson } from '#src/testing/safe-tx-fixture.ts';
+import type { SigningRequest } from '#src/types/safe.types.ts';
+import { decodeCalldata } from '#src/safe/calldata-decoder.ts';
+import { fakeAddress, fakePin, fakeReaderName, fakeSerial } from '#src/testing/faker.ts';
+import { asError } from '#src/testing/as-error.ts';
 
 const key: AvailableYubiKey = {
   available: true,
-  readerName: 'Yubico YubiKey 0',
-  serial: '00000001',
+  readerName: fakeReaderName(),
+  serial: fakeSerial(),
   firmwareVersion: { major: 5, minor: 7, patch: 2 },
-  address: getAddress(`0x${'a1'.repeat(20)}`),
+  address: fakeAddress(),
 };
 
 const transaction = parseWith(safeTransactionSchema, transactionJson({ operation: 1 }), 'transaction');
@@ -31,9 +32,10 @@ const prompt = 'Type "sign" to sign this transaction with the YubiKey (anything 
 /**
  * Runs the confirmation with a scripted answer.
  *
- * @param answer - Keystrokes typed at the prompt.
- * @param typeAhead - Keystrokes typed before the prompt appears.
- * @returns The outcome and the screen.
+ * @param {string} answer - What the user types at the prompt.
+ * @param {string} [typeAhead] - Keystrokes typed before the prompt appears.
+ *
+ * @returns {Promise<{ outcome: unknown; screen: string }>} `confirmed` or the error, and everything shown.
  */
 async function confirm(answer: string, typeAhead?: string): Promise<{ outcome: unknown; screen: string }> {
   const terminal = new FakeTerminal().willType(answer);
@@ -63,34 +65,35 @@ describe('confirmSigningRequest', () => {
 
   it.each(['', 's', 'sig'])('aborts on %p', async (answer) => {
     const { outcome } = await confirm(`${answer}\r`);
-    expect((outcome as Error).message).toBe('Signing aborted by user');
+    expect(asError(outcome).message).toBe('Signing aborted by user');
   });
 
   it.each(['sign ', ' sign', 'signn', 'yes', 'Sign'])('rejects %p, which is not a prefix of "sign"', async (answer) => {
     const { outcome } = await confirm(`${answer}\r`);
-    expect((outcome as Error).message).toBe('Invalid Confirmation: not an accepted answer');
+    expect(asError(outcome).message).toBe('Invalid Confirmation: not an accepted answer');
   });
 
   it('echoes a prefix of "sign" in clear and aborts on it', async () => {
     const { outcome, screen } = await confirm('si\r');
-    expect((outcome as Error).message).toBe('Signing aborted by user');
+    expect(asError(outcome).message).toBe('Signing aborted by user');
     expect(screen).toEndWith(`${prompt}si\n`);
   });
 
   it('echoes a PIN typed at the prompt as * only', async () => {
-    const { outcome, screen } = await confirm('123456\r');
-    expect((outcome as Error).message).toBe('Invalid Confirmation: not an accepted answer');
-    expect(screen).toEndWith(`${prompt}******\n`);
+    const pin = fakePin();
+    const { outcome, screen } = await confirm(`${pin}\r`);
+    expect(asError(outcome).message).toBe('Invalid Confirmation: not an accepted answer');
+    expect(screen).toEndWith(`${prompt}${'*'.repeat(pin.length)}\n`);
   });
 
   it('never takes "sign" typed before the prompt as the answer', async () => {
     const { outcome } = await confirm('si\r', 'sign\r');
-    expect((outcome as Error).message).toBe('Signing aborted by user');
+    expect(asError(outcome).message).toBe('Signing aborted by user');
   });
 
   it('cancels on Ctrl+C', async () => {
     const { outcome } = await confirm('\u0003');
     expect(outcome).toBeInstanceOf(InputCancelledError);
-    expect((outcome as Error).message).toBe('Confirmation entry cancelled');
+    expect(asError(outcome).message).toBe('Confirmation entry cancelled');
   });
 });

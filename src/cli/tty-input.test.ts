@@ -1,8 +1,11 @@
 import { describe, expect, test as it } from 'bun:test';
-import { RawTerminal } from './raw-terminal.ts';
-import { FakeTerminal } from '../testing/fake-terminal.ts';
-import { readMaskedInput, readVisibleLine } from './tty-input.ts';
-import { InputCancelledError } from './input-cancelled-error.ts';
+import { RawTerminal } from '#src/cli/raw-terminal.ts';
+import { FakeTerminal } from '#src/testing/fake-terminal.ts';
+import { readMaskedInput, readVisibleLine } from '#src/cli/tty-input.ts';
+import { InputCancelledError } from '#src/cli/input-cancelled-error.ts';
+import { faker } from '@faker-js/faker';
+import { fakePin } from '#src/testing/faker.ts';
+import { asError } from '#src/testing/as-error.ts';
 
 const masked = { prompt: 'PIN: ', label: 'PIN', maxBytes: 8 } as const;
 const visible = { prompt: 'Pick: ', label: 'Choice', validAnswers: ['12', 'ab', 'c', 'y', 'ok', 'sign'] } as const;
@@ -11,8 +14,9 @@ const signOnly = { prompt: 'Pick: ', label: 'Choice', validAnswers: ['sign'] } a
 /**
  * Opens a raw terminal on a fake whose user types the given chunks at the first prompt.
  *
- * @param chunks - Keystrokes.
- * @returns The fake and the raw terminal.
+ * @param {...(string | Buffer)} chunks - The keystrokes for the first prompt.
+ *
+ * @returns {{ terminal: FakeTerminal; raw: RawTerminal }} The fake and the raw terminal on it.
  */
 function openTerminal(...chunks: (string | Buffer)[]): { terminal: FakeTerminal; raw: RawTerminal } {
   const terminal = new FakeTerminal().willType(...chunks);
@@ -22,8 +26,9 @@ function openTerminal(...chunks: (string | Buffer)[]): { terminal: FakeTerminal;
 /**
  * Starts a masked read, types the chunks and returns the outcome.
  *
- * @param chunks - Keystrokes.
- * @returns The terminal, its screen text accessor and the pending read.
+ * @param {...(string | Buffer)} chunks - The keystrokes for the PIN prompt.
+ *
+ * @returns {{ terminal: FakeTerminal; result: Promise<Buffer> }} The fake, and the pending read.
  */
 function typeMasked(...chunks: (string | Buffer)[]): {
   terminal: FakeTerminal;
@@ -37,10 +42,11 @@ const DEL = '\u007f';
 const BS = '\u0008';
 
 /**
- * Checks that the terminal is back to discarding input in raw mode after a read.
+ * Captures the terminal state, to check it is back to discarding input in raw mode after a read.
  *
- * @param terminal - Fake terminal.
- * @returns Raw-mode switches and remaining data listeners.
+ * @param {FakeTerminal} terminal - The fake stdin.
+ *
+ * @returns {{ rawModes: boolean[]; dataListeners: number }} The raw-mode switches and the `data` listener count.
  */
 function terminalState(terminal: FakeTerminal): { rawModes: boolean[]; dataListeners: number } {
   return { rawModes: terminal.rawModes, dataListeners: terminal.listenerCount('data') };
@@ -94,12 +100,13 @@ describe('readMaskedInput', () => {
 
 describe('readMaskedInput limits', () => {
   it('accepts exactly maxBytes', async () => {
-    const { result } = typeMasked('12345678\r');
-    expect(await result).toEqual(Buffer.from('12345678'));
+    const pin = faker.string.numeric(masked.maxBytes);
+    const { result } = typeMasked(`${pin}\r`);
+    expect(await result).toEqual(Buffer.from(pin));
   });
 
   it('rejects input longer than maxBytes and restores the terminal', async () => {
-    const { terminal, result } = typeMasked('123456789\r');
+    const { terminal, result } = typeMasked(`${faker.string.numeric(masked.maxBytes + 1)}\r`);
     await expect(result).rejects.toThrow('PIN is longer than 8 bytes');
     expect(terminalState(terminal)).toEqual(idle);
     expect(terminal.chunks[0]?.every((byte) => byte === 0)).toBe(true);
@@ -112,7 +119,7 @@ describe('readMaskedInput limits', () => {
     const { terminal, result } = typeMasked(`12${key}`);
     const error = await result.catch((caught: unknown) => caught);
     expect(error).toBeInstanceOf(InputCancelledError);
-    expect((error as Error).message).toBe('PIN entry cancelled');
+    expect(asError(error).message).toBe('PIN entry cancelled');
     expect(terminal.screen.text).toBe('PIN: \n');
     expect(terminalState(terminal)).toEqual(idle);
   });
@@ -147,17 +154,19 @@ describe('readVisibleLine accepted answers', () => {
   });
 
   it('echoes a PIN typed at the prompt as * only, and rejects it', async () => {
-    const { terminal, raw } = openTerminal('123456\r');
+    const pin = fakePin();
+    const { terminal, raw } = openTerminal(`${pin}\r`);
     const result = readVisibleLine(raw, terminal.screen, signOnly);
     await expect(result).rejects.toThrow('Invalid Choice: not an accepted answer');
-    expect(terminal.screen.text).toBe('Pick: ******\n');
+    expect(terminal.screen.text).toBe(`Pick: ${'*'.repeat(pin.length)}\n`);
     expect(terminalState(terminal)).toEqual(idle);
   });
 
   it('masks everything after the first character that leaves the accepted answers', async () => {
-    const { terminal, raw } = openTerminal('sign', '123456', '\r');
+    const pin = fakePin();
+    const { terminal, raw } = openTerminal('sign', pin, '\r');
     await expect(readVisibleLine(raw, terminal.screen, signOnly)).rejects.toThrow('Invalid Choice');
-    expect(terminal.screen.text).toBe('Pick: sign******\n');
+    expect(terminal.screen.text).toBe(`Pick: sign${'*'.repeat(pin.length)}\n`);
 
     const second = openTerminal('xsign\r');
     await expect(readVisibleLine(second.raw, second.terminal.screen, signOnly)).rejects.toThrow('Invalid Choice');
@@ -180,7 +189,7 @@ describe('readVisibleLine accepted answers', () => {
     const { terminal, raw } = openTerminal('1\u0003');
     const error = await readVisibleLine(raw, terminal.screen, visible).catch((caught: unknown) => caught);
     expect(error).toBeInstanceOf(InputCancelledError);
-    expect((error as Error).message).toBe('Choice entry cancelled');
+    expect(asError(error).message).toBe('Choice entry cancelled');
   });
 
   it('never takes keystrokes typed before the prompt', async () => {
@@ -193,8 +202,9 @@ describe('readVisibleLine accepted answers', () => {
 
 describe('readMaskedInput type-ahead', () => {
   it('never takes keystrokes typed before the prompt as the PIN', async () => {
-    const { terminal, result } = typeMasked('123456\r');
-    terminal.type('999999\r');
-    expect(await result).toEqual(Buffer.from('123456'));
+    const [pin, typeAhead] = [fakePin(), fakePin()];
+    const { terminal, result } = typeMasked(`${pin}\r`);
+    terminal.type(`${typeAhead}\r`);
+    expect(await result).toEqual(Buffer.from(pin));
   });
 });

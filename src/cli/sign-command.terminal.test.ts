@@ -1,21 +1,25 @@
 import { describe, expect, test as it } from 'bun:test';
 import type { Hex } from 'viem';
-import { FakeReader } from '../testing/fake-reader.ts';
-import { FakeTerminal } from '../testing/fake-terminal.ts';
-import { FakeSignals } from '../testing/fake-signals.ts';
-import { fakeCard } from '../testing/fake-card.ts';
-import { allResetAndReleased, runSign, signerOf } from '../testing/sign-run.ts';
-import { loadSigningRequest } from '../safe/safe-transaction.ts';
-import { transactionJson, writeTempFile } from '../testing/safe-tx-fixture.ts';
+import { FakeReader } from '#src/testing/fake-reader.ts';
+import { FakeTerminal } from '#src/testing/fake-terminal.ts';
+import { FakeSignals } from '#src/testing/fake-signals.ts';
+import { fakeCard } from '#src/testing/fake-card.ts';
+import { allResetAndReleased, runSign, signerOf } from '#src/testing/sign-run.ts';
+import { parseSigningRequest } from '#src/safe/safe-transaction.ts';
+import { transactionJson } from '#src/testing/safe-tx-fixture.ts';
+import { fakePin, fakeReaderName } from '#src/testing/faker.ts';
 
-const txFile = await writeTempFile(JSON.stringify(transactionJson()));
-const { hash } = await loadSigningRequest(txFile);
+const txJson = JSON.stringify(transactionJson());
+const { hash } = parseSigningRequest(txJson);
+const readerName = fakeReaderName();
+const pin = fakePin();
 
 /**
  * Recovers the signer of the signature printed on stdout, for {@link hash}.
  *
- * @param stdout - Captured stdout.
- * @returns The recovered address, or undefined.
+ * @param {string} stdout - What the command printed on stdout.
+ *
+ * @returns {Promise<Hex | undefined>} The recovered address, or undefined.
  */
 function signerOfHash(stdout: string): Promise<Hex | undefined> {
   return signerOf(stdout, hash);
@@ -40,12 +44,12 @@ describe('runSignCommand signals', () => {
         throw new Error('Card Reader not connected');
       },
     });
-    const discovery = new FakeReader('Yubico YubiKey 0', { card });
-    const session = new FakeReader('Yubico YubiKey 0', { card });
+    const discovery = new FakeReader(readerName, { card });
+    const session = new FakeReader(readerName, { card });
     const { stdout, contexts } = await runSign(
-      [txFile, '--signer', card.address],
+      [txJson, '--signer', card.address],
       [[discovery], [session]],
-      ['sign\r', '123456\r'],
+      ['sign\r', `${pin}\r`],
       { signals, terminal },
     );
     expect(handlersDuringTouch).toEqual([3]);
@@ -67,8 +71,8 @@ describe('runSignCommand interactive-phase signals', () => {
     const signals = new FakeSignals();
     const terminal = new FakeTerminal();
     const card = fakeCard();
-    const discovery = new FakeReader('Yubico YubiKey 0', { card });
-    const pending = runSign([txFile, '--signer', card.address], [[discovery]], [], { signals, terminal });
+    const discovery = new FakeReader(readerName, { card });
+    const pending = runSign([txJson, '--signer', card.address], [[discovery]], [], { signals, terminal });
     const handlersBeforeSession = signals.handlerCount();
     signals.emit(signal);
     const rawModesAtExit = [...terminal.rawModes];
@@ -82,12 +86,12 @@ describe('runSignCommand interactive-phase signals', () => {
 
   it('removes the interactive handlers after a successful run', async () => {
     const card = fakeCard();
-    const discovery = new FakeReader('Yubico YubiKey 0', { card });
-    const session = new FakeReader('Yubico YubiKey 0', { card });
+    const discovery = new FakeReader(readerName, { card });
+    const session = new FakeReader(readerName, { card });
     const { exitCode, signals } = await runSign(
-      [txFile, '--signer', card.address],
+      [txJson, '--signer', card.address],
       [[discovery], [session]],
-      ['sign\r', '123456\r'],
+      ['sign\r', `${pin}\r`],
     );
     expect(exitCode).toBe(0);
     expect(signals.handlerCount()).toBe(0);
@@ -96,23 +100,24 @@ describe('runSignCommand interactive-phase signals', () => {
 
 describe('runSignCommand terminal input', () => {
   it('discards keystrokes typed ahead during discovery: they never become the key choice or the PIN', async () => {
+    const [earlyTypeAhead, lateTypeAhead] = [fakePin(), fakePin()];
     const terminal = new FakeTerminal();
     const card = fakeCard({
       beforeSign: () => {
-        terminal.type('987654\r');
+        terminal.type(`${lateTypeAhead}\r`);
         return Promise.resolve();
       },
     });
-    const reader = new FakeReader('Yubico YubiKey 0', { card });
-    const discovery = new FakeReader('Yubico YubiKey 0', { card: fakeCard() });
-    const pending = runSign([txFile], [[discovery], [reader]], ['y\r', 'sign\r', '123456\r'], { terminal });
-    terminal.type('n\r', 'sign\r', '999999\r');
+    const reader = new FakeReader(readerName, { card });
+    const discovery = new FakeReader(readerName, { card });
+    const pending = runSign([txJson], [[discovery], [reader]], ['y\r', 'sign\r', `${pin}\r`], { terminal });
+    terminal.type('n\r', 'sign\r', `${earlyTypeAhead}\r`);
     const { exitCode, stdout, stderr } = await pending;
     expect(exitCode).toBe(0);
     expect(await signerOfHash(stdout)).toBe(card.address);
-    expect(card.verifiedPins).toEqual([Buffer.from('123456')]);
-    expect(stderr).not.toContain('999999');
-    expect(stderr).not.toContain('987654');
+    expect(card.verifiedPins).toEqual([Buffer.from(pin)]);
+    expect(stderr).not.toContain(earlyTypeAhead);
+    expect(stderr).not.toContain(lateTypeAhead);
     expect(terminal.chunks.every((chunk) => chunk.every((byte) => byte === 0))).toBe(true);
   });
 
@@ -126,10 +131,10 @@ describe('runSignCommand terminal input', () => {
         throw new Error('Card Reader not connected');
       },
     });
-    const discovery = new FakeReader('Yubico YubiKey 0', { card });
-    const session = new FakeReader('Yubico YubiKey 0', { card });
-    const args = [txFile, '--signer', card.address];
-    const { stdout, contexts } = await runSign(args, [[discovery], [session]], ['sign\r', '123456\r'], {
+    const discovery = new FakeReader(readerName, { card });
+    const session = new FakeReader(readerName, { card });
+    const args = [txJson, '--signer', card.address];
+    const { stdout, contexts } = await runSign(args, [[discovery], [session]], ['sign\r', `${pin}\r`], {
       signals,
       terminal,
     });
@@ -148,11 +153,11 @@ describe('runSignCommand end of terminal input', () => {
     async (event) => {
       const terminal = new FakeTerminal();
       const card = fakeCard();
-      const discovery = new FakeReader('Yubico YubiKey 0', { card });
-      const session = new FakeReader('Yubico YubiKey 0', { card });
+      const discovery = new FakeReader(readerName, { card });
+      const session = new FakeReader(readerName, { card });
       terminal.willType('sign\r').willEmit(event);
       const { exitCode, stdout, stderr, contexts } = await runSign(
-        [txFile, '--signer', card.address],
+        [txJson, '--signer', card.address],
         [[discovery], [session]],
         [],
         { terminal },

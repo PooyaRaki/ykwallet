@@ -1,16 +1,17 @@
-import type { CardInfo } from '../types/card.types.ts';
-import type { TextOutput } from '../types/cli.types.ts';
-import { describeCardRecommendations, evaluateCardPolicy } from '../openpgp/card-policy.ts';
-import { PIN_BLOCKED_MESSAGE } from './cli.constants.ts';
+import type { CardInfo } from '#src/types/yubikey.types.ts';
+import type { TextOutput } from '#src/types/cli.types.ts';
+import { describeCardRecommendations, evaluateCardPolicy } from '#src/yubikey/card-policy.ts';
+import { PIN_BLOCKED_MESSAGE } from '#src/cli/cli.constants.ts';
 
 /**
  * Applies the card policy: refuses a blocked user PIN (no tries left) unconditionally, before anything is shown;
  * then prints violations and refuses unless overridden (then prints a loud warning), and prints the recommendations.
  *
- * @param info - Card info read in the signing session.
- * @param acceptInsecureCard - True if `--i-accept-insecure-card` was given.
- * @param stderr - Output.
- * @throws If the user PIN is blocked (even with the override), or the card violates the policy and the override was
+ * @param {CardInfo} info - What the card reported about its PIN, key and security settings.
+ * @param {boolean} acceptInsecureCard - `true` when `--i-accept-insecure-card` was given.
+ * @param {TextOutput} stderr - Where violations, warnings and recommendations are printed.
+ *
+ * @throws {Error} If the user PIN is blocked (even with the override), or the card violates the policy and the override was
  * not given.
  */
 export function enforceCardPolicy(info: CardInfo, acceptInsecureCard: boolean, stderr: TextOutput): void {

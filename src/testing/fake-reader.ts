@@ -1,17 +1,7 @@
-// Test double for a @pokusew/pcsclite card reader. Only imported by tests.
 import { EventEmitter } from 'node:events';
-import type { FakeCard } from './fake-card.ts';
-import type { PcscReader, PcscReaderStatus } from '../types/yubikey.types.ts';
-
-/** Behaviour of a fake reader. */
-export interface FakeReaderOptions {
-  /** Card behind the reader. */
-  readonly card?: FakeCard;
-  /** Error returned by connect (e.g. a sharing violation). */
-  readonly connectError?: Error;
-  /** Error returned by disconnect. */
-  readonly disconnectError?: Error;
-}
+import type { PcscReader, PcscReaderStatus } from '#src/types/yubikey.types.ts';
+import { asError } from '#src/testing/as-error.ts';
+import type { FakeReaderOptions } from '#src/types/testing.types.ts';
 
 /** A fake PC/SC reader. */
 export class FakeReader extends EventEmitter implements PcscReader {
@@ -31,8 +21,10 @@ export class FakeReader extends EventEmitter implements PcscReader {
   private readonly options: FakeReaderOptions;
 
   /**
-   * @param name - Reader name.
-   * @param options - Behaviour.
+   * Creates a reader with no card status yet.
+   *
+   * @param {string} name - The reader name PC/SC reports.
+   * @param {FakeReaderOptions} [options] - The card behind the reader, and errors to fail connect or disconnect with.
    */
   constructor(name: string, options: FakeReaderOptions = {}) {
     super();
@@ -41,11 +33,10 @@ export class FakeReader extends EventEmitter implements PcscReader {
   }
 
   /**
-   * Fake connect.
+   * Records the share mode and connects on the next microtask, or fails with `connectError`.
    *
-   * @param options - Connect options.
-   * @param options.share_mode - Share mode.
-   * @param callback - Completion callback.
+   * @param {{ share_mode: number }} options - The connect options.
+   * @param {(error: Error | null, protocol: number) => void} callback - Receives the error or protocol 2.
    */
   // biome-ignore lint/style/useNamingConvention: option name is defined by @pokusew/pcsclite.
   connect(options: { share_mode: number }, callback: (error: Error | null, protocol: number) => void): void {
@@ -61,10 +52,10 @@ export class FakeReader extends EventEmitter implements PcscReader {
   }
 
   /**
-   * Fake disconnect.
+   * Records the disposition and disconnects, failing with `disconnectError` if set.
    *
-   * @param disposition - Disposition.
-   * @param callback - Completion callback.
+   * @param {number} disposition - What to do with the card, e.g. `SCARD_RESET_CARD`.
+   * @param {(error: Error | null) => void} callback - Receives the error, or `null`.
    */
   disconnect(disposition: number, callback: (error: Error | null) => void): void {
     this.dispositions.push(disposition);
@@ -73,12 +64,12 @@ export class FakeReader extends EventEmitter implements PcscReader {
   }
 
   /**
-   * Fake transmit, forwarded to the fake card.
+   * Forwards an APDU to the fake card; fails when no card is set or the reader is not connected.
    *
-   * @param data - APDU.
-   * @param _responseLength - Ignored.
-   * @param _protocol - Ignored.
-   * @param callback - Completion callback.
+   * @param {Buffer} data - The command APDU.
+   * @param {number} _responseLength - Ignored.
+   * @param {number} _protocol - Ignored.
+   * @param {(error: Error | null, data: Buffer) => void} callback - Receives the error or the card's response.
    */
   transmit(
     data: Buffer,
@@ -93,14 +84,14 @@ export class FakeReader extends EventEmitter implements PcscReader {
     }
     card.transmit(Buffer.from(data)).then(
       (response) => callback(null, response),
-      (error: unknown) => callback(error as Error, Buffer.alloc(0)),
+      (error: unknown) => callback(asError(error), Buffer.alloc(0)),
     );
   }
 
   /**
    * Emits a status with or without a card present.
    *
-   * @param present - Whether a card is present.
+   * @param {boolean} present - Whether a card is inserted.
    */
   setCardPresent(present: boolean): void {
     const status: PcscReaderStatus = { state: present ? this.SCARD_STATE_PRESENT : 0 };

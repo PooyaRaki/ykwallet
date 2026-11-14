@@ -1,12 +1,28 @@
 import { describe, expect, test as it } from 'bun:test';
-import { RawTerminal } from './raw-terminal.ts';
-import { FakeTerminal } from '../testing/fake-terminal.ts';
+import { RawTerminal } from '#src/cli/raw-terminal.ts';
+import { faker } from '@faker-js/faker';
+import { FakeTerminal } from '#src/testing/fake-terminal.ts';
+
+/** The prompt used by {@link readLine} (random per run). */
+const prompt = `${faker.lorem.word()}: `;
+
+/**
+ * Three distinct random words to type.
+ *
+ * @returns {[string, string, string]} The words.
+ */
+function threeWords(): [string, string, string] {
+  const word = faker.lorem.word();
+  return [`${word}a`, `${word}b`, `${word}c`];
+}
 
 /**
  * Opens a raw terminal on a fake with a short drain.
  *
- * @param terminal - Fake terminal.
- * @returns The raw terminal and the interrupts it reported.
+ * @param {FakeTerminal} [terminal] - The fake stdin (a fresh TTY by default).
+ *
+ * @returns {{ raw: RawTerminal; terminal: FakeTerminal; interrupts: number[] }} The raw terminal, its fake, and one
+ * entry per interrupt reported.
  */
 function open(terminal = new FakeTerminal()): { raw: RawTerminal; terminal: FakeTerminal; interrupts: number[] } {
   const interrupts: number[] = [];
@@ -17,13 +33,14 @@ function open(terminal = new FakeTerminal()): { raw: RawTerminal; terminal: Fake
 /**
  * Reads one line of bytes (until Enter) through the raw terminal.
  *
- * @param raw - Raw terminal.
- * @param terminal - The fake behind it.
- * @returns The bytes read, as text.
+ * @param {RawTerminal} raw - The raw terminal.
+ * @param {FakeTerminal} terminal - Its fake, whose screen receives the prompt.
+ *
+ * @returns {Promise<string>} The bytes typed before Enter, as text.
  */
 async function readLine(raw: RawTerminal, terminal: FakeTerminal): Promise<string> {
   const bytes: number[] = [];
-  await raw.read(terminal.screen, 'Answer: ', (byte) => {
+  await raw.read(terminal.screen, prompt, (byte) => {
     if (byte === 0x0d) {
       return true;
     }
@@ -72,30 +89,33 @@ describe('RawTerminal.open', () => {
 describe('RawTerminal type-ahead', () => {
   it('discards and zeroes bytes typed while no prompt is shown, without echoing them', async () => {
     const { raw, terminal } = open();
-    terminal.willType('42\r');
-    terminal.type('999999\r', 'sign\r');
-    expect(await readLine(raw, terminal)).toBe('42');
-    expect(terminal.screen.text).toBe('Answer: \n');
+    const [answer, ahead, later] = threeWords();
+    terminal.willType(`${answer}\r`);
+    terminal.type(`${ahead}\r`, `${later}\r`);
+    expect(await readLine(raw, terminal)).toBe(answer);
+    expect(terminal.screen.text).toBe(`${prompt}\n`);
     expect(terminal.chunks.every((chunk) => chunk.every((byte) => byte === 0))).toBe(true);
     raw.close();
   });
 
   it('discards bytes that arrive after the read starts but before the prompt is written', async () => {
     const { raw, terminal } = open();
-    terminal.willType('ok\r');
+    const [answer, early, late] = threeWords();
+    terminal.willType(`${answer}\r`);
     const line = readLine(raw, terminal);
-    terminal.type('early\r');
+    terminal.type(`${early}\r`);
     await new Promise((resolve) => setTimeout(resolve, 1));
-    terminal.type('late\r');
-    expect(await line).toBe('ok');
+    terminal.type(`${late}\r`);
+    expect(await line).toBe(answer);
     raw.close();
   });
 
   it('ignores bytes after the handler reports completion, and keeps raw mode between reads', async () => {
     const { raw, terminal } = open();
-    terminal.willType('a\rb\r').willType('c\r');
-    expect(await readLine(raw, terminal)).toBe('a');
-    expect(await readLine(raw, terminal)).toBe('c');
+    const [first, ignored, second] = threeWords();
+    terminal.willType(`${first}\r${ignored}\r`).willType(`${second}\r`);
+    expect(await readLine(raw, terminal)).toBe(first);
+    expect(await readLine(raw, terminal)).toBe(second);
     expect(terminal.rawModes).toEqual([true]);
     raw.close();
   });
@@ -104,9 +124,9 @@ describe('RawTerminal type-ahead', () => {
 describe('RawTerminal interrupts and errors', () => {
   it('on Ctrl+C while idle, restores the terminal and reports an interrupt', () => {
     const { terminal, interrupts } = open();
-    terminal.type('x');
+    terminal.type(faker.lorem.word());
     expect(interrupts).toEqual([]);
-    terminal.type('ab\u0003');
+    terminal.type(`${faker.lorem.word()}\u0003`);
     expect(interrupts).toEqual([1]);
     expect(terminal.rawModes).toEqual([true, false]);
     expect(terminal.listenerCount('data')).toBe(0);
@@ -121,22 +141,24 @@ describe('RawTerminal interrupts and errors', () => {
 
   it('rejects the read with what the handler throws, then goes back to idle', async () => {
     const { raw, terminal, interrupts } = open();
-    terminal.willType('x');
-    const read = raw.read(terminal.screen, 'Answer: ', () => {
-      throw new Error('bad key');
+    const message = faker.lorem.sentence();
+    terminal.willType(faker.lorem.word());
+    const read = raw.read(terminal.screen, prompt, () => {
+      throw new Error(message);
     });
-    await expect(read).rejects.toThrow('bad key');
-    expect(terminal.screen.text).toBe('Answer: \n');
+    await expect(read).rejects.toThrow(message);
+    expect(terminal.screen.text).toBe(`${prompt}\n`);
     terminal.type('\u0003');
     expect(interrupts).toEqual([1]);
   });
 
   it('refuses to read once closed, or while another read is active', async () => {
     const { raw, terminal } = open();
-    terminal.willType('a\r');
+    const answer = faker.lorem.word();
+    terminal.willType(`${answer}\r`);
     const first = readLine(raw, terminal);
     await expect(readLine(raw, terminal)).rejects.toThrow('A terminal prompt is already active');
-    expect(await first).toBe('a');
+    expect(await first).toBe(answer);
     raw.close();
     await expect(readLine(raw, terminal)).rejects.toThrow('The terminal is closed');
   });
@@ -156,7 +178,7 @@ describe('RawTerminal end of input', () => {
     const { raw, terminal } = open();
     terminal.willEmit(event);
     await expect(readLine(raw, terminal)).rejects.toThrow('Terminal input closed');
-    expect(terminal.screen.text).toBe('Answer: \n');
+    expect(terminal.screen.text).toBe(`${prompt}\n`);
     await expect(readLine(raw, terminal)).rejects.toThrow('Terminal input closed');
     raw.close();
     expect(terminal.listenerCount('end') + terminal.listenerCount('error')).toBe(0);

@@ -1,5 +1,4 @@
-// Test double for an output stream. Only imported by tests.
-import type { TextOutput } from '../types/cli.types.ts';
+import type { TextOutput } from '#src/types/cli.types.ts';
 
 /** A text sink that records what was written. */
 export class FakeOutput implements TextOutput {
@@ -8,7 +7,9 @@ export class FakeOutput implements TextOutput {
   private readonly onWrite: ((text: string) => void) | undefined;
 
   /**
-   * @param onWrite - Called after each write (lets a fake user react to prompts).
+   * Creates an empty sink.
+   *
+   * @param {(text: string) => void} [onWrite] - Called after each write (lets a fake user react to prompts).
    */
   constructor(onWrite?: (text: string) => void) {
     this.onWrite = onWrite;
@@ -17,7 +18,7 @@ export class FakeOutput implements TextOutput {
   /**
    * Records text.
    *
-   * @param text - Text written.
+   * @param {string} text - The text written.
    */
   write(text: string): void {
     this.text += text;

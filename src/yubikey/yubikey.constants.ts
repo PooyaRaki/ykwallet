@@ -1,13 +1,8 @@
-import type { ReaderTiming } from '../types/yubikey.types.ts';
+import type { TouchPolicy } from '#src/types/card.types.ts';
+import type { FirmwareVersion, ReaderTiming } from '#src/types/yubikey.types.ts';
 
-/** How long to wait for a YubiKey to appear before giving up. */
-export const CONNECT_TIMEOUT_MS = 15_000;
-
-/** After the first YubiKey shows up, how long to keep collecting further ones. */
-export const DISCOVERY_SETTLE_MS = 750;
-
-/** Production reader wait timings. */
-export const DEFAULT_READER_TIMING: ReaderTiming = { timeoutMs: CONNECT_TIMEOUT_MS, settleMs: DISCOVERY_SETTLE_MS };
+/** Production reader wait timings: up to 15 s for a YubiKey to appear, then 750 ms more to collect any others. */
+export const DEFAULT_READER_TIMING: ReaderTiming = { timeoutMs: 15_000, settleMs: 750 };
 
 /** PC/SC reader names matching this are treated as YubiKeys. */
 export const READER_NAME_PATTERN = /yubi/iu;
@@ -20,3 +15,23 @@ export const NOT_FOUND_MESSAGE = 'No YubiKey found. Run: gpgconf --kill scdaemon
 
 /** Error message shown when YubiKeys were found but none could be read. */
 export const NO_USABLE_MESSAGE = 'No usable YubiKey found. If gpg is running, run: gpgconf --kill scdaemon';
+
+/** Yubico vendor command GET VERSION, sent to the selected OpenPGP application. */
+export const GET_VERSION_COMMAND = {
+  /** Instruction byte. */
+  INS: 0xf1,
+  /** P1/P2. */
+  PARAMS: [0x00, 0x00],
+} as const;
+
+/** Length in bytes of the GET VERSION response (major, minor, patch). */
+export const FIRMWARE_VERSION_LENGTH = 3;
+
+/** First firmware not affected by EUCLEAK (YSA-2024-03). */
+export const MIN_SAFE_FIRMWARE: FirmwareVersion = { major: 5, minor: 7, patch: 0 };
+
+/** First firmware with KDF-DO support; from here on the card must report F9, or we refuse to send the PIN. */
+export const MIN_KDF_FIRMWARE: FirmwareVersion = { major: 5, minor: 2, patch: 0 };
+
+/** Touch policies that require a touch for every signature. */
+export const REQUIRED_TOUCH_POLICIES: readonly TouchPolicy[] = ['on', 'fixed'];

@@ -1,31 +1,34 @@
 import { describe, expect, test as it } from 'bun:test';
-import { type Address, type Hex, encodeFunctionData, getAddress } from 'viem';
-import { describeTransaction, renderTransactionReport } from './transaction-display.ts';
-import { parseWith } from '../utils/validation.ts';
-import { safeTransactionSchema } from './safe.schemas.ts';
-import { computeSafeTxHash } from './safe-transaction.ts';
-import { decodeCalldata } from './calldata-decoder.ts';
-import type { SigningRequest } from '../types/safe.types.ts';
+import { type Address, zeroAddress } from 'viem';
+import { describeTransaction, renderTransactionReport } from '#src/safe/transaction-display.ts';
+import { parseWith } from '#src/utils/validation/validation.ts';
+import { safeTransactionSchema } from '#src/safe/safe.schemas.ts';
+import { computeSafeTxHash } from '#src/safe/safe-transaction.ts';
+import { decodeCalldata } from '#src/safe/calldata-decoder.ts';
+import type { SigningRequest } from '#src/types/safe.types.ts';
+import { fakeAddress } from '#src/testing/faker.ts';
 import {
+  NONCE,
   RECIPIENT,
   SAFE_ADDRESS,
   TOKEN_ADDRESS,
+  TRANSFER_AMOUNT,
   TRANSFER_DATA,
-  ZERO_ADDRESS,
-  multiSendData,
-  packMultiSend,
-  testAbi,
-  transactionJson,
-} from '../testing/safe-tx-fixture.ts';
-import { CODE_POINT as CP, char, escaped } from '../testing/unicode.ts';
+} from '#src/testing/safe-tx-fixture.constants.ts';
+import { multiSendData, packMultiSend } from '#src/testing/multisend-fixture.ts';
+import { encodeTestCall } from '#src/testing/test-calldata.ts';
+import { transactionJson } from '#src/testing/safe-tx-fixture.ts';
+import { CODE_POINT as CP } from '#src/testing/testing.constants.ts';
+import { char, escaped } from '#src/testing/unicode.ts';
 
-const signer: Address = getAddress('0x1111111111111111111111111111111111111111');
+const signer: Address = fakeAddress();
 
 /**
  * Builds a signing request from fixture overrides.
  *
- * @param overrides - Transaction fields to change.
- * @returns The request.
+ * @param {Record<string, unknown>} [overrides] - Fields to replace or add.
+ *
+ * @returns {SigningRequest} The transaction, its hash and the decoded calldata.
  */
 function request(overrides: Record<string, unknown> = {}): SigningRequest {
   const transaction = parseWith(safeTransactionSchema, transactionJson(overrides), 'transaction');
@@ -35,22 +38,12 @@ function request(overrides: Record<string, unknown> = {}): SigningRequest {
 /**
  * Lists the warnings for a transaction.
  *
- * @param overrides - Transaction fields to change.
- * @returns The warnings.
+ * @param {Record<string, unknown>} [overrides] - Fields to replace or add.
+ *
+ * @returns {readonly string[]} The warnings.
  */
 function warningsFor(overrides: Record<string, unknown> = {}): readonly string[] {
   return describeTransaction(request(overrides), signer).warnings;
-}
-
-/**
- * Encodes a call with the test ABI.
- *
- * @param functionName - Function.
- * @param args - Arguments.
- * @returns Calldata.
- */
-function call(functionName: string, args: readonly unknown[]): Hex {
-  return encodeFunctionData({ abi: testAbi, functionName, args } as never);
 }
 
 describe('describeTransaction display', () => {
@@ -61,19 +54,19 @@ describe('describeTransaction display', () => {
         'Safe transaction to sign (check every line):',
         '  Chain:           1 (Ethereum)',
         `  Safe:            ${SAFE_ADDRESS} (Safe 1.4.1)`,
-        '  Nonce:           7',
+        `  Nonce:           ${NONCE}`,
         `  To:              ${TOKEN_ADDRESS}`,
         '  Value:           0 ETH (0 wei)',
         '  Operation:       CALL',
         '  Data:            68 bytes',
         '  Call:            ERC-20 transfer',
         `    to:            ${RECIPIENT}`,
-        '    amount:        1000',
+        `    amount:        ${TRANSFER_AMOUNT}`,
         '  safeTxGas:       0',
         '  baseGas:         0',
         '  gasPrice:        0',
-        `  gasToken:        ${ZERO_ADDRESS}`,
-        `  refundReceiver:  ${ZERO_ADDRESS}`,
+        `  gasToken:        ${zeroAddress}`,
+        `  refundReceiver:  ${zeroAddress}`,
         `  safeTxHash:      ${transfer.hash}`,
         `  Signer:          ${signer}`,
         'Warnings: none',
@@ -148,7 +141,7 @@ describe('describeTransaction MultiSend display', () => {
       `    #1:            CALL to ${TOKEN_ADDRESS}, value 0 ETH (0 wei), data 68 bytes`,
       '      Call:        ERC-20 transfer',
       `        to:        ${RECIPIENT}`,
-      '        amount:    1000',
+      `        amount:    ${TRANSFER_AMOUNT}`,
       `    #2:            DELEGATECALL to ${RECIPIENT}, value 1 ETH (1000000000000000000 wei), data 4 bytes`,
       '      Call:        unknown (selector 0xdeadbeef): unknown function selector',
       '      Data (hex):  0xdeadbeef',
@@ -159,7 +152,7 @@ describe('describeTransaction MultiSend display', () => {
 
   it('shows an inner target encoded as 0x0 as the Safe address, which MultiSend substitutes for it', () => {
     const payload = packMultiSend([
-      { operation: 0, to: ZERO_ADDRESS, value: 0n, data: call('setModuleGuard', [RECIPIENT]) },
+      { operation: 0, to: zeroAddress, value: 0n, data: encodeTestCall('setModuleGuard', [RECIPIENT]) },
     ]);
     const { lines } = describeTransaction(request({ data: multiSendData(payload), operation: 1 }), signer);
     expect(lines).toContain(
@@ -212,7 +205,9 @@ describe('describeTransaction Safe configuration warnings', () => {
       'sets the Safe fallback handler, which handles any call the Safe does not know',
     ],
   ])('warns about %s', (name, args, warning) => {
-    expect(warningsFor({ data: call(name, args) })).toEqual([`Safe configuration change: ${name} ${warning}`]);
+    expect(warningsFor({ data: encodeTestCall(name, args) })).toEqual([
+      `Safe configuration change: ${name} ${warning}`,
+    ]);
   });
 });
 
@@ -235,10 +230,10 @@ describe('describeTransaction refund and calldata warnings', () => {
   });
 
   it('warns about an approval of 2^128 or more, but not below', () => {
-    expect(warningsFor({ data: call('approve', [RECIPIENT, 2n ** 128n]) })).toEqual([
+    expect(warningsFor({ data: encodeTestCall('approve', [RECIPIENT, 2n ** 128n]) })).toEqual([
       `Unlimited/excessive approval: ${RECIPIENT} may spend ${2n ** 128n} units of ${TOKEN_ADDRESS}`,
     ]);
-    expect(warningsFor({ data: call('approve', [RECIPIENT, 2n ** 128n - 1n]) })).toEqual([]);
+    expect(warningsFor({ data: encodeTestCall('approve', [RECIPIENT, 2n ** 128n - 1n]) })).toEqual([]);
   });
 });
 
@@ -246,8 +241,8 @@ describe('describeTransaction MultiSend warnings', () => {
   it('prefixes warnings of inner transactions with their number', () => {
     const payload = packMultiSend([
       { operation: 1, to: RECIPIENT, value: 0n, data: '0x' },
-      { operation: 0, to: SAFE_ADDRESS, value: 0n, data: call('enableModule', [RECIPIENT]) },
-      { operation: 0, to: TOKEN_ADDRESS, value: 0n, data: call('approve', [RECIPIENT, 2n ** 256n - 1n]) },
+      { operation: 0, to: SAFE_ADDRESS, value: 0n, data: encodeTestCall('enableModule', [RECIPIENT]) },
+      { operation: 0, to: TOKEN_ADDRESS, value: 0n, data: encodeTestCall('approve', [RECIPIENT, 2n ** 256n - 1n]) },
       { operation: 0, to: TOKEN_ADDRESS, value: 0n, data: '0xdeadbeef' },
       { operation: 0, to: TOKEN_ADDRESS, value: 0n, data: multiSendData('0x') },
     ]);
@@ -265,7 +260,7 @@ describe('describeTransaction MultiSend warnings', () => {
 
   it('treats an inner target encoded as 0x0 as a call to the Safe itself', () => {
     const payload = packMultiSend([
-      { operation: 0, to: ZERO_ADDRESS, value: 0n, data: call('setModuleGuard', [RECIPIENT]) },
+      { operation: 0, to: zeroAddress, value: 0n, data: encodeTestCall('setModuleGuard', [RECIPIENT]) },
     ]);
     expect(warningsFor({ data: multiSendData(payload), operation: 1 })).toEqual([
       "DELEGATECALL: the target's code runs as the Safe itself and can take full control of it",
@@ -276,7 +271,7 @@ describe('describeTransaction MultiSend warnings', () => {
   });
 
   it('does not substitute the Safe for a top-level target of 0x0', () => {
-    expect(warningsFor({ to: ZERO_ADDRESS, data: '0x' })).toEqual([]);
+    expect(warningsFor({ to: zeroAddress, data: '0x' })).toEqual([]);
   });
 
   it('renders warnings prominently, after the details', () => {

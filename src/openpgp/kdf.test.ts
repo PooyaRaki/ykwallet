@@ -1,7 +1,8 @@
 import { describe, expect, test as it } from 'bun:test';
-import type { KdfParameters } from '../types/card.types.ts';
-import { derivePinVerifier } from './kdf.ts';
-import { MAX_KDF_ITERATION_OCTETS } from './card.constants.ts';
+import type { KdfParameters } from '#src/types/card.types.ts';
+import { derivePinVerifier } from '#src/openpgp/kdf.ts';
+import { MAX_KDF_ITERATION_OCTETS } from '#src/openpgp/card.constants.ts';
+import { fakePin } from '#src/testing/faker.ts';
 
 // Expected digests were computed once with an independent implementation (Python hashlib):
 //   unit = salt + pin; data = (unit * n)[:max(count, len(unit))]; hashlib.new(h, data).hexdigest()
@@ -11,9 +12,10 @@ const pin = Buffer.from('123456', 'utf8');
 /**
  * Builds iterated-salted S2K parameters for the test PIN salt.
  *
- * @param hashAlgorithm - Hash to use.
- * @param iterationCount - Number of octets to hash.
- * @returns The KDF parameters.
+ * @param {'sha256' | 'sha512'} hashAlgorithm - The S2K hash.
+ * @param {number} iterationCount - Octets to hash.
+ *
+ * @returns {KdfParameters} The KDF parameters.
  */
 function s2k(hashAlgorithm: 'sha256' | 'sha512', iterationCount: number): KdfParameters {
   return { kind: 'iterated-salted-s2k', hashAlgorithm, iterationCount, pw1Salt: salt };
@@ -21,10 +23,12 @@ function s2k(hashAlgorithm: 'sha256' | 'sha512', iterationCount: number): KdfPar
 
 describe('derivePinVerifier', () => {
   it('returns a copy of the PIN when KDF is off', () => {
-    const verifier = derivePinVerifier(pin, { kind: 'none' });
-    expect(verifier).toEqual(pin);
+    const typed = fakePin();
+    const randomPin = Buffer.from(typed, 'utf8');
+    const verifier = derivePinVerifier(randomPin, { kind: 'none' });
+    expect(verifier).toEqual(randomPin);
     verifier.fill(0);
-    expect(pin.toString('utf8')).toBe('123456');
+    expect(randomPin.toString('utf8')).toBe(typed);
   });
 
   it.each([

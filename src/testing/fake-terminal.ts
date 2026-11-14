@@ -1,10 +1,7 @@
-// Test double for a TTY stdin. Only imported by tests.
 import { EventEmitter } from 'node:events';
-import { FakeOutput } from './fake-output.ts';
-import type { TerminalInput } from '../types/cli.types.ts';
-
-/** What a prompt written to the screen ends with. */
-const PROMPT_END = ': ';
+import { FakeOutput } from '#src/testing/fake-output.ts';
+import type { TerminalInput } from '#src/types/cli.types.ts';
+import { PROMPT_END } from '#src/testing/testing.constants.ts';
 
 /**
  * A fake TTY stdin that records raw-mode switches and lets tests type keystrokes. Scripted keystrokes are typed
@@ -27,7 +24,9 @@ export class FakeTerminal extends EventEmitter implements TerminalInput {
   private readonly script: ((string | Buffer)[] | 'end' | 'error')[] = [];
 
   /**
-   * @param isTty - Whether the fake is an interactive terminal.
+   * Creates a terminal with nothing scripted.
+   *
+   * @param {boolean} [isTty] - Whether stdin claims to be a TTY (default `true`).
    */
   constructor(isTty = true) {
     super();
@@ -37,7 +36,7 @@ export class FakeTerminal extends EventEmitter implements TerminalInput {
   /**
    * Records a raw-mode switch.
    *
-   * @param mode - New mode.
+   * @param {boolean} mode - `true` to enter raw mode.
    */
   setRawMode(mode: boolean): void {
     this.rawModes.push(mode);
@@ -56,7 +55,7 @@ export class FakeTerminal extends EventEmitter implements TerminalInput {
   /**
    * Emits keystrokes as data chunks.
    *
-   * @param chunks - Chunks, as strings (UTF-8) or bytes.
+   * @param {...(string | Buffer)} chunks - One data event per chunk.
    */
   type(...chunks: (string | Buffer)[]): void {
     for (const chunk of chunks) {
@@ -69,8 +68,9 @@ export class FakeTerminal extends EventEmitter implements TerminalInput {
   /**
    * Queues keystrokes for a future prompt; each call scripts the answer to one prompt.
    *
-   * @param chunks - Chunks typed when that prompt appears.
-   * @returns This terminal.
+   * @param {...(string | Buffer)} chunks - The data events to emit when that prompt appears.
+   *
+   * @returns {this} The terminal, so calls can be chained.
    */
   willType(...chunks: (string | Buffer)[]): this {
     this.script.push(chunks);
@@ -80,8 +80,9 @@ export class FakeTerminal extends EventEmitter implements TerminalInput {
   /**
    * Queues a stream event for a future prompt: when that prompt appears, stdin ends or fails instead of answering.
    *
-   * @param event - `end` (stdin closed) or `error` (stdin failed).
-   * @returns This terminal.
+   * @param {'end' | 'error'} event - The stream event to emit.
+   *
+   * @returns {this} The terminal, so calls can be chained.
    */
   willEmit(event: 'end' | 'error'): this {
     this.script.push(event);
@@ -91,7 +92,7 @@ export class FakeTerminal extends EventEmitter implements TerminalInput {
   /**
    * Types the next scripted answer (or emits the scripted event) when a prompt appears.
    *
-   * @param text - Text written to the screen.
+   * @param {string} text - What was just written to the screen.
    */
   private onScreen(text: string): void {
     const next = text.endsWith(PROMPT_END) ? this.script.shift() : undefined;

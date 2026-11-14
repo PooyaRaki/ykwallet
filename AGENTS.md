@@ -1,0 +1,52 @@
+# Agent Guidelines
+
+Rules for any agent (or human) changing this repository. They are mandatory.
+
+## Testing
+
+- Use faker (`@faker-js/faker`) for all test data. Never hard-code values a generator can produce: addresses, hashes, bytes, PINs, serials, reader names, amounts, strings.
+- Fixed values are allowed only where the value itself is under test: protocol constants (APDU headers, status words, tags), published test vectors, and boundary or malformed inputs (0, -1, NaN, max length + 1).
+- Reuse the helpers in [src/testing/faker.ts](src/testing/faker.ts) and add new generators there instead of inlining them in a test. Shared test helpers live in [src/testing/](src/testing/), never copied into test files.
+- Faker is seeded once per run by [src/testing/faker-seed.ts](src/testing/faker-seed.ts). Replay a failing run with `FAKER_SEED=<seed> bun test`.
+
+## Type safety
+
+- Never cast. No `as` type assertions (including `as unknown as`, `as any`, `as Error`), no `<T>value` assertions, and no non-null `!` assertions.
+- Narrow types instead: type guards, `instanceof`, discriminated unions, `satisfies`, and zod schemas for untrusted input.
+- `as const` is allowed: it narrows a literal, it does not override the type checker.
+
+## File structure
+
+- Extract interfaces, types, enums and constants into their own files.
+- One file has one responsibility and holds one kind of object: a file of types does not also hold constants or functions, and vice versa.
+- Where they go: types and interfaces in `src/types/<domain>.types.ts`; constants in `<module>.constants.ts`; zod schemas in `<module>.schemas.ts`; functions and classes in their own module.
+
+## Documentation
+
+- Every function and method (exported or not, test helpers included) has a TSDoc block: a summary, then its tags.
+- Each parameter gets `@param {Type} name - description`, with the type in braces and in parameter order.
+- A function that returns a value gets `@returns {Type} description`. Leave it out for `void` and `Promise<void>`.
+- `@throws {ErrorType} description` goes directly after `@returns`, with no blank line between them.
+- Put a blank line between `@returns` and the other tags (`@param`, `@example`, ...). Without `@returns`, the same blank line separates `@param` from `@throws`.
+- Descriptions say what the name does not: units, ranges, who owns or zeroes a buffer, when `undefined` comes back.
+
+```ts
+/**
+ * Fetches the remaining bytes of a chained card response.
+ *
+ * @param {Transmit} transmit - Sends one raw APDU to the card.
+ * @param {number} length - Bytes to fetch (SW2 of the preceding 61xx response).
+ *
+ * @returns {Promise<Buffer>} The response data, without the status word.
+ * @throws {Error} If the card answers with a status other than 9000.
+ */
+```
+
+## Design
+
+- Follow SOLID, KISS and DRY.
+- Follow clean code and clean architecture best practices: small focused functions, intention-revealing names, dependencies pointing inward, and side effects (card I/O, terminal, process) kept behind interfaces so they can be faked in tests.
+
+## Before finishing
+
+Run `bun run check` (Biome, `tsc --noEmit`, and tests with coverage) and make sure it passes.

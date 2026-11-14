@@ -2,6 +2,9 @@
   "name": "yubikey-safe-signer",
   "private": true,
   "type": "module",
+  "imports": {
+    "#src/*": "./src/*"
+  },
   "scripts": {
     "sign": "bun --no-install src/sign.ts",
     "typecheck": "tsc --noEmit",
@@ -21,6 +24,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.7",
+    "@faker-js/faker": "10.6.0",
     "@types/bun": "1.4.4",
     "typescript": "7.0.2"
   },

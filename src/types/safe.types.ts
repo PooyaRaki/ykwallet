@@ -1,6 +1,7 @@
-import type { Address, Hex } from 'viem';
-import type { Transmit } from './apdu.types.ts';
-import type { KdfParameters } from './card.types.ts';
+import type { Address, DecodeFunctionDataReturnType, Hex } from 'viem';
+import type { KNOWN_FUNCTIONS_ABI, SUPPORTED_SAFE_VERSIONS } from '#src/safe/safe.constants.ts';
+import type { Transmit } from '#src/types/apdu.types.ts';
+import type { KdfParameters } from '#src/types/card.types.ts';
 
 /**
  * Receives progress notifications from the signing step.
@@ -12,12 +13,12 @@ export interface SigningObserver {
 }
 
 /** A Safe version whose EIP-712 domain this tool supports. */
-export type SafeVersion = '1.3.0' | '1.4.1' | '1.5.0';
+export type SafeVersion = (typeof SUPPORTED_SAFE_VERSIONS)[number];
 
 /** Safe operation: 0 CALL, 1 DELEGATECALL. */
 export type SafeOperation = 0 | 1;
 
-/** A validated Safe transaction, as loaded from the transaction file. */
+/** A validated Safe transaction, as parsed from the transaction JSON. */
 export interface SafeTransaction {
   readonly safeAddress: Address;
   readonly chainId: number;
@@ -34,7 +35,7 @@ export interface SafeTransaction {
   readonly gasToken: Address;
   readonly refundReceiver: Address;
   readonly nonce: bigint;
-  /** The hash the file claims (lower-case); it must equal the locally computed one. */
+  /** The hash the JSON claims (lower-case); it must equal the locally computed one. */
   readonly safeTxHash?: Hex | undefined;
 }
 
@@ -44,7 +45,7 @@ export interface SigningRequest {
   readonly transaction: SafeTransaction;
   /** The safeTxHash computed locally from the transaction; this is what gets signed. */
   readonly hash: Hex;
-  /** The calldata, decoded (and validated) once when the file is loaded. */
+  /** The calldata, decoded (and validated) once when the JSON is parsed. */
   readonly call: DecodedCall;
 }
 
@@ -61,6 +62,9 @@ export interface DecodedArgument {
   readonly name: string;
   readonly value: Address | bigint;
 }
+
+/** A known function call, decoded by viem against the known functions. */
+export type KnownCall = DecodeFunctionDataReturnType<typeof KNOWN_FUNCTIONS_ABI>;
 
 /** Calldata, decoded as far as this tool can. */
 export type DecodedCall =
@@ -104,4 +108,20 @@ export interface TransactionReport {
   readonly lines: readonly string[];
   /** Risks to point out prominently. */
   readonly warnings: readonly string[];
+}
+
+/** One call to describe: the Safe transaction itself or a MultiSend inner transaction. */
+export interface CallSite {
+  readonly operation: SafeOperation;
+  readonly to: Address;
+  readonly data: Hex;
+  readonly call: DecodedCall;
+}
+
+/** What {@link callLines} needs to know about the outer transaction. */
+export interface DisplayContext {
+  /** Native currency symbol for inner transaction values. */
+  readonly currency: string;
+  /** The Safe, shown for inner targets encoded as 0x0. */
+  readonly safeAddress: Address;
 }

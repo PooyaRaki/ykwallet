@@ -1,8 +1,7 @@
 import { z } from 'zod';
-import { secp256k1 } from '@noble/curves/secp256k1';
-import { bufferOfLength, bufferSchema } from '../utils/buffer.schemas.ts';
-import { SCALAR_BYTES } from '../signature/signature.constants.ts';
-import type { FirmwareVersion, KdfHashAlgorithm, PwStatus } from '../types/card.types.ts';
+import { bufferOfLength, bufferSchema } from '#src/utils/encoding/buffer.schemas.ts';
+import { SCALAR_BYTES } from '#src/signature/signature.constants.ts';
+import type { KdfHashAlgorithm, PwStatus } from '#src/types/card.types.ts';
 import {
   AID_LENGTH,
   KDF_HASH_ID,
@@ -11,41 +10,16 @@ import {
   PW_STATUS_LAYOUT,
   AID_SERIAL_OFFSET,
   AID_SERIAL_LENGTH,
-  FIRMWARE_VERSION_LENGTH,
   KDF_ITERATION_COUNT_LENGTH,
-} from './card.constants.ts';
+} from '#src/openpgp/card.constants.ts';
+import { isOnSecp256k1, isValidPinLength } from '#src/openpgp/openpgp.validators.ts';
 import {
   OPENPGP_AID,
   PW1_MAX_LENGTH,
   PW1_MIN_LENGTH,
   UNCOMPRESSED_POINT_BYTES,
   UNCOMPRESSED_POINT_PREFIX,
-} from './openpgp.constants.ts';
-
-/**
- * Checks that an encoded point lies on secp256k1 (and is not the point at infinity).
- *
- * @param point - Encoded EC point.
- * @returns True if the point decodes and passes noble's validity checks.
- */
-function isOnSecp256k1(point: Buffer): boolean {
-  try {
-    secp256k1.ProjectivePoint.fromHex(point).assertValidity();
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-/**
- * Checks a PIN byte length against the limits of the OpenPGP user PIN (PW1).
- *
- * @param byteLength - PIN length in bytes.
- * @returns True if the length is within 6–127 bytes.
- */
-function isValidPinLength(byteLength: number): boolean {
-  return byteLength >= PW1_MIN_LENGTH && byteLength <= PW1_MAX_LENGTH;
-}
+} from '#src/openpgp/openpgp.constants.ts';
 
 /** The raw OpenPGP user PIN (PW1) as bytes, checked before any KDF is applied: 6–127 bytes. */
 export const pinBytesSchema = bufferSchema.refine((pin) => isValidPinLength(pin.length), {
@@ -73,15 +47,6 @@ export const aidSerialSchema = bufferOfLength(AID_LENGTH)
       .toString('hex')
       .toUpperCase(),
   );
-
-/** The Yubico GET VERSION response, transformed to major.minor.patch. */
-export const firmwareVersionSchema = bufferOfLength(FIRMWARE_VERSION_LENGTH).transform(
-  (version): FirmwareVersion => ({
-    major: version.readUInt8(0),
-    minor: version.readUInt8(1),
-    patch: version.readUInt8(2),
-  }),
-);
 
 /**
  * The PW status bytes (DO C4), 7 bytes, transformed to whether PW1 stays valid for several signatures (byte 0) and

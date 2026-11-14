@@ -17,12 +17,14 @@ the Security tab). Do not open a public issue. Include the version (commit), wha
 | USB link                                | No.                                            | Anything on the bus can read the APDUs, including the PIN unless the KDF is on.                                                          |
 | `pcscd` and the pcsclite addon          | Partly.                                        | They run with your privileges or as root and see every APDU. A malicious `pcscd` can read the PIN and ask the card for other signatures. |
 | Host (OS, Bun, this code, the terminal) | Yes.                                           | A compromised host can show you one transaction and sign another, and can read the PIN. Use a clean, dedicated machine.                  |
-| Transaction file                        | No.                                            | Validated strictly. The hash is computed locally from its fields.                                                                        |
+| Transaction JSON                        | No.                                            | Validated strictly. The hash is computed locally from its fields.                                                                        |
 
 What the tool does about each:
 
-- **Transaction file.** It accepts only Safe 1.3.0, 1.4.1 and 1.5.0, which share one EIP-712 domain. The file must be
-  a regular file of at most 1 MiB, valid UTF-8 and JSON, with no unknown or repeated keys. The tool computes the
+- **Transaction JSON.** It accepts only Safe 1.3.0, 1.4.1 and 1.5.0, which share one EIP-712 domain. The JSON is given
+  as a command-line argument and must be at most 1 MiB, with no unknown or repeated keys. Command-line arguments are
+  visible to other local users (`ps`, `/proc`) and may land in shell history; the transaction is not secret, but use a
+  dedicated machine. The tool computes the
   `safeTxHash` from the fields and never signs a hash it was given. An included `safeTxHash` must match. The tool
   decodes the calldata (ERC-20, Safe configuration changes, one level of MultiSend) and warns about DELEGATECALL,
   calls to the Safe itself, configuration changes, unlimited approvals, gas refunds and unknown calldata. Compare the

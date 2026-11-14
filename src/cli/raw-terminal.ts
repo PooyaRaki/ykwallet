@@ -1,25 +1,5 @@
-import { INPUT_CLOSED_MESSAGE, KEY, TYPE_AHEAD_DRAIN_MS } from './cli.constants.ts';
-import type { TerminalInput, TextOutput } from '../types/cli.types.ts';
-
-/**
- * Handles one keystroke byte of an active prompt.
- *
- * @param byte - The byte.
- * @returns True when input is complete.
- * @throws To abort input (cancel, too long).
- */
-export type ByteHandler = (byte: number) => boolean;
-
-/** How the raw terminal behaves. */
-export interface RawTerminalOptions {
-  /**
-   * Called (after the terminal is restored) when Ctrl+C is typed while no prompt is active. Raw mode turns off the
-   * terminal's own SIGINT, so the caller raises it.
-   */
-  readonly onInterrupt: () => void;
-  /** How long to discard type-ahead before each prompt is written. */
-  readonly drainMs?: number;
-}
+import { INPUT_CLOSED_MESSAGE, KEY, TYPE_AHEAD_DRAIN_MS } from '#src/cli/cli.constants.ts';
+import type { TerminalInput, TextOutput, ByteHandler, RawTerminalOptions } from '#src/types/cli.types.ts';
 
 /**
  * Holds the terminal in raw mode for the whole interactive phase of the command. Input flows the whole time: while no
@@ -41,9 +21,11 @@ export class RawTerminal {
   private state: 'idle' | 'reading' | 'closed' = 'idle';
 
   /**
-   * @param terminal - Input stream (a TTY).
-   * @param setRawMode - Its raw-mode switch.
-   * @param options - Interrupt callback and drain delay.
+   * Stores the terminal; use {@link RawTerminal.open}, which also switches it to raw mode.
+   *
+   * @param {TerminalInput} terminal - The stdin stream.
+   * @param {(mode: boolean) => unknown} setRawMode - `terminal.setRawMode`, bound to the terminal.
+   * @param {RawTerminalOptions} options - The interrupt callback and the type-ahead drain time.
    */
   private constructor(terminal: TerminalInput, setRawMode: (mode: boolean) => unknown, options: RawTerminalOptions) {
     this.terminal = terminal;
@@ -54,10 +36,11 @@ export class RawTerminal {
   /**
    * Checks that stdin is an interactive terminal with raw mode, switches it to raw mode and starts discarding input.
    *
-   * @param terminal - Input stream.
-   * @param options - Interrupt callback and drain delay.
-   * @returns The raw terminal; the caller must {@link RawTerminal.close} it.
-   * @throws If stdin is not a TTY or cannot switch to raw mode (nothing is changed then).
+   * @param {TerminalInput} terminal - The stdin stream.
+   * @param {RawTerminalOptions} options - The interrupt callback and the type-ahead drain time.
+   *
+   * @returns {RawTerminal} The raw terminal; the caller must {@link RawTerminal.close} it.
+   * @throws {Error} If stdin is not a TTY or cannot switch to raw mode (nothing is changed then).
    */
   static open(terminal: TerminalInput, options: RawTerminalOptions): RawTerminal {
     const { setRawMode } = terminal;
@@ -77,10 +60,11 @@ export class RawTerminal {
    * Discards type-ahead, writes the prompt, then feeds keystrokes to the handler until it reports completion or
    * throws. A newline is written when the prompt ends, on every path.
    *
-   * @param output - Where the prompt goes.
-   * @param prompt - Prompt text.
-   * @param onByte - Keystroke handler.
-   * @throws If the terminal is closed (before or during the drain), another prompt is active, stdin ends or fails
+   * @param {TextOutput} output - Where the prompt and the closing newline are written.
+   * @param {string} prompt - The prompt text.
+   * @param {ByteHandler} onByte - Called for each byte typed; returns `true` when the answer is complete.
+   *
+   * @throws {Error} If the terminal is closed (before or during the drain), another prompt is active, stdin ends or fails
    * ("Terminal input closed"), or whatever the handler throws.
    */
   async read(output: TextOutput, prompt: string, onByte: ByteHandler): Promise<void> {
@@ -130,7 +114,7 @@ export class RawTerminal {
   /**
    * Throws once stdin has ended or failed. A method, so the check is not narrowed away across an `await`.
    *
-   * @throws "Terminal input closed" once stdin has ended or failed.
+   * @throws {Error} "Terminal input closed" once stdin has ended or failed.
    */
   private assertInputOpen(): void {
     if (this.inputClosedError !== undefined) {
@@ -141,7 +125,7 @@ export class RawTerminal {
   /**
    * Tells whether the terminal has been closed. A method, so the check is not narrowed away across an `await`.
    *
-   * @returns True once {@link RawTerminal.close} has run.
+   * @returns {boolean} `true` once {@link RawTerminal.close} has run.
    */
   private isClosed(): boolean {
     return this.state === 'closed';
@@ -170,7 +154,7 @@ export class RawTerminal {
   /**
    * Routes a chunk to the active prompt, or discards it (reporting Ctrl+C), then zeroes it.
    *
-   * @param chunk - Bytes typed.
+   * @param {Buffer} chunk - Bytes read from stdin; zeroed before this returns.
    */
   private readonly onData = (chunk: Buffer): void => {
     try {

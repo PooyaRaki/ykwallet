@@ -1,68 +1,97 @@
 import { describe, expect, test as it } from 'bun:test';
-import { assertProgress, findTlvValue, readBerLength } from './ber-tlv.ts';
+import { faker } from '@faker-js/faker';
+import { assertProgress, findTlvValue, readBerLength } from '#src/apdu/ber-tlv.ts';
+import { hexBytes } from '#src/testing/hex-bytes.ts';
+import { fakeBytes } from '#src/testing/faker.ts';
 
-function hex(value: string): Buffer {
-  return Buffer.from(value.replaceAll(' ', ''), 'hex');
+/**
+ * Encodes one TLV element with a short-form length.
+ *
+ * @param {number} tag - Single-byte tag.
+ * @param {Buffer} value - The value, at most 127 bytes.
+ *
+ * @returns {Buffer} Tag, length and value.
+ */
+function tlv(tag: number, value: Buffer): Buffer {
+  return Buffer.concat([Buffer.from([tag, value.length]), value]);
 }
 
 describe('readBerLength', () => {
   it('reads the short form', () => {
-    expect(readBerLength(hex('05'), 0)).toEqual({ valueLength: 5, valueOffset: 1 });
+    const length = faker.number.int({ min: 0, max: 0x7f });
+    expect(readBerLength(Buffer.from([length]), 0)).toEqual({ valueLength: length, valueOffset: 1 });
   });
 
   it('reads one- and two-byte long forms', () => {
-    expect(readBerLength(hex('81 90'), 0)).toEqual({ valueLength: 0x90, valueOffset: 2 });
-    // biome-ignore lint/style/useNumericSeparators: 0x102 mirrors the length bytes 01 02 under test.
-    expect(readBerLength(hex('00 82 01 02'), 1)).toEqual({ valueLength: 0x102, valueOffset: 4 });
+    const oneByte = faker.number.int({ min: 0x80, max: 0xff });
+    const twoByte = faker.number.int({ min: 0x1_00, max: 0xff_ff });
+    expect(readBerLength(Buffer.from([0x81, oneByte]), 0)).toEqual({ valueLength: oneByte, valueOffset: 2 });
+    const twoByteForm = Buffer.from([0x00, 0x82, twoByte >> 8, twoByte & 0xff]);
+    expect(readBerLength(twoByteForm, 1)).toEqual({ valueLength: twoByte, valueOffset: 4 });
   });
 
   it('throws on the indefinite form', () => {
-    expect(() => readBerLength(hex('80'), 0)).toThrow('indefinite');
+    expect(() => readBerLength(hexBytes('80'), 0)).toThrow('indefinite');
   });
 
   it('throws on more than two length bytes', () => {
-    expect(() => readBerLength(hex('83 00 00 01'), 0)).toThrow('too long');
+    expect(() => readBerLength(Buffer.concat([hexBytes('83'), fakeBytes(3)]), 0)).toThrow('too long');
   });
 
   it('rejects 84 FF FF FF F0 instead of returning a negative length', () => {
-    expect(() => readBerLength(hex('84 FF FF FF F0'), 0)).toThrow();
+    expect(() => readBerLength(hexBytes('84 FF FF FF F0'), 0)).toThrow();
   });
 
   it('throws when the length bytes are truncated', () => {
-    expect(() => readBerLength(hex('82 01'), 0)).toThrow('Truncated');
-    expect(() => readBerLength(hex(''), 0)).toThrow('Truncated');
+    expect(() => readBerLength(Buffer.concat([hexBytes('82'), fakeBytes(1)]), 0)).toThrow('Truncated');
+    expect(() => readBerLength(Buffer.alloc(0), 0)).toThrow('Truncated');
   });
 });
 
 describe('findTlvValue', () => {
+  const first = faker.number.int({ min: 1, max: 0x0e });
+  const second = first + 1;
+  const absent = first + 2;
+  /**
+   * Random value bytes.
+   *
+   * @returns {Buffer} 1 to 16 random bytes.
+   */
+  const value = (): Buffer => fakeBytes(faker.number.int({ min: 1, max: 16 }));
+
   it('finds a tag after skipping others', () => {
-    expect(findTlvValue(hex('01 01 AA 02 02 BB CC'), 0x02)).toEqual(hex('BB CC'));
+    const wanted = value();
+    expect(findTlvValue(Buffer.concat([tlv(first, value()), tlv(second, wanted)]), second)).toEqual(wanted);
   });
 
-  it('honours the start offset', () => {
-    expect(findTlvValue(hex('01 01 AA 01 01 BB'), 0x01, 3)).toEqual(hex('BB'));
+  it('returns the first element when the tag repeats', () => {
+    const wanted = value();
+    expect(findTlvValue(Buffer.concat([tlv(first, wanted), tlv(first, value())]), first)).toEqual(wanted);
   });
 
   it('returns undefined when the tag is absent', () => {
-    expect(findTlvValue(hex('01 01 AA'), 0x09)).toBeUndefined();
+    expect(findTlvValue(tlv(first, value()), absent)).toBeUndefined();
   });
 
   it('throws on a truncated element', () => {
-    expect(() => findTlvValue(hex('01 05 AA'), 0x09)).toThrow('Truncated TLV');
+    const element = tlv(first, value());
+    expect(() => findTlvValue(element.subarray(0, -1), absent)).toThrow('Truncated TLV');
   });
 
   it('throws instead of looping on a hostile length (01 84 FF FF FF FA 00 00)', () => {
-    expect(() => findTlvValue(hex('01 84 FF FF FF FA 00 00'), 0x09)).toThrow();
+    expect(() => findTlvValue(hexBytes('01 84 FF FF FF FA 00 00'), 0x09)).toThrow();
   });
 });
 
 describe('assertProgress', () => {
+  const offset = faker.number.int({ min: 1, max: 1000 });
+
   it('accepts forward movement', () => {
-    expect(() => assertProgress(0, 1)).not.toThrow();
+    expect(() => assertProgress(offset, offset + faker.number.int({ min: 1, max: 100 }))).not.toThrow();
   });
 
   it('throws when the offset stays or moves back', () => {
-    expect(() => assertProgress(3, 3)).toThrow('no progress');
-    expect(() => assertProgress(3, 2)).toThrow('no progress');
+    expect(() => assertProgress(offset, offset)).toThrow('no progress');
+    expect(() => assertProgress(offset, faker.number.int({ min: 0, max: offset - 1 }))).toThrow('no progress');
   });
 });
