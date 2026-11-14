@@ -23,8 +23,8 @@ export class FakeTerminal extends EventEmitter implements TerminalInput {
   pauseCount = 0;
   /** Number of resume calls. */
   resumeCount = 0;
-  /** Keystrokes queued for the next prompts, one entry per prompt. */
-  private readonly script: (string | Buffer)[][] = [];
+  /** Keystrokes (or a stream event) queued for the next prompts, one entry per prompt. */
+  private readonly script: ((string | Buffer)[] | 'end' | 'error')[] = [];
 
   /**
    * @param isTty - Whether the fake is an interactive terminal.
@@ -78,13 +78,28 @@ export class FakeTerminal extends EventEmitter implements TerminalInput {
   }
 
   /**
-   * Types the next scripted answer when a prompt appears.
+   * Queues a stream event for a future prompt: when that prompt appears, stdin ends or fails instead of answering.
+   *
+   * @param event - `end` (stdin closed) or `error` (stdin failed).
+   * @returns This terminal.
+   */
+  willEmit(event: 'end' | 'error'): this {
+    this.script.push(event);
+    return this;
+  }
+
+  /**
+   * Types the next scripted answer (or emits the scripted event) when a prompt appears.
    *
    * @param text - Text written to the screen.
    */
   private onScreen(text: string): void {
     const next = text.endsWith(PROMPT_END) ? this.script.shift() : undefined;
-    if (next !== undefined) {
+    if (next === 'end') {
+      queueMicrotask(() => this.emit('end'));
+    } else if (next === 'error') {
+      queueMicrotask(() => this.emit('error', new Error('EIO: i/o error, read')));
+    } else if (next !== undefined) {
       queueMicrotask(() => this.type(...next));
     }
   }

@@ -154,8 +154,9 @@ async function signInteractively(deps: CliDependencies, args: CliArguments, phas
  * validate the Safe transaction file and compute its safeTxHash locally, discover and select a YubiKey, then in one
  * exclusive session re-check it, apply the card policy, show the decoded transaction and require `sign`, read the
  * PIN, verify, sign the computed hash and print the signature to stdout. The terminal stays in raw mode until the end, so
- * type-ahead is never echoed nor taken as an answer; Ctrl+C outside a prompt raises SIGINT. SIGINT/SIGTERM restore the
- * terminal and exit 130/143 (inside the card session they reset the card first). Prompts, progress and
+ * type-ahead is never echoed nor taken as an answer; Ctrl+C outside a prompt raises SIGINT. SIGINT/SIGTERM/SIGHUP
+ * restore the terminal and exit 130/143/129 (inside the card session they reset the card first); stdin ending or
+ * failing during a prompt fails the command with exit 1. Prompts, progress and
  * errors go to stderr; errors are a single `Error: <message>` line.
  *
  * @param deps - Arguments, terminal, output streams, signals and the PC/SC factory.

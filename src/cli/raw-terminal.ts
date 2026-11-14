@@ -1,4 +1,4 @@
-import { KEY, TYPE_AHEAD_DRAIN_MS } from './cli.constants.ts';
+import { INPUT_CLOSED_MESSAGE, KEY, TYPE_AHEAD_DRAIN_MS } from './cli.constants.ts';
 import type { TerminalInput, TextOutput } from '../types/cli.types.ts';
 
 /**
@@ -25,7 +25,8 @@ export interface RawTerminalOptions {
  * Holds the terminal in raw mode for the whole interactive phase of the command. Input flows the whole time: while no
  * prompt is active every byte is discarded (Ctrl+C restores the terminal and reports an interrupt), so keystrokes typed
  * ahead can never become a key choice, a confirmation or the PIN, and are never echoed by the terminal. Every chunk
- * is zeroed once handled.
+ * is zeroed once handled. If stdin ends or fails, the active prompt (and every later one) rejects with "Terminal
+ * input closed", so the command fails instead of waiting forever.
  */
 export class RawTerminal {
   private readonly terminal: TerminalInput;
@@ -33,6 +34,10 @@ export class RawTerminal {
   private readonly options: RawTerminalOptions;
   /** Receives bytes while a prompt is active. */
   private handler: ((chunk: Buffer) => void) | undefined;
+  /** Fails the active prompt when stdin ends or fails. */
+  private failPrompt: ((error: Error) => void) | undefined;
+  /** Set once stdin has ended or failed: no input will ever arrive. */
+  private inputClosedError: Error | undefined;
   private state: 'idle' | 'reading' | 'closed' = 'idle';
 
   /**
@@ -62,6 +67,8 @@ export class RawTerminal {
     const raw = new RawTerminal(terminal, setRawMode.bind(terminal), options);
     raw.setRawMode(true);
     terminal.on('data', raw.onData);
+    terminal.on('end', raw.onInputClosed);
+    terminal.on('error', raw.onInputClosed);
     terminal.resume();
     return raw;
   }
@@ -73,8 +80,8 @@ export class RawTerminal {
    * @param output - Where the prompt goes.
    * @param prompt - Prompt text.
    * @param onByte - Keystroke handler.
-   * @throws If the terminal is closed (before or during the drain), another prompt is active, or whatever the
-   * handler throws.
+   * @throws If the terminal is closed (before or during the drain), another prompt is active, stdin ends or fails
+   * ("Terminal input closed"), or whatever the handler throws.
    */
   async read(output: TextOutput, prompt: string, onByte: ByteHandler): Promise<void> {
     if (this.state === 'closed') {
@@ -83,6 +90,7 @@ export class RawTerminal {
     if (this.state === 'reading') {
       throw new Error('A terminal prompt is already active');
     }
+    this.assertInputOpen();
     this.state = 'reading';
     try {
       await new Promise((wake) => setTimeout(wake, this.options.drainMs ?? TYPE_AHEAD_DRAIN_MS));
@@ -90,6 +98,7 @@ export class RawTerminal {
         // Closed during the drain (Ctrl+C typed ahead, or a signal): no input will ever arrive.
         throw new Error('The terminal is closed');
       }
+      this.assertInputOpen();
       const { promise: done, resolve, reject } = Promise.withResolvers<void>();
       this.handler = (chunk): void => {
         try {
@@ -102,6 +111,7 @@ export class RawTerminal {
           reject(error);
         }
       };
+      this.failPrompt = reject;
       output.write(prompt);
       try {
         await done;
@@ -110,9 +120,21 @@ export class RawTerminal {
       }
     } finally {
       this.handler = undefined;
+      this.failPrompt = undefined;
       if (this.state === 'reading') {
         this.state = 'idle';
       }
+    }
+  }
+
+  /**
+   * Throws once stdin has ended or failed. A method, so the check is not narrowed away across an `await`.
+   *
+   * @throws "Terminal input closed" once stdin has ended or failed.
+   */
+  private assertInputOpen(): void {
+    if (this.inputClosedError !== undefined) {
+      throw this.inputClosedError;
     }
   }
 
@@ -132,9 +154,18 @@ export class RawTerminal {
     }
     this.state = 'closed';
     this.terminal.removeListener('data', this.onData);
+    this.terminal.removeListener('end', this.onInputClosed);
+    this.terminal.removeListener('error', this.onInputClosed);
     this.setRawMode(false);
     this.terminal.pause();
   }
+
+  /** Records that stdin ended or failed (the error itself is not shown) and fails the active prompt, if any. */
+  private readonly onInputClosed = (): void => {
+    this.inputClosedError = new Error(INPUT_CLOSED_MESSAGE);
+    this.handler = undefined;
+    this.failPrompt?.(this.inputClosedError);
+  };
 
   /**
    * Routes a chunk to the active prompt, or discards it (reporting Ctrl+C), then zeroes it.

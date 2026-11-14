@@ -30,6 +30,9 @@ export const MAX_VISIBLE_INPUT_LENGTH = 16;
 /** How long input is discarded before each prompt is written, so type-ahead never becomes an answer. */
 export const TYPE_AHEAD_DRAIN_MS = 25;
 
+/** Why a prompt fails when stdin ends or fails: no answer can ever arrive. */
+export const INPUT_CLOSED_MESSAGE = 'Terminal input closed';
+
 /** Terminal sequence that erases the last echoed character. */
 export const ERASE_CHARACTER = '\b \b';
 
@@ -41,6 +44,8 @@ export const EXIT_CODE = {
   CANCELLED: 130,
   /** SIGTERM arrived (128 + SIGTERM). */
   TERMINATED: 143,
+  /** SIGHUP arrived: the terminal went away (128 + SIGHUP). */
+  HANGUP: 129,
 } as const;
 
 /** How long a signal handler waits for the card reset before exiting anyway. */

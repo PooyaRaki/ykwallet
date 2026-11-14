@@ -60,11 +60,13 @@ running, run `gpgconf --kill scdaemon`, because scdaemon holds the card.
 | ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `0`   | Signed. The signature is on stdout.                                                                                                                                               |
 | `1`   | Any error or refusal, including invalid arguments or file, hash mismatch, card policy violation, a wrong PIN, or an answer other than `sign`. One `Error: …` line goes to stderr. |
+| `129` | SIGHUP (the terminal went away).                                                                                                                                                  |
 | `130` | Cancelled with Ctrl+C or Ctrl+D, or SIGINT.                                                                                                                                       |
 | `143` | SIGTERM.                                                                                                                                                                          |
 
-On SIGINT or SIGTERM during the card session, the tool resets the card and then exits. It always restores the
-terminal.
+On SIGINT, SIGTERM or SIGHUP during the card session, the tool resets the card and then exits. It always restores the
+terminal. If stdin closes or fails while a prompt waits for input, the tool fails with `Error: Terminal input closed`
+(exit code `1`) and resets the card.
 
 ## The transaction file
 

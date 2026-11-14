@@ -150,3 +150,32 @@ describe('RawTerminal interrupts and errors', () => {
     expect(terminal.screen.text).toBe('');
   });
 });
+
+describe('RawTerminal end of input', () => {
+  it.each([['end'], ['error']] as const)('rejects an active prompt when stdin emits %s', async (event) => {
+    const { raw, terminal } = open();
+    terminal.willEmit(event);
+    await expect(readLine(raw, terminal)).rejects.toThrow('Terminal input closed');
+    expect(terminal.screen.text).toBe('Answer: \n');
+    await expect(readLine(raw, terminal)).rejects.toThrow('Terminal input closed');
+    raw.close();
+    expect(terminal.listenerCount('end') + terminal.listenerCount('error')).toBe(0);
+  });
+
+  it('rejects a later prompt when stdin ended while no prompt was shown', async () => {
+    const { raw, terminal } = open();
+    terminal.emit('end');
+    await expect(readLine(raw, terminal)).rejects.toThrow('Terminal input closed');
+    expect(terminal.screen.text).toBe('');
+    raw.close();
+  });
+
+  it('rejects a prompt whose drain is running when stdin ends', async () => {
+    const { raw, terminal } = open();
+    const pending = readLine(raw, terminal);
+    terminal.emit('end');
+    await expect(pending).rejects.toThrow('Terminal input closed');
+    expect(terminal.screen.text).toBe('');
+    raw.close();
+  });
+});

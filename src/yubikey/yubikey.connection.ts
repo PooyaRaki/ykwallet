@@ -55,10 +55,55 @@ function describeFailure(error: unknown): string {
   return toPrintable(message.split('\n', 1)[0] ?? message);
 }
 
+/** Error listener for readers this tool does not use: an `error` event without a listener would crash the process. */
+function ignoreError(): void {
+  // Intentionally empty: the reader is not used, so its errors do not matter.
+}
+
+/** What to do on the events of a watched reader. */
+interface ReaderEvents {
+  /** A status change. */
+  readonly onStatus: (reader: PcscReader, status: PcscReaderStatus) => void;
+  /** The reader was unplugged. */
+  readonly onEnd: (reader: PcscReader) => unknown;
+  /** A PC/SC error on the reader. */
+  readonly onError: (error: Error) => void;
+}
+
+/**
+ * Starts watching a reader's `status`, `end` and `error` events.
+ *
+ * @param reader - Reader to watch.
+ * @param events - What to do on each event.
+ * @returns Removes the `status` and `end` listeners; the `error` listener stays, so a late error cannot crash.
+ */
+function watchReader(reader: PcscReader, events: ReaderEvents): () => void {
+  /**
+   * Forwards a status change.
+   *
+   * @param status - New status.
+   */
+  function statusListener(status: PcscReaderStatus): void {
+    events.onStatus(reader, status);
+  }
+  /** Forwards an unplug. */
+  function endListener(): void {
+    events.onEnd(reader);
+  }
+  reader.on('error', events.onError);
+  reader.on('status', statusListener);
+  reader.on('end', endListener);
+  return () => {
+    reader.removeListener('status', statusListener);
+    reader.removeListener('end', endListener);
+  };
+}
+
 /**
  * Waits for the first accepted reader with a card, then `settleMs` more to collect others. Readers whose card is
  * removed or that are unplugged before then are dropped. The `reader`, `status` and `end` listeners are removed once
  * done; `error` listeners stay attached but are ignored after that, so a late PC/SC error cannot crash the process.
+ * Every announced reader gets an `error` listener, including the ones not accepted (where errors are ignored).
  *
  * @param pcsc - PC/SC context.
  * @param wait - Which readers, timings and timeout message.
@@ -114,33 +159,16 @@ function waitForReaders(pcsc: PcscContext, wait: ReaderWait): Promise<PcscReader
     }
 
     /**
-     * Starts watching an accepted reader.
+     * Starts watching an accepted reader; any other reader only gets an `error` listener that ignores its errors.
      *
      * @param reader - Newly announced reader.
      */
     function onReader(reader: PcscReader): void {
       if (!wait.accept(reader)) {
+        reader.on('error', ignoreError);
         return;
       }
-      /**
-       * Forwards a status change.
-       *
-       * @param status - New status.
-       */
-      function statusListener(status: PcscReaderStatus): void {
-        onStatus(reader, status);
-      }
-      /** Forgets a reader that was unplugged. */
-      function endListener(): void {
-        present.delete(reader.name);
-      }
-      reader.on('error', (error) => finish(error));
-      reader.on('status', statusListener);
-      reader.on('end', endListener);
-      cleanups.push(() => {
-        reader.removeListener('status', statusListener);
-        reader.removeListener('end', endListener);
-      });
+      cleanups.push(watchReader(reader, { onStatus, onEnd: (gone) => present.delete(gone.name), onError: finish }));
     }
 
     pcsc.on('error', (error) => finish(error));

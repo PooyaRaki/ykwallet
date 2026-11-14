@@ -33,8 +33,10 @@ What the tool does about each:
   low-s and must recover to the address the user chose, or the tool refuses to print it.
 - **Card selection.** Discovery reads each YubiKey without changing it. The signing session is a single
   `SCARD_SHARE_EXCLUSIVE` connection. In that session the tool reads the serial and address again and refuses if
-  they changed. Every connection ends with `SCARD_RESET_CARD`, which clears the PIN verification. This happens on
-  success, on every error, and on SIGINT or SIGTERM (the tool resets the card and then exits with 130 or 143).
+  they changed. Every connection ends with `SCARD_RESET_CARD`, which clears the PIN verification: RESET on success,
+  on errors, and on SIGINT/SIGTERM/SIGHUP (the tool resets the card and then exits with 130, 143 or 129); on SIGKILL
+  or a crash, pcscd's client cleanup applies. If stdin closes or fails during a prompt, the prompt fails with
+  "Terminal input closed", so the session closes and resets the card.
 - **Terminal.** The terminal stays in raw mode for the whole command. Keys typed before a prompt are discarded, so
   type-ahead never becomes an answer. The tool only signs after you type `sign`.
 - **Network.** None. The tool never opens a network connection.

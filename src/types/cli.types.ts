@@ -8,8 +8,18 @@ export interface TerminalInput {
   readonly isTTY?: boolean | undefined;
   /** Switches raw mode on or off. Only present on TTY streams. */
   readonly setRawMode?: ((mode: boolean) => unknown) | undefined;
-  readonly on: (event: 'data', listener: (chunk: Buffer) => void) => unknown;
-  readonly removeListener: (event: 'data', listener: (chunk: Buffer) => void) => unknown;
+  readonly on: {
+    (event: 'data', listener: (chunk: Buffer) => void): unknown;
+    /** Stdin closed (EOF): no more input will arrive. */
+    (event: 'end', listener: () => void): unknown;
+    /** Stdin failed: no more input will arrive. */
+    (event: 'error', listener: (error: Error) => void): unknown;
+  };
+  readonly removeListener: {
+    (event: 'data', listener: (chunk: Buffer) => void): unknown;
+    (event: 'end', listener: () => void): unknown;
+    (event: 'error', listener: (error: Error) => void): unknown;
+  };
   /** Starts the flow of `data` events. */
   readonly resume: () => unknown;
   /** Stops the flow of `data` events so the process can exit. */
@@ -21,8 +31,8 @@ export interface TextOutput {
   readonly write: (text: string) => unknown;
 }
 
-/** Termination signals the sign command handles while a card session is open. */
-export type TerminationSignal = 'SIGINT' | 'SIGTERM';
+/** Termination signals the sign command handles (interactive phase and card session). */
+export type TerminationSignal = 'SIGINT' | 'SIGTERM' | 'SIGHUP';
 
 /** The process signal API (`process` in production, a fake in tests). */
 export interface ProcessSignals {

@@ -6,6 +6,7 @@ import type { ProcessSignals, TerminationSignal } from '../types/cli.types.ts';
 const EXIT_CODE_BY_SIGNAL: ReadonlyMap<TerminationSignal, number> = new Map([
   ['SIGINT', EXIT_CODE.CANCELLED],
   ['SIGTERM', EXIT_CODE.TERMINATED],
+  ['SIGHUP', EXIT_CODE.HANGUP],
 ]);
 
 /**
@@ -28,9 +29,9 @@ async function closeWithin(close: () => Promise<void>, timeoutMs: number): Promi
 }
 
 /**
- * Builds a session guard that handles SIGINT and SIGTERM while a card session is open: the first signal resets the
- * card and releases PC/SC (bounded by `timeoutMs`), then exits with 130 (SIGINT) or 143 (SIGTERM); a second signal
- * while closing exits at once.
+ * Builds a session guard that handles SIGINT, SIGTERM and SIGHUP while a card session is open: the first signal resets
+ * the card and releases PC/SC (bounded by `timeoutMs`), then exits with 130 (SIGINT), 143 (SIGTERM) or 129 (SIGHUP);
+ * a second signal while closing exits at once.
  *
  * @param signals - The process signal API.
  * @param timeoutMs - How long to wait for the reset before exiting anyway.
@@ -63,7 +64,7 @@ export function createSignalGuard(
   };
 }
 
-/** A set of SIGINT/SIGTERM handlers that can be installed and removed. */
+/** A set of SIGINT/SIGTERM/SIGHUP handlers that can be installed and removed. */
 export interface SignalHandlers {
   /** Installs the handlers; does nothing if they are already installed. */
   readonly install: () => void;
@@ -72,7 +73,8 @@ export interface SignalHandlers {
 }
 
 /**
- * Builds handlers that exit with 130 on SIGINT and 143 on SIGTERM, for the interactive phase outside a card session
+ * Builds handlers that exit with 130 on SIGINT, 143 on SIGTERM and 129 on SIGHUP, for the interactive phase outside a
+ * card session
  * (wrap `signals.exit` to restore the terminal first). Not installed until {@link SignalHandlers.install} is called.
  *
  * @param signals - The process signal API.

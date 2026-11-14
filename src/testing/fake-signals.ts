@@ -40,11 +40,11 @@ export class FakeSignals extends EventEmitter implements ProcessSignals {
   }
 
   /**
-   * Counts the handlers installed for SIGINT and SIGTERM.
+   * Counts the handlers installed for SIGINT, SIGTERM and SIGHUP.
    *
    * @returns The number of handlers.
    */
   handlerCount(): number {
-    return this.listenerCount('SIGINT') + this.listenerCount('SIGTERM');
+    return this.listenerCount('SIGINT') + this.listenerCount('SIGTERM') + this.listenerCount('SIGHUP');
   }
 }

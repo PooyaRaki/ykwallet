@@ -26,11 +26,12 @@ describe('createSignalGuard', () => {
   it.each([
     ['SIGINT', 130],
     ['SIGTERM', 143],
+    ['SIGHUP', 129],
   ])('on %s, awaits close and exits with %d', async (signal, code) => {
     const signals = new FakeSignals();
     const { close, calls } = recordingClose();
     const release = createSignalGuard(signals, 1000)(close);
-    expect(signals.handlerCount()).toBe(2);
+    expect(signals.handlerCount()).toBe(3);
     signals.emit(signal);
     expect(await signals.exited).toBe(code);
     expect(calls).toEqual(['close']);
@@ -70,13 +71,14 @@ describe('createExitOnSignal', () => {
   it.each([
     ['SIGINT', 130],
     ['SIGTERM', 143],
+    ['SIGHUP', 129],
   ])('once installed, exits with %d on %s; install and remove are idempotent', async (signal, code) => {
     const signals = new FakeSignals();
     const handlers = createExitOnSignal(signals);
     expect(signals.handlerCount()).toBe(0);
     handlers.install();
     handlers.install();
-    expect(signals.handlerCount()).toBe(2);
+    expect(signals.handlerCount()).toBe(3);
     signals.emit(signal);
     expect(await signals.exited).toBe(code);
     handlers.remove();
@@ -102,7 +104,7 @@ describe('handOverSignals', () => {
     release();
     counts.push(signals.handlerCount());
     signals.emit('SIGTERM');
-    expect(counts).toEqual([0, 2, 2, 2]);
+    expect(counts).toEqual([0, 3, 3, 3]);
     expect(signals.exitCodes).toEqual([143]);
     interactive.remove();
     expect(signals.handlerCount()).toBe(0);
@@ -116,7 +118,7 @@ describe('handOverSignals', () => {
       throw new Error('guard failed');
     });
     expect(() => guard(() => Promise.resolve())).toThrow('guard failed');
-    expect(signals.handlerCount()).toBe(2);
+    expect(signals.handlerCount()).toBe(3);
     signals.emit('SIGINT');
     expect(signals.exitCodes).toEqual([130]);
   });

@@ -187,6 +187,17 @@ describe('probeYubiKeyReaders waiting failures', () => {
     expect(() => context.emit('error', new Error('later'))).not.toThrow();
   });
 
+  it('ignores errors on readers it does not watch, before and after it finished', async () => {
+    const context = new FakeContext();
+    const other = new FakeReader('ACS ACR122U', { card: fakeCard() });
+    const result = probeYubiKeyReaders(() => context, select, timing);
+    context.attach(other);
+    expect(() => other.emit('error', new Error('SCardGetStatusChange failed'))).not.toThrow();
+    context.attach(new FakeReader(readerA, { card: fakeCard() }));
+    expect(await result).toEqual([{ readerName: readerA, available: true, value: '9000' }]);
+    expect(() => other.emit('error', new Error('later'))).not.toThrow();
+  });
+
   it('fails on a reader error while waiting, and ignores reader errors after it finished', async () => {
     const context = new FakeContext();
     const reader = new FakeReader(readerA);
@@ -213,6 +224,7 @@ describe('openYubiKeySession', () => {
     expect(other.shareModes).toEqual([]);
     expect(remainingListeners(context, [other, chosen])).toBe(0);
     expect(context.closeCount).toBe(0);
+    expect(() => other.emit('error', new Error('SCardGetStatusChange failed'))).not.toThrow();
 
     await Promise.all([session.close(), session.close()]);
     await session.close();

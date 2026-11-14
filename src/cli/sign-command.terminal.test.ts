@@ -25,6 +25,7 @@ describe('runSignCommand signals', () => {
   it.each([
     ['SIGINT', 130],
     ['SIGTERM', 143],
+    ['SIGHUP', 129],
   ])('on %s during the touch wait, resets the card, exits %d and removes the handlers', async (signal, code) => {
     const signals = new FakeSignals();
     const terminal = new FakeTerminal();
@@ -47,7 +48,7 @@ describe('runSignCommand signals', () => {
       ['sign\r', '123456\r'],
       { signals, terminal },
     );
-    expect(handlersDuringTouch).toEqual([2]);
+    expect(handlersDuringTouch).toEqual([3]);
     expect(rawModesAtExit).toEqual([true, false]);
     expect(signals.exitCodes).toEqual([code]);
     expect(session.dispositions).toEqual([session.SCARD_RESET_CARD]);
@@ -61,6 +62,7 @@ describe('runSignCommand interactive-phase signals', () => {
   it.each([
     ['SIGINT', 130],
     ['SIGTERM', 143],
+    ['SIGHUP', 129],
   ])('on %s before the card session, restores the terminal and exits %d', async (signal, code) => {
     const signals = new FakeSignals();
     const terminal = new FakeTerminal();
@@ -71,7 +73,7 @@ describe('runSignCommand interactive-phase signals', () => {
     signals.emit(signal);
     const rawModesAtExit = [...terminal.rawModes];
     const { stdout } = await pending;
-    expect(handlersBeforeSession).toBe(2);
+    expect(handlersBeforeSession).toBe(3);
     expect(signals.exitCodes).toEqual([code]);
     expect(rawModesAtExit).toEqual([true, false]);
     expect(signals.handlerCount()).toBe(0);
@@ -138,4 +140,30 @@ describe('runSignCommand terminal input', () => {
     expect(terminal.rawModes).toEqual([true, false]);
     expect(stdout).toBe('');
   });
+});
+
+describe('runSignCommand end of terminal input', () => {
+  it.each([['end'], ['error']] as const)(
+    'fails with exit 1 and resets the card when stdin emits %s during the PIN prompt',
+    async (event) => {
+      const terminal = new FakeTerminal();
+      const card = fakeCard();
+      const discovery = new FakeReader('Yubico YubiKey 0', { card });
+      const session = new FakeReader('Yubico YubiKey 0', { card });
+      terminal.willType('sign\r').willEmit(event);
+      const { exitCode, stdout, stderr, contexts } = await runSign(
+        [txFile, '--signer', card.address],
+        [[discovery], [session]],
+        [],
+        { terminal },
+      );
+      expect(exitCode).toBe(1);
+      expect(stderr).toEndWith('Error: Terminal input closed\n');
+      expect(card.verifiedPins).toEqual([]);
+      expect(session.dispositions).toEqual([session.SCARD_RESET_CARD]);
+      expect(allResetAndReleased([discovery, session], contexts)).toBe(true);
+      expect(terminal.rawModes).toEqual([true, false]);
+      expect(stdout).toBe('');
+    },
+  );
 });
