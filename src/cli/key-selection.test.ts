@@ -1,0 +1,104 @@
+import { describe, expect, test as it } from 'bun:test';
+import { type Hex, getAddress } from 'viem';
+import { selectYubiKey } from './key-selection.ts';
+import type { DiscoveredYubiKey } from '../types/yubikey.types.ts';
+import { FakeOutput } from '../testing/fake-output.ts';
+import { FakeTerminal } from '../testing/fake-terminal.ts';
+
+const addressA: Hex = getAddress(`0x${'a1'.repeat(20)}`);
+const addressB: Hex = getAddress(`0x${'b2'.repeat(20)}`);
+
+const keyA: DiscoveredYubiKey = {
+  available: true,
+  readerName: 'Yubico YubiKey 0',
+  serial: '00000001',
+  firmwareVersion: { major: 5, minor: 7, patch: 2 },
+  address: addressA,
+};
+const keyB: DiscoveredYubiKey = {
+  available: true,
+  readerName: 'Yubico YubiKey 2',
+  serial: '00000002',
+  firmwareVersion: { major: 5, minor: 4, patch: 3 },
+  address: addressB,
+};
+const busy: DiscoveredYubiKey = { available: false, readerName: 'Yubico YubiKey 1', reason: 'Sharing violation' };
+
+const listA = `  1) serial 00000001  firmware 5.7.2  ${addressA}  (Yubico YubiKey 0)`;
+const listBusy = '  -) unavailable: Sharing violation  (Yubico YubiKey 1)';
+const listB = `  2) serial 00000002  firmware 5.4.3  ${addressB}  (Yubico YubiKey 2)`;
+
+/**
+ * Runs the selection with scripted keystrokes.
+ *
+ * @param keys - Discovered keys.
+ * @param signer - `--signer` value.
+ * @param typed - Keystrokes for the prompt, if one is expected.
+ * @returns The outcome and what was written to stderr.
+ */
+async function select(
+  keys: readonly DiscoveredYubiKey[],
+  signer: Hex | undefined,
+  typed?: string,
+): Promise<{ outcome: unknown; stderr: string; terminal: FakeTerminal }> {
+  const terminal = new FakeTerminal();
+  if (typed !== undefined) {
+    terminal.willType(typed);
+  }
+  const stderr = new FakeOutput();
+  const outcome = await selectYubiKey(keys, signer, { terminal, stderr }).catch((error: unknown) => error);
+  return { outcome, stderr: stderr.text, terminal };
+}
+
+describe('selectYubiKey with --signer', () => {
+  it('picks the one key whose address matches, case-insensitively, without prompting', async () => {
+    const { outcome, stderr, terminal } = await select([keyA, busy, keyB], addressB.toLowerCase() as Hex);
+    expect(outcome).toBe(keyB);
+    expect(stderr).toBe(`Using YubiKey:\n  *) serial 00000002  firmware 5.4.3  ${addressB}  (Yubico YubiKey 2)\n`);
+    expect(terminal.rawModes).toEqual([]);
+  });
+
+  it('aborts with the discovered list when no key matches', async () => {
+    const other: Hex = `0x${'00'.repeat(20)}`;
+    const { outcome, stderr } = await select([keyA, busy], other);
+    expect((outcome as Error).message).toBe(`No discovered YubiKey has the signer address ${other}`);
+    expect(stderr).toBe(`Discovered YubiKeys:\n${listA}\n${listBusy}\n`);
+  });
+
+  it('aborts when several keys match', async () => {
+    const { outcome } = await select([keyA, { ...keyB, address: addressA }], addressA);
+    expect((outcome as Error).message).toBe(
+      `2 discovered YubiKeys have the signer address ${addressA}; connect only one of them`,
+    );
+  });
+});
+
+describe('selectYubiKey without --signer', () => {
+  it('lists the keys and takes the number typed', async () => {
+    const { outcome, stderr } = await select([keyA, busy, keyB], undefined, '2\r');
+    expect(outcome).toBe(keyB);
+    expect(stderr).toBe(`Discovered YubiKeys:\n${listA}\n${listBusy}\n${listB}\nSelect a YubiKey [1-2]: 2\n`);
+  });
+
+  it.each(['0', '3', '1x', '01', ''])('rejects the choice %p', async (typed) => {
+    const { outcome } = await select([keyA, keyB], undefined, `${typed}\r`);
+    expect((outcome as Error).message).toStartWith('Invalid YubiKey choice: ');
+  });
+
+  it.each(['y', 'Y'])('asks to confirm a single key and accepts %p', async (typed) => {
+    const { outcome, stderr } = await select([keyA, busy], undefined, `${typed}\r`);
+    expect(outcome).toBe(keyA);
+    expect(stderr).toBe(`Discovered YubiKeys:\n${listA}\n${listBusy}\nUse this YubiKey? [y/N]: ${typed}\n`);
+  });
+
+  it.each(['n', '', 'yes'])('aborts when a single key is not confirmed (%p)', async (typed) => {
+    const { outcome } = await select([keyA], undefined, `${typed}\r`);
+    expect((outcome as Error).message).toBe('No YubiKey selected');
+  });
+
+  it('fails with a hint when no key is usable', async () => {
+    const { outcome, stderr } = await select([busy], undefined);
+    expect((outcome as Error).message).toBe('No usable YubiKey found. If gpg is running, run: gpgconf --kill scdaemon');
+    expect(stderr).toBe(`Discovered YubiKeys:\n${listBusy}\n`);
+  });
+});

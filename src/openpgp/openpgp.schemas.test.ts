@@ -1,5 +1,5 @@
 import { describe, expect, test as it } from 'bun:test';
-import { digestSchema, ecPointSchema, pinBytesSchema, pinSchema } from './openpgp.schemas.ts';
+import { digestSchema, ecPointSchema, pinBytesSchema } from './openpgp.schemas.ts';
 
 function hex(value: string): Buffer {
   return Buffer.from(value.replaceAll(' ', ''), 'hex');
@@ -41,14 +41,6 @@ describe('pinBytesSchema', () => {
   it('rejects shorter or longer PINs', () => {
     expect(pinBytesSchema.safeParse(Buffer.alloc(5, 0x31)).success).toBe(false);
     expect(pinBytesSchema.safeParse(Buffer.alloc(128, 0x31)).success).toBe(false);
-  });
-});
-
-describe('pinSchema', () => {
-  it('measures the PIN length in UTF-8 bytes', () => {
-    expect(pinSchema.safeParse('123456').success).toBe(true);
-    expect(pinSchema.safeParse('12345').success).toBe(false);
-    expect(pinSchema.safeParse('ééé').success).toBe(true);
   });
 });
 

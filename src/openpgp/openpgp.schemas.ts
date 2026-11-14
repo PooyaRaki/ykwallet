@@ -46,11 +46,6 @@ function isValidPinLength(byteLength: number): boolean {
   return byteLength >= PW1_MIN_LENGTH && byteLength <= PW1_MAX_LENGTH;
 }
 
-/** The OpenPGP user PIN (PW1): 6–127 UTF-8 bytes. */
-export const pinSchema = z.string().refine((pin) => isValidPinLength(Buffer.byteLength(pin, 'utf8')), {
-  message: `PIN must be ${PW1_MIN_LENGTH}–${PW1_MAX_LENGTH} bytes`,
-});
-
 /** The raw OpenPGP user PIN (PW1) as bytes, checked before any KDF is applied: 6–127 bytes. */
 export const pinBytesSchema = bufferSchema.refine((pin) => isValidPinLength(pin.length), {
   message: `PIN must be ${PW1_MIN_LENGTH}–${PW1_MAX_LENGTH} bytes`,

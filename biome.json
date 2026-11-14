@@ -80,7 +80,7 @@
       }
     },
     {
-      "includes": ["src/**/*.test.ts"],
+      "includes": ["src/**/*.test.ts", "src/testing/**/*.ts"],
       "linter": {
         "rules": {
           "correctness": {

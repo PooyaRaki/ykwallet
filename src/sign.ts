@@ -1,40 +1,20 @@
-// Signs a Safe safeTxHash with the YubiKey (OpenPGP signature slot) and prints the signature.
+// Signs a Safe safeTxHash with a YubiKey (OpenPGP signature slot) and prints the signature on stdout.
 //
 //   bun install
-//   bun sign 0x<safeTxHash>
+//   bun sign 0x<safeTxHash> [--signer 0x<address>] [--i-accept-insecure-card]
 //
-// Output: 65-byte signature (r‖s‖v, v = 27/28) that Safe accepts for this owner.
+// Output: 65-byte signature (r‖s‖v, v = 27/28) that Safe accepts for the chosen owner.
+//
+// Entry point only: it wires the real process streams and the real PC/SC binding into `runSignCommand`. Tests never
+// import this file (it loads the native pcsclite module), so it is exempt from the coverage requirement.
 import process from 'node:process';
-import { askHidden } from './cli/hidden-prompt.ts';
-import { signSafeTxHash } from './safe/safe-signer.ts';
-import { connectYubiKey } from './yubikey/yubikey.connection.ts';
-import { parsePin, parseSafeTxHashArgument } from './cli/arguments.ts';
-import { printUsage, printSignature, consoleSigningObserver } from './cli/console-output.ts';
+import pcsclite from '@pokusew/pcsclite';
+import { runSignCommand } from './cli/sign-command.ts';
 
-/**
- * CLI entry point: reads the hash, asks for the PIN, signs on the YubiKey and prints the result.
- */
-async function main(): Promise<void> {
-  const hash = parseSafeTxHashArgument(process.argv);
-  if (hash === undefined) {
-    printUsage();
-    process.exitCode = 1;
-    return;
-  }
-
-  const pin = parsePin(await askHidden('YubiKey user PIN: '));
-  const connection = await connectYubiKey();
-  try {
-    const { signature } = await signSafeTxHash({
-      transmit: connection.transmit,
-      hash,
-      pin,
-      observer: consoleSigningObserver,
-    });
-    printSignature(signature);
-  } finally {
-    connection.close();
-  }
-}
-
-await main();
+process.exitCode = await runSignCommand({
+  args: process.argv.slice(2),
+  terminal: process.stdin,
+  stdout: process.stdout,
+  stderr: process.stderr,
+  createPcscContext: pcsclite,
+});

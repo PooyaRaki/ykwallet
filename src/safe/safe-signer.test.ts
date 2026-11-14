@@ -1,74 +1,60 @@
 import { describe, expect, test as it } from 'bun:test';
-import type { Hex } from 'viem';
-import { secp256k1 } from '@noble/curves/secp256k1';
-import { publicKeyToAddress } from 'viem/accounts';
-import { recoverAddress } from 'viem';
-import type { Transmit } from '../types/apdu.types.ts';
+import { type Hex, recoverAddress } from 'viem';
 import { signSafeTxHash } from './safe-signer.ts';
+import { fakeCard } from '../testing/fake-card.ts';
 
-function hex(value: string): Buffer {
-  return Buffer.from(value.replaceAll(' ', ''), 'hex');
-}
-
-const privateKey = Buffer.alloc(32, 0x11);
-const publicKey = Buffer.from(secp256k1.getPublicKey(privateKey, false));
 const hash: Hex = `0x${'ab'.repeat(32)}`;
 
-/**
- * Builds a fake YubiKey (firmware 5.7.2, KDF off) that signs with `privateKey`.
- *
- * @returns The transmit function and the APDU headers (CLA INS P1 P2) it received, in order.
- */
-function fakeYubiKey(): { transmit: Transmit; headers: string[] } {
-  const headers: string[] = [];
-  const signature = Buffer.from(secp256k1.sign(hex(hash.slice(2)), privateKey).toCompactRawBytes());
-  const responses = new Map<string, Buffer>([
-    ['00A40400', hex('90 00')],
-    ['00478100', Buffer.concat([hex('7F 49 43 86 41'), publicKey, hex('90 00')])],
-    ['00CA004F', hex('D2 76 00 01 24 01 03 04 00 06 1A 2B 3C 4D 00 00 90 00')],
-    ['00F10000', hex('05 07 02 90 00')],
-    ['00CA00D6', hex('02 20 90 00')],
-    ['00CA00C4', hex('00 7F 7F 7F 03 00 03 90 00')],
-    ['00CA00F9', hex('81 01 00 90 00')],
-    ['00200081', hex('90 00')],
-    ['002A9E9A', Buffer.concat([signature, hex('90 00')])],
-  ]);
-  const transmit: Transmit = (apdu) => {
-    const header = apdu.subarray(0, 4).toString('hex').toUpperCase();
-    headers.push(header);
-    const response = responses.get(header);
-    return response === undefined ? Promise.reject(new Error(`unexpected ${header}`)) : Promise.resolve(response);
-  };
-  return { transmit, headers };
-}
-
 describe('Safe hash signing', () => {
-  it('reads the card info, verifies the PIN and returns a signature that recovers to the card key', async () => {
-    const { transmit, headers } = fakeYubiKey();
+  it('reads the PIN, verifies it, zeroes it, then signs and returns a low-s signature recovering to the signer', async () => {
+    const card = fakeCard();
+    const pin = Buffer.from('123456');
     const events: string[] = [];
-    const result = await signSafeTxHash({
-      transmit,
+    const signature = await signSafeTxHash({
+      transmit: card.transmit,
       hash,
-      pin: '123456',
-      observer: {
-        onSignerResolved: (signer) => events.push(`signer ${signer}`),
-        onAwaitingTouch: () => events.push('touch'),
+      signer: card.address,
+      kdf: { kind: 'none' },
+      readPin: () => {
+        events.push('pin');
+        return Promise.resolve(pin);
       },
+      observer: { onAwaitingTouch: () => events.push('touch') },
     });
-    const address = publicKeyToAddress(`0x${publicKey.toString('hex')}`);
-    expect(result.signer).toBe(address);
-    expect(await recoverAddress({ hash, signature: result.signature })).toBe(address);
-    expect(events).toEqual([`signer ${address}`, 'touch']);
-    expect(headers).toEqual([
-      '00A40400',
-      '00478100',
-      '00CA004F',
-      '00F10000',
-      '00CA00D6',
-      '00CA00C4',
-      '00CA00F9',
-      '00200081',
-      '002A9E9A',
-    ]);
+    expect(await recoverAddress({ hash, signature })).toBe(card.address);
+    expect(BigInt(`0x${signature.slice(66, 130)}`) <= 2n ** 255n).toBe(true);
+    expect(events).toEqual(['pin', 'touch']);
+    expect(card.headers).toEqual(['00200081', '002A9E9A']);
+    expect(card.verifiedPins).toEqual([Buffer.from('123456')]);
+    expect(pin.every((byte) => byte === 0)).toBe(true);
+  });
+
+  it('zeroes the PIN and does not sign when VERIFY fails', async () => {
+    const card = fakeCard({ verifyResponse: '63 C2' });
+    const pin = Buffer.from('000000');
+    const pending = signSafeTxHash({
+      transmit: card.transmit,
+      hash,
+      signer: card.address,
+      kdf: { kind: 'none' },
+      readPin: () => Promise.resolve(pin),
+      observer: { onAwaitingTouch: () => undefined },
+    });
+    await expect(pending).rejects.toThrow('2 tries left');
+    expect(pin.every((byte) => byte === 0)).toBe(true);
+    expect(card.headers).toEqual(['00200081']);
+  });
+
+  it('refuses a signature that does not recover to the chosen signer', async () => {
+    const card = fakeCard();
+    const pending = signSafeTxHash({
+      transmit: card.transmit,
+      hash,
+      signer: fakeCard({ keyByte: 0x22 }).address,
+      kdf: { kind: 'none' },
+      readPin: () => Promise.resolve(Buffer.from('123456')),
+      observer: { onAwaitingTouch: () => undefined },
+    });
+    await expect(pending).rejects.toThrow('Signature does not recover to the YubiKey address');
   });
 });

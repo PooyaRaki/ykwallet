@@ -1,0 +1,107 @@
+import { type Hex, isAddressEqual } from 'viem';
+import { parseCliArguments } from './arguments.ts';
+import { selectYubiKey } from './key-selection.ts';
+import { enforceCardPolicy } from './card-policy-gate.ts';
+import type { Transmit } from '../types/apdu.types.ts';
+import { signSafeTxHash } from '../safe/safe-signer.ts';
+import { EXIT_CODE, PIN_PROMPT } from './cli.constants.ts';
+import type { SigningRequest } from '../types/safe.types.ts';
+import type { CliDependencies } from '../types/cli.types.ts';
+import { readMaskedInput } from './tty-input.ts';
+import { InputCancelledError } from './input-cancelled-error.ts';
+import { PW1_MAX_LENGTH } from '../openpgp/openpgp.constants.ts';
+import { withYubiKeySession } from '../yubikey/yubikey.connection.ts';
+import { DEFAULT_READER_TIMING } from '../yubikey/yubikey.constants.ts';
+import { confirmSigningRequest, prepareSigningRequest } from './signing-request.ts';
+import { discoverYubiKeys, readKeyIdentity } from '../yubikey/yubikey.discovery.ts';
+import type { AvailableYubiKey, KeyIdentity } from '../types/yubikey.types.ts';
+
+/** What the signing session needs. */
+interface SessionContext {
+  readonly deps: CliDependencies;
+  readonly key: AvailableYubiKey;
+  readonly request: SigningRequest;
+  readonly acceptInsecureCard: boolean;
+}
+
+/**
+ * Checks that the card in the session is the one the user selected.
+ *
+ * @param key - Selected key.
+ * @param identity - Identity read in the session.
+ * @throws If the serial or the address differs.
+ */
+function assertSameKey(key: AvailableYubiKey, identity: KeyIdentity): void {
+  if (identity.info.serial !== key.serial || !isAddressEqual(identity.address, key.address)) {
+    throw new Error(
+      `The YubiKey in reader "${key.readerName}" is not the one selected (serial or address changed); refusing to sign`,
+    );
+  }
+}
+
+/**
+ * Flow steps 5–9 inside the exclusive session: re-check the key, apply the card policy, confirm, read the PIN,
+ * verify and sign.
+ *
+ * @param transmit - Card transport of the session.
+ * @param context - Dependencies, chosen key, request and override flag.
+ * @returns The signature.
+ */
+async function signInSession(transmit: Transmit, context: SessionContext): Promise<Hex> {
+  const { deps, key, request } = context;
+  const identity = await readKeyIdentity(transmit);
+  assertSameKey(key, identity);
+  enforceCardPolicy(identity.info, context.acceptInsecureCard, deps.stderr);
+  await confirmSigningRequest(request, key, deps.stderr);
+  return await signSafeTxHash({
+    transmit,
+    hash: request.hash,
+    signer: key.address,
+    kdf: identity.info.kdf,
+    readPin: () =>
+      readMaskedInput(deps.terminal, deps.stderr, { prompt: PIN_PROMPT, label: 'PIN', maxBytes: PW1_MAX_LENGTH }),
+    observer: { onAwaitingTouch: () => deps.stderr.write('Touch your YubiKey…\n') },
+  });
+}
+
+/**
+ * Prints a failure as one line and picks the exit code.
+ *
+ * @param error - What was thrown.
+ * @param deps - Output streams.
+ * @returns 130 for a cancelled prompt, 1 otherwise.
+ */
+function reportFailure(error: unknown, deps: CliDependencies): number {
+  const message = (error instanceof Error ? error.message : String(error)).replaceAll(/\s*\n\s*/gu, ' ');
+  if (error instanceof InputCancelledError) {
+    deps.stderr.write(`${message}\n`);
+    return EXIT_CODE.CANCELLED;
+  }
+  deps.stderr.write(`Error: ${message}\n`);
+  return EXIT_CODE.FAILURE;
+}
+
+/**
+ * The `bun sign` command: parse arguments, prepare the request, discover and select a YubiKey, then in one exclusive
+ * session re-check it, apply the card policy, confirm, read the PIN, verify, sign and print the signature to stdout.
+ * Prompts, progress and errors go to stderr; errors are a single `Error: <message>` line.
+ *
+ * @param deps - Arguments, terminal, output streams and the PC/SC factory.
+ * @returns The exit code: 0 on success, 1 on any error or refusal, 130 if the user cancelled.
+ */
+export async function runSignCommand(deps: CliDependencies): Promise<number> {
+  const timing = deps.timing ?? DEFAULT_READER_TIMING;
+  try {
+    const args = parseCliArguments(deps.args);
+    const request = prepareSigningRequest(args);
+    const keys = await discoverYubiKeys(deps.createPcscContext, timing);
+    const key = await selectYubiKey(keys, args.signer, deps);
+    const signature = await withYubiKeySession(deps.createPcscContext, key.readerName, timing, (connection) =>
+      signInSession(connection.transmit, { deps, key, request, acceptInsecureCard: args.acceptInsecureCard }),
+    );
+    deps.stdout.write(`${signature}\n`);
+    return EXIT_CODE.SUCCESS;
+  } catch (error) {
+    return reportFailure(error, deps);
+  }
+}

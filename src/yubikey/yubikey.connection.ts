@@ -1,16 +1,24 @@
-import pcsclite from '@pokusew/pcsclite';
 import type { Transmit } from '../types/apdu.types.ts';
-import type { YubiKeyConnection } from '../types/yubikey.types.ts';
-import {
-  NOT_FOUND_MESSAGE,
-  CONNECT_TIMEOUT_MS,
-  MAX_RESPONSE_LENGTH,
-  READER_NAME_PATTERN,
-} from './yubikey.constants.ts';
+import type {
+  PcscReader,
+  PcscContext,
+  PcscFactory,
+  ReaderTiming,
+  ReaderProbeResult,
+  PcscReaderStatus,
+  YubiKeyConnection,
+} from '../types/yubikey.types.ts';
+import { MAX_RESPONSE_LENGTH, NOT_FOUND_MESSAGE, READER_NAME_PATTERN } from './yubikey.constants.ts';
 
-type PcscContext = pcsclite.PCSCLite;
-type CardReader = pcsclite.CardReader;
-type ReaderStatus = pcsclite.ReaderStatus;
+/** What to wait for. */
+interface ReaderWait {
+  /** Which readers count. */
+  readonly accept: (reader: PcscReader) => boolean;
+  /** Timeout and settle delay. */
+  readonly timing: ReaderTiming;
+  /** Error message on timeout. */
+  readonly notFoundMessage: string;
+}
 
 /**
  * Checks whether a PC/SC reader belongs to a YubiKey.
@@ -18,67 +26,147 @@ type ReaderStatus = pcsclite.ReaderStatus;
  * @param reader - Reader to check.
  * @returns True if the reader name looks like a YubiKey.
  */
-function isYubiKeyReader(reader: CardReader): boolean {
+function isYubiKeyReader(reader: PcscReader): boolean {
   return READER_NAME_PATTERN.test(reader.name);
 }
 
 /**
- * Checks whether a reader status reports a card in the reader.
+ * Turns a failure into a one-line reason.
  *
- * @param reader - Reader that emitted the status (holds the state flag constants).
- * @param status - Status to check.
- * @returns True if a card is present.
+ * @param error - What was thrown.
+ * @returns The first line of its message.
  */
-function isCardPresent(reader: CardReader, status: ReaderStatus): boolean {
-  return (status.state & reader.SCARD_STATE_PRESENT) !== 0;
+function describeFailure(error: unknown): string {
+  const message = error instanceof Error ? error.message : String(error);
+  return message.split('\n', 1)[0] ?? message;
 }
 
 /**
- * Waits for a YubiKey reader that has a card present.
+ * Waits for the first accepted reader with a card, then `settleMs` more to collect others. Readers whose card is
+ * removed or that are unplugged before then are dropped. The `reader`, `status` and `end` listeners are removed once
+ * done; `error` listeners stay attached but are ignored after that, so a late PC/SC error cannot crash the process.
  *
  * @param pcsc - PC/SC context.
- * @param timeoutMs - How long to wait before rejecting.
- * @returns The first YubiKey reader reporting a present card.
- * @throws On PC/SC errors or when the timeout expires.
+ * @param wait - Which readers, timings and timeout message.
+ * @returns The readers with a card present, sorted by name.
+ * @throws On a PC/SC error while waiting, or when the timeout expires.
  */
-function waitForYubiKeyReader(pcsc: PcscContext, timeoutMs: number): Promise<CardReader> {
-  return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error(NOT_FOUND_MESSAGE)), timeoutMs);
-    function fail(error: Error): void {
-      clearTimeout(timer);
-      reject(error);
-    }
+function waitForReaders(pcsc: PcscContext, wait: ReaderWait): Promise<PcscReader[]> {
+  const present = new Map<string, PcscReader>();
+  const cleanups: (() => void)[] = [];
+  let finished = false;
+  return new Promise<PcscReader[]>((resolve, reject) => {
+    let settleTimer: ReturnType<typeof setTimeout> | undefined;
+    const timeoutTimer = setTimeout(() => finish(new Error(wait.notFoundMessage)), wait.timing.timeoutMs);
 
-    pcsc.on('error', fail);
-    pcsc.on('reader', (reader) => {
-      if (!isYubiKeyReader(reader)) {
+    /**
+     * Ends the wait once, removing listeners and timers.
+     *
+     * @param error - Failure, or undefined to resolve with the present readers.
+     */
+    function finish(error?: Error): void {
+      if (finished) {
         return;
       }
-      reader.on('error', fail);
-      reader.on('status', (status) => {
-        if (isCardPresent(reader, status)) {
-          clearTimeout(timer);
-          resolve(reader);
-        }
+      finished = true;
+      clearTimeout(timeoutTimer);
+      clearTimeout(settleTimer);
+      for (const cleanup of cleanups) {
+        cleanup();
+      }
+      if (error === undefined) {
+        resolve([...present.values()].sort((left, right) => left.name.localeCompare(right.name)));
+      } else {
+        reject(error);
+      }
+    }
+
+    /**
+     * Records whether a reader holds a card and starts the settle delay at the first one.
+     *
+     * @param reader - Reader.
+     * @param status - Its new status.
+     */
+    function onStatus(reader: PcscReader, status: PcscReaderStatus): void {
+      if ((status.state & reader.SCARD_STATE_PRESENT) === 0) {
+        present.delete(reader.name);
+        return;
+      }
+      present.set(reader.name, reader);
+      if (settleTimer === undefined) {
+        clearTimeout(timeoutTimer);
+        settleTimer = setTimeout(() => finish(), wait.timing.settleMs);
+      }
+    }
+
+    /**
+     * Starts watching an accepted reader.
+     *
+     * @param reader - Newly announced reader.
+     */
+    function onReader(reader: PcscReader): void {
+      if (!wait.accept(reader)) {
+        return;
+      }
+      /**
+       * Forwards a status change.
+       *
+       * @param status - New status.
+       */
+      function statusListener(status: PcscReaderStatus): void {
+        onStatus(reader, status);
+      }
+      /** Forgets a reader that was unplugged. */
+      function endListener(): void {
+        present.delete(reader.name);
+      }
+      reader.on('error', (error) => finish(error));
+      reader.on('status', statusListener);
+      reader.on('end', endListener);
+      cleanups.push(() => {
+        reader.removeListener('status', statusListener);
+        reader.removeListener('end', endListener);
       });
+    }
+
+    pcsc.on('error', (error) => finish(error));
+    pcsc.on('reader', onReader);
+    cleanups.push(() => pcsc.removeListener('reader', onReader));
+  });
+}
+
+/**
+ * Connects to the card in a reader with exclusive access.
+ *
+ * @param reader - Reader holding the card.
+ * @returns The negotiated transmission protocol.
+ */
+function connectExclusive(reader: PcscReader): Promise<number> {
+  return new Promise((resolve, reject) => {
+    // biome-ignore lint/style/useNamingConvention: option name is defined by @pokusew/pcsclite.
+    reader.connect({ share_mode: reader.SCARD_SHARE_EXCLUSIVE }, (error, protocol) => {
+      if (error) {
+        reject(error);
+      } else {
+        resolve(protocol);
+      }
     });
   });
 }
 
 /**
- * Connects to the card in a reader using shared access.
+ * Disconnects from the card, resetting it so any PIN verification is dropped.
  *
- * @param reader - Reader holding the card.
- * @returns The negotiated transmission protocol.
+ * @param reader - Connected reader.
+ * @returns A promise that settles once the disconnect completed.
  */
-function connectToCard(reader: CardReader): Promise<number> {
+function disconnectWithReset(reader: PcscReader): Promise<void> {
   return new Promise((resolve, reject) => {
-    // biome-ignore lint/style/useNamingConvention: option name is defined by @pokusew/pcsclite.
-    reader.connect({ share_mode: reader.SCARD_SHARE_SHARED }, (error, protocol) => {
+    reader.disconnect(reader.SCARD_RESET_CARD, (error) => {
       if (error) {
         reject(error);
       } else {
-        resolve(protocol);
+        resolve();
       }
     });
   });
@@ -91,7 +179,7 @@ function connectToCard(reader: CardReader): Promise<number> {
  * @param protocol - Protocol negotiated on connect.
  * @returns A function that sends an APDU and resolves with the raw response.
  */
-function createTransmit(reader: CardReader, protocol: number): Transmit {
+function createTransmit(reader: PcscReader, protocol: number): Transmit {
   return (apdu) =>
     new Promise((resolve, reject) => {
       reader.transmit(apdu, MAX_RESPONSE_LENGTH, protocol, (error, response) => {
@@ -105,34 +193,133 @@ function createTransmit(reader: CardReader, protocol: number): Transmit {
 }
 
 /**
- * Creates a function that disconnects from the card and then releases the PC/SC context.
+ * Connects exclusively to one reader, runs the probe and disconnects with a reset, whatever happens.
  *
- * @param pcsc - PC/SC context.
- * @param reader - Connected reader.
- * @returns The close function.
+ * @param reader - Reader to probe.
+ * @param probe - Read-only work to do on the card.
+ * @returns The probe result, or why the reader is unavailable.
  */
-function createClose(pcsc: PcscContext, reader: CardReader): () => void {
-  return () => {
-    reader.disconnect(reader.SCARD_LEAVE_CARD, () => {
-      pcsc.close();
-    });
-  };
+async function probeReader<T>(
+  reader: PcscReader,
+  probe: (transmit: Transmit) => Promise<T>,
+): Promise<ReaderProbeResult<T>> {
+  const readerName = reader.name;
+  try {
+    const protocol = await connectExclusive(reader);
+    let value: T;
+    try {
+      value = await probe(createTransmit(reader, protocol));
+    } finally {
+      await disconnectWithReset(reader);
+    }
+    return { readerName, available: true, value };
+  } catch (error) {
+    return { readerName, available: false, reason: describeFailure(error) };
+  }
 }
 
 /**
- * Waits (up to {@link CONNECT_TIMEOUT_MS}) for a YubiKey with a card present and connects to it.
+ * Finds every YubiKey reader with a card and runs a read-only probe on each, one at a time, each in its own
+ * exclusive connection that ends with SCARD_RESET_CARD. Readers that cannot be used are reported, not fatal.
  *
- * @returns An open connection; call `close()` when done.
- * @throws If no YubiKey appears in time or the connection fails.
+ * @param createContext - Creates the PC/SC context.
+ * @param probe - Read-only work to do on each card.
+ * @param timing - How long to wait for the first YubiKey, and then for the others.
+ * @returns One result per reader, sorted by reader name.
+ * @throws If no YubiKey with a card shows up in time, or PC/SC fails while waiting.
  */
-export async function connectYubiKey(): Promise<YubiKeyConnection> {
-  const pcsc = pcsclite();
+export async function probeYubiKeyReaders<T>(
+  createContext: PcscFactory,
+  probe: (transmit: Transmit) => Promise<T>,
+  timing: ReaderTiming,
+): Promise<ReaderProbeResult<T>[]> {
+  const pcsc = createContext();
   try {
-    const reader = await waitForYubiKeyReader(pcsc, CONNECT_TIMEOUT_MS);
-    const protocol = await connectToCard(reader);
-    return { transmit: createTransmit(reader, protocol), close: createClose(pcsc, reader) };
+    const readers = await waitForReaders(pcsc, {
+      accept: isYubiKeyReader,
+      timing,
+      notFoundMessage: NOT_FOUND_MESSAGE,
+    });
+    const results: ReaderProbeResult<T>[] = [];
+    for (const reader of readers) {
+      // biome-ignore lint/performance/noAwaitInLoops: cards are probed one at a time on purpose.
+      results.push(await probeReader(reader, probe));
+    }
+    return results;
+  } finally {
+    pcsc.close();
+  }
+}
+
+/**
+ * Opens one exclusive session to the card in the named reader, for the whole signing flow.
+ *
+ * @param createContext - Creates the PC/SC context.
+ * @param readerName - Reader chosen during discovery.
+ * @param timing - How long to wait for the reader (the settle delay is not used).
+ * @returns The connection; the caller must await `close()` in `finally`.
+ * @throws If the reader does not show up with a card in time, or the connection fails.
+ */
+export async function openYubiKeySession(
+  createContext: PcscFactory,
+  readerName: string,
+  timing: ReaderTiming,
+): Promise<YubiKeyConnection> {
+  const goneMessage = `The YubiKey in reader "${readerName}" is no longer connected`;
+  const pcsc = createContext();
+  try {
+    const [reader] = await waitForReaders(pcsc, {
+      accept: (candidate) => candidate.name === readerName,
+      timing: { timeoutMs: timing.timeoutMs, settleMs: 0 },
+      notFoundMessage: goneMessage,
+    });
+    if (reader === undefined) {
+      throw new Error(goneMessage);
+    }
+    const protocol = await connectExclusive(reader);
+    return {
+      readerName,
+      transmit: createTransmit(reader, protocol),
+      close: async (): Promise<void> => {
+        try {
+          await disconnectWithReset(reader);
+        } finally {
+          pcsc.close();
+        }
+      },
+    };
   } catch (error) {
     pcsc.close();
     throw error;
   }
+}
+
+/**
+ * Runs `work` in one exclusive session to the named reader and always closes it (disconnect with reset, release
+ * the context). If `work` fails, its error is reported even if closing fails too; if only closing fails, that error
+ * is thrown.
+ *
+ * @param createContext - Creates the PC/SC context.
+ * @param readerName - Reader chosen during discovery.
+ * @param timing - Reader wait timings.
+ * @param work - What to do with the open connection.
+ * @returns What `work` returned.
+ * @throws If opening, `work` or closing fails.
+ */
+export async function withYubiKeySession<T>(
+  createContext: PcscFactory,
+  readerName: string,
+  timing: ReaderTiming,
+  work: (connection: YubiKeyConnection) => Promise<T>,
+): Promise<T> {
+  const connection = await openYubiKeySession(createContext, readerName, timing);
+  let result: T;
+  try {
+    result = await work(connection);
+  } catch (error) {
+    await connection.close().catch(() => undefined);
+    throw error;
+  }
+  await connection.close();
+  return result;
 }
