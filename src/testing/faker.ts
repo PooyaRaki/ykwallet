@@ -106,3 +106,12 @@ export function fakeFirmwareVersion(): FirmwareVersion {
     patch: faker.number.int({ min: 1, max: 9 }),
   };
 }
+
+/**
+ * A random wallet passphrase.
+ *
+ * @returns {string} 1 to 256 printable ASCII characters (0x20-0x7E).
+ */
+export function fakePassphrase(): string {
+  return faker.string.alphanumeric({ length: { min: 1, max: 256 } });
+}
