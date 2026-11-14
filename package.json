@@ -1,0 +1,26 @@
+{
+  "name": "yubikey-safe-signer",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "sign": "bun src/sign.ts",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome lint --error-on-warnings .",
+    "format": "biome format --write .",
+    "check": "biome check --error-on-warnings . && tsc --noEmit",
+    "fix": "biome check --write ."
+  },
+  "dependencies": {
+    "@pokusew/pcsclite": "^0.6.0",
+    "viem": "^2.57.19",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.7",
+    "@types/bun": "^1.4.4",
+    "typescript": "^7.0.2"
+  },
+  "trustedDependencies": [
+    "@pokusew/pcsclite"
+  ]
+}
