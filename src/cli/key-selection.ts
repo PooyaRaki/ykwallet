@@ -7,6 +7,7 @@ import { toPrintable } from '../utils/printable.ts';
 import { formatFirmware } from '../openpgp/firmware.ts';
 import { NO_USABLE_MESSAGE } from '../yubikey/yubikey.constants.ts';
 import type { TextOutput } from '../types/cli.types.ts';
+import { DUPLICATE_IDENTITY_MESSAGE, VISIBLE_ANSWER_MAX_LENGTH } from './cli.constants.ts';
 import type { AvailableYubiKey, DiscoveredYubiKey } from '../types/yubikey.types.ts';
 
 /** Terminal streams used for the selection. */
@@ -53,8 +54,8 @@ function printKeyList(keys: readonly DiscoveredYubiKey[], stderr: TextOutput): v
  * @param available - The usable ones.
  * @param signer - Address given with `--signer`.
  * @param stderr - Output.
- * @returns The single matching key.
- * @throws If no key or several keys match.
+ * @returns The matching key (addresses are unique, see {@link assertUniqueIdentities}).
+ * @throws If no key matches.
  */
 function pickBySigner(
   keys: readonly DiscoveredYubiKey[],
@@ -62,19 +63,35 @@ function pickBySigner(
   signer: Hex,
   stderr: TextOutput,
 ): AvailableYubiKey {
-  const matches = available.filter((key) => isAddressEqual(key.address, signer));
-  const [match] = matches;
+  const match = available.find((key) => isAddressEqual(key.address, signer));
   if (match === undefined) {
     printKeyList(keys, stderr);
     throw new Error(`No discovered YubiKey has the signer address ${signer}`);
   }
-  if (matches.length > 1) {
-    throw new Error(
-      `${matches.length} discovered YubiKeys have the signer address ${signer}; connect only one of them`,
-    );
-  }
   stderr.write(`Using YubiKey:\n${formatKey(match, '*')}\n`);
   return match;
+}
+
+/**
+ * Refuses when two usable keys report the same serial or address. Real YubiKeys never do, so this points to a
+ * counterfeit device replaying another key's public identity.
+ *
+ * @param keys - Discovered keys, for the list printed on refusal.
+ * @param available - The usable ones.
+ * @param stderr - Output.
+ * @throws If a serial or an address repeats.
+ */
+function assertUniqueIdentities(
+  keys: readonly DiscoveredYubiKey[],
+  available: readonly AvailableYubiKey[],
+  stderr: TextOutput,
+): void {
+  const serials = new Set(available.map((key) => key.serial));
+  const addresses = new Set(available.map((key) => key.address.toLowerCase()));
+  if (serials.size !== available.length || addresses.size !== available.length) {
+    printKeyList(keys, stderr);
+    throw new Error(DUPLICATE_IDENTITY_MESSAGE);
+  }
 }
 
 /**
@@ -91,6 +108,7 @@ async function pickInteractively(available: readonly AvailableYubiKey[], io: Sel
     const answer = await readVisibleLine(io.terminal, io.stderr, {
       prompt: 'Use this YubiKey? [y/N]: ',
       label: 'YubiKey choice',
+      maxLength: VISIBLE_ANSWER_MAX_LENGTH.YES_NO,
     });
     if (answer !== 'y' && answer !== 'Y') {
       throw new Error('No YubiKey selected');
@@ -100,6 +118,7 @@ async function pickInteractively(available: readonly AvailableYubiKey[], io: Sel
   const answer = await readVisibleLine(io.terminal, io.stderr, {
     prompt: `Select a YubiKey [1-${available.length}]: `,
     label: 'YubiKey choice',
+    maxLength: VISIBLE_ANSWER_MAX_LENGTH.KEY_CHOICE,
   });
   const index = parseWith(keyChoiceSchema(available.length), answer, 'YubiKey choice');
   return available[index] as AvailableYubiKey;
@@ -113,7 +132,8 @@ async function pickInteractively(available: readonly AvailableYubiKey[], io: Sel
  * @param signer - Address given with `--signer`, if any.
  * @param io - Terminal streams (prompts and the list go to stderr).
  * @returns The chosen key.
- * @throws If no key is usable, `--signer` does not match exactly one key, or the user declines or cancels.
+ * @throws If no key is usable, two usable keys share a serial or address, `--signer` matches no key, or the user
+ * declines or cancels.
  */
 export async function selectYubiKey(
   keys: readonly DiscoveredYubiKey[],
@@ -125,6 +145,7 @@ export async function selectYubiKey(
     printKeyList(keys, io.stderr);
     throw new Error(NO_USABLE_MESSAGE);
   }
+  assertUniqueIdentities(keys, available, io.stderr);
   if (signer !== undefined) {
     return pickBySigner(keys, available, signer, io.stderr);
   }

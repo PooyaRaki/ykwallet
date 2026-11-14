@@ -67,12 +67,27 @@ describe('selectYubiKey with --signer', () => {
     expect((outcome as Error).message).toBe(`No discovered YubiKey has the signer address ${other}`);
     expect(stderr).toBe(`Discovered YubiKeys:\n${listA}\n${listBusy}\n`);
   });
+});
 
-  it('aborts when several keys match', async () => {
-    const { outcome } = await select([keyA, { ...keyB, address: addressA }], addressA);
-    expect((outcome as Error).message).toBe(
-      `2 discovered YubiKeys have the signer address ${addressA}; connect only one of them`,
-    );
+describe('selectYubiKey duplicate identities', () => {
+  const duplicateMessage =
+    'Two connected devices report the same serial or address; refusing (possible counterfeit device)';
+
+  it.each([
+    ['address', { ...keyB, address: addressA.toLowerCase() as Hex }],
+    ['serial', { ...keyB, serial: keyA.serial }],
+  ])('refuses two usable keys with the same %s, with or without --signer', async (_name, twin) => {
+    for (const signer of [addressA, undefined]) {
+      // biome-ignore lint/performance/noAwaitInLoops: two runs, one after the other.
+      const { outcome, stderr } = await select([keyA, busy, twin], signer, '1\r');
+      expect((outcome as Error).message).toBe(duplicateMessage);
+      expect(stderr).not.toContain('Select a YubiKey');
+    }
+  });
+
+  it('does not count an unavailable reader as a duplicate', async () => {
+    const { outcome } = await select([keyA, { ...busy, readerName: keyA.readerName }], undefined, 'y\r');
+    expect(outcome).toBe(keyA);
   });
 });
 
@@ -94,9 +109,21 @@ describe('selectYubiKey without --signer', () => {
     expect(stderr).toBe(`Discovered YubiKeys:\n${listA}\n${listBusy}\nUse this YubiKey? [y/N]: ${typed}\n`);
   });
 
-  it.each(['n', '', 'yes'])('aborts when a single key is not confirmed (%p)', async (typed) => {
+  it.each(['n', ''])('aborts when a single key is not confirmed (%p)', async (typed) => {
     const { outcome } = await select([keyA], undefined, `${typed}\r`);
     expect((outcome as Error).message).toBe('No YubiKey selected');
+  });
+
+  it('masks and rejects a confirmation longer than one character (a mistyped PIN)', async () => {
+    const { outcome, stderr } = await select([keyA], undefined, '123456\r');
+    expect((outcome as Error).message).toBe('YubiKey choice is longer than 1 character');
+    expect(stderr).toEndWith('Use this YubiKey? [y/N]: 1*****\n');
+  });
+
+  it('masks and rejects a key number longer than three characters (a mistyped PIN)', async () => {
+    const { outcome, stderr } = await select([keyA, keyB], undefined, '123456\r');
+    expect((outcome as Error).message).toBe('YubiKey choice is longer than 3 characters');
+    expect(stderr).toEndWith('Select a YubiKey [1-2]: 123***\n');
   });
 
   it('fails with a hint when no key is usable', async () => {

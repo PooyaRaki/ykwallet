@@ -37,8 +37,16 @@ What the tool does about each:
   on errors, and on SIGINT/SIGTERM/SIGHUP (the tool resets the card and then exits with 130, 143 or 129); on SIGKILL
   or a crash, pcscd's client cleanup applies. If stdin closes or fails during a prompt, the prompt fails with
   "Terminal input closed", so the session closes and resets the card.
+
+  If two usable devices report the same serial or the same address, the tool refuses ("possible counterfeit
+  device"). This check has limits: the serial and the public key are public values, so a counterfeit CCID device
+  could replay the identity of your YubiKey, alone, and the tool would show it as that key. It still cannot sign for
+  that key (the signature must recover to the chosen address), but it could capture the PIN and whatever you confirm.
+  Only connect devices you trust.
 - **Terminal.** The terminal stays in raw mode for the whole command. Keys typed before a prompt are discarded, so
-  type-ahead never becomes an answer. The tool only signs after you type `sign`.
+  type-ahead never becomes an answer. The tool only signs after you type `sign`. The visible prompts accept at most 3
+  characters (key number), 1 (`y`/`N`) or 4 (`sign`); characters beyond that are echoed as `*` and the answer is
+  rejected, so a PIN typed at the wrong prompt is mostly masked (its first characters are still shown).
 - **Network.** None. The tool never opens a network connection.
 
 ## The PIN

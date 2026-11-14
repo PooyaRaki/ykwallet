@@ -24,11 +24,28 @@ export const UTF8 = {
 /** A key number as typed: decimal digits without a leading zero. */
 export const KEY_CHOICE_PATTERN = /^[1-9]\d*$/u;
 
-/** Longest answer the visible line reader accepts (a key number, `y`, `sign`). */
-export const MAX_VISIBLE_INPUT_LENGTH = 16;
+/**
+ * Longest answer each visible prompt accepts. Characters beyond it are echoed as `*` and the answer is rejected, so a
+ * PIN typed at the wrong prompt is mostly masked.
+ */
+export const VISIBLE_ANSWER_MAX_LENGTH = {
+  /** A key number. */
+  KEY_CHOICE: 3,
+  /** `y` or `N`. */
+  YES_NO: 1,
+  /** `sign`. */
+  CONFIRM: 4,
+} as const;
+
+/** Echoed for each character typed beyond a visible prompt's maximum length. */
+export const OVERFLOW_ECHO = '*';
 
 /** How long input is discarded before each prompt is written, so type-ahead never becomes an answer. */
 export const TYPE_AHEAD_DRAIN_MS = 25;
+
+/** Refusal when two usable keys report the same serial or address. */
+export const DUPLICATE_IDENTITY_MESSAGE =
+  'Two connected devices report the same serial or address; refusing (possible counterfeit device)';
 
 /** Why a prompt fails when stdin ends or fails: no answer can ever arrive. */
 export const INPUT_CLOSED_MESSAGE = 'Terminal input closed';

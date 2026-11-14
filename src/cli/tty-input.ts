@@ -1,7 +1,7 @@
 import type { RawTerminal } from './raw-terminal.ts';
 import type { TextOutput } from '../types/cli.types.ts';
 import { InputCancelledError } from './input-cancelled-error.ts';
-import { KEY, UTF8, ERASE_CHARACTER, PRINTABLE_ASCII, MAX_VISIBLE_INPUT_LENGTH } from './cli.constants.ts';
+import { KEY, UTF8, ERASE_CHARACTER, PRINTABLE_ASCII, OVERFLOW_ECHO } from './cli.constants.ts';
 
 /** What to ask for. */
 interface InputRequest {
@@ -9,6 +9,12 @@ interface InputRequest {
   readonly prompt: string;
   /** What is being entered, used in error messages (e.g. `PIN`). */
   readonly label: string;
+}
+
+/** A visible input request. */
+interface VisibleInputRequest extends InputRequest {
+  /** Longest valid answer; characters beyond it are echoed as `*` and make the answer invalid. */
+  readonly maxLength: number;
 }
 
 /** A masked input request. */
@@ -70,6 +76,50 @@ function removeLastCharacter(buffer: Buffer, length: number): number {
   return end;
 }
 
+/** What a visible prompt has read so far. */
+interface VisibleLineState {
+  /** The answer, at most the prompt's maximum length. */
+  line: string;
+  /** Characters typed beyond the maximum length (echoed as `*`, not kept). */
+  overflow: number;
+}
+
+/**
+ * Handles backspace on a visible prompt: removes an extra character first, then the last kept one.
+ *
+ * @param state - What was read so far.
+ * @param output - Where the echo goes.
+ */
+function eraseVisible(state: VisibleLineState, output: TextOutput): void {
+  if (state.overflow > 0) {
+    state.overflow -= 1;
+  } else if (state.line.length > 0) {
+    state.line = state.line.slice(0, -1);
+  } else {
+    return;
+  }
+  output.write(ERASE_CHARACTER);
+}
+
+/**
+ * Adds a printable character to a visible prompt: kept and echoed up to the maximum length, counted and echoed as
+ * `*` beyond it.
+ *
+ * @param state - What was read so far.
+ * @param character - The character typed.
+ * @param maxLength - Longest valid answer.
+ * @param output - Where the echo goes.
+ */
+function appendVisible(state: VisibleLineState, character: string, maxLength: number, output: TextOutput): void {
+  if (state.line.length < maxLength) {
+    state.line += character;
+    output.write(character);
+  } else {
+    state.overflow += 1;
+    output.write(OVERFLOW_ECHO);
+  }
+}
+
 /**
  * Reads secret input (the PIN) from the raw terminal into a fixed buffer, echoing nothing. Keystrokes typed before
  * the prompt is written are discarded. The input is never turned into a string, nor trimmed. The working buffer is
@@ -117,40 +167,37 @@ export async function readMaskedInput(
 /**
  * Reads a short visible answer (a number, `y`, `sign`) from the raw terminal, echoing printable ASCII itself.
  * Other control and non-ASCII bytes are ignored. Keystrokes typed before the prompt is written are discarded.
+ * Characters beyond `maxLength` are not kept: each is echoed as `*` (backspace removes them first), and Enter then
+ * rejects the answer. So the line never grows past `maxLength`, and a PIN typed here by mistake is mostly masked.
  *
  * @param terminal - The raw terminal.
  * @param output - Where the prompt and echo go (stderr).
- * @param request - Prompt and label.
- * @returns The line typed.
+ * @param request - Prompt, label and maximum length.
+ * @returns The line typed, at most `maxLength` characters.
  * @throws {InputCancelledError} On Ctrl+C or Ctrl+D.
- * @throws If the answer exceeds {@link MAX_VISIBLE_INPUT_LENGTH} characters.
+ * @throws If more than `maxLength` characters were typed.
  */
 export async function readVisibleLine(
   terminal: RawTerminal,
   output: TextOutput,
-  request: InputRequest,
+  request: VisibleInputRequest,
 ): Promise<string> {
-  const { label } = request;
-  let line = '';
+  const { label, maxLength } = request;
+  const state: VisibleLineState = { line: '', overflow: 0 };
   await terminal.read(output, request.prompt, (byte) => {
     assertNotCancelled(byte, label);
     if (isEnter(byte)) {
       return true;
     }
     if (isBackspace(byte)) {
-      if (line.length > 0) {
-        line = line.slice(0, -1);
-        output.write(ERASE_CHARACTER);
-      }
+      eraseVisible(state, output);
     } else if (byte >= PRINTABLE_ASCII.FIRST && byte <= PRINTABLE_ASCII.LAST) {
-      if (line.length === MAX_VISIBLE_INPUT_LENGTH) {
-        throw new Error(`${label} is longer than ${MAX_VISIBLE_INPUT_LENGTH} characters`);
-      }
-      const character = String.fromCharCode(byte);
-      line += character;
-      output.write(character);
+      appendVisible(state, String.fromCharCode(byte), maxLength, output);
     }
     return false;
   });
-  return line;
+  if (state.overflow > 0) {
+    throw new Error(`${label} is longer than ${maxLength} character${maxLength === 1 ? '' : 's'}`);
+  }
+  return state.line;
 }

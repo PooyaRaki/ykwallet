@@ -5,7 +5,7 @@ import { readMaskedInput, readVisibleLine } from './tty-input.ts';
 import { InputCancelledError } from './input-cancelled-error.ts';
 
 const masked = { prompt: 'PIN: ', label: 'PIN', maxBytes: 8 } as const;
-const visible = { prompt: 'Pick: ', label: 'Choice' } as const;
+const visible = { prompt: 'Pick: ', label: 'Choice', maxLength: 4 } as const;
 
 /**
  * Opens a raw terminal on a fake whose user types the given chunks at the first prompt.
@@ -137,11 +137,37 @@ describe('readVisibleLine', () => {
     expect(terminal.screen.text).toBe('Pick: ab\b \b\b \bc\b \by\n');
   });
 
-  it('rejects more than 16 characters', async () => {
-    const { terminal, raw } = openTerminal('x'.repeat(17));
+  it('accepts an answer of exactly the maximum length', async () => {
+    const { terminal, raw } = openTerminal('sign\r');
+    expect(await readVisibleLine(raw, terminal.screen, visible)).toBe('sign');
+  });
+
+  it('echoes characters beyond the maximum length as * and rejects the answer on Enter', async () => {
+    const { terminal, raw } = openTerminal('sign', '123456', '\r');
     const result = readVisibleLine(raw, terminal.screen, visible);
-    await expect(result).rejects.toThrow('Choice is longer than 16 characters');
+    await expect(result).rejects.toThrow('Choice is longer than 4 characters');
+    expect(terminal.screen.text).toBe('Pick: sign******\n');
+    expect(terminal.screen.text).not.toContain('123456');
     expect(terminalState(terminal)).toEqual(idle);
+  });
+
+  it('erases the * of extra characters on backspace, so the answer can be corrected', async () => {
+    const { terminal, raw } = openTerminal('sig', 'n12', `${DEL}${DEL}`, '\r');
+    expect(await readVisibleLine(raw, terminal.screen, visible)).toBe('sign');
+    expect(terminal.screen.text).toBe('Pick: sign**\b \b\b \b\n');
+  });
+
+  it('says "character" for a maximum of one', async () => {
+    const { terminal, raw } = openTerminal('yes\r');
+    const result = readVisibleLine(raw, terminal.screen, { ...visible, maxLength: 1 });
+    await expect(result).rejects.toThrow('Choice is longer than 1 character');
+    expect(terminal.screen.text).toBe('Pick: y**\n');
+  });
+
+  it('cancels on Ctrl+C after extra characters', async () => {
+    const { terminal, raw } = openTerminal('sign1\u0003');
+    const error = await readVisibleLine(raw, terminal.screen, visible).catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(InputCancelledError);
   });
 
   it('cancels on Ctrl+C', async () => {

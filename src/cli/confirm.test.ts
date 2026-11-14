@@ -61,9 +61,20 @@ describe('confirmSigningRequest', () => {
     expect(screen).toEndWith(`${prompt}sign\n`);
   });
 
-  it.each(['Sign', 'SIGN', 'yes', 'y', '', 'sign ', ' sign', 'signn'])('aborts on %p', async (answer) => {
+  it.each(['Sign', 'SIGN', 'yes', 'y', ''])('aborts on %p', async (answer) => {
     const { outcome } = await confirm(`${answer}\r`);
     expect((outcome as Error).message).toBe('Signing aborted by user');
+  });
+
+  it.each(['sign ', ' sign', 'signn'])('rejects %p, which is longer than "sign"', async (answer) => {
+    const { outcome } = await confirm(`${answer}\r`);
+    expect((outcome as Error).message).toBe('Confirmation is longer than 4 characters');
+  });
+
+  it('masks a mistyped PIN beyond four characters', async () => {
+    const { outcome, screen } = await confirm('123456\r');
+    expect((outcome as Error).message).toBe('Confirmation is longer than 4 characters');
+    expect(screen).toEndWith(`${prompt}1234**\n`);
   });
 
   it('never takes "sign" typed before the prompt as the answer', async () => {
