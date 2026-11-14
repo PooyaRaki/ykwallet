@@ -143,6 +143,8 @@ by the reset at the end) and PSO:CDS (which increments the signature counter).
   Install with `bun install --frozen-lockfile`.
 - `bunfig.toml` sets `minimumReleaseAge = 604800`: Bun refuses package versions published less than 7 days ago,
   which leaves time for a hijacked release to be found and pulled.
+- `bunfig.toml` sets `auto = "disable"` and the `sign` script runs `bun --no-install`: Bun never installs a missing
+  package at run time, so only the locked dependencies can be loaded.
 - The runtime dependencies are `@noble/curves`, `@noble/hashes`, `viem`, `zod` and `@pokusew/pcsclite`.
   `@pokusew/pcsclite` is a native addon. It is the only package listed in `trustedDependencies`, so it is the only one
   that runs an install script (to compile against the system pcsc-lite). Review changes to it with particular care:

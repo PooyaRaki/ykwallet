@@ -2,6 +2,7 @@
 exact = true
 frozenLockfile = true
 minimumReleaseAge = 604800 # 7 days, in seconds: refuse package versions published less than a week ago
+auto = "disable" # never install a missing package at run time; only `bun install` installs
 
 [test]
 # Enforced by `bun test --coverage` (part of `bun run check`). src/sign.ts is not in the report: it is the entry

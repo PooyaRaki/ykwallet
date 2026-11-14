@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "sign": "bun src/sign.ts",
+    "sign": "bun --no-install src/sign.ts",
     "typecheck": "tsc --noEmit",
     "lint": "biome lint --error-on-warnings .",
     "format": "biome format --write .",
