@@ -65,7 +65,7 @@ describe('runSignCommand', () => {
     expect(contexts).toHaveLength(2);
     expect(reader.shareModes).toEqual([reader.SCARD_SHARE_EXCLUSIVE, reader.SCARD_SHARE_EXCLUSIVE]);
     expect(allResetAndReleased([reader], contexts)).toBe(true);
-    const discovery = ['00A40400', '00CA004F', '00F10000', '00CA00D6', '00CA00C4', '00CA00F9', '00478100'];
+    const discovery = ['00A40400', '00CA004F', '00F10000', '00CA00D6', '00CA00C4', '00CA00F9', '00CA006E', '00478100'];
     expect(card.headers).toEqual([...discovery, ...discovery, '00200081', '002A9E9A']);
   });
 

@@ -1,13 +1,14 @@
 import { describe, expect, test as it } from 'bun:test';
 import type { Hex } from 'viem';
 import { selectYubiKey } from '#src/cli/key-selection.ts';
-import type { DiscoveredYubiKey } from '#src/types/yubikey.types.ts';
+import type { DiscoveredYubiKey, SelectableYubiKey } from '#src/types/yubikey.types.ts';
 import { RawTerminal } from '#src/cli/raw-terminal.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import { CODE_POINT as CP } from '#src/testing/testing.constants.ts';
 import { char, escaped } from '#src/testing/unicode.ts';
 import { fakeAddress, fakePin, fakeReaderNames, fakeSerial } from '#src/testing/faker.ts';
 import { asError } from '#src/testing/as-error.ts';
+import { DUPLICATE_IDENTITY_MESSAGE } from '#src/cli/cli.constants.ts';
 import { lowerCaseHex } from '#src/utils/encoding/hex.ts';
 
 const addressA: Hex = fakeAddress();
@@ -37,14 +38,14 @@ const listB = `  2) serial ${keyB.serial}  firmware 5.4.3  ${addressB}  (${reade
 /**
  * Runs the selection with scripted keystrokes.
  *
- * @param {readonly DiscoveredYubiKey[]} keys - The discovered keys.
+ * @param {readonly DiscoveredYubiKey<K>[]} keys - The discovered keys.
  * @param {Hex | undefined} signer - The `--signer` address, if any.
  * @param {string} [typed] - What the user types at the prompt.
  *
  * @returns {Promise<{ outcome: unknown; stderr: string }>} The chosen key or the error, and everything shown.
  */
-async function select(
-  keys: readonly DiscoveredYubiKey[],
+async function select<K extends SelectableYubiKey>(
+  keys: readonly DiscoveredYubiKey<K>[],
   signer: Hex | undefined,
   typed?: string,
 ): Promise<{ outcome: unknown; stderr: string }> {
@@ -161,5 +162,31 @@ describe('selectYubiKey display safety', () => {
       `  -) unavailable: card says ${escaped(CP.ESC)}]0;pwned${escaped(CP.BEL)}  (Yubico${escaped(CP.CR)}YubiKey 1)`,
     );
     expect(stderr).not.toContain(char(CP.ESC));
+  });
+});
+
+describe('selectYubiKey with empty candidates', () => {
+  const emptyA: DiscoveredYubiKey<SelectableYubiKey> = { ...keyA, address: undefined };
+  const emptyB: DiscoveredYubiKey<SelectableYubiKey> = { ...keyB, address: undefined };
+
+  it('prints an empty candidate as an empty signature slot', async () => {
+    const { outcome, stderr } = await select([emptyA], undefined, 'y\r');
+    expect(outcome).toBe(emptyA);
+    expect(stderr).toContain(`  1) serial ${keyA.serial}  firmware 5.7.2  empty signature slot  (${readerA})`);
+  });
+
+  it('does not call two empty candidates with different serials duplicates', async () => {
+    const { outcome } = await select([emptyA, emptyB], undefined, '2\r');
+    expect(outcome).toBe(emptyB);
+  });
+
+  it('still refuses two empty candidates with the same serial', async () => {
+    const { outcome } = await select([emptyA, { ...emptyB, serial: keyA.serial }], undefined, '1\r');
+    expect(asError(outcome).message).toBe(DUPLICATE_IDENTITY_MESSAGE);
+  });
+
+  it('matches --signer only against defined addresses', async () => {
+    const { outcome } = await select([emptyA, keyB], addressB);
+    expect(outcome).toBe(keyB);
   });
 });

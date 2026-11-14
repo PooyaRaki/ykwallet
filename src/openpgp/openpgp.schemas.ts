@@ -50,7 +50,7 @@ export const aidSerialSchema = bufferOfLength(AID_LENGTH)
 
 /**
  * The PW status bytes (DO C4), 7 bytes, transformed to whether PW1 stays valid for several signatures (byte 0) and
- * the remaining PW1 tries (byte 4).
+ * the remaining PW1 tries (byte 4) and PW3 tries (byte 6).
  */
 export const pwStatusSchema = bufferOfLength(PW_STATUS_LAYOUT.LENGTH)
   .refine(
@@ -64,10 +64,11 @@ export const pwStatusSchema = bufferOfLength(PW_STATUS_LAYOUT.LENGTH)
     (status): PwStatus => ({
       pinValidForMultipleSignatures: status.at(PW_STATUS_LAYOUT.PW1_VALIDITY_INDEX) === PW1_VALIDITY.MULTIPLE,
       pinTriesLeft: status.readUInt8(PW_STATUS_LAYOUT.PW1_RETRIES_INDEX),
+      adminPinTriesLeft: status.readUInt8(PW_STATUS_LAYOUT.PW3_RETRIES_INDEX),
     }),
   );
 
-/** The fields of an iterated-salted S2K KDF-DO (tags 82, 83, 84), decoded. */
+/** The fields of an iterated-salted S2K KDF-DO (tags 82, 83, 84 and the optional 86), decoded. */
 export const iteratedSaltedS2kSchema = z.object({
   hashAlgorithm: bufferOfLength(1)
     .transform((id) => id.readUInt8(0))
@@ -75,4 +76,7 @@ export const iteratedSaltedS2kSchema = z.object({
     .transform((id): KdfHashAlgorithm => (id === KDF_HASH_ID.SHA256 ? 'sha256' : 'sha512')),
   iterationCount: bufferOfLength(KDF_ITERATION_COUNT_LENGTH).transform((count) => count.readUInt32BE(0)),
   pw1Salt: bufferOfLength(KDF_SALT_LENGTH).transform((salt) => Buffer.from(salt)),
+  pw3Salt: bufferOfLength(KDF_SALT_LENGTH)
+    .transform((salt) => Buffer.from(salt))
+    .optional(),
 });

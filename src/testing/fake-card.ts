@@ -8,7 +8,7 @@ import type { FakeCardOptions, FakeCard } from '#src/types/testing.types.ts';
 /**
  * Builds a fake YubiKey OpenPGP card (KDF off) that signs with a deterministic key.
  *
- * @param {FakeCardOptions} [options] - Card settings; defaults are a random key and serial, firmware 5.7.2, touch
+ * @param {FakeCardOptions} [options] - Card settings; defaults are a random key, serial and signature fingerprint, firmware 5.7.2, touch
  * fixed, PIN valid once.
  *
  * @returns {FakeCard} The card's transmit function, what it recorded, its signer address and serial.
@@ -17,6 +17,8 @@ export function fakeCard(options: FakeCardOptions = {}): FakeCard {
   const privateKey = options.privateKey ?? fakeBytes(32);
   const serial = options.serial ?? fakeSerial();
   const publicKey = Buffer.from(secp256k1.getPublicKey(privateKey, false));
+  const fingerprints = Buffer.concat([options.fingerprint ?? fakeBytes(20), fakeBytes(40)]);
+  const adminTries = (options.adminPinTries ?? 3).toString(16).padStart(2, '0');
   const headers: string[] = [];
   const verifiedPins: Buffer[] = [];
   const responses = new Map<string, Buffer>([
@@ -24,8 +26,9 @@ export function fakeCard(options: FakeCardOptions = {}): FakeCard {
     ['00478100', Buffer.concat([hexBytes('7F 49 43 86 41'), publicKey, hexBytes('90 00')])],
     ['00CA004F', hexBytes(`D2 76 00 01 24 01 03 04 00 06 ${serial} 00 00 90 00`)],
     ['00F10000', hexBytes(`${options.firmware ?? '05 07 02'} 90 00`)],
+    ['00CA006E', hexBytes(`73 3E C5 3C ${fingerprints.toString('hex')} 90 00`)],
     ['00CA00D6', hexBytes(`${options.uif ?? '02 20'} 90 00`)],
-    ['00CA00C4', hexBytes(`${options.pwStatus ?? '00 7F 7F 7F 03 00 03'} 90 00`)],
+    ['00CA00C4', hexBytes(`${options.pwStatus ?? `00 7F 7F 7F 03 00 ${adminTries}`} 90 00`)],
     ['00CA00F9', hexBytes('81 01 00 90 00')],
     ['00200081', hexBytes(options.verifyResponse ?? '90 00')],
   ]);

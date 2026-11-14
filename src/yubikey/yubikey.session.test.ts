@@ -49,7 +49,7 @@ describe('openYubiKeySession', () => {
     const pending = openYubiKeySession(() => context, readerA, timing, SIGN_COMMANDS);
     context.attach(new FakeReader(readerA, { card: fakeCard() }));
     const session = await pending;
-    await expect(session.transmit(hexBytes('00 CA 00 6E'))).rejects.toThrow('unexpected 00CA006E');
+    await expect(session.transmit(hexBytes('00 C0 00 00'))).rejects.toThrow('unexpected 00C00000');
     await session.close();
   });
 });

@@ -54,6 +54,7 @@ const s2k: KdfParameters = {
   hashAlgorithm: 'sha256',
   iterationCount: 10,
   pw1Salt: hexBytes('01 02 03 04 05 06 07 08'),
+  pw3Salt: undefined,
 };
 
 describe('selectOpenPgp', () => {

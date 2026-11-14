@@ -58,11 +58,13 @@ describe('readCardInfo', () => {
       signatureTouchPolicy: 'fixed',
       pinValidForMultipleSignatures: false,
       pinTriesLeft: 3,
+      adminPinTriesLeft: 3,
       kdf: {
         kind: 'iterated-salted-s2k',
         hashAlgorithm: 'sha256',
         iterationCount: 0x78_00_00,
         pw1Salt: salt,
+        pw3Salt: undefined,
       },
     });
     expect(sent).toEqual([aid, version, uif, pwStatus, kdfDo]);

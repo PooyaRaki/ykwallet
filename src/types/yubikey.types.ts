@@ -123,26 +123,37 @@ export interface KeyIdentity {
   readonly address: Hex;
 }
 
-/** A YubiKey found during discovery. */
-export type DiscoveredYubiKey =
-  | {
-      readonly available: true;
-      readonly readerName: string;
-      /** Card serial, 8 upper-case hex digits. */
-      readonly serial: string;
-      readonly firmwareVersion: FirmwareVersion;
-      /** Address of the signature key. */
-      readonly address: Hex;
-    }
+/** What setup lists for a card: its identity, and the signer address if the signature slot holds a key. */
+export interface SlotIdentity {
+  /** Read-only card facts (serial, firmware, policy-relevant settings, KDF). */
+  readonly info: CardInfo;
+  /** Ethereum address derived from the signature key, or `undefined` if the signature slot is empty. */
+  readonly address: Hex | undefined;
+}
+
+/** A YubiKey that was read during discovery; `address` is `undefined` when its signature slot is empty. */
+export interface SelectableYubiKey {
+  readonly available: true;
+  readonly readerName: string;
+  /** Card serial, 8 upper-case hex digits. */
+  readonly serial: string;
+  readonly firmwareVersion: FirmwareVersion;
+  /** Address of the signature key, or `undefined` if the signature slot is empty. */
+  readonly address: Hex | undefined;
+}
+
+/** A discovered YubiKey that can be used for signing: its signature slot holds a key. */
+export type AvailableYubiKey = SelectableYubiKey & { readonly address: Hex };
+
+/** A YubiKey found during discovery: a card that was read, or a reader that could not be used. */
+export type DiscoveredYubiKey<K extends SelectableYubiKey = AvailableYubiKey> =
+  | K
   | {
       readonly available: false;
       readonly readerName: string;
       /** One-line reason the reader could not be used. */
       readonly reason: string;
     };
-
-/** A discovered YubiKey that can be used for signing. */
-export type AvailableYubiKey = Extract<DiscoveredYubiKey, { available: true }>;
 
 /** What to wait for. */
 export interface ReaderWait {

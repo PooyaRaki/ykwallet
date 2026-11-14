@@ -3,22 +3,93 @@ import { bufferToHex } from '#src/utils/encoding/hex.ts';
 import type { Transmit } from '#src/types/apdu.types.ts';
 import { readCardInfo } from '#src/yubikey/card-info.ts';
 import { probeYubiKeyReaders } from '#src/yubikey/yubikey.probe.ts';
-import { readSignaturePublicKey, selectOpenPgp } from '#src/openpgp/openpgp.commands.ts';
-import type { KeyIdentity, PcscFactory, ReaderTiming, DiscoveredYubiKey } from '#src/types/yubikey.types.ts';
+import { DATA_OBJECT_TAG } from '#src/openpgp/card.constants.ts';
+import { EMPTY_SLOT_MESSAGE } from '#src/yubikey/yubikey.constants.ts';
+import { parseSignatureFingerprint } from '#src/openpgp/card-data.ts';
+import { getData, readSignaturePublicKey, selectOpenPgp } from '#src/openpgp/openpgp.commands.ts';
+import type {
+  KeyIdentity,
+  SlotIdentity,
+  PcscFactory,
+  ReaderTiming,
+  DiscoveredYubiKey,
+  SelectableYubiKey,
+  ReaderProbeResult,
+} from '#src/types/yubikey.types.ts';
 
 /**
- * Reads what identifies the signing key on a card: SELECT, card info, then the signature public key. Read-only.
+ * Turns one probe result into a discovered key.
+ *
+ * @param {ReaderProbeResult<SlotIdentity>} result - What probing one reader returned.
+ *
+ * @returns {DiscoveredYubiKey<SelectableYubiKey>} The card with its address (or `undefined`), or the unavailable reader.
+ */
+function toDiscovered(result: ReaderProbeResult<SlotIdentity>): DiscoveredYubiKey<SelectableYubiKey> {
+  if (!result.available) {
+    return result;
+  }
+  const { info, address } = result.value;
+  return {
+    available: true,
+    readerName: result.readerName,
+    serial: info.serial,
+    firmwareVersion: info.firmwareVersion,
+    address,
+  };
+}
+
+/**
+ * Reads the card and its signature slot: SELECT, card info, the fingerprints (DO 6E), then the signature public key
+ * unless the fingerprint is all zero (empty slot). Read-only.
+ *
+ * @param {Transmit} transmit - Sends one raw APDU to the card.
+ *
+ * @returns {Promise<SlotIdentity>} The card info, and the signer address or `undefined` for an empty slot.
+ * @throws {Error} If the card is not an OpenPGP YubiKey or returns malformed data.
+ */
+export async function readSlotIdentity(transmit: Transmit): Promise<SlotIdentity> {
+  await selectOpenPgp(transmit);
+  const info = await readCardInfo(transmit);
+  const fingerprint = parseSignatureFingerprint(await getData(transmit, DATA_OBJECT_TAG.APPLICATION_RELATED));
+  if (fingerprint.every((byte) => byte === 0)) {
+    return { info, address: undefined };
+  }
+  const publicKey = await readSignaturePublicKey(transmit);
+  return { info, address: publicKeyToAddress(bufferToHex(publicKey)) };
+}
+
+/**
+ * Reads what identifies the signing key on a card. Read-only.
  *
  * @param {Transmit} transmit - Sends one raw APDU to the card.
  *
  * @returns {Promise<KeyIdentity>} The card info and the signer address derived from the public key.
- * @throws {Error} If the card is not an OpenPGP YubiKey or returns malformed data.
+ * @throws {Error} If the card is not an OpenPGP YubiKey, returns malformed data, or its signature slot is empty.
  */
 export async function readKeyIdentity(transmit: Transmit): Promise<KeyIdentity> {
-  await selectOpenPgp(transmit);
-  const info = await readCardInfo(transmit);
-  const publicKey = await readSignaturePublicKey(transmit);
-  return { info, address: publicKeyToAddress(bufferToHex(publicKey)) };
+  const { info, address } = await readSlotIdentity(transmit);
+  if (address === undefined) {
+    throw new Error(EMPTY_SLOT_MESSAGE);
+  }
+  return { info, address };
+}
+
+/**
+ * Discovers every connected YubiKey for setup, read-only: cards with an empty signature slot are listed with
+ * `address: undefined`. Each card is read in its own exclusive connection that ends with a reset.
+ *
+ * @param {PcscFactory} createContext - Creates a PC/SC context.
+ * @param {ReaderTiming} timing - How long to wait for readers, and how long to collect more after the first.
+ *
+ * @returns {Promise<DiscoveredYubiKey<SelectableYubiKey>[]>} The YubiKeys, sorted by reader name.
+ * @throws {Error} If no YubiKey with a card shows up in time.
+ */
+export async function discoverSetupCandidates(
+  createContext: PcscFactory,
+  timing: ReaderTiming,
+): Promise<DiscoveredYubiKey<SelectableYubiKey>[]> {
+  const results = await probeYubiKeyReaders(createContext, readSlotIdentity, timing);
+  return results.map(toDiscovered);
 }
 
 /**

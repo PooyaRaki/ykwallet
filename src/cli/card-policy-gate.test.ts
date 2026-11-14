@@ -9,8 +9,15 @@ const compliant: CardInfo = {
   firmwareVersion: { major: 5, minor: 7, patch: 2 },
   signatureTouchPolicy: 'fixed',
   pinValidForMultipleSignatures: false,
+  adminPinTriesLeft: 3,
   pinTriesLeft: 3,
-  kdf: { kind: 'iterated-salted-s2k', hashAlgorithm: 'sha256', iterationCount: 1024, pw1Salt: fakeBytes(8) },
+  kdf: {
+    kind: 'iterated-salted-s2k',
+    hashAlgorithm: 'sha256',
+    iterationCount: 1024,
+    pw1Salt: fakeBytes(8),
+    pw3Salt: undefined,
+  },
 };
 const insecure: CardInfo = { ...compliant, signatureTouchPolicy: 'off', pinValidForMultipleSignatures: true };
 

@@ -27,6 +27,10 @@ export interface FakeCardOptions {
   readonly uif?: string;
   /** PW status response, hex. */
   readonly pwStatus?: string;
+  /** The 20-byte signature key fingerprint (first part of DO C5); random by default, all zero means an empty slot. */
+  readonly fingerprint?: Buffer;
+  /** Remaining admin PIN tries in the default PW status; 3 by default. */
+  readonly adminPinTries?: number;
   /** VERIFY response, hex. */
   readonly verifyResponse?: string;
   /** Awaited before answering PSO:CDS (simulates the touch wait); a rejection fails the command. */

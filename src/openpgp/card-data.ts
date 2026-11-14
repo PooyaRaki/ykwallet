@@ -1,9 +1,18 @@
-import { readTlvSequence } from '#src/apdu/ber-tlv.ts';
+import { findTlvValue, readTlvSequence } from '#src/apdu/ber-tlv.ts';
 import { assertKdfWithinCap } from '#src/openpgp/kdf.ts';
 import { formatTag } from '#src/utils/encoding/hex.ts';
 import { parseWith } from '#src/utils/validation/validation.ts';
 import type { KdfParameters, PwStatus, TouchPolicy } from '#src/types/card.types.ts';
-import { KDF_TAG, KDF_ALGORITHM, KDF_DO_TAGS, TOUCH_POLICY_BY_UIF, KDF_NONE } from '#src/openpgp/card.constants.ts';
+import {
+  KDF_TAG,
+  KDF_NONE,
+  KDF_DO_TAGS,
+  KDF_ALGORITHM,
+  DATA_OBJECT_TAG,
+  FINGERPRINT_LENGTH,
+  FINGERPRINTS_LENGTH,
+  TOUCH_POLICY_BY_UIF,
+} from '#src/openpgp/card.constants.ts';
 import { aidSerialSchema, pwStatusSchema, iteratedSaltedS2kSchema } from '#src/openpgp/openpgp.schemas.ts';
 
 /**
@@ -62,8 +71,10 @@ function decodeKdfDo(kdfDo: Buffer): KdfParameters {
     hashAlgorithm: tlv.get(KDF_TAG.HASH_ALGORITHM),
     iterationCount: tlv.get(KDF_TAG.ITERATION_COUNT),
     pw1Salt: tlv.get(KDF_TAG.PW1_SALT),
+    pw3Salt: tlv.get(KDF_TAG.PW3_SALT),
   };
-  return { kind: 'iterated-salted-s2k', ...parseWith(iteratedSaltedS2kSchema, fields, 'KDF-DO') };
+  const parsed = parseWith(iteratedSaltedS2kSchema, fields, 'KDF-DO');
+  return { kind: 'iterated-salted-s2k', ...parsed, pw3Salt: parsed.pw3Salt };
 }
 
 /**
@@ -123,4 +134,26 @@ export function parseKdfDo(kdfDo: Buffer | undefined): KdfParameters {
   }
   assertKdfWithinCap(kdf);
   return kdf;
+}
+
+/**
+ * Finds the signature key fingerprint in the application related data (DO 6E). A card returns the value of 6E, which
+ * starts with the 73 data object; some return it wrapped in the 6E tag, so both are accepted.
+ *
+ * @param {Buffer} applicationRelatedData - Response of GET DATA 6E, with or without the 6E tag and length.
+ *
+ * @returns {Buffer} The first 20 bytes of DO C5: the signature key fingerprint, all zero if the slot is empty. A copy.
+ * @throws {Error} If DO 73 or DO C5 is missing, or C5 is not 60 bytes.
+ */
+export function parseSignatureFingerprint(applicationRelatedData: Buffer): Buffer {
+  const content = findTlvValue(applicationRelatedData, DATA_OBJECT_TAG.APPLICATION_RELATED) ?? applicationRelatedData;
+  const discretionary = findTlvValue(content, DATA_OBJECT_TAG.DISCRETIONARY);
+  if (discretionary === undefined) {
+    throw new Error('Application related data has no discretionary data objects (73)');
+  }
+  const fingerprints = findTlvValue(discretionary, DATA_OBJECT_TAG.FINGERPRINTS);
+  if (fingerprints?.length !== FINGERPRINTS_LENGTH) {
+    throw new Error(`Application related data has no ${FINGERPRINTS_LENGTH}-byte fingerprints (C5)`);
+  }
+  return Buffer.from(fingerprints.subarray(0, FINGERPRINT_LENGTH));
 }

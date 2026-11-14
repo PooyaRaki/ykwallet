@@ -7,30 +7,30 @@ import { formatFirmware } from '#src/yubikey/firmware.ts';
 import { NO_USABLE_MESSAGE } from '#src/yubikey/yubikey.constants.ts';
 import type { TextOutput, PromptIo } from '#src/types/cli.types.ts';
 import { DUPLICATE_IDENTITY_MESSAGE, YES_NO_ANSWERS } from '#src/cli/cli.constants.ts';
-import type { AvailableYubiKey, DiscoveredYubiKey } from '#src/types/yubikey.types.ts';
+import type { SelectableYubiKey, DiscoveredYubiKey } from '#src/types/yubikey.types.ts';
 
 /**
  * Formats one line of the key list. The reader name and failure reason come from PC/SC and the card, so they are
  * made printable.
  *
- * @param {DiscoveredYubiKey} key - The key to describe.
+ * @param {DiscoveredYubiKey<SelectableYubiKey>} key - The key to describe.
  * @param {string} marker - The list number, or `*` for the key chosen by `--signer`.
  *
  * @returns {string} One indented line, without a trailing newline.
  */
-function formatKey(key: DiscoveredYubiKey, marker: string): string {
+function formatKey(key: DiscoveredYubiKey<SelectableYubiKey>, marker: string): string {
   return key.available
-    ? `  ${marker}) serial ${key.serial}  firmware ${formatFirmware(key.firmwareVersion)}  ${key.address}  (${toPrintable(key.readerName)})`
+    ? `  ${marker}) serial ${key.serial}  firmware ${formatFirmware(key.firmwareVersion)}  ${key.address ?? 'empty signature slot'}  (${toPrintable(key.readerName)})`
     : `  -) unavailable: ${toPrintable(key.reason)}  (${toPrintable(key.readerName)})`;
 }
 
 /**
  * Prints the numbered list of discovered keys; only available keys get a number.
  *
- * @param {readonly DiscoveredYubiKey[]} keys - Every discovered key, usable or not.
+ * @param {readonly DiscoveredYubiKey<SelectableYubiKey>[]} keys - Every discovered key, usable or not.
  * @param {TextOutput} stderr - Where the list is printed.
  */
-function printKeyList(keys: readonly DiscoveredYubiKey[], stderr: TextOutput): void {
+function printKeyList(keys: readonly DiscoveredYubiKey<SelectableYubiKey>[], stderr: TextOutput): void {
   let number = 0;
   const lines = keys.map((key) => {
     if (key.available) {
@@ -44,21 +44,21 @@ function printKeyList(keys: readonly DiscoveredYubiKey[], stderr: TextOutput): v
 /**
  * Picks the key whose address equals `--signer`.
  *
- * @param {readonly DiscoveredYubiKey[]} keys - Every discovered key, printed when nothing matches.
- * @param {readonly AvailableYubiKey[]} available - The usable keys to search.
+ * @param {readonly DiscoveredYubiKey<K>[]} keys - Every discovered key, printed when nothing matches.
+ * @param {readonly K[]} available - The usable keys to search; keys without an address never match.
  * @param {Hex} signer - The `--signer` address.
  * @param {TextOutput} stderr - Where the chosen key (or the key list) is printed.
  *
- * @returns {AvailableYubiKey} The matching key.
+ * @returns {K} The matching key.
  * @throws {Error} If no key matches.
  */
-function pickBySigner(
-  keys: readonly DiscoveredYubiKey[],
-  available: readonly AvailableYubiKey[],
+function pickBySigner<K extends SelectableYubiKey>(
+  keys: readonly DiscoveredYubiKey<K>[],
+  available: readonly K[],
   signer: Hex,
   stderr: TextOutput,
-): AvailableYubiKey {
-  const match = available.find((key) => isAddressEqual(key.address, signer));
+): K {
+  const match = available.find((key) => key.address !== undefined && isAddressEqual(key.address, signer));
   if (match === undefined) {
     printKeyList(keys, stderr);
     throw new Error(`No discovered YubiKey has the signer address ${signer}`);
@@ -71,20 +71,20 @@ function pickBySigner(
  * Refuses when two usable keys report the same serial or address. Real YubiKeys never do, so this points to a
  * counterfeit device replaying another key's public identity.
  *
- * @param {readonly DiscoveredYubiKey[]} keys - Every discovered key, printed on refusal.
- * @param {readonly AvailableYubiKey[]} available - The usable keys to compare.
+ * @param {readonly DiscoveredYubiKey<K>[]} keys - Every discovered key, printed on refusal.
+ * @param {readonly K[]} available - The usable keys to compare; keys with an empty slot are compared by serial only.
  * @param {TextOutput} stderr - Where the key list is printed on refusal.
  *
  * @throws {Error} If a serial or an address repeats.
  */
-function assertUniqueIdentities(
-  keys: readonly DiscoveredYubiKey[],
-  available: readonly AvailableYubiKey[],
+function assertUniqueIdentities<K extends SelectableYubiKey>(
+  keys: readonly DiscoveredYubiKey<K>[],
+  available: readonly K[],
   stderr: TextOutput,
 ): void {
   const serials = new Set(available.map((key) => key.serial));
-  const addresses = new Set(available.map((key) => key.address.toLowerCase()));
-  if (serials.size !== available.length || addresses.size !== available.length) {
+  const addresses = available.flatMap((key) => (key.address === undefined ? [] : [key.address.toLowerCase()]));
+  if (serials.size !== available.length || new Set(addresses).size !== addresses.length) {
     printKeyList(keys, stderr);
     throw new Error(DUPLICATE_IDENTITY_MESSAGE);
   }
@@ -93,14 +93,14 @@ function assertUniqueIdentities(
 /**
  * Asks the user to pick a key from the printed list (or to confirm the only one).
  *
- * @param {readonly AvailableYubiKey[]} available - The usable keys, in list order; at least one.
+ * @param {readonly K[]} available - The usable keys, in list order; at least one.
  * @param {PromptIo} io - The terminal to read from and the stream to print to.
  *
- * @returns {Promise<AvailableYubiKey>} The chosen key.
+ * @returns {Promise<K>} The chosen key.
  * @throws {Error} If the user declines or types an invalid number.
  * @throws {InputCancelledError} On Ctrl+C or Ctrl+D.
  */
-async function pickInteractively(available: readonly AvailableYubiKey[], io: PromptIo): Promise<AvailableYubiKey> {
+async function pickInteractively<K extends SelectableYubiKey>(available: readonly K[], io: PromptIo): Promise<K> {
   const [only] = available;
   if (only !== undefined && available.length === 1) {
     const answer = await readVisibleLine(io.terminal, io.stderr, {
@@ -125,21 +125,21 @@ async function pickInteractively(available: readonly AvailableYubiKey[], io: Pro
  * Chooses the signing key before any PIN prompt: the one matching `--signer`, or the user's pick from a numbered
  * list (a single key must be confirmed with `y`).
  *
- * @param {readonly DiscoveredYubiKey[]} keys - Every discovered key, usable or not.
+ * @param {readonly DiscoveredYubiKey<K>[]} keys - Every discovered key, usable or not.
  * @param {Hex | undefined} signer - The `--signer` address, or `undefined` to ask the user.
  * @param {PromptIo} io - The terminal to read from and the stream to print to.
  *
- * @returns {Promise<AvailableYubiKey>} The key to sign with.
+ * @returns {Promise<K>} The chosen key.
  * @throws {Error} If no key is usable, two usable keys share a serial or address, `--signer` matches no key, or the
  * user declines.
  * @throws {InputCancelledError} On Ctrl+C or Ctrl+D.
  */
-export async function selectYubiKey(
-  keys: readonly DiscoveredYubiKey[],
+export async function selectYubiKey<K extends SelectableYubiKey>(
+  keys: readonly DiscoveredYubiKey<K>[],
   signer: Hex | undefined,
   io: PromptIo,
-): Promise<AvailableYubiKey> {
-  const available = keys.filter((key): key is AvailableYubiKey => key.available);
+): Promise<K> {
+  const available = keys.filter((key): key is K => key.available);
   if (available.length === 0) {
     printKeyList(keys, io.stderr);
     throw new Error(NO_USABLE_MESSAGE);

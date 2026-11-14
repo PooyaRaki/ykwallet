@@ -1,6 +1,13 @@
+import { faker } from '@faker-js/faker';
 import { describe, expect, test as it } from 'bun:test';
 import { MAX_KDF_ITERATION_OCTETS } from '#src/openpgp/card.constants.ts';
-import { parseKdfDo, parsePwStatus, parseSerial, parseTouchPolicy } from '#src/openpgp/card-data.ts';
+import {
+  parseKdfDo,
+  parsePwStatus,
+  parseSerial,
+  parseTouchPolicy,
+  parseSignatureFingerprint,
+} from '#src/openpgp/card-data.ts';
 import { fakeBytes, fakeSerial } from '#src/testing/faker.ts';
 import { asError } from '#src/testing/as-error.ts';
 import { hexBytes } from '#src/testing/hex-bytes.ts';
@@ -41,12 +48,20 @@ describe('PW status parsing', () => {
     expect(parsePwStatus(hexBytes('00 7F 7F 7F 03 00 03'))).toEqual({
       pinValidForMultipleSignatures: false,
       pinTriesLeft: 3,
+      adminPinTriesLeft: 3,
     });
     expect(parsePwStatus(hexBytes('01 7F 7F 7F 01 02 00'))).toEqual({
       pinValidForMultipleSignatures: true,
       pinTriesLeft: 1,
+      adminPinTriesLeft: 0,
     });
     expect(parsePwStatus(hexBytes('00 7F 7F 7F 00 00 03')).pinTriesLeft).toBe(0);
+  });
+
+  it('reads the PW3 retry counter (byte 6)', () => {
+    const adminTries = faker.number.int({ min: 0, max: 3 });
+    const status = hexBytes(`00 7F 7F 7F 03 00 ${adminTries.toString(16).padStart(2, '0')}`);
+    expect(parsePwStatus(status).adminPinTriesLeft).toBe(adminTries);
   });
 
   it.each([
@@ -56,6 +71,38 @@ describe('PW status parsing', () => {
     ['too long', '00 7F 7F 7F 03 00 03 00'],
   ])('rejects a value that is %s', (_name, value) => {
     expect(() => parsePwStatus(hexBytes(value))).toThrow('Invalid PW status');
+  });
+});
+
+describe('parseSignatureFingerprint', () => {
+  const fingerprints = fakeBytes(60);
+  const c5 = Buffer.concat([hexBytes('C5 3C'), fingerprints]);
+  const discretionary = Buffer.concat([hexBytes('73 3E'), c5]);
+  const wrapped = Buffer.concat([hexBytes('6E 40'), discretionary]);
+
+  it.each([
+    ['without the 6E wrapper', discretionary],
+    ['with the 6E wrapper', wrapped],
+  ])('returns the first 20 bytes of C5 %s', (_name, data) => {
+    expect(parseSignatureFingerprint(data)).toEqual(fingerprints.subarray(0, 20));
+  });
+
+  it('finds C5 after other data objects', () => {
+    const other = Buffer.concat([hexBytes('C0 02'), fakeBytes(2), c5]);
+    expect(parseSignatureFingerprint(Buffer.concat([hexBytes('73 42'), other]))).toEqual(fingerprints.subarray(0, 20));
+  });
+
+  it('throws when 73 is missing', () => {
+    expect(() => parseSignatureFingerprint(Buffer.concat([hexBytes('4F 01'), fakeBytes(1)]))).toThrow('(73)');
+  });
+
+  it('throws when C5 is missing', () => {
+    expect(() => parseSignatureFingerprint(Buffer.concat([hexBytes('73 03 C0 01'), fakeBytes(1)]))).toThrow('(C5)');
+  });
+
+  it('throws when C5 is 59 bytes', () => {
+    const short = Buffer.concat([hexBytes('73 3D C5 3B'), fingerprints.subarray(0, 59)]);
+    expect(() => parseSignatureFingerprint(short)).toThrow('(C5)');
   });
 });
 
@@ -76,6 +123,7 @@ describe('parseKdfDo', () => {
       hashAlgorithm: 'sha256',
       iterationCount: 0x78_00_00,
       pw1Salt: salt,
+      pw3Salt: undefined,
     });
   });
 
@@ -89,6 +137,7 @@ describe('parseKdfDo', () => {
       hashAlgorithm: 'sha512',
       iterationCount: 0x10_00,
       pw1Salt: salt,
+      pw3Salt: undefined,
     });
   });
 
@@ -118,10 +167,18 @@ describe('parseKdfDo', () => {
 });
 
 describe('parseKdfDo tags', () => {
+  it('returns the PW3 salt when tag 86 is present', () => {
+    const [salt, adminSalt] = [fakeBytes(8), fakeBytes(8)];
+    const kdfDo = hexBytes(
+      `81 01 03 82 01 08 83 04 00 00 10 00 84 08 ${salt.toString('hex')} 86 08 ${adminSalt.toString('hex')}`,
+    );
+    expect(parseKdfDo(kdfDo)).toMatchObject({ pw1Salt: salt, pw3Salt: adminSalt });
+  });
+
   it('accepts the other KDF-DO tags of the specification (85 to 88)', () => {
     const kdfDo = hexBytes(
       '81 01 03 82 01 08 83 04 00 00 10 00 84 08 01 02 03 04 05 06 07 08 ' +
-        '85 01 AA 86 01 BB 87 02 CC CC 88 02 DD DD',
+        '85 01 AA 86 08 01 02 03 04 05 06 07 08 87 02 CC CC 88 02 DD DD',
     );
     expect(parseKdfDo(kdfDo)).toMatchObject({ kind: 'iterated-salted-s2k', iterationCount: 0x10_00 });
   });

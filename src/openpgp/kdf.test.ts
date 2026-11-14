@@ -18,7 +18,7 @@ const pin = Buffer.from('123456', 'utf8');
  * @returns {KdfParameters} The KDF parameters.
  */
 function s2k(hashAlgorithm: 'sha256' | 'sha512', iterationCount: number): KdfParameters {
-  return { kind: 'iterated-salted-s2k', hashAlgorithm, iterationCount, pw1Salt: salt };
+  return { kind: 'iterated-salted-s2k', hashAlgorithm, iterationCount, pw1Salt: salt, pw3Salt: undefined };
 }
 
 describe('derivePinVerifier', () => {

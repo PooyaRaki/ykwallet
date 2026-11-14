@@ -19,6 +19,8 @@ export type KdfParameters =
       readonly iterationCount: number;
       /** 8-byte salt for PW1. */
       readonly pw1Salt: Buffer;
+      /** 8-byte salt for PW3 (the admin PIN), or `undefined` if the KDF-DO has none (tag 86). */
+      readonly pw3Salt: Buffer | undefined;
     };
 
 /** What this tool uses from the PW status bytes (DO C4). */
@@ -27,4 +29,6 @@ export interface PwStatus {
   readonly pinValidForMultipleSignatures: boolean;
   /** Remaining tries of the user PIN, PW1 (PW status byte 4); 0 means the PIN is blocked. */
   readonly pinTriesLeft: number;
+  /** Remaining tries of the admin PIN, PW3 (PW status byte 6); 0 means the admin PIN is blocked. */
+  readonly adminPinTriesLeft: number;
 }

@@ -5,6 +5,12 @@ import type { KdfParameters, TouchPolicy } from '#src/types/card.types.ts';
 export const DATA_OBJECT_TAG = {
   /** Application identifier. */
   AID: 0x4f,
+  /** Application related data: holds the discretionary data objects. */
+  APPLICATION_RELATED: 0x6e,
+  /** Discretionary data objects, inside the application related data. */
+  DISCRETIONARY: 0x73,
+  /** Fingerprints of the signature, decryption and authentication keys, inside the discretionary data objects. */
+  FINGERPRINTS: 0xc5,
   /** PW status bytes. */
   PW_STATUS: 0xc4,
   /** User interaction flag (touch policy) of the signature key. */
@@ -33,6 +39,8 @@ export const PW_STATUS_LAYOUT = {
   PW1_VALIDITY_INDEX: 0,
   /** Remaining tries of PW1 (the user PIN). */
   PW1_RETRIES_INDEX: 4,
+  /** Remaining tries of PW3 (the admin PIN). */
+  PW3_RETRIES_INDEX: 6,
 } as const;
 
 /** First PW status byte values. */
@@ -49,6 +57,7 @@ export const KDF_TAG = {
   HASH_ALGORITHM: 0x82,
   ITERATION_COUNT: 0x83,
   PW1_SALT: 0x84,
+  PW3_SALT: 0x86,
 } as const;
 
 /**
@@ -75,6 +84,12 @@ export const KDF_ITERATION_COUNT_LENGTH = 4;
 
 /** Most octets the S2K may hash (256 MiB); a larger count from the card is refused before hashing starts. */
 export const MAX_KDF_ITERATION_OCTETS = 2 ** 28;
+
+/** Length in bytes of one key fingerprint (SHA-1 sized). */
+export const FINGERPRINT_LENGTH = 20;
+
+/** Length in bytes of the fingerprints data object (signature, decryption, authentication). */
+export const FINGERPRINTS_LENGTH = 3 * FINGERPRINT_LENGTH;
 
 /** Length in bytes of the KDF salt. */
 export const KDF_SALT_LENGTH = 8;
