@@ -12,7 +12,8 @@ describe('readBerLength', () => {
 
   it('reads one- and two-byte long forms', () => {
     expect(readBerLength(hex('81 90'), 0)).toEqual({ valueLength: 0x90, valueOffset: 2 });
-    expect(readBerLength(hex('00 82 01 02'), 1)).toEqual({ valueLength: 0x1_02, valueOffset: 4 });
+    // biome-ignore lint/style/useNumericSeparators: 0x102 mirrors the length bytes 01 02 under test.
+    expect(readBerLength(hex('00 82 01 02'), 1)).toEqual({ valueLength: 0x102, valueOffset: 4 });
   });
 
   it('throws on the indefinite form', () => {
