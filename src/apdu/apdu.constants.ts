@@ -45,3 +45,31 @@ export const MAX_SHORT_COMMAND_DATA_LENGTH = 255;
 
 /** Largest response data field of a short APDU (Le = 00 means 256). */
 export const MAX_SHORT_RESPONSE_DATA_LENGTH = 256;
+
+/**
+ * The only command headers (INS, P1, P2) this tool may ever send; CLA is always `CLA`.
+ * Everything else, including key generation, PUT DATA and PIN changes, is refused before transmit.
+ * The only state-changing entries are VERIFY PW1 and PSO:CDS.
+ */
+export const ALLOWED_COMMAND_HEADERS: readonly (readonly [ins: number, p1: number, p2: number])[] = [
+  /** SELECT by AID. */
+  [0xa4, 0x04, 0x00],
+  /** GET DATA: application identifier (AID). */
+  [0xca, 0x00, 0x4f],
+  /** GET DATA: PW status bytes. */
+  [0xca, 0x00, 0xc4],
+  /** GET DATA: user interaction flag (touch policy) of the signature key. */
+  [0xca, 0x00, 0xd6],
+  /** GET DATA: KDF-DO. */
+  [0xca, 0x00, 0xf9],
+  /** Yubico GET VERSION (firmware version). */
+  [0xf1, 0x00, 0x00],
+  /** GENERATE ASYMMETRIC KEY PAIR in read-only mode: read the signature public key. */
+  [0x47, 0x81, 0x00],
+  /** VERIFY PW1 for signing. */
+  [0x20, 0x00, 0x81],
+  /** PSO: COMPUTE DIGITAL SIGNATURE. */
+  [0x2a, 0x9e, 0x9a],
+  /** GET RESPONSE. */
+  [0xc0, 0x00, 0x00],
+];

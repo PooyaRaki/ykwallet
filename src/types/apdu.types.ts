@@ -18,6 +18,8 @@ export interface ApduCommand {
   readonly description: string;
   /** When true, an Le byte (0x00) is appended to request response data. */
   readonly expectResponse?: boolean;
+  /** When true, the encoded APDU is zeroed after transmit (use for commands carrying the PIN or a PIN verifier). */
+  readonly sensitive?: boolean;
 }
 
 /** A card response split into its data field and status word. */

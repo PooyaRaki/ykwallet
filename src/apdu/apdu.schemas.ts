@@ -19,6 +19,7 @@ export const apduCommandSchema = z.object({
   }),
   description: z.string().min(1),
   expectResponse: z.boolean().optional(),
+  sensitive: z.boolean().optional(),
 });
 
 /** A raw response from the card: up to 256 data bytes followed by SW1 SW2. */

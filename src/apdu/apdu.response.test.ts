@@ -1,6 +1,6 @@
 import { describe, expect, test as it } from 'bun:test';
 import type { ApduResponse } from '../types/apdu.types.ts';
-import { createStatusError, hasMoreData, isSuccess, parseApduResponse } from './apdu.response.ts';
+import { ApduStatusError, createStatusError, hasMoreData, isSuccess, parseApduResponse } from './apdu.response.ts';
 
 function response(sw1: number, sw2: number): ApduResponse {
   return { data: Buffer.alloc(0), sw1, sw2 };
@@ -44,6 +44,12 @@ describe('createStatusError', () => {
     expect(createStatusError('VERIFY', response(0x63, 0xc2)).message).toBe(
       'VERIFY failed (SW=63C2: wrong PIN, 2 tries left)',
     );
+  });
+
+  it('returns an ApduStatusError carrying the status word', () => {
+    const error = createStatusError('GET DATA', response(0x6a, 0x88));
+    expect(error).toBeInstanceOf(ApduStatusError);
+    expect(error.statusWord).toBe(0x6a_88);
   });
 
   it('does not treat other 63xx statuses as a retry counter', () => {

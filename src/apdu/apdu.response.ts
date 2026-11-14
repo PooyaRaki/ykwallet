@@ -5,14 +5,23 @@ import { SW, STATUS_WORD_LENGTH } from './apdu.constants.ts';
 import { BITS_PER_BYTE } from '../utils/encoding.constants.ts';
 
 /**
+ * Combines SW1 and SW2 into a 16-bit status word.
+ *
+ * @param response - Parsed response.
+ * @returns The status word.
+ */
+function toStatusWord(response: ApduResponse): number {
+  return (response.sw1 << BITS_PER_BYTE) | response.sw2;
+}
+
+/**
  * Formats a status word as four upper-case hex digits, e.g. `6982`.
  *
  * @param response - Parsed response.
  * @returns The formatted status word.
  */
 function formatStatusWord(response: ApduResponse): string {
-  const statusWord = (response.sw1 << BITS_PER_BYTE) | response.sw2;
-  return toPaddedHex(statusWord, STATUS_WORD_LENGTH).toUpperCase();
+  return toPaddedHex(toStatusWord(response), STATUS_WORD_LENGTH).toUpperCase();
 }
 
 /**
@@ -24,6 +33,22 @@ function formatStatusWord(response: ApduResponse): string {
 function describeRetryCounter(response: ApduResponse): string {
   const isRetryCounter = response.sw1 === SW.VERIFY_FAILED && (response.sw2 & SW.HIGH_NIBBLE) === SW.RETRY_COUNTER_TAG;
   return isRetryCounter ? `: wrong PIN, ${response.sw2 & SW.LOW_NIBBLE} tries left` : '';
+}
+
+/** A command failed with a non-9000 status word (the card answered, but rejected it). */
+export class ApduStatusError extends Error {
+  /** The status word, SW1 ‖ SW2, as a 16-bit integer. */
+  readonly statusWord: number;
+
+  /**
+   * @param message - Human-readable description.
+   * @param statusWord - The status word returned by the card.
+   */
+  constructor(message: string, statusWord: number) {
+    super(message);
+    this.name = 'ApduStatusError';
+    this.statusWord = statusWord;
+  }
 }
 
 /**
@@ -69,6 +94,9 @@ export function hasMoreData(response: ApduResponse): boolean {
  * @param response - The failing response.
  * @returns An error describing the failure.
  */
-export function createStatusError(description: string, response: ApduResponse): Error {
-  return new Error(`${description} failed (SW=${formatStatusWord(response)}${describeRetryCounter(response)})`);
+export function createStatusError(description: string, response: ApduResponse): ApduStatusError {
+  return new ApduStatusError(
+    `${description} failed (SW=${formatStatusWord(response)}${describeRetryCounter(response)})`,
+    toStatusWord(response),
+  );
 }
