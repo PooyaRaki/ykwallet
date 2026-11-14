@@ -1,4 +1,5 @@
 import { faker } from '@faker-js/faker';
+import { secp256k1 } from '@noble/curves/secp256k1';
 import { type Address, type Hex, getAddress } from 'viem';
 import type { FirmwareVersion } from '#src/types/yubikey.types.ts';
 import { LOWER_CASE_HEX_LETTER, PRINTABLE_ASCII, UPPER_CASE_HEX_LETTER } from '#src/testing/testing.constants.ts';
@@ -116,4 +117,22 @@ export function fakeFirmwareVersion(): FirmwareVersion {
  */
 export function fakePassphrase(length = faker.number.int({ min: 1, max: 256 })): string {
   return faker.string.fromCharacters(PRINTABLE_ASCII, length);
+}
+
+/**
+ * A random uncompressed secp256k1 public key (a real curve point).
+ *
+ * @returns {Buffer} 65 bytes, `04 ‖ x ‖ y`.
+ */
+export function fakePublicKey(): Buffer {
+  return Buffer.from(secp256k1.getPublicKey(secp256k1.utils.randomPrivateKey(), false));
+}
+
+/**
+ * A random key creation time.
+ *
+ * @returns {number} Unix seconds, an unsigned 32-bit integer.
+ */
+export function fakeTimestamp(): number {
+  return faker.number.int({ min: 1, max: 0xff_ff_ff_ff });
 }

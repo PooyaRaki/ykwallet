@@ -1,0 +1,50 @@
+import { describe, expect, it } from 'bun:test';
+import { computeFingerprint, encodePublicKeyPacket } from '#src/openpgp/fingerprint.ts';
+import { fakeBytes, fakePublicKey, fakeTimestamp } from '#src/testing/faker.ts';
+import { hexBytes } from '#src/testing/hex-bytes.ts';
+
+describe('encodePublicKeyPacket', () => {
+  it('wraps the point in the fixed v4 ECDSA secp256k1 fields', () => {
+    const point = fakePublicKey();
+    const createdAt = fakeTimestamp();
+    const time = Buffer.alloc(4);
+    time.writeUInt32BE(createdAt);
+
+    const packet = encodePublicKeyPacket(point, createdAt);
+
+    expect(packet).toEqual(Buffer.concat([hexBytes('04'), time, hexBytes('13 05 2B 81 04 00 0A 02 03'), point]));
+  });
+
+  it('refuses a point that is not 65 bytes', () => {
+    expect(() => encodePublicKeyPacket(fakeBytes(64), fakeTimestamp())).toThrow('Public key must be 65 bytes');
+  });
+
+  it.each([-1, 2 ** 32, Number.NaN])('refuses the time %d', (createdAt) => {
+    expect(() => encodePublicKeyPacket(fakePublicKey(), createdAt)).toThrow();
+  });
+});
+
+describe('computeFingerprint', () => {
+  it('is 20 bytes and stable for the same key and time', () => {
+    const point = fakePublicKey();
+    const createdAt = fakeTimestamp();
+
+    expect(computeFingerprint(point, createdAt)).toHaveLength(20);
+    expect(computeFingerprint(point, createdAt)).toEqual(computeFingerprint(point, createdAt));
+  });
+
+  it('changes when the timestamp changes', () => {
+    const point = fakePublicKey();
+    const createdAt = fakeTimestamp();
+
+    expect(computeFingerprint(point, createdAt)).not.toEqual(
+      computeFingerprint(point, createdAt === 1 ? 2 : createdAt - 1),
+    );
+  });
+
+  it('changes when the key changes', () => {
+    const createdAt = fakeTimestamp();
+
+    expect(computeFingerprint(fakePublicKey(), createdAt)).not.toEqual(computeFingerprint(fakePublicKey(), createdAt));
+  });
+});
