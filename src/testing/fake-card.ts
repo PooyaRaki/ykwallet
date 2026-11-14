@@ -18,6 +18,8 @@ export interface FakeCardOptions {
   readonly pwStatus?: string;
   /** VERIFY response, hex. */
   readonly verifyResponse?: string;
+  /** Awaited before answering PSO:CDS (simulates the touch wait); a rejection fails the command. */
+  readonly beforeSign?: () => Promise<void>;
 }
 
 /** A fake OpenPGP card. */
@@ -69,9 +71,11 @@ export function fakeCard(options: FakeCardOptions = {}): FakeCard {
       verifiedPins.push(Buffer.from(apdu.subarray(5, 5 + (apdu[4] ?? 0))));
     }
     if (header === '002A9E9A') {
-      const digest = apdu.subarray(5, 5 + 32);
-      const signature = Buffer.from(secp256k1.sign(digest, privateKey).toCompactRawBytes());
-      return Promise.resolve(Buffer.concat([signature, hex('90 00')]));
+      const digest = Buffer.from(apdu.subarray(5, 5 + 32));
+      const touched = options.beforeSign?.() ?? Promise.resolve();
+      return touched.then(() =>
+        Buffer.concat([Buffer.from(secp256k1.sign(digest, privateKey).toCompactRawBytes()), hex('90 00')]),
+      );
     }
     const response = responses.get(header);
     return response === undefined ? Promise.reject(new Error(`unexpected ${header}`)) : Promise.resolve(response);

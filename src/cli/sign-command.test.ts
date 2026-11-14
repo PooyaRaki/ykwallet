@@ -6,6 +6,7 @@ import { FakeOutput } from '../testing/fake-output.ts';
 import { FakeReader } from '../testing/fake-reader.ts';
 import { FakeContext } from '../testing/fake-context.ts';
 import { FakeTerminal } from '../testing/fake-terminal.ts';
+import { FakeSignals } from '../testing/fake-signals.ts';
 import { fakeCard } from '../testing/fake-card.ts';
 
 const hash: Hex = `0x${'ab'.repeat(32)}`;
@@ -18,6 +19,7 @@ interface Run {
   readonly stderr: string;
   readonly terminal: FakeTerminal;
   readonly contexts: FakeContext[];
+  readonly signals: FakeSignals;
 }
 
 /**
@@ -50,7 +52,12 @@ function fakePcsc(...readerSets: FakeReader[][]): { factory: PcscFactory; contex
  * @param typed - Keystrokes for each prompt, in order.
  * @returns What happened.
  */
-async function run(args: readonly string[], readerSets: FakeReader[][], typed: readonly string[] = []): Promise<Run> {
+async function run(
+  args: readonly string[],
+  readerSets: FakeReader[][],
+  typed: readonly string[] = [],
+  signals = new FakeSignals(),
+): Promise<Run> {
   const terminal = new FakeTerminal();
   for (const keys of typed) {
     terminal.willType(keys);
@@ -58,8 +65,16 @@ async function run(args: readonly string[], readerSets: FakeReader[][], typed: r
   const stdout = new FakeOutput();
   const stderr = new FakeOutput();
   const { factory, contexts } = fakePcsc(...readerSets);
-  const exitCode = await runSignCommand({ args, terminal, stdout, stderr, createPcscContext: factory, timing });
-  return { exitCode, stdout: stdout.text, stderr: stderr.text, terminal, contexts };
+  const exitCode = await runSignCommand({
+    args,
+    terminal,
+    stdout,
+    stderr,
+    signals,
+    createPcscContext: factory,
+    timing,
+  });
+  return { exitCode, stdout: stdout.text, stderr: stderr.text, terminal, contexts, signals };
 }
 
 const signatureLine = /^0x[0-9a-f]{130}\n$/u;
@@ -93,8 +108,14 @@ describe('runSignCommand', () => {
   it('discovers, confirms the only key, checks it again, reads the PIN and prints only the signature', async () => {
     const card = fakeCard();
     const reader = new FakeReader('Yubico YubiKey 0', { card });
-    const { exitCode, stdout, stderr, terminal, contexts } = await run([hash], [[reader]], ['y\r', '123456\r']);
+    const { exitCode, stdout, stderr, terminal, contexts, signals } = await run(
+      [hash],
+      [[reader]],
+      ['y\r', '123456\r'],
+    );
     expect(exitCode).toBe(0);
+    expect(signals.handlerCount()).toBe(0);
+    expect(signals.exitCodes).toEqual([]);
     expect(await signerOf(stdout)).toBe(card.address);
     expect(stderr).toContain('Use this YubiKey? [y/N]: y\n');
     expect(stderr).toContain(`Signer:     ${card.address}\nsafeTxHash: ${hash}\n`);
@@ -209,7 +230,9 @@ describe('runSignCommand failures', () => {
     expect(stderr.split('\n')).toEqual([expect.any(String), '']);
     expect(contexts).toEqual([]);
   });
+});
 
+describe('runSignCommand reset failures', () => {
   it('fails when the signing session cannot reset the card', async () => {
     const card = fakeCard();
     const reader = new FakeReader('Yubico YubiKey 0', { card, disconnectError: new Error('reset failed') });
@@ -242,6 +265,7 @@ describe('runSignCommand failures', () => {
       terminal,
       stdout: new FakeOutput(),
       stderr,
+      signals: new FakeSignals(),
       createPcscContext: () => {
         // biome-ignore lint/style/useThrowOnlyError: tests a non-Error throw.
         throw 'PC/SC unavailable';
@@ -249,5 +273,37 @@ describe('runSignCommand failures', () => {
     });
     expect(exitCode).toBe(1);
     expect(stderr.text).toBe('Error: PC/SC unavailable\n');
+  });
+});
+
+describe('runSignCommand signals', () => {
+  it.each([
+    ['SIGINT', 130],
+    ['SIGTERM', 143],
+  ])('on %s during the touch wait, resets the card, exits %d and removes the handlers', async (signal, code) => {
+    const signals = new FakeSignals();
+    const handlersDuringTouch: number[] = [];
+    const card = fakeCard({
+      beforeSign: async () => {
+        handlersDuringTouch.push(signals.handlerCount());
+        signals.emit(signal);
+        await signals.exited;
+        throw new Error('Card Reader not connected');
+      },
+    });
+    const discovery = new FakeReader('Yubico YubiKey 0', { card });
+    const session = new FakeReader('Yubico YubiKey 0', { card });
+    const { stdout, contexts } = await run(
+      [hash, '--signer', card.address],
+      [[discovery], [session]],
+      ['123456\r'],
+      signals,
+    );
+    expect(handlersDuringTouch).toEqual([2]);
+    expect(signals.exitCodes).toEqual([code]);
+    expect(session.dispositions).toEqual([session.SCARD_RESET_CARD]);
+    expect(allResetAndReleased([discovery, session], contexts)).toBe(true);
+    expect(signals.handlerCount()).toBe(0);
+    expect(stdout).toBe('');
   });
 });

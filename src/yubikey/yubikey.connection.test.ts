@@ -194,6 +194,7 @@ describe('openYubiKeySession', () => {
     expect(remainingListeners(context, [other, chosen])).toBe(0);
     expect(context.closeCount).toBe(0);
 
+    await Promise.all([session.close(), session.close()]);
     await session.close();
     expect(chosen.dispositions).toEqual([chosen.SCARD_RESET_CARD]);
     expect(context.closeCount).toBe(1);

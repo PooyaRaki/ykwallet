@@ -21,6 +21,17 @@ export interface TextOutput {
   readonly write: (text: string) => unknown;
 }
 
+/** Termination signals the sign command handles while a card session is open. */
+export type TerminationSignal = 'SIGINT' | 'SIGTERM';
+
+/** The process signal API (`process` in production, a fake in tests). */
+export interface ProcessSignals {
+  readonly on: (signal: TerminationSignal, listener: () => void) => unknown;
+  readonly removeListener: (signal: TerminationSignal, listener: () => void) => unknown;
+  /** Ends the process with an exit code. */
+  readonly exit: (code: number) => unknown;
+}
+
 /** Validated command-line arguments. */
 export interface CliArguments {
   /** The safeTxHash to sign (Task 4 replaces this with a transaction JSON file). */
@@ -41,6 +52,8 @@ export interface CliDependencies {
   readonly stderr: TextOutput;
   /** Only the final signature. */
   readonly stdout: TextOutput;
+  /** Signal handling, so a signal during the card session still resets the card. */
+  readonly signals: ProcessSignals;
   /** Creates the PC/SC context. */
   readonly createPcscContext: PcscFactory;
   /** Reader wait timings (defaults to the production values). */

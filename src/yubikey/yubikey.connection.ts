@@ -5,6 +5,7 @@ import type {
   PcscFactory,
   ReaderTiming,
   ReaderProbeResult,
+  SessionGuard,
   PcscReaderStatus,
   YubiKeyConnection,
 } from '../types/yubikey.types.ts';
@@ -18,6 +19,18 @@ interface ReaderWait {
   readonly timing: ReaderTiming;
   /** Error message on timeout. */
   readonly notFoundMessage: string;
+}
+
+/** How to open a signing session. */
+interface SessionOptions {
+  /** Creates the PC/SC context. */
+  readonly createContext: PcscFactory;
+  /** Reader chosen during discovery. */
+  readonly readerName: string;
+  /** Reader wait timings. */
+  readonly timing: ReaderTiming;
+  /** Installed for the lifetime of the session (signal handlers). */
+  readonly guard: SessionGuard;
 }
 
 /**
@@ -277,15 +290,13 @@ export async function openYubiKeySession(
       throw new Error(goneMessage);
     }
     const protocol = await connectExclusive(reader);
+    let closing: Promise<void> | undefined;
     return {
       readerName,
       transmit: createTransmit(reader, protocol),
-      close: async (): Promise<void> => {
-        try {
-          await disconnectWithReset(reader);
-        } finally {
-          pcsc.close();
-        }
+      close: (): Promise<void> => {
+        closing ??= disconnectWithReset(reader).finally(() => pcsc.close());
+        return closing;
       },
     };
   } catch (error) {
@@ -296,30 +307,31 @@ export async function openYubiKeySession(
 
 /**
  * Runs `work` in one exclusive session to the named reader and always closes it (disconnect with reset, release
- * the context). If `work` fails, its error is reported even if closing fails too; if only closing fails, that error
- * is thrown.
+ * the context). The guard is installed as soon as the session is open and released after it is closed. If `work`
+ * fails, its error is reported even if closing fails too; if only closing fails, that error is thrown.
  *
- * @param createContext - Creates the PC/SC context.
- * @param readerName - Reader chosen during discovery.
- * @param timing - Reader wait timings.
+ * @param session - PC/SC factory, chosen reader, timings and the guard installed for the session's lifetime.
  * @param work - What to do with the open connection.
  * @returns What `work` returned.
  * @throws If opening, `work` or closing fails.
  */
 export async function withYubiKeySession<T>(
-  createContext: PcscFactory,
-  readerName: string,
-  timing: ReaderTiming,
+  session: SessionOptions,
   work: (connection: YubiKeyConnection) => Promise<T>,
 ): Promise<T> {
-  const connection = await openYubiKeySession(createContext, readerName, timing);
-  let result: T;
+  const connection = await openYubiKeySession(session.createContext, session.readerName, session.timing);
+  const release = session.guard(connection.close);
   try {
-    result = await work(connection);
-  } catch (error) {
-    await connection.close().catch(() => undefined);
-    throw error;
+    let result: T;
+    try {
+      result = await work(connection);
+    } catch (error) {
+      await connection.close().catch(() => undefined);
+      throw error;
+    }
+    await connection.close();
+    return result;
+  } finally {
+    release();
   }
-  await connection.close();
-  return result;
 }

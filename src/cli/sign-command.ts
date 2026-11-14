@@ -8,6 +8,7 @@ import { EXIT_CODE, PIN_PROMPT } from './cli.constants.ts';
 import type { SigningRequest } from '../types/safe.types.ts';
 import type { CliDependencies } from '../types/cli.types.ts';
 import { readMaskedInput } from './tty-input.ts';
+import { createSignalGuard } from './signal-guard.ts';
 import { InputCancelledError } from './input-cancelled-error.ts';
 import { PW1_MAX_LENGTH } from '../openpgp/openpgp.constants.ts';
 import { withYubiKeySession } from '../yubikey/yubikey.connection.ts';
@@ -96,7 +97,13 @@ export async function runSignCommand(deps: CliDependencies): Promise<number> {
     const request = prepareSigningRequest(args);
     const keys = await discoverYubiKeys(deps.createPcscContext, timing);
     const key = await selectYubiKey(keys, args.signer, deps);
-    const signature = await withYubiKeySession(deps.createPcscContext, key.readerName, timing, (connection) =>
+    const session = {
+      createContext: deps.createPcscContext,
+      readerName: key.readerName,
+      timing,
+      guard: createSignalGuard(deps.signals),
+    };
+    const signature = await withYubiKeySession(session, (connection) =>
       signInSession(connection.transmit, { deps, key, request, acceptInsecureCard: args.acceptInsecureCard }),
     );
     deps.stdout.write(`${signature}\n`);

@@ -34,9 +34,14 @@ export const ERASE_CHARACTER = '\b \b';
 export const EXIT_CODE = {
   SUCCESS: 0,
   FAILURE: 1,
-  /** The user cancelled with Ctrl+C or Ctrl+D (128 + SIGINT). */
+  /** The user cancelled with Ctrl+C or Ctrl+D, or SIGINT arrived (128 + SIGINT). */
   CANCELLED: 130,
+  /** SIGTERM arrived (128 + SIGTERM). */
+  TERMINATED: 143,
 } as const;
+
+/** How long a signal handler waits for the card reset before exiting anyway. */
+export const SIGNAL_CLOSE_TIMEOUT_MS = 2000;
 
 /** Usage line. */
 export const USAGE = 'Usage: bun sign 0x<64-hex-char safeTxHash> [--signer 0x<address>] [--i-accept-insecure-card]';
