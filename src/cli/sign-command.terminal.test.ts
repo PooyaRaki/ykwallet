@@ -1,0 +1,100 @@
+import { describe, expect, test as it } from 'bun:test';
+import type { Hex } from 'viem';
+import { FakeReader } from '../testing/fake-reader.ts';
+import { FakeTerminal } from '../testing/fake-terminal.ts';
+import { FakeSignals } from '../testing/fake-signals.ts';
+import { fakeCard } from '../testing/fake-card.ts';
+import { allResetAndReleased, runSign, signerOf } from '../testing/sign-run.ts';
+
+const hash: Hex = `0x${'ab'.repeat(32)}`;
+
+/**
+ * Recovers the signer of the signature printed on stdout, for {@link hash}.
+ *
+ * @param stdout - Captured stdout.
+ * @returns The recovered address, or undefined.
+ */
+function signerOfHash(stdout: string): Promise<Hex | undefined> {
+  return signerOf(stdout, hash);
+}
+
+describe('runSignCommand signals', () => {
+  it.each([
+    ['SIGINT', 130],
+    ['SIGTERM', 143],
+  ])('on %s during the touch wait, resets the card, exits %d and removes the handlers', async (signal, code) => {
+    const signals = new FakeSignals();
+    const terminal = new FakeTerminal();
+    const rawModesAtExit: boolean[] = [];
+    const handlersDuringTouch: number[] = [];
+    const card = fakeCard({
+      beforeSign: async () => {
+        handlersDuringTouch.push(signals.handlerCount());
+        signals.emit(signal);
+        await signals.exited;
+        rawModesAtExit.push(...terminal.rawModes);
+        throw new Error('Card Reader not connected');
+      },
+    });
+    const discovery = new FakeReader('Yubico YubiKey 0', { card });
+    const session = new FakeReader('Yubico YubiKey 0', { card });
+    const { stdout, contexts } = await runSign(
+      [hash, '--signer', card.address],
+      [[discovery], [session]],
+      ['123456\r'],
+      { signals, terminal },
+    );
+    expect(handlersDuringTouch).toEqual([2]);
+    expect(rawModesAtExit).toEqual([true, false]);
+    expect(signals.exitCodes).toEqual([code]);
+    expect(session.dispositions).toEqual([session.SCARD_RESET_CARD]);
+    expect(allResetAndReleased([discovery, session], contexts)).toBe(true);
+    expect(signals.handlerCount()).toBe(0);
+    expect(stdout).toBe('');
+  });
+});
+
+describe('runSignCommand terminal input', () => {
+  it('discards keystrokes typed ahead during discovery: they never become the key choice or the PIN', async () => {
+    const terminal = new FakeTerminal();
+    const card = fakeCard({
+      beforeSign: () => {
+        terminal.type('000000\r');
+        return Promise.resolve();
+      },
+    });
+    const reader = new FakeReader('Yubico YubiKey 0', { card });
+    const discovery = new FakeReader('Yubico YubiKey 0', { card: fakeCard() });
+    const pending = runSign([hash], [[discovery], [reader]], ['y\r', '123456\r'], { terminal });
+    terminal.type('n\r', '999999\r');
+    const { exitCode, stdout, stderr } = await pending;
+    expect(exitCode).toBe(0);
+    expect(await signerOfHash(stdout)).toBe(card.address);
+    expect(card.verifiedPins).toEqual([Buffer.from('123456')]);
+    expect(stderr).not.toContain('999999');
+    expect(stderr).not.toContain('000000');
+    expect(terminal.chunks.every((chunk) => chunk.every((byte) => byte === 0))).toBe(true);
+  });
+
+  it('raises SIGINT on Ctrl+C typed while no prompt is shown, which resets the card and exits 130', async () => {
+    const signals = new FakeSignals();
+    const terminal = new FakeTerminal();
+    const card = fakeCard({
+      beforeSign: async () => {
+        terminal.type('\u0003');
+        await signals.exited;
+        throw new Error('Card Reader not connected');
+      },
+    });
+    const discovery = new FakeReader('Yubico YubiKey 0', { card });
+    const session = new FakeReader('Yubico YubiKey 0', { card });
+    const args = [hash, '--signer', card.address];
+    const { stdout, contexts } = await runSign(args, [[discovery], [session]], ['123456\r'], { signals, terminal });
+    expect(signals.raised).toEqual(['SIGINT']);
+    expect(signals.exitCodes).toEqual([130]);
+    expect(session.dispositions).toEqual([session.SCARD_RESET_CARD]);
+    expect(allResetAndReleased([discovery, session], contexts)).toBe(true);
+    expect(terminal.rawModes).toEqual([true, false]);
+    expect(stdout).toBe('');
+  });
+});

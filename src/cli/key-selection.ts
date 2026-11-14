@@ -2,19 +2,22 @@ import { type Hex, isAddressEqual } from 'viem';
 import { keyChoiceSchema } from './cli.schemas.ts';
 import { readVisibleLine } from './tty-input.ts';
 import { parseWith } from '../utils/validation.ts';
+import type { RawTerminal } from './raw-terminal.ts';
+import { toPrintable } from '../utils/printable.ts';
 import { formatFirmware } from '../openpgp/firmware.ts';
 import { NO_USABLE_MESSAGE } from '../yubikey/yubikey.constants.ts';
-import type { TerminalInput, TextOutput } from '../types/cli.types.ts';
+import type { TextOutput } from '../types/cli.types.ts';
 import type { AvailableYubiKey, DiscoveredYubiKey } from '../types/yubikey.types.ts';
 
 /** Terminal streams used for the selection. */
 interface SelectionIo {
-  readonly terminal: TerminalInput;
+  readonly terminal: RawTerminal;
   readonly stderr: TextOutput;
 }
 
 /**
- * Formats one line of the key list.
+ * Formats one line of the key list. The reader name and failure reason come from PC/SC and the card, so they are
+ * made printable.
  *
  * @param key - Discovered key.
  * @param marker - Number (or marker) shown before an available key.
@@ -22,8 +25,8 @@ interface SelectionIo {
  */
 function formatKey(key: DiscoveredYubiKey, marker: string): string {
   return key.available
-    ? `  ${marker}) serial ${key.serial}  firmware ${formatFirmware(key.firmwareVersion)}  ${key.address}  (${key.readerName})`
-    : `  -) unavailable: ${key.reason}  (${key.readerName})`;
+    ? `  ${marker}) serial ${key.serial}  firmware ${formatFirmware(key.firmwareVersion)}  ${key.address}  (${toPrintable(key.readerName)})`
+    : `  -) unavailable: ${toPrintable(key.reason)}  (${toPrintable(key.readerName)})`;
 }
 
 /**

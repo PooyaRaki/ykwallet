@@ -27,6 +27,9 @@ export const KEY_CHOICE_PATTERN = /^[1-9]\d*$/u;
 /** Longest answer the visible line reader accepts (a key number, `y`, `sign`). */
 export const MAX_VISIBLE_INPUT_LENGTH = 16;
 
+/** How long input is discarded before each prompt is written, so type-ahead never becomes an answer. */
+export const TYPE_AHEAD_DRAIN_MS = 25;
+
 /** Terminal sequence that erases the last echoed character. */
 export const ERASE_CHARACTER = '\b \b';
 

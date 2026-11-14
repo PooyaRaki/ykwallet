@@ -5,6 +5,14 @@ import type { TextOutput } from '../types/cli.types.ts';
 export class FakeOutput implements TextOutput {
   /** Everything written. */
   text = '';
+  private readonly onWrite: ((text: string) => void) | undefined;
+
+  /**
+   * @param onWrite - Called after each write (lets a fake user react to prompts).
+   */
+  constructor(onWrite?: (text: string) => void) {
+    this.onWrite = onWrite;
+  }
 
   /**
    * Records text.
@@ -13,5 +21,6 @@ export class FakeOutput implements TextOutput {
    */
   write(text: string): void {
     this.text += text;
+    this.onWrite?.(text);
   }
 }

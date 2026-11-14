@@ -1,6 +1,7 @@
 import { describe, expect, test as it } from 'bun:test';
 import type { Transmit } from '../types/apdu.types.ts';
 import { fakeCard, hex } from '../testing/fake-card.ts';
+import { CODE_POINT as CP, char, escaped } from '../testing/unicode.ts';
 import { FakeReader } from '../testing/fake-reader.ts';
 import { FakeContext } from '../testing/fake-context.ts';
 import { openYubiKeySession, probeYubiKeyReaders } from './yubikey.connection.ts';
@@ -144,6 +145,25 @@ describe('probeYubiKeyReaders failures', () => {
     );
     context.attach(new FakeReader(readerA, { card: fakeCard() }));
     expect(await result).toEqual([{ readerName: readerA, available: false, reason: 'boom' }]);
+  });
+});
+
+describe('probeYubiKeyReaders display safety', () => {
+  it('makes the failure reason printable', async () => {
+    const context = new FakeContext();
+    const result = probeYubiKeyReaders(
+      () => context,
+      () => Promise.reject(new Error(`bad${char(CP.ESC)}[31m card${char(CP.RIGHT_TO_LEFT_OVERRIDE)}\rrest`)),
+      timing,
+    );
+    context.attach(new FakeReader(readerA, { card: fakeCard() }));
+    expect(await result).toEqual([
+      {
+        readerName: readerA,
+        available: false,
+        reason: `bad${escaped(CP.ESC)}[31m card${escaped(CP.RIGHT_TO_LEFT_OVERRIDE)}${escaped(CP.CR)}rest`,
+      },
+    ]);
   });
 });
 

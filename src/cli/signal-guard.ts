@@ -36,7 +36,10 @@ async function closeWithin(close: () => Promise<void>, timeoutMs: number): Promi
  * @param timeoutMs - How long to wait for the reset before exiting anyway.
  * @returns The guard; calling it installs the handlers and returns their remover.
  */
-export function createSignalGuard(signals: ProcessSignals, timeoutMs = SIGNAL_CLOSE_TIMEOUT_MS): SessionGuard {
+export function createSignalGuard(
+  signals: Pick<ProcessSignals, 'on' | 'removeListener' | 'exit'>,
+  timeoutMs = SIGNAL_CLOSE_TIMEOUT_MS,
+): SessionGuard {
   return (close) => {
     let closing = false;
     const handlers = [...EXIT_CODE_BY_SIGNAL].map(([signal, code]) => {

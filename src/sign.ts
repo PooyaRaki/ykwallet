@@ -16,6 +16,11 @@ process.exitCode = await runSignCommand({
   terminal: process.stdin,
   stdout: process.stdout,
   stderr: process.stderr,
-  signals: process,
+  signals: {
+    on: (signal, listener) => process.on(signal, listener),
+    removeListener: (signal, listener) => process.removeListener(signal, listener),
+    exit: (code) => process.exit(code),
+    raise: (signal) => process.kill(process.pid, signal),
+  },
   createPcscContext: pcsclite,
 });

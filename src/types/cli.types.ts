@@ -30,6 +30,8 @@ export interface ProcessSignals {
   readonly removeListener: (signal: TerminationSignal, listener: () => void) => unknown;
   /** Ends the process with an exit code. */
   readonly exit: (code: number) => unknown;
+  /** Sends a signal to this process (raw mode stops the terminal from raising SIGINT on Ctrl+C itself). */
+  readonly raise: (signal: TerminationSignal) => unknown;
 }
 
 /** Validated command-line arguments. */
@@ -46,7 +48,7 @@ export interface CliArguments {
 export interface CliDependencies {
   /** Command-line arguments after the script name. */
   readonly args: readonly string[];
-  /** Interactive terminal input (PIN, key choice). */
+  /** Interactive terminal input (key choice, confirmation, PIN); held in raw mode for the whole command. */
   readonly terminal: TerminalInput;
   /** Prompts, progress, warnings and errors. */
   readonly stderr: TextOutput;

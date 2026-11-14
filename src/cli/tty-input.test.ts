@@ -1,5 +1,5 @@
 import { describe, expect, test as it } from 'bun:test';
-import { FakeOutput } from '../testing/fake-output.ts';
+import { RawTerminal } from './raw-terminal.ts';
 import { FakeTerminal } from '../testing/fake-terminal.ts';
 import { readMaskedInput, readVisibleLine } from './tty-input.ts';
 import { InputCancelledError } from './input-cancelled-error.ts';
@@ -8,48 +8,53 @@ const masked = { prompt: 'PIN: ', label: 'PIN', maxBytes: 8 } as const;
 const visible = { prompt: 'Pick: ', label: 'Choice' } as const;
 
 /**
+ * Opens a raw terminal on a fake whose user types the given chunks at the first prompt.
+ *
+ * @param chunks - Keystrokes.
+ * @returns The fake and the raw terminal.
+ */
+function openTerminal(...chunks: (string | Buffer)[]): { terminal: FakeTerminal; raw: RawTerminal } {
+  const terminal = new FakeTerminal().willType(...chunks);
+  return { terminal, raw: RawTerminal.open(terminal, { onInterrupt: () => undefined, drainMs: 0 }) };
+}
+
+/**
  * Starts a masked read, types the chunks and returns the outcome.
  *
  * @param chunks - Keystrokes.
- * @returns The terminal, output and the pending read.
+ * @returns The terminal, its screen text accessor and the pending read.
  */
 function typeMasked(...chunks: (string | Buffer)[]): {
   terminal: FakeTerminal;
-  output: FakeOutput;
   result: Promise<Buffer>;
 } {
-  const terminal = new FakeTerminal().willType(...chunks);
-  const output = new FakeOutput();
-  return { terminal, output, result: readMaskedInput(terminal, output, masked) };
+  const { terminal, raw } = openTerminal(...chunks);
+  return { terminal, result: readMaskedInput(raw, terminal.screen, masked) };
 }
 
 const DEL = '\u007f';
 const BS = '\u0008';
 
-/** Terminal state after a read that restored everything. */
-const restored = { rawModes: [true, false], pauseCount: 1, dataListeners: 0 };
-
 /**
- * Captures what matters to check that the terminal was restored.
+ * Checks that the terminal is back to discarding input in raw mode after a read.
  *
  * @param terminal - Fake terminal.
- * @returns Raw-mode switches, pause count and remaining data listeners.
+ * @returns Raw-mode switches and remaining data listeners.
  */
-function terminalState(terminal: FakeTerminal): typeof restored {
-  return {
-    rawModes: terminal.rawModes,
-    pauseCount: terminal.pauseCount,
-    dataListeners: terminal.listenerCount('data'),
-  };
+function terminalState(terminal: FakeTerminal): { rawModes: boolean[]; dataListeners: number } {
+  return { rawModes: terminal.rawModes, dataListeners: terminal.listenerCount('data') };
 }
+
+/** Terminal state after a read: still raw, only the discarding listener left. */
+const idle = { rawModes: [true], dataListeners: 1 };
 
 describe('readMaskedInput', () => {
   it('returns the typed bytes without echoing them, and restores the terminal', async () => {
-    const { terminal, output, result } = typeMasked('12', '34\r');
+    const { terminal, result } = typeMasked('12', '34\r');
     const pin = await result;
     expect(pin).toEqual(Buffer.from('1234'));
-    expect(output.text).toBe('PIN: \n');
-    expect(terminalState(terminal)).toEqual(restored);
+    expect(terminal.screen.text).toBe('PIN: \n');
+    expect(terminalState(terminal)).toEqual(idle);
   });
 
   it('zeroes every incoming chunk after copying it', async () => {
@@ -95,7 +100,7 @@ describe('readMaskedInput limits', () => {
   it('rejects input longer than maxBytes and restores the terminal', async () => {
     const { terminal, result } = typeMasked('123456789\r');
     await expect(result).rejects.toThrow('PIN is longer than 8 bytes');
-    expect(terminalState(terminal)).toEqual(restored);
+    expect(terminalState(terminal)).toEqual(idle);
     expect(terminal.chunks[0]?.every((byte) => byte === 0)).toBe(true);
   });
 
@@ -103,12 +108,12 @@ describe('readMaskedInput limits', () => {
     ['Ctrl+C', '\u0003'],
     ['Ctrl+D', '\u0004'],
   ])('cancels on %s', async (_name, key) => {
-    const { terminal, output, result } = typeMasked(`12${key}`);
+    const { terminal, result } = typeMasked(`12${key}`);
     const error = await result.catch((caught: unknown) => caught);
     expect(error).toBeInstanceOf(InputCancelledError);
     expect((error as Error).message).toBe('PIN entry cancelled');
-    expect(output.text).toBe('PIN: \n');
-    expect(terminalState(terminal)).toEqual(restored);
+    expect(terminal.screen.text).toBe('PIN: \n');
+    expect(terminalState(terminal)).toEqual(idle);
   });
 
   it('returns a copy that does not share memory with the working buffer', async () => {
@@ -116,64 +121,48 @@ describe('readMaskedInput limits', () => {
     const pin = await result;
     expect(pin.buffer.byteLength).toBe(pin.length);
   });
-
-  it('refuses a non-TTY stdin without touching it', async () => {
-    const terminal = new FakeTerminal(false);
-    await expect(readMaskedInput(terminal, new FakeOutput(), masked)).rejects.toThrow(
-      'PIN must be entered on an interactive terminal',
-    );
-    expect(terminal.rawModes).toEqual([]);
-  });
-
-  it('refuses a TTY without raw mode support', async () => {
-    const terminal = new FakeTerminal();
-    const noRawMode = {
-      // biome-ignore lint/style/useNamingConvention: property name is defined by Node's tty.ReadStream.
-      isTTY: true,
-      on: terminal.on.bind(terminal),
-      removeListener: terminal.removeListener.bind(terminal),
-      resume: terminal.resume.bind(terminal),
-      pause: terminal.pause.bind(terminal),
-    };
-    await expect(readMaskedInput(noRawMode, new FakeOutput(), masked)).rejects.toThrow(
-      'PIN must be entered on an interactive terminal',
-    );
-  });
 });
 
 describe('readVisibleLine', () => {
   it('echoes printable ASCII and returns the line', async () => {
-    const terminal = new FakeTerminal().willType('1', '2\r');
-    const output = new FakeOutput();
-    expect(await readVisibleLine(terminal, output, visible)).toBe('12');
-    expect(output.text).toBe('Pick: 12\n');
-    expect(terminalState(terminal)).toEqual(restored);
+    const { terminal, raw } = openTerminal('1', '2\r');
+    expect(await readVisibleLine(raw, terminal.screen, visible)).toBe('12');
+    expect(terminal.screen.text).toBe('Pick: 12\n');
+    expect(terminalState(terminal)).toEqual(idle);
   });
 
   it('erases on backspace and ignores control and non-ASCII bytes', async () => {
-    const terminal = new FakeTerminal().willType(`ab${DEL}`, `${BS}c`, '\u001bé\t', DEL, `${DEL}y\n`);
-    const output = new FakeOutput();
-    expect(await readVisibleLine(terminal, output, visible)).toBe('y');
-    expect(output.text).toBe('Pick: ab\b \b\b \bc\b \by\n');
+    const { terminal, raw } = openTerminal(`ab${DEL}`, `${BS}c`, '\u001bé\t', DEL, `${DEL}y\n`);
+    expect(await readVisibleLine(raw, terminal.screen, visible)).toBe('y');
+    expect(terminal.screen.text).toBe('Pick: ab\b \b\b \bc\b \by\n');
   });
 
   it('rejects more than 16 characters', async () => {
-    const terminal = new FakeTerminal().willType('x'.repeat(17));
-    const result = readVisibleLine(terminal, new FakeOutput(), visible);
+    const { terminal, raw } = openTerminal('x'.repeat(17));
+    const result = readVisibleLine(raw, terminal.screen, visible);
     await expect(result).rejects.toThrow('Choice is longer than 16 characters');
-    expect(terminalState(terminal)).toEqual(restored);
+    expect(terminalState(terminal)).toEqual(idle);
   });
 
   it('cancels on Ctrl+C', async () => {
-    const terminal = new FakeTerminal().willType('1\u0003');
-    const error = await readVisibleLine(terminal, new FakeOutput(), visible).catch((caught: unknown) => caught);
+    const { terminal, raw } = openTerminal('1\u0003');
+    const error = await readVisibleLine(raw, terminal.screen, visible).catch((caught: unknown) => caught);
     expect(error).toBeInstanceOf(InputCancelledError);
     expect((error as Error).message).toBe('Choice entry cancelled');
   });
 
-  it('refuses a non-TTY stdin', async () => {
-    await expect(readVisibleLine(new FakeTerminal(false), new FakeOutput(), visible)).rejects.toThrow(
-      'Choice must be entered on an interactive terminal',
-    );
+  it('never takes keystrokes typed before the prompt', async () => {
+    const { terminal, raw } = openTerminal('ok\r');
+    terminal.type('sign\r');
+    expect(await readVisibleLine(raw, terminal.screen, visible)).toBe('ok');
+    expect(terminal.screen.text).toBe('Pick: ok\n');
+  });
+});
+
+describe('readMaskedInput type-ahead', () => {
+  it('never takes keystrokes typed before the prompt as the PIN', async () => {
+    const { terminal, result } = typeMasked('123456\r');
+    terminal.type('999999\r');
+    expect(await result).toEqual(Buffer.from('123456'));
   });
 });

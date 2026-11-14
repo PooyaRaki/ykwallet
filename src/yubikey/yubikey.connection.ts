@@ -1,4 +1,5 @@
 import type { Transmit } from '../types/apdu.types.ts';
+import { toPrintable } from '../utils/printable.ts';
 import type {
   PcscReader,
   PcscContext,
@@ -44,14 +45,14 @@ function isYubiKeyReader(reader: PcscReader): boolean {
 }
 
 /**
- * Turns a failure into a one-line reason.
+ * Turns a failure into a one-line, printable reason (PC/SC and card errors are untrusted text).
  *
  * @param error - What was thrown.
- * @returns The first line of its message.
+ * @returns The first line of its message, with unprintable characters escaped.
  */
 function describeFailure(error: unknown): string {
   const message = error instanceof Error ? error.message : String(error);
-  return message.split('\n', 1)[0] ?? message;
+  return toPrintable(message.split('\n', 1)[0] ?? message);
 }
 
 /**

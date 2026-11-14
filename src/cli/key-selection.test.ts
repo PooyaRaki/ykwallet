@@ -2,8 +2,9 @@ import { describe, expect, test as it } from 'bun:test';
 import { type Hex, getAddress } from 'viem';
 import { selectYubiKey } from './key-selection.ts';
 import type { DiscoveredYubiKey } from '../types/yubikey.types.ts';
-import { FakeOutput } from '../testing/fake-output.ts';
+import { RawTerminal } from './raw-terminal.ts';
 import { FakeTerminal } from '../testing/fake-terminal.ts';
+import { CODE_POINT as CP, char, escaped } from '../testing/unicode.ts';
 
 const addressA: Hex = getAddress(`0x${'a1'.repeat(20)}`);
 const addressB: Hex = getAddress(`0x${'b2'.repeat(20)}`);
@@ -40,22 +41,24 @@ async function select(
   keys: readonly DiscoveredYubiKey[],
   signer: Hex | undefined,
   typed?: string,
-): Promise<{ outcome: unknown; stderr: string; terminal: FakeTerminal }> {
+): Promise<{ outcome: unknown; stderr: string }> {
   const terminal = new FakeTerminal();
   if (typed !== undefined) {
     terminal.willType(typed);
   }
-  const stderr = new FakeOutput();
-  const outcome = await selectYubiKey(keys, signer, { terminal, stderr }).catch((error: unknown) => error);
-  return { outcome, stderr: stderr.text, terminal };
+  const raw = RawTerminal.open(terminal, { onInterrupt: () => undefined, drainMs: 0 });
+  const outcome = await selectYubiKey(keys, signer, { terminal: raw, stderr: terminal.screen }).catch(
+    (error: unknown) => error,
+  );
+  raw.close();
+  return { outcome, stderr: terminal.screen.text };
 }
 
 describe('selectYubiKey with --signer', () => {
   it('picks the one key whose address matches, case-insensitively, without prompting', async () => {
-    const { outcome, stderr, terminal } = await select([keyA, busy, keyB], addressB.toLowerCase() as Hex);
+    const { outcome, stderr } = await select([keyA, busy, keyB], addressB.toLowerCase() as Hex);
     expect(outcome).toBe(keyB);
     expect(stderr).toBe(`Using YubiKey:\n  *) serial 00000002  firmware 5.4.3  ${addressB}  (Yubico YubiKey 2)\n`);
-    expect(terminal.rawModes).toEqual([]);
   });
 
   it('aborts with the discovered list when no key matches', async () => {
@@ -100,5 +103,26 @@ describe('selectYubiKey without --signer', () => {
     const { outcome, stderr } = await select([busy], undefined);
     expect((outcome as Error).message).toBe('No usable YubiKey found. If gpg is running, run: gpgconf --kill scdaemon');
     expect(stderr).toBe(`Discovered YubiKeys:\n${listBusy}\n`);
+  });
+});
+
+describe('selectYubiKey display safety', () => {
+  it('escapes control characters in reader names and failure reasons', async () => {
+    const hostile: DiscoveredYubiKey = {
+      ...keyA,
+      readerName: `Yubico YubiKey${char(CP.ESC)}[2J${char(CP.RIGHT_TO_LEFT_OVERRIDE)}0`,
+    };
+    const failing: DiscoveredYubiKey = {
+      available: false,
+      readerName: 'Yubico\rYubiKey 1',
+      reason: `card says ${char(CP.ESC)}]0;pwned${char(CP.BEL)}`,
+    };
+    const { stderr } = await select([hostile, failing], undefined, 'y\r');
+    const escapedName = `Yubico YubiKey${escaped(CP.ESC)}[2J${escaped(CP.RIGHT_TO_LEFT_OVERRIDE)}0`;
+    expect(stderr).toContain(`  1) serial 00000001  firmware 5.7.2  ${addressA}  (${escapedName})`);
+    expect(stderr).toContain(
+      `  -) unavailable: card says ${escaped(CP.ESC)}]0;pwned${escaped(CP.BEL)}  (Yubico${escaped(CP.CR)}YubiKey 1)`,
+    );
+    expect(stderr).not.toContain(char(CP.ESC));
   });
 });

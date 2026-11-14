@@ -1,8 +1,15 @@
 // Test double for a TTY stdin. Only imported by tests.
 import { EventEmitter } from 'node:events';
+import { FakeOutput } from './fake-output.ts';
 import type { TerminalInput } from '../types/cli.types.ts';
 
-/** A fake TTY stdin that records raw-mode switches and lets tests type keystrokes. */
+/** What a prompt written to the screen ends with. */
+const PROMPT_END = ': ';
+
+/**
+ * A fake TTY stdin that records raw-mode switches and lets tests type keystrokes. Scripted keystrokes are typed
+ * when a prompt appears on {@link FakeTerminal.screen}, like a user who answers what they see.
+ */
 export class FakeTerminal extends EventEmitter implements TerminalInput {
   // biome-ignore lint/style/useNamingConvention: property name is defined by Node's tty.ReadStream.
   readonly isTTY: boolean;
@@ -10,11 +17,13 @@ export class FakeTerminal extends EventEmitter implements TerminalInput {
   readonly rawModes: boolean[] = [];
   /** Every chunk emitted, so tests can check they were zeroed. */
   readonly chunks: Buffer[] = [];
+  /** The stderr the fake user reads; each prompt written to it makes them type the next scripted keystrokes. */
+  readonly screen: FakeOutput = new FakeOutput((text) => this.onScreen(text));
   /** Number of pause calls. */
   pauseCount = 0;
   /** Number of resume calls. */
   resumeCount = 0;
-  /** Keystrokes queued for the next reads, one entry per read. */
+  /** Keystrokes queued for the next prompts, one entry per prompt. */
   private readonly script: (string | Buffer)[][] = [];
 
   /**
@@ -34,13 +43,9 @@ export class FakeTerminal extends EventEmitter implements TerminalInput {
     this.rawModes.push(mode);
   }
 
-  /** Starts a read: types the next scripted keystrokes, if any. */
+  /** Records a resume. */
   resume(): void {
     this.resumeCount += 1;
-    const next = this.script.shift();
-    if (next !== undefined) {
-      queueMicrotask(() => this.type(...next));
-    }
   }
 
   /** Records a pause. */
@@ -62,13 +67,25 @@ export class FakeTerminal extends EventEmitter implements TerminalInput {
   }
 
   /**
-   * Queues keystrokes for a future read; each call scripts one read.
+   * Queues keystrokes for a future prompt; each call scripts the answer to one prompt.
    *
-   * @param chunks - Chunks typed when that read starts.
+   * @param chunks - Chunks typed when that prompt appears.
    * @returns This terminal.
    */
   willType(...chunks: (string | Buffer)[]): this {
     this.script.push(chunks);
     return this;
+  }
+
+  /**
+   * Types the next scripted answer when a prompt appears.
+   *
+   * @param text - Text written to the screen.
+   */
+  private onScreen(text: string): void {
+    const next = text.endsWith(PROMPT_END) ? this.script.shift() : undefined;
+    if (next !== undefined) {
+      queueMicrotask(() => this.type(...next));
+    }
   }
 }
