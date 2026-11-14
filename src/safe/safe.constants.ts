@@ -1,0 +1,118 @@
+import { parseAbi } from 'viem';
+
+/** Safe versions whose EIP-712 domain is `{ chainId, verifyingContract }`; older ones use another domain. */
+export const SUPPORTED_SAFE_VERSIONS = ['1.3.0', '1.4.1', '1.5.0'] as const;
+
+/** EIP-712 types of a Safe transaction, fields in contract order. */
+export const SAFE_TX_TYPES = {
+  // biome-ignore lint/style/useNamingConvention: EIP-712 type name defined by the Safe contracts.
+  SafeTx: [
+    { name: 'to', type: 'address' },
+    { name: 'value', type: 'uint256' },
+    { name: 'data', type: 'bytes' },
+    { name: 'operation', type: 'uint8' },
+    { name: 'safeTxGas', type: 'uint256' },
+    { name: 'baseGas', type: 'uint256' },
+    { name: 'gasPrice', type: 'uint256' },
+    { name: 'gasToken', type: 'address' },
+    { name: 'refundReceiver', type: 'address' },
+    { name: 'nonce', type: 'uint256' },
+  ],
+} as const;
+
+/** Largest transaction file accepted (1 MiB). */
+export const MAX_TRANSACTION_FILE_BYTES = 1024 * 1024;
+
+/** A uint256 as a decimal string: digits only, no sign, no leading zero. */
+export const DECIMAL_PATTERN = /^(?:0|[1-9][0-9]*)$/u;
+
+/** Number of decimal digits of 2^256 - 1. */
+export const MAX_UINT256_DIGITS = 78;
+
+/** `0x`-prefixed hex bytes (possibly none). */
+export const HEX_DATA_PATTERN = /^0x(?:[0-9a-fA-F]{2})*$/u;
+
+/** Safe operation codes. */
+export const OPERATION = { CALL: 0, DELEGATECALL: 1 } as const;
+
+/** Display names of the operation codes. */
+export const OPERATION_NAMES: ReadonlyMap<number, string> = new Map([
+  [OPERATION.CALL, 'CALL'],
+  [OPERATION.DELEGATECALL, 'DELEGATECALL'],
+]);
+
+/** Names of well-known chains. */
+export const CHAIN_NAMES: ReadonlyMap<number, string> = new Map([
+  [1, 'Ethereum'],
+  [10, 'Optimism'],
+  [56, 'BNB Smart Chain'],
+  [100, 'Gnosis'],
+  [137, 'Polygon'],
+  [8453, 'Base'],
+  [42_161, 'Arbitrum One'],
+  [11_155_111, 'Sepolia'],
+]);
+
+/** Shown for any other chain id. */
+export const UNKNOWN_CHAIN_NAME = 'unknown chain';
+
+/** An `approve` amount at or above this is flagged as unlimited or excessive. */
+export const UNLIMITED_APPROVAL_THRESHOLD = 2n ** 128n;
+
+/** Most inner transactions accepted in one MultiSend payload. */
+export const MAX_MULTISEND_TRANSACTIONS = 64;
+
+/** Byte sizes of the packed MultiSend transaction header. */
+export const MULTISEND_LAYOUT = {
+  OPERATION_BYTES: 1,
+  TO_BYTES: 20,
+  VALUE_BYTES: 32,
+  DATA_LENGTH_BYTES: 32,
+} as const;
+
+/** Size of a function selector. */
+export const SELECTOR_BYTES = 4;
+
+/** Calls this tool decodes: ERC-20 transfers and approvals, Safe configuration changes and MultiSend. */
+export const KNOWN_FUNCTIONS_ABI = parseAbi([
+  'function transfer(address to, uint256 amount)',
+  'function approve(address spender, uint256 amount)',
+  'function transferFrom(address from, address to, uint256 amount)',
+  'function addOwnerWithThreshold(address owner, uint256 threshold)',
+  'function removeOwner(address prevOwner, address owner, uint256 threshold)',
+  'function swapOwner(address prevOwner, address oldOwner, address newOwner)',
+  // biome-ignore lint/security/noSecrets: an ABI signature, not a secret.
+  'function changeThreshold(uint256 threshold)',
+  'function enableModule(address module)',
+  'function disableModule(address prevModule, address module)',
+  'function setGuard(address guard)',
+  'function setFallbackHandler(address handler)',
+  'function multiSend(bytes transactions)',
+]);
+
+/** What each known function is, as shown to the user. */
+export const FUNCTION_LABELS: ReadonlyMap<string, string> = new Map([
+  ['transfer', 'ERC-20 transfer'],
+  ['approve', 'ERC-20 approve'],
+  ['transferFrom', 'ERC-20 transferFrom'],
+  ['addOwnerWithThreshold', 'Safe addOwnerWithThreshold'],
+  ['removeOwner', 'Safe removeOwner'],
+  ['swapOwner', 'Safe swapOwner'],
+  ['changeThreshold', 'Safe changeThreshold'],
+  ['enableModule', 'Safe enableModule'],
+  ['disableModule', 'Safe disableModule'],
+  ['setGuard', 'Safe setGuard'],
+  ['setFallbackHandler', 'Safe setFallbackHandler'],
+]);
+
+/** Warning for each Safe configuration change. */
+export const SAFE_CONFIG_WARNINGS: ReadonlyMap<string, string> = new Map([
+  ['addOwnerWithThreshold', 'adds a Safe owner and changes the threshold'],
+  ['removeOwner', 'removes a Safe owner and changes the threshold'],
+  ['swapOwner', 'replaces a Safe owner'],
+  ['changeThreshold', 'changes the Safe threshold'],
+  ['enableModule', 'enables a Safe module, which can execute any transaction without the owners'],
+  ['disableModule', 'disables a Safe module'],
+  ['setGuard', 'sets the Safe guard, which can block every future transaction'],
+  ['setFallbackHandler', 'sets the Safe fallback handler, which handles any call the Safe does not know'],
+]);

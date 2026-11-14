@@ -15,7 +15,8 @@ import { InputCancelledError } from './input-cancelled-error.ts';
 import { PW1_MAX_LENGTH } from '../openpgp/openpgp.constants.ts';
 import { withYubiKeySession } from '../yubikey/yubikey.connection.ts';
 import { DEFAULT_READER_TIMING } from '../yubikey/yubikey.constants.ts';
-import { confirmSigningRequest, prepareSigningRequest } from './signing-request.ts';
+import { confirmSigningRequest } from './confirm.ts';
+import { loadSigningRequest } from '../safe/safe-transaction.ts';
 import { discoverYubiKeys, readKeyIdentity } from '../yubikey/yubikey.discovery.ts';
 import type { AvailableYubiKey, KeyIdentity } from '../types/yubikey.types.ts';
 
@@ -56,7 +57,7 @@ async function signInSession(transmit: Transmit, context: SessionContext): Promi
   const identity = await readKeyIdentity(transmit);
   assertSameKey(key, identity);
   enforceCardPolicy(identity.info, context.acceptInsecureCard, deps.stderr);
-  await confirmSigningRequest(request, key, deps.stderr);
+  await confirmSigningRequest(request, key, { terminal, stderr: deps.stderr });
   return await signSafeTxHash({
     transmit,
     hash: request.hash,
@@ -107,8 +108,8 @@ function restoringTerminalOnExit(
 }
 
 /**
- * Flow steps 2–10 with the terminal in raw mode: prepare the request, discover and select a key, then sign in one
- * exclusive session.
+ * Flow steps 2–10 with the terminal in raw mode: load the transaction file and compute its hash locally, discover and
+ * select a key, then sign that hash in one exclusive session.
  *
  * @param deps - Dependencies.
  * @param args - Validated arguments.
@@ -117,7 +118,7 @@ function restoringTerminalOnExit(
  */
 async function signInteractively(deps: CliDependencies, args: CliArguments, terminal: RawTerminal): Promise<Hex> {
   const timing = deps.timing ?? DEFAULT_READER_TIMING;
-  const request = prepareSigningRequest(args);
+  const request = await loadSigningRequest(args.transactionFile);
   const keys = await discoverYubiKeys(deps.createPcscContext, timing);
   const key = await selectYubiKey(keys, args.signer, { terminal, stderr: deps.stderr });
   const session = {
@@ -138,9 +139,10 @@ async function signInteractively(deps: CliDependencies, args: CliArguments, term
 }
 
 /**
- * The `bun sign` command: parse arguments, put the terminal in raw mode (failing fast without a TTY), prepare the
- * request, discover and select a YubiKey, then in one exclusive session re-check it, apply the card policy, confirm,
- * read the PIN, verify, sign and print the signature to stdout. The terminal stays in raw mode until the end, so
+ * The `bun sign` command: parse arguments, put the terminal in raw mode (failing fast without a TTY), load and
+ * validate the Safe transaction file and compute its safeTxHash locally, discover and select a YubiKey, then in one
+ * exclusive session re-check it, apply the card policy, show the decoded transaction and require `sign`, read the
+ * PIN, verify, sign the computed hash and print the signature to stdout. The terminal stays in raw mode until the end, so
  * type-ahead is never echoed nor taken as an answer; Ctrl+C outside a prompt raises SIGINT. Prompts, progress and
  * errors go to stderr; errors are a single `Error: <message>` line.
  *

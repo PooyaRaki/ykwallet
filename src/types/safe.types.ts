@@ -1,4 +1,4 @@
-import type { Hex } from 'viem';
+import type { Address, Hex } from 'viem';
 import type { Transmit } from './apdu.types.ts';
 import type { KdfParameters } from './card.types.ts';
 
@@ -11,11 +11,70 @@ export interface SigningObserver {
   readonly onAwaitingTouch: () => void;
 }
 
-/** What is about to be signed. Task 4 extends this with the decoded transaction. */
+/** A Safe version whose EIP-712 domain this tool supports. */
+export type SafeVersion = '1.3.0' | '1.4.1' | '1.5.0';
+
+/** Safe operation: 0 CALL, 1 DELEGATECALL. */
+export type SafeOperation = 0 | 1;
+
+/** A validated Safe transaction, as loaded from the transaction file. */
+export interface SafeTransaction {
+  readonly safeAddress: Address;
+  readonly chainId: number;
+  readonly safeVersion: SafeVersion;
+  readonly to: Address;
+  /** Wei. */
+  readonly value: bigint;
+  /** Calldata, lower-case hex. */
+  readonly data: Hex;
+  readonly operation: SafeOperation;
+  readonly safeTxGas: bigint;
+  readonly baseGas: bigint;
+  readonly gasPrice: bigint;
+  readonly gasToken: Address;
+  readonly refundReceiver: Address;
+  readonly nonce: bigint;
+  /** The hash the file claims (lower-case); it must equal the locally computed one. */
+  readonly safeTxHash?: Hex | undefined;
+}
+
+/** What is about to be signed. */
 export interface SigningRequest {
-  /** The 32-byte safeTxHash to sign. */
+  /** The transaction, validated. */
+  readonly transaction: SafeTransaction;
+  /** The safeTxHash computed locally from the transaction; this is what gets signed. */
   readonly hash: Hex;
 }
+
+/** One transaction packed in a MultiSend payload. */
+export interface MultiSendTransaction {
+  readonly operation: SafeOperation;
+  readonly to: Address;
+  readonly value: bigint;
+  readonly data: Hex;
+}
+
+/** A decoded argument of a known function. */
+export interface DecodedArgument {
+  readonly name: string;
+  readonly value: Address | bigint;
+}
+
+/** Calldata, decoded as far as this tool can. */
+export type DecodedCall =
+  /** No calldata (a plain transfer of value). */
+  | { readonly kind: 'none' }
+  /** A known ERC-20 or Safe function with canonically encoded arguments. */
+  | { readonly kind: 'function'; readonly name: string; readonly args: readonly DecodedArgument[] }
+  /** `multiSend(bytes)` with its inner transactions, each decoded one level. */
+  | {
+      readonly kind: 'multiSend';
+      readonly transactions: readonly { readonly transaction: MultiSendTransaction; readonly call: DecodedCall }[];
+    }
+  /** `multiSend(bytes)` inside a MultiSend: not decoded. */
+  | { readonly kind: 'nestedMultiSend' }
+  /** Anything else. */
+  | { readonly kind: 'unknown'; readonly selector: Hex | undefined; readonly reason: string };
 
 /** Inputs for signing a Safe transaction hash in an open, already checked card session. */
 export interface SignSafeTxHashRequest {
@@ -35,4 +94,12 @@ export interface SignSafeTxHashRequest {
   readonly readPin: () => Promise<Buffer>;
   /** Receives progress notifications. */
   readonly observer: SigningObserver;
+}
+
+/** What the user is shown before confirming. */
+export interface TransactionReport {
+  /** The decoded transaction, one field per line. */
+  readonly lines: readonly string[];
+  /** Risks to point out prominently. */
+  readonly warnings: readonly string[];
 }

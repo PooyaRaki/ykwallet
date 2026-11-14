@@ -3,7 +3,6 @@ import { USAGE } from './cli.constants.ts';
 import { signerAddressSchema } from './cli.schemas.ts';
 import { parseWith } from '../utils/validation.ts';
 import type { CliArguments } from '../types/cli.types.ts';
-import { hash32Schema } from '../signature/signature.schemas.ts';
 
 /**
  * Parses the options and positionals strictly.
@@ -20,8 +19,8 @@ function parseRaw(args: readonly string[]): { positional: string; signer: string
     throw new Error(`${(error as Error).message}. ${USAGE}`, { cause: error });
   }
   const [positional, ...rest] = parsed.positionals;
-  if (positional === undefined || rest.length > 0) {
-    throw new Error(`Expected exactly one safeTxHash argument. ${USAGE}`);
+  if (positional === undefined || positional === '' || rest.length > 0) {
+    throw new Error(`Expected exactly one transaction file argument. ${USAGE}`);
   }
   return { positional, signer: parsed.values.signer, insecure: parsed.values['i-accept-insecure-card'] === true };
 }
@@ -58,7 +57,7 @@ function parseOptions(args: readonly string[]): {
 export function parseCliArguments(args: readonly string[]): CliArguments {
   const { positional, signer, insecure } = parseRaw(args);
   return {
-    hash: parseWith(hash32Schema, positional, 'safeTxHash'),
+    transactionFile: positional,
     signer: signer === undefined ? undefined : parseWith(signerAddressSchema, signer, '--signer'),
     acceptInsecureCard: insecure,
   };

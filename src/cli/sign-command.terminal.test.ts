@@ -5,8 +5,11 @@ import { FakeTerminal } from '../testing/fake-terminal.ts';
 import { FakeSignals } from '../testing/fake-signals.ts';
 import { fakeCard } from '../testing/fake-card.ts';
 import { allResetAndReleased, runSign, signerOf } from '../testing/sign-run.ts';
+import { loadSigningRequest } from '../safe/safe-transaction.ts';
+import { transactionJson, writeTempFile } from '../testing/safe-tx-fixture.ts';
 
-const hash: Hex = `0x${'ab'.repeat(32)}`;
+const txFile = await writeTempFile(JSON.stringify(transactionJson()));
+const { hash } = await loadSigningRequest(txFile);
 
 /**
  * Recovers the signer of the signature printed on stdout, for {@link hash}.
@@ -39,9 +42,9 @@ describe('runSignCommand signals', () => {
     const discovery = new FakeReader('Yubico YubiKey 0', { card });
     const session = new FakeReader('Yubico YubiKey 0', { card });
     const { stdout, contexts } = await runSign(
-      [hash, '--signer', card.address],
+      [txFile, '--signer', card.address],
       [[discovery], [session]],
-      ['123456\r'],
+      ['sign\r', '123456\r'],
       { signals, terminal },
     );
     expect(handlersDuringTouch).toEqual([2]);
@@ -59,20 +62,20 @@ describe('runSignCommand terminal input', () => {
     const terminal = new FakeTerminal();
     const card = fakeCard({
       beforeSign: () => {
-        terminal.type('000000\r');
+        terminal.type('987654\r');
         return Promise.resolve();
       },
     });
     const reader = new FakeReader('Yubico YubiKey 0', { card });
     const discovery = new FakeReader('Yubico YubiKey 0', { card: fakeCard() });
-    const pending = runSign([hash], [[discovery], [reader]], ['y\r', '123456\r'], { terminal });
-    terminal.type('n\r', '999999\r');
+    const pending = runSign([txFile], [[discovery], [reader]], ['y\r', 'sign\r', '123456\r'], { terminal });
+    terminal.type('n\r', 'sign\r', '999999\r');
     const { exitCode, stdout, stderr } = await pending;
     expect(exitCode).toBe(0);
     expect(await signerOfHash(stdout)).toBe(card.address);
     expect(card.verifiedPins).toEqual([Buffer.from('123456')]);
     expect(stderr).not.toContain('999999');
-    expect(stderr).not.toContain('000000');
+    expect(stderr).not.toContain('987654');
     expect(terminal.chunks.every((chunk) => chunk.every((byte) => byte === 0))).toBe(true);
   });
 
@@ -88,8 +91,11 @@ describe('runSignCommand terminal input', () => {
     });
     const discovery = new FakeReader('Yubico YubiKey 0', { card });
     const session = new FakeReader('Yubico YubiKey 0', { card });
-    const args = [hash, '--signer', card.address];
-    const { stdout, contexts } = await runSign(args, [[discovery], [session]], ['123456\r'], { signals, terminal });
+    const args = [txFile, '--signer', card.address];
+    const { stdout, contexts } = await runSign(args, [[discovery], [session]], ['sign\r', '123456\r'], {
+      signals,
+      terminal,
+    });
     expect(signals.raised).toEqual(['SIGINT']);
     expect(signals.exitCodes).toEqual([130]);
     expect(session.dispositions).toEqual([session.SCARD_RESET_CARD]);

@@ -1,14 +1,9 @@
 import { z } from 'zod';
-import { type Address, getAddress, isAddress } from 'viem';
 import { KEY_CHOICE_PATTERN } from './cli.constants.ts';
+import { addressSchema } from '../utils/address.schemas.ts';
 
-/** An Ethereum address, all lower case or with a valid EIP-55 checksum; transformed to its checksummed form. */
-export const signerAddressSchema = z
-  .string()
-  .refine((value) => isAddress(value, { strict: true }), {
-    message: 'must be a 0x-prefixed 20-byte address with a valid checksum (or all lower case)',
-  })
-  .transform((value): Address => getAddress(value));
+/** The `--signer` address, all lower case or with a valid EIP-55 checksum; transformed to its checksummed form. */
+export const signerAddressSchema = addressSchema;
 
 /**
  * Builds the schema for a key number typed by the user.

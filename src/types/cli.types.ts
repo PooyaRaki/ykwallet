@@ -36,8 +36,8 @@ export interface ProcessSignals {
 
 /** Validated command-line arguments. */
 export interface CliArguments {
-  /** The safeTxHash to sign (Task 4 replaces this with a transaction JSON file). */
-  readonly hash: Hex;
+  /** Path of the Safe transaction JSON file to verify and sign. */
+  readonly transactionFile: string;
   /** Pins the signing key to this address, if given. */
   readonly signer: Hex | undefined;
   /** Allow signing with a card that violates the card policy. */

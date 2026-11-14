@@ -7,9 +7,12 @@ import { FakeTerminal } from '../testing/fake-terminal.ts';
 import { FakeSignals } from '../testing/fake-signals.ts';
 import { fakeCard } from '../testing/fake-card.ts';
 import { allResetAndReleased, runSign, signerOf } from '../testing/sign-run.ts';
+import { loadSigningRequest } from '../safe/safe-transaction.ts';
+import { transactionJson, writeTempFile } from '../testing/safe-tx-fixture.ts';
 import { CODE_POINT as CP, char, escaped } from '../testing/unicode.ts';
 
-const hash: Hex = `0x${'ab'.repeat(32)}`;
+const txFile = await writeTempFile(JSON.stringify(transactionJson()));
+const { hash } = await loadSigningRequest(txFile);
 
 /**
  * Recovers the signer of the signature printed on stdout, for {@link hash}.
@@ -26,17 +29,17 @@ describe('runSignCommand', () => {
     const card = fakeCard();
     const reader = new FakeReader('Yubico YubiKey 0', { card });
     const { exitCode, stdout, stderr, terminal, contexts, signals } = await runSign(
-      [hash],
+      [txFile],
       [[reader]],
-      ['y\r', '123456\r'],
+      ['y\r', 'sign\r', '123456\r'],
     );
     expect(exitCode).toBe(0);
     expect(signals.handlerCount()).toBe(0);
     expect(signals.exitCodes).toEqual([]);
     expect(await signerOfHash(stdout)).toBe(card.address);
     expect(stderr).toContain('Use this YubiKey? [y/N]: y\n');
-    expect(stderr).toContain(`Signer:     ${card.address}\nsafeTxHash: ${hash}\n`);
-    expect(stderr).toContain('YubiKey user PIN: \n');
+    expect(stderr).toContain(`  safeTxHash:      ${hash}\n  Signer:          ${card.address}\nWarnings: none\n`);
+    expect(stderr.indexOf('Type "sign"')).toBeLessThan(stderr.indexOf('YubiKey user PIN: \n'));
     expect(stderr).toContain('Touch your YubiKey');
     expect(stderr).not.toContain('123456');
     expect(card.verifiedPins).toEqual([Buffer.from('123456')]);
@@ -57,12 +60,12 @@ describe('runSignCommand', () => {
       new FakeReader('Yubico YubiKey 1', { card: cardB }),
     ];
 
-    const pinned = await runSign([hash, '--signer', cardB.address], [readers], ['123456\r']);
+    const pinned = await runSign([txFile, '--signer', cardB.address], [readers], ['sign\r', '123456\r']);
     expect(pinned.exitCode).toBe(0);
     expect(await signerOfHash(pinned.stdout)).toBe(cardB.address);
     expect(pinned.stderr).not.toContain('Select a YubiKey');
 
-    const picked = await runSign([hash], [readers], ['1\r', '123456\r']);
+    const picked = await runSign([txFile], [readers], ['1\r', 'sign\r', '123456\r']);
     expect(picked.exitCode).toBe(0);
     expect(await signerOfHash(picked.stdout)).toBe(cardA.address);
     expect(picked.stderr).toContain('Select a YubiKey [1-2]: 1\n');
@@ -74,7 +77,7 @@ describe('runSignCommand card policy', () => {
     const card = fakeCard({ uif: '00 20' });
     const reader = new FakeReader('Yubico YubiKey 0', { card });
     const { exitCode, stdout, stderr, terminal, contexts } = await runSign(
-      [hash, '--signer', card.address],
+      [txFile, '--signer', card.address],
       [[reader]],
     );
     expect(exitCode).toBe(1);
@@ -84,7 +87,7 @@ describe('runSignCommand card policy', () => {
       'Error: The card does not meet the signing policy; refusing to sign (override with --i-accept-insecure-card)\n',
     );
     expect(terminal.rawModes).toEqual([true, false]);
-    expect(stderr).not.toContain('PIN');
+    expect(stderr).not.toContain('YubiKey user PIN');
     expect(card.headers).not.toContain('00200081');
     expect(allResetAndReleased([reader], contexts)).toBe(true);
   });
@@ -92,8 +95,8 @@ describe('runSignCommand card policy', () => {
   it('signs with a loud warning when the override is given', async () => {
     const card = fakeCard({ firmware: '05 04 03' });
     const reader = new FakeReader('Yubico YubiKey 0', { card });
-    const args = [hash, '--signer', card.address, '--i-accept-insecure-card'];
-    const { exitCode, stdout, stderr } = await runSign(args, [[reader]], ['123456\r']);
+    const args = [txFile, '--signer', card.address, '--i-accept-insecure-card'];
+    const { exitCode, stdout, stderr } = await runSign(args, [[reader]], ['sign\r', '123456\r']);
     expect(exitCode).toBe(0);
     expect(await signerOfHash(stdout)).toBe(card.address);
     expect(stderr).toContain('!!! WARNING: --i-accept-insecure-card given');
@@ -105,7 +108,7 @@ describe('runSignCommand refusals', () => {
     const card = fakeCard();
     const swapped = new FakeReader('Yubico YubiKey 0', { card: fakeCard({ keyByte: 0x22 }) });
     const original = new FakeReader('Yubico YubiKey 0', { card });
-    const { exitCode, stderr, contexts } = await runSign([hash, '--signer', card.address], [[original], [swapped]]);
+    const { exitCode, stderr, contexts } = await runSign([txFile, '--signer', card.address], [[original], [swapped]]);
     expect(exitCode).toBe(1);
     expect(stderr).toEndWith(
       'Error: The YubiKey in reader "Yubico YubiKey 0" is not the one selected (serial or address changed); ' +
@@ -118,7 +121,7 @@ describe('runSignCommand refusals', () => {
     const card = fakeCard();
     const swapped = new FakeReader('Yubico YubiKey 0', { card: fakeCard({ serial: '99999999' }) });
     const original = new FakeReader('Yubico YubiKey 0', { card });
-    const { exitCode, stderr } = await runSign([hash, '--signer', card.address], [[original], [swapped]]);
+    const { exitCode, stderr } = await runSign([txFile, '--signer', card.address], [[original], [swapped]]);
     expect(exitCode).toBe(1);
     expect(stderr).toContain('is not the one selected');
   });
@@ -126,7 +129,7 @@ describe('runSignCommand refusals', () => {
   it('exits 130 without a stack trace when PIN entry is cancelled, still resetting the card', async () => {
     const card = fakeCard();
     const reader = new FakeReader('Yubico YubiKey 0', { card });
-    const { exitCode, stdout, stderr, contexts } = await runSign([hash], [[reader]], ['y\r', '12\u0003']);
+    const { exitCode, stdout, stderr, contexts } = await runSign([txFile], [[reader]], ['y\r', 'sign\r', '12\u0003']);
     expect(exitCode).toBe(130);
     expect(stdout).toBe('');
     expect(stderr).toEndWith('YubiKey user PIN: \nPIN entry cancelled\n');
@@ -139,23 +142,27 @@ describe('runSignCommand failures', () => {
   it('reports a wrong PIN on one line with exit code 1', async () => {
     const card = fakeCard({ verifyResponse: '63 C2' });
     const reader = new FakeReader('Yubico YubiKey 0', { card });
-    const { exitCode, stderr, contexts } = await runSign([hash, '--signer', card.address], [[reader]], ['123456\r']);
+    const { exitCode, stderr, contexts } = await runSign(
+      [txFile, '--signer', card.address],
+      [[reader]],
+      ['sign\r', '123456\r'],
+    );
     expect(exitCode).toBe(1);
     expect(stderr).toEndWith('Error: PIN failed (SW=63C2: wrong PIN, 2 tries left)\n');
     expect(allResetAndReleased([reader], contexts)).toBe(true);
   });
 
   it('rejects bad arguments before touching PC/SC or the terminal, on a single line', async () => {
-    const { exitCode, stderr, contexts, terminal } = await runSign(['0x12'], []);
+    const { exitCode, stderr, contexts, terminal } = await runSign([txFile, txFile], []);
     expect(exitCode).toBe(1);
-    expect(stderr).toStartWith('Error: Invalid safeTxHash: ');
+    expect(stderr).toStartWith('Error: Expected exactly one transaction file argument. Usage: ');
     expect(stderr.split('\n')).toEqual([expect.any(String), '']);
     expect(contexts).toEqual([]);
     expect(terminal.rawModes).toEqual([]);
   });
 
   it('fails fast on a non-TTY stdin, before discovery', async () => {
-    const { exitCode, stderr, contexts } = await runSign([hash], [], [], { terminal: new FakeTerminal(false) });
+    const { exitCode, stderr, contexts } = await runSign([txFile], [], [], { terminal: new FakeTerminal(false) });
     expect(exitCode).toBe(1);
     expect(stderr).toBe('Error: This command must be run on an interactive terminal (stdin is not a TTY)\n');
     expect(contexts).toEqual([]);
@@ -168,9 +175,9 @@ describe('runSignCommand reset failures', () => {
     const reader = new FakeReader('Yubico YubiKey 0', { card, disconnectError: new Error('reset failed') });
     const discovery = new FakeReader('Yubico YubiKey 0', { card });
     const { exitCode, stdout, stderr } = await runSign(
-      [hash, '--signer', card.address],
+      [txFile, '--signer', card.address],
       [[discovery], [reader]],
-      ['123456\r'],
+      ['sign\r', '123456\r'],
     );
     expect(exitCode).toBe(1);
     expect(stdout).toBe('');
@@ -181,7 +188,7 @@ describe('runSignCommand reset failures', () => {
     const card = fakeCard({ uif: '00 20' });
     const reader = new FakeReader('Yubico YubiKey 0', { card, disconnectError: new Error('reset failed') });
     const discovery = new FakeReader('Yubico YubiKey 0', { card });
-    const { exitCode, stderr } = await runSign([hash, '--signer', card.address], [[discovery], [reader]]);
+    const { exitCode, stderr } = await runSign([txFile, '--signer', card.address], [[discovery], [reader]]);
     expect(exitCode).toBe(1);
     expect(stderr).toContain('Error: The card does not meet the signing policy');
     expect(stderr).not.toContain('reset failed');
@@ -197,7 +204,7 @@ describe('runSignCommand reset failures', () => {
   ])('describes %s failures on one printable line', async (_name, thrown, printed) => {
     const terminal = new FakeTerminal();
     const exitCode = await runSignCommand({
-      args: [hash],
+      args: [txFile],
       terminal,
       stdout: new FakeOutput(),
       stderr: terminal.screen,

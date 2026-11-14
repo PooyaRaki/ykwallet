@@ -47,7 +47,13 @@ export const EXIT_CODE = {
 export const SIGNAL_CLOSE_TIMEOUT_MS = 2000;
 
 /** Usage line. */
-export const USAGE = 'Usage: bun sign 0x<64-hex-char safeTxHash> [--signer 0x<address>] [--i-accept-insecure-card]';
+export const USAGE = 'Usage: bun sign <safe-tx.json> [--signer 0x<address>] [--i-accept-insecure-card]';
 
 /** Prompt for the user PIN. */
 export const PIN_PROMPT = 'YubiKey user PIN: ';
+
+/** Prompt for the explicit confirmation of the transaction. */
+export const CONFIRM_PROMPT = 'Type "sign" to sign this transaction with the YubiKey (anything else aborts): ';
+
+/** The only confirmation that proceeds to the PIN prompt. */
+export const CONFIRM_ANSWER = 'sign';
