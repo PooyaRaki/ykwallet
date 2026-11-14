@@ -10,7 +10,7 @@ import type { CliArguments, CliDependencies, ProcessSignals } from '../types/cli
 import { RawTerminal } from './raw-terminal.ts';
 import { readMaskedInput } from './tty-input.ts';
 import { toPrintable } from '../utils/printable.ts';
-import { createSignalGuard } from './signal-guard.ts';
+import { type SignalHandlers, createExitOnSignal, createSignalGuard, handOverSignals } from './signal-guard.ts';
 import { InputCancelledError } from './input-cancelled-error.ts';
 import { PW1_MAX_LENGTH } from '../openpgp/openpgp.constants.ts';
 import { withYubiKeySession } from '../yubikey/yubikey.connection.ts';
@@ -107,16 +107,24 @@ function restoringTerminalOnExit(
   };
 }
 
+/** The raw terminal and the signal handlers of the interactive phase. */
+interface InteractivePhase {
+  readonly terminal: RawTerminal;
+  /** Exit handlers active outside the card session (the session guard replaces them while it is open). */
+  readonly interactiveSignals: SignalHandlers;
+}
+
 /**
  * Flow steps 2–10 with the terminal in raw mode: load the transaction file and compute its hash locally, discover and
  * select a key, then sign that hash in one exclusive session.
  *
  * @param deps - Dependencies.
  * @param args - Validated arguments.
- * @param terminal - The raw terminal.
+ * @param phase - The raw terminal and the interactive signal handlers.
  * @returns The signature.
  */
-async function signInteractively(deps: CliDependencies, args: CliArguments, terminal: RawTerminal): Promise<Hex> {
+async function signInteractively(deps: CliDependencies, args: CliArguments, phase: InteractivePhase): Promise<Hex> {
+  const { terminal } = phase;
   const timing = deps.timing ?? DEFAULT_READER_TIMING;
   const request = await loadSigningRequest(args.transactionFile);
   const keys = await discoverYubiKeys(deps.createPcscContext, timing);
@@ -125,7 +133,10 @@ async function signInteractively(deps: CliDependencies, args: CliArguments, term
     createContext: deps.createPcscContext,
     readerName: key.readerName,
     timing,
-    guard: createSignalGuard(restoringTerminalOnExit(deps.signals, terminal)),
+    guard: handOverSignals(
+      phase.interactiveSignals,
+      createSignalGuard(restoringTerminalOnExit(deps.signals, terminal)),
+    ),
   };
   return await withYubiKeySession(session, (connection) =>
     signInSession(connection.transmit, {
@@ -143,7 +154,8 @@ async function signInteractively(deps: CliDependencies, args: CliArguments, term
  * validate the Safe transaction file and compute its safeTxHash locally, discover and select a YubiKey, then in one
  * exclusive session re-check it, apply the card policy, show the decoded transaction and require `sign`, read the
  * PIN, verify, sign the computed hash and print the signature to stdout. The terminal stays in raw mode until the end, so
- * type-ahead is never echoed nor taken as an answer; Ctrl+C outside a prompt raises SIGINT. Prompts, progress and
+ * type-ahead is never echoed nor taken as an answer; Ctrl+C outside a prompt raises SIGINT. SIGINT/SIGTERM restore the
+ * terminal and exit 130/143 (inside the card session they reset the card first). Prompts, progress and
  * errors go to stderr; errors are a single `Error: <message>` line.
  *
  * @param deps - Arguments, terminal, output streams, signals and the PC/SC factory.
@@ -153,11 +165,14 @@ export async function runSignCommand(deps: CliDependencies): Promise<number> {
   try {
     const args = parseCliArguments(deps.args);
     const terminal = RawTerminal.open(deps.terminal, { onInterrupt: () => deps.signals.raise('SIGINT') });
+    const interactiveSignals = createExitOnSignal(restoringTerminalOnExit(deps.signals, terminal));
+    interactiveSignals.install();
     try {
-      const signature = await signInteractively(deps, args, terminal);
+      const signature = await signInteractively(deps, args, { terminal, interactiveSignals });
       deps.stdout.write(`${signature}\n`);
       return EXIT_CODE.SUCCESS;
     } finally {
+      interactiveSignals.remove();
       terminal.close();
     }
   } catch (error) {

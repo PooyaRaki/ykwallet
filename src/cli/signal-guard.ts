@@ -62,3 +62,62 @@ export function createSignalGuard(
     };
   };
 }
+
+/** A set of SIGINT/SIGTERM handlers that can be installed and removed. */
+export interface SignalHandlers {
+  /** Installs the handlers; does nothing if they are already installed. */
+  readonly install: () => void;
+  /** Removes the handlers; does nothing if they are not installed. */
+  readonly remove: () => void;
+}
+
+/**
+ * Builds handlers that exit with 130 on SIGINT and 143 on SIGTERM, for the interactive phase outside a card session
+ * (wrap `signals.exit` to restore the terminal first). Not installed until {@link SignalHandlers.install} is called.
+ *
+ * @param signals - The process signal API.
+ * @returns The handlers.
+ */
+export function createExitOnSignal(signals: Pick<ProcessSignals, 'on' | 'removeListener' | 'exit'>): SignalHandlers {
+  const handlers = [...EXIT_CODE_BY_SIGNAL].map(([signal, code]) => [signal, () => signals.exit(code)] as const);
+  let installed = false;
+  return {
+    install: (): void => {
+      if (installed) {
+        return;
+      }
+      installed = true;
+      for (const [signal, handler] of handlers) {
+        signals.on(signal, handler);
+      }
+    },
+    remove: (): void => {
+      if (!installed) {
+        return;
+      }
+      installed = false;
+      for (const [signal, handler] of handlers) {
+        signals.removeListener(signal, handler);
+      }
+    },
+  };
+}
+
+/**
+ * Wraps a session guard so that exactly one handler set is active at a time: the interactive handlers are removed
+ * while the session guard is installed, and installed again once it is released.
+ *
+ * @param interactive - The interactive-phase handlers.
+ * @param guard - The card session guard.
+ * @returns The wrapped guard.
+ */
+export function handOverSignals(interactive: SignalHandlers, guard: SessionGuard): SessionGuard {
+  return (close) => {
+    interactive.remove();
+    const release = guard(close);
+    return (): void => {
+      release();
+      interactive.install();
+    };
+  };
+}

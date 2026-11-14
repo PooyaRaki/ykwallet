@@ -57,6 +57,41 @@ describe('runSignCommand signals', () => {
   });
 });
 
+describe('runSignCommand interactive-phase signals', () => {
+  it.each([
+    ['SIGINT', 130],
+    ['SIGTERM', 143],
+  ])('on %s before the card session, restores the terminal and exits %d', async (signal, code) => {
+    const signals = new FakeSignals();
+    const terminal = new FakeTerminal();
+    const card = fakeCard();
+    const discovery = new FakeReader('Yubico YubiKey 0', { card });
+    const pending = runSign([txFile, '--signer', card.address], [[discovery]], [], { signals, terminal });
+    const handlersBeforeSession = signals.handlerCount();
+    signals.emit(signal);
+    const rawModesAtExit = [...terminal.rawModes];
+    const { stdout } = await pending;
+    expect(handlersBeforeSession).toBe(2);
+    expect(signals.exitCodes).toEqual([code]);
+    expect(rawModesAtExit).toEqual([true, false]);
+    expect(signals.handlerCount()).toBe(0);
+    expect(stdout).toBe('');
+  });
+
+  it('removes the interactive handlers after a successful run', async () => {
+    const card = fakeCard();
+    const discovery = new FakeReader('Yubico YubiKey 0', { card });
+    const session = new FakeReader('Yubico YubiKey 0', { card });
+    const { exitCode, signals } = await runSign(
+      [txFile, '--signer', card.address],
+      [[discovery], [session]],
+      ['sign\r', '123456\r'],
+    );
+    expect(exitCode).toBe(0);
+    expect(signals.handlerCount()).toBe(0);
+  });
+});
+
 describe('runSignCommand terminal input', () => {
   it('discards keystrokes typed ahead during discovery: they never become the key choice or the PIN', async () => {
     const terminal = new FakeTerminal();

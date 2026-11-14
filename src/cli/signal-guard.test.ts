@@ -1,5 +1,5 @@
 import { describe, expect, test as it } from 'bun:test';
-import { createSignalGuard } from './signal-guard.ts';
+import { createExitOnSignal, createSignalGuard, handOverSignals } from './signal-guard.ts';
 import { FakeSignals } from '../testing/fake-signals.ts';
 
 /**
@@ -63,5 +63,48 @@ describe('createSignalGuard', () => {
     expect(await signals.exited).toBe(130);
     expect(signals.exitCodes).toEqual([130]);
     expect(calls).toEqual(['close']);
+  });
+});
+
+describe('createExitOnSignal', () => {
+  it.each([
+    ['SIGINT', 130],
+    ['SIGTERM', 143],
+  ])('once installed, exits with %d on %s; install and remove are idempotent', async (signal, code) => {
+    const signals = new FakeSignals();
+    const handlers = createExitOnSignal(signals);
+    expect(signals.handlerCount()).toBe(0);
+    handlers.install();
+    handlers.install();
+    expect(signals.handlerCount()).toBe(2);
+    signals.emit(signal);
+    expect(await signals.exited).toBe(code);
+    handlers.remove();
+    handlers.remove();
+    expect(signals.handlerCount()).toBe(0);
+  });
+});
+
+describe('handOverSignals', () => {
+  it('removes the interactive handlers while the session guard is installed and restores them after', () => {
+    const signals = new FakeSignals();
+    const interactive = createExitOnSignal(signals);
+    interactive.install();
+    const counts: number[] = [];
+    const guard = handOverSignals(interactive, (close) => {
+      counts.push(signals.handlerCount());
+      const release = createSignalGuard(signals, 1000)(close);
+      counts.push(signals.handlerCount());
+      return release;
+    });
+    const release = guard(() => Promise.resolve());
+    counts.push(signals.handlerCount());
+    release();
+    counts.push(signals.handlerCount());
+    signals.emit('SIGTERM');
+    expect(counts).toEqual([0, 2, 2, 2]);
+    expect(signals.exitCodes).toEqual([143]);
+    interactive.remove();
+    expect(signals.handlerCount()).toBe(0);
   });
 });

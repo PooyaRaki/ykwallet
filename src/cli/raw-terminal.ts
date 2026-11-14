@@ -73,7 +73,8 @@ export class RawTerminal {
    * @param output - Where the prompt goes.
    * @param prompt - Prompt text.
    * @param onByte - Keystroke handler.
-   * @throws If the terminal is closed, another prompt is active, or whatever the handler throws.
+   * @throws If the terminal is closed (before or during the drain), another prompt is active, or whatever the
+   * handler throws.
    */
   async read(output: TextOutput, prompt: string, onByte: ByteHandler): Promise<void> {
     if (this.state === 'closed') {
@@ -85,6 +86,10 @@ export class RawTerminal {
     this.state = 'reading';
     try {
       await new Promise((wake) => setTimeout(wake, this.options.drainMs ?? TYPE_AHEAD_DRAIN_MS));
+      if (this.isClosed()) {
+        // Closed during the drain (Ctrl+C typed ahead, or a signal): no input will ever arrive.
+        throw new Error('The terminal is closed');
+      }
       const { promise: done, resolve, reject } = Promise.withResolvers<void>();
       this.handler = (chunk): void => {
         try {
@@ -109,6 +114,15 @@ export class RawTerminal {
         this.state = 'idle';
       }
     }
+  }
+
+  /**
+   * Tells whether the terminal has been closed. A method, so the check is not narrowed away across an `await`.
+   *
+   * @returns True once {@link RawTerminal.close} has run.
+   */
+  private isClosed(): boolean {
+    return this.state === 'closed';
   }
 
   /** Leaves raw mode, stops listening and pauses the stream so the process can exit. Safe to call more than once. */

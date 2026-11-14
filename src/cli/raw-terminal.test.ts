@@ -140,4 +140,13 @@ describe('RawTerminal interrupts and errors', () => {
     raw.close();
     await expect(readLine(raw, terminal)).rejects.toThrow('The terminal is closed');
   });
+
+  it('fails instead of waiting forever when closed during the drain (Ctrl+C typed ahead)', async () => {
+    const { raw, terminal, interrupts } = open();
+    const pending = readLine(raw, terminal);
+    terminal.type('\u0003');
+    await expect(pending).rejects.toThrow('The terminal is closed');
+    expect(interrupts).toEqual([1]);
+    expect(terminal.screen.text).toBe('');
+  });
 });
