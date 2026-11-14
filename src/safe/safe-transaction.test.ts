@@ -7,7 +7,14 @@ import { computeSafeTxHash, loadSigningRequest } from './safe-transaction.ts';
 import { parseWith } from '../utils/validation.ts';
 import { safeTransactionSchema } from './safe.schemas.ts';
 import type { SafeTransaction } from '../types/safe.types.ts';
-import { RECIPIENT, SAFE_ADDRESS, transactionJson, writeTempFile } from '../testing/safe-tx-fixture.ts';
+import {
+  RECIPIENT,
+  SAFE_ADDRESS,
+  TRANSFER_DATA,
+  multiSendData,
+  transactionJson,
+  writeTempFile,
+} from '../testing/safe-tx-fixture.ts';
 
 /** `SafeTx` type hash as hard-coded in the Safe contracts (v1.3.0+). */
 // biome-ignore lint/security/noSecrets: public constant from the Safe contracts.
@@ -142,6 +149,28 @@ describe('loadSigningRequest', () => {
       `The safeTxHash in the transaction file (${claimed}) does not match the hash computed from its fields ` +
         `(${manualSafeTxHash(transaction())}); refusing to sign`,
     );
+  });
+
+  it('decodes the calldata once, including MultiSend', async () => {
+    const path = await writeTempFile(JSON.stringify(transactionJson()));
+    expect((await loadSigningRequest(path)).call).toMatchObject({ kind: 'function', name: 'transfer' });
+  });
+
+  it('refuses a malformed MultiSend payload while loading', async () => {
+    const path = await writeTempFile(JSON.stringify(transactionJson({ data: multiSendData('0x00') })));
+    await expect(loadSigningRequest(path)).rejects.toThrow('Malformed MultiSend payload');
+  });
+
+  it('refuses a duplicate key, even one spelled with escapes', async () => {
+    const json = JSON.stringify(transactionJson());
+    const duplicate = json.replace('{', `{"d\\u0061ta":"${TRANSFER_DATA}",`);
+    const path = await writeTempFile(duplicate);
+    await expect(loadSigningRequest(path)).rejects.toThrow('Duplicate key in transaction JSON: data');
+  });
+
+  it('makes a duplicate key printable in the error', async () => {
+    const path = await writeTempFile('{"\\u001b":1,"\\u001b":2}');
+    await expect(loadSigningRequest(path)).rejects.toThrow('Duplicate key in transaction JSON: \\u{1b}');
   });
 
   it('reports schema errors with the field name', async () => {

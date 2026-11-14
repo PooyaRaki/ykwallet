@@ -76,14 +76,26 @@ describe('runSignCommand transaction file refusals', () => {
     expect(contexts).toEqual([]);
   });
 
-  it('refuses a malformed MultiSend payload inside the session, still resetting the card', async () => {
-    const file = await txFileWith({ data: multiSendData('0x0001'), operation: 1 });
+  it.each([
+    ['malformed', '0x0001'],
+    ['empty', '0x'],
+  ])('refuses a %s MultiSend payload before discovery, touching no card', async (_, payload) => {
+    const file = await txFileWith({ data: multiSendData(payload as `0x${string}`), operation: 1 });
     const card = fakeCard();
     const reader = new FakeReader('Yubico YubiKey 0', { card });
     const { exitCode, stderr, contexts } = await runSign([file, '--signer', card.address], [[reader]]);
     expect(exitCode).toBe(1);
-    expect(stderr).toEndWith('Error: Malformed MultiSend payload\n');
-    expect(card.headers).not.toContain('00200081');
-    expect(allResetAndReleased([reader], contexts)).toBe(true);
+    expect(stderr).toBe('Error: Malformed MultiSend payload\n');
+    expect(contexts).toEqual([]);
+    expect(card.headers).toEqual([]);
+  });
+
+  it('refuses a duplicate key before discovery', async () => {
+    const json = JSON.stringify(transactionJson());
+    const file = await writeTempFile(json.replace('{', '{"nonce":"8",'));
+    const { exitCode, stderr, contexts } = await runSign([file], []);
+    expect(exitCode).toBe(1);
+    expect(stderr).toBe('Error: Duplicate key in transaction JSON: nonce\n');
+    expect(contexts).toEqual([]);
   });
 });

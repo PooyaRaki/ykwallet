@@ -10,6 +10,7 @@ import { safeTransactionSchema } from '../safe/safe.schemas.ts';
 import { computeSafeTxHash } from '../safe/safe-transaction.ts';
 import { transactionJson } from '../testing/safe-tx-fixture.ts';
 import type { SigningRequest } from '../types/safe.types.ts';
+import { decodeCalldata } from '../safe/calldata-decoder.ts';
 
 const key: AvailableYubiKey = {
   available: true,
@@ -20,7 +21,11 @@ const key: AvailableYubiKey = {
 };
 
 const transaction = parseWith(safeTransactionSchema, transactionJson({ operation: 1 }), 'transaction');
-const request: SigningRequest = { transaction, hash: computeSafeTxHash(transaction) };
+const request: SigningRequest = {
+  transaction,
+  hash: computeSafeTxHash(transaction),
+  call: decodeCalldata(transaction.data),
+};
 const prompt = 'Type "sign" to sign this transaction with the YubiKey (anything else aborts): ';
 
 /**

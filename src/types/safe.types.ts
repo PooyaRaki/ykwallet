@@ -44,6 +44,8 @@ export interface SigningRequest {
   readonly transaction: SafeTransaction;
   /** The safeTxHash computed locally from the transaction; this is what gets signed. */
   readonly hash: Hex;
+  /** The calldata, decoded (and validated) once when the file is loaded. */
+  readonly call: DecodedCall;
 }
 
 /** One transaction packed in a MultiSend payload. */

@@ -64,7 +64,7 @@ function readOperation(reader: PackedReader): SafeOperation {
  *
  * @param payload - The `transactions` argument of `multiSend(bytes)`.
  * @returns The inner transactions, in order.
- * @throws "Malformed MultiSend payload" on an overrun, trailing bytes or a bad operation; also if there are more than
+ * @throws "Malformed MultiSend payload" on an empty payload, an overrun, trailing bytes or a bad operation; also if there are more than
  * {@link MAX_MULTISEND_TRANSACTIONS} transactions.
  */
 export function parseMultiSendTransactions(payload: Hex): MultiSendTransaction[] {
@@ -80,6 +80,9 @@ export function parseMultiSendTransactions(payload: Hex): MultiSendTransaction[]
     const dataLength = bytesToBigInt(reader.take(MULTISEND_LAYOUT.DATA_LENGTH_BYTES));
     const data = bytesToHex(reader.take(dataLength));
     transactions.push({ operation, to, value, data });
+  }
+  if (transactions.length === 0) {
+    throw new Error(MALFORMED);
   }
   return transactions;
 }

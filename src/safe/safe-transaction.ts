@@ -2,6 +2,9 @@ import { constants, type Stats } from 'node:fs';
 import { type FileHandle, open, stat } from 'node:fs/promises';
 import { type Hex, hashTypedData } from 'viem';
 import { parseWith } from '../utils/validation.ts';
+import { toPrintable } from '../utils/printable.ts';
+import { decodeCalldata } from './calldata-decoder.ts';
+import { findDuplicateKey } from '../utils/json-keys.ts';
 import { safeTransactionSchema } from './safe.schemas.ts';
 import { MAX_TRANSACTION_FILE_BYTES, SAFE_TX_TYPES } from './safe.constants.ts';
 import type { SafeTransaction, SigningRequest } from '../types/safe.types.ts';
@@ -84,11 +87,11 @@ async function readSmallFile(path: string): Promise<Buffer> {
 }
 
 /**
- * Decodes the file as UTF-8 and parses it as JSON.
+ * Decodes the file as UTF-8 and parses it as JSON, refusing any object with a duplicate key.
  *
  * @param bytes - File contents.
  * @returns The JSON value (untrusted).
- * @throws If the bytes are not UTF-8 or not JSON.
+ * @throws If the bytes are not UTF-8 or not JSON, or an object repeats a key.
  */
 function parseJson(bytes: Buffer): unknown {
   let text: string;
@@ -97,11 +100,17 @@ function parseJson(bytes: Buffer): unknown {
   } catch (error) {
     throw new Error('Transaction file is not valid UTF-8', { cause: error });
   }
+  let value: unknown;
   try {
-    return JSON.parse(text);
+    value = JSON.parse(text);
   } catch (error) {
     throw new Error('Transaction file is not valid JSON', { cause: error });
   }
+  const duplicate = findDuplicateKey(text);
+  if (duplicate !== undefined) {
+    throw new Error(`Duplicate key in transaction JSON: ${toPrintable(duplicate)}`);
+  }
+  return value;
 }
 
 /**
@@ -131,12 +140,14 @@ export function computeSafeTxHash(transaction: SafeTransaction): Hex {
 }
 
 /**
- * Loads the transaction file (flow step 2): reads at most 1 MiB of a regular file, parses the JSON, validates it with
- * the strict schema and computes the safeTxHash locally. If the file carries a `safeTxHash`, it must match.
+ * Loads the transaction file (flow step 2): reads at most 1 MiB of a regular file, parses the JSON (refusing duplicate
+ * keys), validates it with the strict schema, computes the safeTxHash locally and decodes the calldata. If the file
+ * carries a `safeTxHash`, it must match. All of this happens before any card is touched.
  *
  * @param path - Path of the transaction JSON file.
- * @returns The transaction and the hash to sign.
- * @throws If the file cannot be read or is invalid, or its `safeTxHash` differs from the computed one.
+ * @returns The transaction, the hash to sign and the decoded calldata.
+ * @throws If the file cannot be read or is invalid, its `safeTxHash` differs from the computed one, or a MultiSend
+ * payload is malformed.
  */
 export async function loadSigningRequest(path: string): Promise<SigningRequest> {
   const transaction = parseWith(safeTransactionSchema, parseJson(await readSmallFile(path)), 'transaction file');
@@ -147,5 +158,5 @@ export async function loadSigningRequest(path: string): Promise<SigningRequest> 
         `fields (${hash}); refusing to sign`,
     );
   }
-  return { transaction, hash };
+  return { transaction, hash, call: decodeCalldata(transaction.data) };
 }

@@ -4,6 +4,7 @@ import { describeTransaction, renderTransactionReport } from './transaction-disp
 import { parseWith } from '../utils/validation.ts';
 import { safeTransactionSchema } from './safe.schemas.ts';
 import { computeSafeTxHash } from './safe-transaction.ts';
+import { decodeCalldata } from './calldata-decoder.ts';
 import type { SigningRequest } from '../types/safe.types.ts';
 import {
   RECIPIENT,
@@ -28,7 +29,7 @@ const signer: Address = getAddress('0x1111111111111111111111111111111111111111')
  */
 function request(overrides: Record<string, unknown> = {}): SigningRequest {
   const transaction = parseWith(safeTransactionSchema, transactionJson(overrides), 'transaction');
-  return { transaction, hash: computeSafeTxHash(transaction) };
+  return { transaction, hash: computeSafeTxHash(transaction), call: decodeCalldata(transaction.data) };
 }
 
 /**
@@ -84,18 +85,25 @@ describe('describeTransaction display', () => {
 
 describe('describeTransaction chain names', () => {
   it.each([
-    [1, 'Ethereum'],
-    [10, 'Optimism'],
-    [56, 'BNB Smart Chain'],
-    [100, 'Gnosis'],
-    [137, 'Polygon'],
-    [8453, 'Base'],
-    [42_161, 'Arbitrum One'],
-    [11_155_111, 'Sepolia'],
-    [31_337, 'unknown chain'],
-  ])('names chain %d as %s', (chainId, name) => {
-    expect(describeTransaction(request({ chainId }), signer).lines).toContain(
-      `  Chain:           ${chainId} (${name})`,
+    [1, 'Ethereum', 'ETH'],
+    [10, 'Optimism', 'ETH'],
+    [56, 'BNB Smart Chain', 'BNB'],
+    [100, 'Gnosis', 'xDAI'],
+    [137, 'Polygon', 'POL'],
+    [8453, 'Base', 'ETH'],
+    [42_161, 'Arbitrum One', 'ETH'],
+    [11_155_111, 'Sepolia', 'SepoliaETH'],
+    [31_337, 'unknown chain', 'native units'],
+  ])('names chain %d as %s and its native currency %s', (chainId, name, currency) => {
+    const payload = packMultiSend([{ operation: 0, to: RECIPIENT, value: 10n ** 18n, data: '0x' }]);
+    const { lines } = describeTransaction(
+      request({ chainId, value: '1500000000000000000', data: multiSendData(payload) }),
+      signer,
+    );
+    expect(lines).toContain(`  Chain:           ${chainId} (${name})`);
+    expect(lines).toContain(`  Value:           1.5 ${currency} (1500000000000000000 wei)`);
+    expect(lines).toContain(
+      `    #1:            CALL to ${RECIPIENT}, value 1 ${currency} (1000000000000000000 wei), data 0 bytes`,
     );
   });
 });
@@ -133,9 +141,10 @@ describe('describeTransaction MultiSend display', () => {
       { operation: 1, to: RECIPIENT, value: 10n ** 18n, data: '0xdeadbeef' },
     ]);
     const { lines } = describeTransaction(request({ data: multiSendData(payload), operation: 1 }), signer);
-    const start = lines.indexOf('  Call:            MultiSend with 2 transactions');
+    const label = 'MultiSend with 2 transactions (target not verified as a canonical MultiSend deployment)';
+    const start = lines.indexOf(`  Call:            ${label}`);
     expect(lines.slice(start, start + 10)).toEqual([
-      '  Call:            MultiSend with 2 transactions',
+      `  Call:            ${label}`,
       `    #1:            CALL to ${TOKEN_ADDRESS}, value 0 ETH (0 wei), data 68 bytes`,
       '      Call:        ERC-20 transfer',
       `        to:        ${RECIPIENT}`,

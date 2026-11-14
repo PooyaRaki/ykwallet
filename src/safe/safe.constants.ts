@@ -56,6 +56,24 @@ export const CHAIN_NAMES: ReadonlyMap<number, string> = new Map([
 /** Shown for any other chain id. */
 export const UNKNOWN_CHAIN_NAME = 'unknown chain';
 
+/** Native currency symbol of each well-known chain, for values shown in whole units. */
+export const NATIVE_CURRENCIES: ReadonlyMap<number, string> = new Map([
+  [1, 'ETH'],
+  [10, 'ETH'],
+  [56, 'BNB'],
+  [100, 'xDAI'],
+  [137, 'POL'],
+  [8453, 'ETH'],
+  [42_161, 'ETH'],
+  [11_155_111, 'SepoliaETH'],
+]);
+
+/** Unit shown for values on any other chain. */
+export const UNKNOWN_NATIVE_CURRENCY = 'native units';
+
+/** Appended to the MultiSend label: the target address is not checked against known MultiSend deployments. */
+export const MULTISEND_UNVERIFIED_NOTE = '(target not verified as a canonical MultiSend deployment)';
+
 /** An `approve` amount at or above this is flagged as unlimited or excessive. */
 export const UNLIMITED_APPROVAL_THRESHOLD = 2n ** 128n;
 

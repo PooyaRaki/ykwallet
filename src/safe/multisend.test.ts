@@ -11,8 +11,7 @@ describe('parseMultiSendTransactions', () => {
     expect(parseMultiSendTransactions(packMultiSend([transfer, payment]))).toEqual([transfer, payment]);
   });
 
-  it('accepts an empty payload and exactly 64 transactions', () => {
-    expect(parseMultiSendTransactions('0x')).toEqual([]);
+  it('accepts exactly 64 transactions', () => {
     expect(parseMultiSendTransactions(packMultiSend(Array.from({ length: 64 }, () => payment)))).toHaveLength(64);
   });
 
@@ -25,6 +24,10 @@ describe('parseMultiSendTransactions', () => {
 
 describe('parseMultiSendTransactions malformed payloads', () => {
   const packed = packMultiSend([transfer]);
+
+  it('refuses an empty payload (no inner transactions)', () => {
+    expect(() => parseMultiSendTransactions('0x')).toThrow('Malformed MultiSend payload');
+  });
 
   it.each([
     ['a truncated header', packed.slice(0, 2 + 2 * 40) as Hex],

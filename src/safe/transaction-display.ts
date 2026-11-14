@@ -1,14 +1,16 @@
 import { type Address, type Hex, formatEther, isAddressEqual, size, zeroAddress } from 'viem';
-import { decodeCalldata } from './calldata-decoder.ts';
 import { toPrintable } from '../utils/printable.ts';
 import type { DecodedCall, SafeOperation, SigningRequest, TransactionReport } from '../types/safe.types.ts';
 import {
   CHAIN_NAMES,
   FUNCTION_LABELS,
+  MULTISEND_UNVERIFIED_NOTE,
+  NATIVE_CURRENCIES,
   OPERATION,
   OPERATION_NAMES,
   SAFE_CONFIG_WARNINGS,
   UNKNOWN_CHAIN_NAME,
+  UNKNOWN_NATIVE_CURRENCY,
   UNLIMITED_APPROVAL_THRESHOLD,
 } from './safe.constants.ts';
 
@@ -42,13 +44,14 @@ function field(indent: number, label: string, value: string): string {
 }
 
 /**
- * Formats a wei amount in ETH and wei.
+ * Formats a wei amount in whole units of the chain's native currency and in wei.
  *
  * @param wei - Amount.
+ * @param currency - Native currency symbol, or "native units" for an unknown chain.
  * @returns E.g. `1.5 ETH (1500000000000000000 wei)`.
  */
-function formatValue(wei: bigint): string {
-  return `${formatEther(wei)} ETH (${wei} wei)`;
+function formatValue(wei: bigint, currency: string): string {
+  return `${formatEther(wei)} ${currency} (${wei} wei)`;
 }
 
 /**
@@ -67,9 +70,10 @@ function operationName(operation: SafeOperation): string {
  * @param call - Decoded call.
  * @param data - Its raw calldata.
  * @param indent - Leading spaces.
+ * @param currency - Native currency symbol for inner transaction values.
  * @returns The lines.
  */
-function callLines(call: DecodedCall, data: Hex, indent: number): string[] {
+function callLines(call: DecodedCall, data: Hex, indent: number, currency: string): string[] {
   switch (call.kind) {
     case 'none':
       return [field(indent, 'Call', 'none (no calldata)')];
@@ -80,15 +84,15 @@ function callLines(call: DecodedCall, data: Hex, indent: number): string[] {
       ];
     case 'multiSend':
       return [
-        field(indent, 'Call', `MultiSend with ${call.transactions.length} transactions`),
+        field(indent, 'Call', `MultiSend with ${call.transactions.length} transactions ${MULTISEND_UNVERIFIED_NOTE}`),
         ...call.transactions.flatMap(({ transaction, call: inner }, index) => [
           field(
             indent + NEST_INDENT,
             `#${index + 1}`,
-            `${operationName(transaction.operation)} to ${transaction.to}, value ${formatValue(transaction.value)}, ` +
+            `${operationName(transaction.operation)} to ${transaction.to}, value ${formatValue(transaction.value, currency)}, ` +
               `data ${size(transaction.data)} bytes`,
           ),
-          ...callLines(inner, transaction.data, indent + 2 * NEST_INDENT),
+          ...callLines(inner, transaction.data, indent + 2 * NEST_INDENT, currency),
         ]),
       ];
     case 'nestedMultiSend':
@@ -185,22 +189,21 @@ function refundWarnings({ transaction }: SigningRequest): string[] {
  * @param request - The transaction and its computed hash.
  * @param signer - Address of the chosen key.
  * @returns The lines and warnings.
- * @throws If a MultiSend payload is malformed.
  */
 export function describeTransaction(request: SigningRequest, signer: Address): TransactionReport {
-  const { transaction, hash } = request;
-  const call = decodeCalldata(transaction.data);
+  const { transaction, hash, call } = request;
   const chainName = CHAIN_NAMES.get(transaction.chainId) ?? UNKNOWN_CHAIN_NAME;
+  const currency = NATIVE_CURRENCIES.get(transaction.chainId) ?? UNKNOWN_NATIVE_CURRENCY;
   const lines = [
     'Safe transaction to sign (check every line):',
     field(FIELD_INDENT, 'Chain', `${transaction.chainId} (${chainName})`),
     field(FIELD_INDENT, 'Safe', `${transaction.safeAddress} (Safe ${transaction.safeVersion})`),
     field(FIELD_INDENT, 'Nonce', String(transaction.nonce)),
     field(FIELD_INDENT, 'To', transaction.to),
-    field(FIELD_INDENT, 'Value', formatValue(transaction.value)),
+    field(FIELD_INDENT, 'Value', formatValue(transaction.value, currency)),
     field(FIELD_INDENT, 'Operation', operationName(transaction.operation)),
     field(FIELD_INDENT, 'Data', `${size(transaction.data)} bytes`),
-    ...callLines(call, transaction.data, FIELD_INDENT),
+    ...callLines(call, transaction.data, FIELD_INDENT, currency),
     field(FIELD_INDENT, 'safeTxGas', String(transaction.safeTxGas)),
     field(FIELD_INDENT, 'baseGas', String(transaction.baseGas)),
     field(FIELD_INDENT, 'gasPrice', String(transaction.gasPrice)),
