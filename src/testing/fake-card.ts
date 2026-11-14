@@ -8,8 +8,8 @@ import type { FakeCardOptions, FakeCard } from '#src/types/testing.types.ts';
 /**
  * Builds a fake YubiKey OpenPGP card (KDF off) that signs with a deterministic key.
  *
- * @param {FakeCardOptions} [options] - Card settings; defaults are a random key, serial and signature fingerprint, firmware 5.7.2, touch
- * fixed, PIN valid once.
+ * @param {FakeCardOptions} [options] - Card settings; defaults are a random key, serial and signature fingerprint,
+ * firmware 5.7.2, touch fixed, PIN valid once.
  *
  * @returns {FakeCard} The card's transmit function, what it recorded, its signer address and serial.
  */

@@ -76,7 +76,5 @@ export const iteratedSaltedS2kSchema = z.object({
     .transform((id): KdfHashAlgorithm => (id === KDF_HASH_ID.SHA256 ? 'sha256' : 'sha512')),
   iterationCount: bufferOfLength(KDF_ITERATION_COUNT_LENGTH).transform((count) => count.readUInt32BE(0)),
   pw1Salt: bufferOfLength(KDF_SALT_LENGTH).transform((salt) => Buffer.from(salt)),
-  pw3Salt: bufferOfLength(KDF_SALT_LENGTH)
-    .transform((salt) => Buffer.from(salt))
-    .optional(),
+  pw3Salt: bufferSchema.transform((salt) => Buffer.from(salt)).optional(),
 });

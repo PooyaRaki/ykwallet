@@ -178,9 +178,13 @@ describe('parseKdfDo tags', () => {
   it('accepts the other KDF-DO tags of the specification (85 to 88)', () => {
     const kdfDo = hexBytes(
       '81 01 03 82 01 08 83 04 00 00 10 00 84 08 01 02 03 04 05 06 07 08 ' +
-        '85 01 AA 86 08 01 02 03 04 05 06 07 08 87 02 CC CC 88 02 DD DD',
+        '85 01 AA 86 01 BB 87 02 CC CC 88 02 DD DD',
     );
-    expect(parseKdfDo(kdfDo)).toMatchObject({ kind: 'iterated-salted-s2k', iterationCount: 0x10_00 });
+    expect(parseKdfDo(kdfDo)).toMatchObject({
+      kind: 'iterated-salted-s2k',
+      iterationCount: 0x10_00,
+      pw3Salt: hexBytes('BB'),
+    });
   });
 
   it.each([
