@@ -2,12 +2,12 @@
  * Reads one byte from a buffer, throwing instead of returning `undefined` when out of range.
  *
  * @param buffer - Buffer to read from.
- * @param index - Byte index; negative values count from the end.
+ * @param index - Byte index; must be a non-negative integer (negative values never count from the end).
  * @returns The byte value.
- * @throws If `index` is outside the buffer (i.e. the card response is truncated).
+ * @throws If `index` is negative, not an integer, or outside the buffer (i.e. the card response is truncated).
  */
 export function readByte(buffer: Buffer, index: number): number {
-  const value = buffer.at(index);
+  const value = Number.isInteger(index) && index >= 0 ? buffer[index] : undefined;
   if (value === undefined) {
     throw new Error(`Truncated card response (byte ${index} of ${buffer.length})`);
   }

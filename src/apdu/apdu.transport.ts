@@ -1,7 +1,14 @@
 import { concatBytes } from '../utils/bytes.ts';
 import { parseWith } from '../utils/validation.ts';
 import type { Transmit, ApduCommand, ApduResponse } from '../types/apdu.types.ts';
-import { CLA, LE_MAX, INS_GET_RESPONSE, GET_RESPONSE_PARAMS } from './apdu.constants.ts';
+import {
+  CLA,
+  LE_MAX,
+  INS_GET_RESPONSE,
+  GET_RESPONSE_PARAMS,
+  MAX_CHAINED_RESPONSES,
+  MAX_TOTAL_RESPONSE_BYTES,
+} from './apdu.constants.ts';
 import { byteSchema, apduCommandSchema, rawApduResponseSchema } from './apdu.schemas.ts';
 import { isSuccess, hasMoreData, createStatusError, parseApduResponse } from './apdu.response.ts';
 
@@ -49,14 +56,25 @@ async function exchange(transmit: Transmit, apdu: Buffer): Promise<ApduResponse>
  * @param transmit - Card transport.
  * @param firstResponse - Response to the original command.
  * @returns The final response, with the data of every chunk concatenated.
+ * @throws If the card chains more than `MAX_CHAINED_RESPONSES` follow-ups or more than `MAX_TOTAL_RESPONSE_BYTES` bytes.
  */
 async function collectChainedResponse(transmit: Transmit, firstResponse: ApduResponse): Promise<ApduResponse> {
   let response = firstResponse;
   const chunks = [response.data];
+  let totalBytes = response.data.length;
+  let followUps = 0;
   while (hasMoreData(response)) {
+    if (followUps >= MAX_CHAINED_RESPONSES) {
+      throw new Error(`Card response chain exceeds ${MAX_CHAINED_RESPONSES} GET RESPONSE follow-ups`);
+    }
+    followUps += 1;
     // biome-ignore lint/performance/noAwaitInLoops: GET RESPONSE chaining is inherently sequential.
     response = await exchange(transmit, encodeGetResponse(response.sw2));
     chunks.push(response.data);
+    totalBytes += response.data.length;
+    if (totalBytes > MAX_TOTAL_RESPONSE_BYTES) {
+      throw new Error(`Card response exceeds ${MAX_TOTAL_RESPONSE_BYTES} bytes`);
+    }
   }
   return { ...response, data: Buffer.concat(chunks) };
 }

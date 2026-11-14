@@ -5,7 +5,7 @@
   },
   "files": {
     "ignoreUnknown": false,
-    "includes": ["**", "!node_modules", "!bun.lock"]
+    "includes": ["**", "!node_modules", "!bun.lock", "!coverage", "!.superpowers"]
   },
   "formatter": {
     "enabled": true,
@@ -73,6 +73,19 @@
       "includes": ["src/**/*.constants.ts"],
       "linter": {
         "rules": {
+          "style": {
+            "noMagicNumbers": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/**/*.test.ts"],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "useQwikValidLexicalScope": "off"
+          },
           "style": {
             "noMagicNumbers": "off"
           }

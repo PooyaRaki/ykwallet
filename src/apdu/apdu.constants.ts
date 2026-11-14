@@ -34,6 +34,12 @@ export const SW = {
 /** Largest value of a single byte. */
 export const BYTE_MAX = 0xff;
 
+/** Most GET RESPONSE follow-ups accepted for one command; a hostile card could otherwise chain forever. */
+export const MAX_CHAINED_RESPONSES = 8;
+
+/** Most response data bytes accepted for one command across all chained chunks. */
+export const MAX_TOTAL_RESPONSE_BYTES = 2048;
+
 /** Largest command data field (Lc) of a short APDU. */
 export const MAX_SHORT_COMMAND_DATA_LENGTH = 255;
 

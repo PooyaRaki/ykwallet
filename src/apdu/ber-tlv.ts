@@ -8,6 +8,8 @@ const BER = {
   LONG_FORM: 0x80,
   /** Number of subsequent length bytes in the long form. */
   LENGTH_MASK: 0x7f,
+  /** Most subsequent length bytes accepted; OpenPGP never needs more than two (lengths up to 65535). */
+  MAX_LENGTH_BYTES: 2,
 } as const;
 
 /**
@@ -49,7 +51,8 @@ function readTlvElement(buffer: Buffer, offset: number): TlvElement {
  *
  * @param buffer - Source buffer.
  * @param offset - Offset of the first length byte.
- * @returns The value length and the offset at which the value starts.
+ * @returns The value length (never negative) and the offset at which the value starts.
+ * @throws If the length is truncated, uses the indefinite form, or needs more than two length bytes.
  */
 export function readBerLength(buffer: Buffer, offset: number): BerLength {
   const firstByte = readByte(buffer, offset);
@@ -57,10 +60,29 @@ export function readBerLength(buffer: Buffer, offset: number): BerLength {
     return { valueLength: firstByte, valueOffset: offset + 1 };
   }
   const lengthByteCount = firstByte & BER.LENGTH_MASK;
+  if (lengthByteCount === 0) {
+    throw new Error('Unsupported indefinite BER length in card response');
+  }
+  if (lengthByteCount > BER.MAX_LENGTH_BYTES) {
+    throw new Error('BER length too long in card response');
+  }
   return {
     valueLength: readUnsigned(buffer, offset + 1, lengthByteCount),
     valueOffset: offset + 1 + lengthByteCount,
   };
+}
+
+/**
+ * Guards a TLV walk against hostile lengths by requiring every step to move forward.
+ *
+ * @param previousOffset - Offset the step started at.
+ * @param nextOffset - Offset the step ended at.
+ * @throws If `nextOffset` does not strictly exceed `previousOffset`.
+ */
+export function assertProgress(previousOffset: number, nextOffset: number): void {
+  if (!(nextOffset > previousOffset)) {
+    throw new Error('Malformed TLV in card response (no progress)');
+  }
 }
 
 /**
@@ -70,6 +92,7 @@ export function readBerLength(buffer: Buffer, offset: number): BerLength {
  * @param tag - Tag to look for.
  * @param startOffset - Offset of the first element.
  * @returns The element's value, or `undefined` if no element has that tag.
+ * @throws If an element is truncated or malformed.
  */
 export function findTlvValue(buffer: Buffer, tag: number, startOffset = 0): Buffer | undefined {
   let offset = startOffset;
@@ -78,6 +101,7 @@ export function findTlvValue(buffer: Buffer, tag: number, startOffset = 0): Buff
     if (element.tag === tag) {
       return element.value;
     }
+    assertProgress(offset, element.endOffset);
     offset = element.endOffset;
   }
   return undefined;

@@ -34,10 +34,11 @@ function describeRetryCounter(response: ApduResponse): string {
  * @throws If the response is shorter than a status word.
  */
 export function parseApduResponse(raw: Buffer): ApduResponse {
+  const statusOffset = raw.length - STATUS_WORD_LENGTH;
   return {
-    data: raw.subarray(0, -STATUS_WORD_LENGTH),
-    sw1: readByte(raw, -STATUS_WORD_LENGTH),
-    sw2: readByte(raw, -1),
+    data: raw.subarray(0, Math.max(statusOffset, 0)),
+    sw1: readByte(raw, statusOffset),
+    sw2: readByte(raw, raw.length - 1),
   };
 }
 
