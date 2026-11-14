@@ -13,6 +13,7 @@ import { toPrintable } from '#src/utils/text/printable.ts';
 import { errorMessage } from '#src/utils/text/error-message.ts';
 import { installSignalHandlers } from '#src/cli/signal-guard.ts';
 import { InputCancelledError } from '#src/cli/input-cancelled-error.ts';
+import { SIGN_COMMANDS } from '#src/apdu/apdu.constants.ts';
 import { PW1_MAX_LENGTH } from '#src/openpgp/openpgp.constants.ts';
 import { withYubiKeySession } from '#src/yubikey/yubikey.session.ts';
 import { DEFAULT_READER_TIMING } from '#src/yubikey/yubikey.constants.ts';
@@ -96,6 +97,7 @@ async function signInteractively(deps: CliDependencies, args: CliArguments, phas
     createContext: deps.createPcscContext,
     readerName: key.readerName,
     timing,
+    allowlist: SIGN_COMMANDS,
     guard: phase.signalHandlers.guardSession,
   };
   return await withYubiKeySession(session, (connection) =>

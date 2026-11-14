@@ -1,4 +1,4 @@
-import { describe, expect, test as it, spyOn } from 'bun:test';
+import { describe, expect, test as it } from 'bun:test';
 import type { ApduCommand, Transmit } from '#src/types/apdu.types.ts';
 import { MAX_CHAINED_RESPONSES, MAX_TOTAL_RESPONSE_BYTES } from '#src/apdu/apdu.constants.ts';
 import { sendCommand } from '#src/apdu/apdu.transport.ts';
@@ -117,41 +117,6 @@ describe('sendCommand chaining and errors', () => {
   });
 });
 
-const allowedCommands: readonly { name: string; ins: number; params: readonly [number, number]; data?: string }[] = [
-  { name: 'SELECT', ins: 0xa4, params: [0x04, 0x00], data: 'D2 76 00 01 24 01' },
-  { name: 'GET DATA AID', ins: 0xca, params: [0x00, 0x4f] },
-  { name: 'GET DATA PW status', ins: 0xca, params: [0x00, 0xc4] },
-  { name: 'GET DATA UIF sig', ins: 0xca, params: [0x00, 0xd6] },
-  { name: 'GET DATA KDF-DO', ins: 0xca, params: [0x00, 0xf9] },
-  { name: 'GET VERSION', ins: 0xf1, params: [0x00, 0x00] },
-  { name: 'READ PUBLIC KEY', ins: 0x47, params: [0x81, 0x00], data: 'B6 00' },
-  { name: 'VERIFY PW1', ins: 0x20, params: [0x00, 0x81] },
-  { name: 'PSO:CDS', ins: 0x2a, params: [0x9e, 0x9a] },
-  { name: 'GET RESPONSE', ins: 0xc0, params: [0x00, 0x00] },
-];
-
-describe('APDU allowlist', () => {
-  it.each(allowedCommands)('allows $name', async ({ ins, params, data = '' }) => {
-    const { transmit, sent } = scripted([hexBytes('90 00')]);
-    await sendCommand(transmit, { ...command, ins, params, data: hexBytes(data) });
-    expect(sent).toHaveLength(1);
-  });
-
-  it.each([
-    { name: 'GENERATE KEY', ins: 0x47, params: [0x80, 0x00], named: 'INS=47 P1=80 P2=00' },
-    { name: 'PUT DATA', ins: 0xdb, params: [0x3f, 0xff], named: 'INS=DB P1=3F P2=FF' },
-    { name: 'GET DATA of another DO', ins: 0xca, params: [0x00, 0x6e], named: 'INS=CA P1=00 P2=6E' },
-    { name: 'VERIFY PW3', ins: 0x20, params: [0x00, 0x83], named: 'INS=20 P1=00 P2=83' },
-    { name: 'SELECT of another AID', ins: 0xa4, params: [0x04, 0x00], data: 'A0 00 00 03 08', named: 'INS=A4' },
-    { name: 'READ PUBLIC KEY of another key', ins: 0x47, params: [0x81, 0x00], data: 'B8 00', named: 'INS=47' },
-  ] as const)('rejects $name without transmitting', async ({ ins, params, named, ...rest }) => {
-    const { transmit, sent } = scripted([hexBytes('90 00')]);
-    const data = hexBytes('data' in rest ? rest.data : '');
-    await expect(sendCommand(transmit, { ...command, ins, params, data })).rejects.toThrow(named);
-    expect(sent).toHaveLength(0);
-  });
-});
-
 describe('sensitive commands', () => {
   const pin = Buffer.from(fakePin());
   const verify: ApduCommand = { ins: 0x20, params: [0x00, 0x81], data: pin, description: 'PIN' };
@@ -174,32 +139,6 @@ describe('sensitive commands', () => {
     const { transmit, sent } = scripted([]);
     await expect(sendCommand(transmit, { ...verify, sensitive: true })).rejects.toThrow('no more responses');
     expect(sent[0]?.every((byte) => byte === 0)).toBe(true);
-  });
-
-  it('zeroes a sensitive APDU that the allowlist rejects (nothing is transmitted)', async () => {
-    const { transmit, sent } = scripted([hexBytes('90 00')]);
-    const zeroFills: { before: Buffer; after: Buffer }[] = [];
-    const originalFill = Buffer.prototype.fill;
-    const fill = spyOn(Buffer.prototype, 'fill').mockImplementation(function (
-      this: Buffer,
-      ...args: Parameters<Buffer['fill']>
-    ) {
-      const before = Buffer.from(this);
-      const result = originalFill.apply(this, args);
-      zeroFills.push({ before, after: Buffer.from(this) });
-      return result;
-    });
-    try {
-      await expect(sendCommand(transmit, { ...verify, params: [0x00, 0x83], sensitive: true })).rejects.toThrow(
-        'INS=20 P1=00 P2=83',
-      );
-    } finally {
-      fill.mockRestore();
-    }
-    expect(sent).toHaveLength(0);
-    const rejected = Buffer.concat([hexBytes('00 20 00 83'), Buffer.from([pin.length]), pin]);
-    const zeroed = zeroFills.find(({ before }) => before.equals(rejected));
-    expect(zeroed?.after).toEqual(Buffer.alloc(apduLength));
   });
 
   it('leaves non-sensitive APDUs untouched', async () => {

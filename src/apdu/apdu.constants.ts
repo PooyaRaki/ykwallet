@@ -46,12 +46,10 @@ export const MAX_SHORT_COMMAND_DATA_LENGTH = 255;
 export const MAX_SHORT_RESPONSE_DATA_LENGTH = 256;
 
 /**
- * The only commands this tool may ever send: a header (INS, P1, P2) under CLA `CLA`, and for SELECT and READ PUBLIC
- * KEY the exact command data. Everything else, including key generation, PUT DATA, PIN changes, selecting another
- * application or reading another key, is refused before transmit. The only state-changing entries are VERIFY PW1 and
- * PSO:CDS.
+ * The read-only commands: they select the OpenPGP application and read public card state, nothing else. Discovery
+ * sends only these; the other lists build on them. Nothing here changes the card, verifies a PIN or signs.
  */
-export const ALLOWED_COMMANDS: readonly AllowedCommand[] = [
+export const READ_COMMANDS: readonly AllowedCommand[] = [
   /** SELECT by AID: only the OpenPGP application (RID D2 76 00 01 24, application 01). */
   { ins: 0xa4, p1: 0x04, p2: 0x00, data: [0xd2, 0x76, 0x00, 0x01, 0x24, 0x01] },
   /** GET DATA: application identifier (AID). */
@@ -62,16 +60,55 @@ export const ALLOWED_COMMANDS: readonly AllowedCommand[] = [
   { ins: 0xca, p1: 0x00, p2: 0xd6 },
   /** GET DATA: KDF-DO. */
   { ins: 0xca, p1: 0x00, p2: 0xf9 },
+  /** GET DATA: application related data. */
+  { ins: 0xca, p1: 0x00, p2: 0x6e },
   /** Yubico GET VERSION (firmware version). */
   { ins: 0xf1, p1: 0x00, p2: 0x00 },
   /** GENERATE ASYMMETRIC KEY PAIR in read-only mode: only the signature key's public key (CRT B6 00). */
   { ins: 0x47, p1: 0x81, p2: 0x00, data: [0xb6, 0x00] },
+  /** GET RESPONSE. */
+  { ins: 0xc0, p1: 0x00, p2: 0x00 },
+];
+
+/**
+ * The commands `sign` may send: the read-only list plus VERIFY PW1 and PSO:CDS. Everything else, including key
+ * generation, PUT DATA, PIN changes, selecting another application or reading another key, is refused before
+ * transmit. The only state-changing entries are VERIFY PW1 and PSO:CDS.
+ */
+export const SIGN_COMMANDS: readonly AllowedCommand[] = [
+  ...READ_COMMANDS,
   /** VERIFY PW1 for signing. */
   { ins: 0x20, p1: 0x00, p2: 0x81 },
   /** PSO: COMPUTE DIGITAL SIGNATURE. */
   { ins: 0x2a, p1: 0x9e, p2: 0x9a },
-  /** GET RESPONSE. */
-  { ins: 0xc0, p1: 0x00, p2: 0x00 },
+];
+
+/**
+ * The commands `setup` may send: the read-only list plus what it takes to provision the signature key and set the
+ * PINs. It cannot verify PW1 or sign, and it cannot generate a key, terminate or activate the card.
+ */
+export const SETUP_COMMANDS: readonly AllowedCommand[] = [
+  ...READ_COMMANDS,
+  /** VERIFY PW3 (admin PIN). */
+  { ins: 0x20, p1: 0x00, p2: 0x83 },
+  /** PUT DATA: signature key attributes (C1). */
+  { ins: 0xda, p1: 0x00, p2: 0xc1 },
+  /** PUT DATA: PW status bytes policy (C4). */
+  { ins: 0xda, p1: 0x00, p2: 0xc4 },
+  /** PUT DATA: signature key fingerprint (C7). */
+  { ins: 0xda, p1: 0x00, p2: 0xc7 },
+  /** PUT DATA: signature key generation time (CE). */
+  { ins: 0xda, p1: 0x00, p2: 0xce },
+  /** PUT DATA: user interaction flag (touch policy) of the signature key (D6). */
+  { ins: 0xda, p1: 0x00, p2: 0xd6 },
+  /** PUT DATA: KDF-DO (F9). */
+  { ins: 0xda, p1: 0x00, p2: 0xf9 },
+  /** PUT DATA (odd INS): import a private key (DB 3F FF). */
+  { ins: 0xdb, p1: 0x3f, p2: 0xff },
+  /** CHANGE REFERENCE DATA for PW3 (admin PIN). */
+  { ins: 0x24, p1: 0x00, p2: 0x83 },
+  /** RESET RETRY COUNTER with the admin PIN, setting a new PW1. */
+  { ins: 0x2c, p1: 0x02, p2: 0x81 },
 ];
 
 /** Offsets of the header bytes in an encoded command APDU. */

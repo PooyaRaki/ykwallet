@@ -1,5 +1,7 @@
 import { describe, expect, test as it } from 'bun:test';
 import { assertAllowedApdu } from '#src/apdu/apdu.allowlist.ts';
+import { READ_COMMANDS, SIGN_COMMANDS, SETUP_COMMANDS } from '#src/apdu/apdu.constants.ts';
+import type { AllowedCommand } from '#src/types/apdu.types.ts';
 import { faker } from '@faker-js/faker';
 import { hexBytes } from '#src/testing/hex-bytes.ts';
 import { fakeBytes } from '#src/testing/faker.ts';
@@ -8,15 +10,15 @@ describe('assertAllowedApdu', () => {
   it('accepts an allowed header with any body', () => {
     const body = fakeBytes(faker.number.int({ min: 1, max: 0xff }));
     const apdu = Buffer.concat([hexBytes('00 2A 9E 9A'), Buffer.from([body.length]), body, hexBytes('00')]);
-    expect(() => assertAllowedApdu(apdu)).not.toThrow();
+    expect(() => assertAllowedApdu(apdu, SIGN_COMMANDS)).not.toThrow();
   });
 
   it('rejects an allowed triple under a non-zero CLA', () => {
-    expect(() => assertAllowedApdu(hexBytes('80 CA 00 4F 00'))).toThrow('CLA=80 INS=CA P1=00 P2=4F');
+    expect(() => assertAllowedApdu(hexBytes('80 CA 00 4F 00'), SIGN_COMMANDS)).toThrow('CLA=80 INS=CA P1=00 P2=4F');
   });
 
   it('rejects a truncated header', () => {
-    expect(() => assertAllowedApdu(hexBytes('00 CA 00'))).toThrow('Truncated');
+    expect(() => assertAllowedApdu(hexBytes('00 CA 00'), SIGN_COMMANDS)).toThrow('Truncated');
   });
 
   it.each([
@@ -24,7 +26,7 @@ describe('assertAllowedApdu', () => {
     ['SELECT of the OpenPGP AID with Le', '00 A4 04 00 06 D2 76 00 01 24 01 00'],
     ['READ PUBLIC KEY of the signature key', '00 47 81 00 02 B6 00 00'],
   ])('accepts %s', (_name, apdu) => {
-    expect(() => assertAllowedApdu(hexBytes(apdu))).not.toThrow();
+    expect(() => assertAllowedApdu(hexBytes(apdu), SIGN_COMMANDS)).not.toThrow();
   });
 
   it.each([
@@ -36,6 +38,59 @@ describe('assertAllowedApdu', () => {
     ['READ PUBLIC KEY with a short Lc', '00 47 81 00 01 B6 00 00', 'INS=47 P1=81 P2=00'],
     ['READ PUBLIC KEY with a truncated body', '00 47 81 00 03 B6 00', 'INS=47 P1=81 P2=00'],
   ])('rejects %s', (_name, apdu, named) => {
-    expect(() => assertAllowedApdu(hexBytes(apdu))).toThrow(`${named} (command data not allowed)`);
+    expect(() => assertAllowedApdu(hexBytes(apdu), SIGN_COMMANDS)).toThrow(`${named} (command data not allowed)`);
+  });
+});
+
+/**
+ * Builds a command APDU for an allowlist entry: its header, then its fixed data or a random body.
+ *
+ * @param {AllowedCommand} entry - The allowlist entry.
+ *
+ * @returns {Buffer} A well-formed APDU the entry accepts.
+ */
+function apduFor(entry: AllowedCommand): Buffer {
+  const header = Buffer.from([0x00, entry.ins, entry.p1, entry.p2]);
+  const data = entry.data === undefined ? fakeBytes(faker.number.int({ min: 1, max: 0x20 })) : Buffer.from(entry.data);
+  return Buffer.concat([header, Buffer.from([data.length]), data]);
+}
+
+/**
+ * Tells whether an allowlist contains the same (INS, P1, P2) triple as `entry`.
+ *
+ * @param {readonly AllowedCommand[]} list - The allowlist to search.
+ * @param {AllowedCommand} entry - The entry to look for.
+ *
+ * @returns {boolean} `true` when the triple is listed.
+ */
+function hasTriple(list: readonly AllowedCommand[], entry: AllowedCommand): boolean {
+  return list.some((other) => other.ins === entry.ins && other.p1 === entry.p1 && other.p2 === entry.p2);
+}
+
+describe('per-session allowlists', () => {
+  it.each(READ_COMMANDS.map((entry) => [`INS=${entry.ins} P2=${entry.p2}`, entry] as const))(
+    'READ command %s is in the sign and setup lists',
+    (_name, entry) => {
+      expect(SIGN_COMMANDS).toContain(entry);
+      expect(SETUP_COMMANDS).toContain(entry);
+    },
+  );
+
+  it.each(
+    SETUP_COMMANDS.filter((entry) => !hasTriple(SIGN_COMMANDS, entry)).map(
+      (entry) => [`INS=${entry.ins} P1=${entry.p1} P2=${entry.p2}`, entry] as const,
+    ),
+  )('sign refuses the setup-only command %s', (_name, entry) => {
+    expect(() => assertAllowedApdu(apduFor(entry), SIGN_COMMANDS)).toThrow('APDU not allowed');
+  });
+
+  it.each([
+    ['VERIFY PW1', '00 20 00 81'],
+    ['PSO:CDS', '00 2A 9E 9A'],
+    ['GENERATE', '00 47 80 00'],
+    ['TERMINATE DF', '00 E6 00 00'],
+    ['ACTIVATE FILE', '00 44 00 00'],
+  ])('setup refuses %s', (_name, header) => {
+    expect(() => assertAllowedApdu(hexBytes(header), SETUP_COMMANDS)).toThrow('APDU not allowed');
   });
 });

@@ -1,5 +1,5 @@
 import type { Hex } from 'viem';
-import type { Transmit } from '#src/types/apdu.types.ts';
+import type { AllowedCommand, Transmit } from '#src/types/apdu.types.ts';
 import type { KdfParameters, PwStatus, TouchPolicy } from '#src/types/card.types.ts';
 
 /** Yubico firmware version (major.minor.patch). */
@@ -162,6 +162,8 @@ export interface SessionOptions {
   readonly readerName: string;
   /** Reader wait timings. */
   readonly timing: ReaderTiming;
+  /** The only commands the session may send. */
+  readonly allowlist: readonly AllowedCommand[];
   /** Installed for the lifetime of the session (signal handlers). */
   readonly guard: SessionGuard;
 }

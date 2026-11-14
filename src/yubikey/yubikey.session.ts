@@ -1,3 +1,4 @@
+import type { AllowedCommand } from '#src/types/apdu.types.ts';
 import type { PcscFactory, ReaderTiming, SessionOptions, YubiKeyConnection } from '#src/types/yubikey.types.ts';
 import { waitForReaders } from '#src/yubikey/reader-wait.ts';
 import { connectExclusive, createTransmit, disconnectWithReset } from '#src/yubikey/card-channel.ts';
@@ -8,6 +9,7 @@ import { connectExclusive, createTransmit, disconnectWithReset } from '#src/yubi
  * @param {PcscFactory} createContext - Creates a PC/SC context.
  * @param {string} readerName - The reader chosen during discovery.
  * @param {ReaderTiming} timing - How long to wait for the reader (the settle delay is not used).
+ * @param {readonly AllowedCommand[]} allowlist - The only commands the session's transmit will send.
  *
  * @returns {Promise<YubiKeyConnection>} The connection; the caller must await `close()` in `finally`.
  * @throws {Error} If the reader does not show up with a card in time, or the connection fails.
@@ -16,6 +18,7 @@ export async function openYubiKeySession(
   createContext: PcscFactory,
   readerName: string,
   timing: ReaderTiming,
+  allowlist: readonly AllowedCommand[],
 ): Promise<YubiKeyConnection> {
   const goneMessage = `The YubiKey in reader "${readerName}" is no longer connected`;
   const pcsc = createContext();
@@ -32,7 +35,7 @@ export async function openYubiKeySession(
     let closing: Promise<void> | undefined;
     return {
       readerName,
-      transmit: createTransmit(reader, protocol),
+      transmit: createTransmit(reader, protocol, allowlist),
       close: (): Promise<void> => {
         closing ??= disconnectWithReset(reader).finally(() => pcsc.close());
         return closing;
@@ -49,7 +52,7 @@ export async function openYubiKeySession(
  * the context). The guard is installed as soon as the session is open and released after it is closed. If `work`
  * fails, its error is reported even if closing fails too; if only closing fails, that error is thrown.
  *
- * @param {SessionOptions} session - The PC/SC factory, reader name, timing and signal guard.
+ * @param {SessionOptions} session - The PC/SC factory, reader name, timing, allowlist and signal guard.
  * @param {(connection: YubiKeyConnection) => Promise<T>} work - What to do with the open card.
  *
  * @returns {Promise<T>} Whatever `work` returns.
@@ -59,7 +62,12 @@ export async function withYubiKeySession<T>(
   session: SessionOptions,
   work: (connection: YubiKeyConnection) => Promise<T>,
 ): Promise<T> {
-  const connection = await openYubiKeySession(session.createContext, session.readerName, session.timing);
+  const connection = await openYubiKeySession(
+    session.createContext,
+    session.readerName,
+    session.timing,
+    session.allowlist,
+  );
   const release = session.guard(connection.close);
   try {
     let result: T;

@@ -1,4 +1,5 @@
-import type { Transmit } from '#src/types/apdu.types.ts';
+import type { AllowedCommand, Transmit } from '#src/types/apdu.types.ts';
+import { assertAllowedApdu } from '#src/apdu/apdu.allowlist.ts';
 import type { PcscReader } from '#src/types/yubikey.types.ts';
 import { MAX_RESPONSE_LENGTH } from '#src/yubikey/yubikey.constants.ts';
 
@@ -43,16 +44,19 @@ export function disconnectWithReset(reader: PcscReader): Promise<void> {
 }
 
 /**
- * Creates a promise-based transmit function for a connected card.
+ * Creates a promise-based transmit function for a connected card. Every APDU is checked against `allowlist` before
+ * it reaches PC/SC.
  *
  * @param {PcscReader} reader - The connected reader.
  * @param {number} protocol - The protocol returned by {@link connectExclusive}.
+ * @param {readonly AllowedCommand[]} allowlist - The commands this session may send.
  *
- * @returns {Transmit} Sends one raw APDU and resolves with the raw response; rejects on a PC/SC error.
+ * @returns {Transmit} Sends one raw APDU and resolves with the raw response; rejects on a PC/SC error or when the APDU is not on the allowlist (nothing is transmitted).
  */
-export function createTransmit(reader: PcscReader, protocol: number): Transmit {
+export function createTransmit(reader: PcscReader, protocol: number, allowlist: readonly AllowedCommand[]): Transmit {
   return (apdu) =>
     new Promise((resolve, reject) => {
+      assertAllowedApdu(apdu, allowlist);
       reader.transmit(apdu, MAX_RESPONSE_LENGTH, protocol, (error, response) => {
         if (error) {
           reject(error);

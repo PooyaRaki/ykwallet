@@ -1,4 +1,5 @@
 import { describe, expect, test as it } from 'bun:test';
+import { SIGN_COMMANDS } from '#src/apdu/apdu.constants.ts';
 import { openYubiKeySession } from '#src/yubikey/yubikey.session.ts';
 import { remainingListeners, select } from '#src/testing/pcsc-test-helpers.ts';
 import { fakeCard } from '#src/testing/fake-card.ts';
@@ -16,7 +17,7 @@ describe('openYubiKeySession', () => {
     const context = new FakeContext();
     const other = new FakeReader(readerA, { card: fakeCard() });
     const chosen = new FakeReader(readerB, { card: fakeCard() });
-    const pending = openYubiKeySession(() => context, readerB, timing);
+    const pending = openYubiKeySession(() => context, readerB, timing, SIGN_COMMANDS);
     context.attach(other);
     context.attach(chosen);
     const session = await pending;
@@ -36,19 +37,19 @@ describe('openYubiKeySession', () => {
 
   it('propagates transmit errors', async () => {
     const context = new FakeContext();
-    const pending = openYubiKeySession(() => context, readerA, timing);
+    const pending = openYubiKeySession(() => context, readerA, timing, SIGN_COMMANDS);
     context.attach(new FakeReader(readerA));
     const session = await pending;
-    await expect(session.transmit(hexBytes('00 A4 04 00'))).rejects.toThrow('Card Reader not connected');
+    await expect(session.transmit(hexBytes('00 CA 00 4F'))).rejects.toThrow('Card Reader not connected');
     await session.close();
   });
 
   it('propagates errors from the card', async () => {
     const context = new FakeContext();
-    const pending = openYubiKeySession(() => context, readerA, timing);
+    const pending = openYubiKeySession(() => context, readerA, timing, SIGN_COMMANDS);
     context.attach(new FakeReader(readerA, { card: fakeCard() }));
     const session = await pending;
-    await expect(session.transmit(hexBytes('00 DA 00 00'))).rejects.toThrow('unexpected 00DA0000');
+    await expect(session.transmit(hexBytes('00 CA 00 6E'))).rejects.toThrow('unexpected 00CA006E');
     await session.close();
   });
 });
@@ -56,7 +57,7 @@ describe('openYubiKeySession', () => {
 describe('openYubiKeySession failures', () => {
   it('releases the context and rejects when the disconnect fails', async () => {
     const context = new FakeContext();
-    const pending = openYubiKeySession(() => context, readerA, timing);
+    const pending = openYubiKeySession(() => context, readerA, timing, SIGN_COMMANDS);
     context.attach(new FakeReader(readerA, { card: fakeCard(), disconnectError: new Error('reset failed') }));
     const session = await pending;
     await expect(session.close()).rejects.toThrow('reset failed');
@@ -65,7 +66,7 @@ describe('openYubiKeySession failures', () => {
 
   it('releases the context when the connect fails', async () => {
     const context = new FakeContext();
-    const pending = openYubiKeySession(() => context, readerA, timing);
+    const pending = openYubiKeySession(() => context, readerA, timing, SIGN_COMMANDS);
     context.attach(new FakeReader(readerA, { connectError: new Error('Sharing violation') }));
     await expect(pending).rejects.toThrow('Sharing violation');
     expect(context.closeCount).toBe(1);
@@ -74,7 +75,7 @@ describe('openYubiKeySession failures', () => {
   it('fails when the card is removed while connecting', async () => {
     const context = new FakeContext();
     const reader = new FakeReader(readerA, { card: fakeCard() });
-    const pending = openYubiKeySession(() => context, readerA, timing);
+    const pending = openYubiKeySession(() => context, readerA, timing, SIGN_COMMANDS);
     context.attach(reader);
     reader.setCardPresent(false);
     await expect(pending).rejects.toThrow(`The YubiKey in reader "${readerA}" is no longer connected`);
@@ -84,7 +85,7 @@ describe('openYubiKeySession failures', () => {
 
   it('times out when the chosen reader is gone', async () => {
     const context = new FakeContext();
-    const pending = openYubiKeySession(() => context, readerB, timing);
+    const pending = openYubiKeySession(() => context, readerB, timing, SIGN_COMMANDS);
     context.attach(new FakeReader(readerA, { card: fakeCard() }));
     await expect(pending).rejects.toThrow(`The YubiKey in reader "${readerB}" is no longer connected`);
     expect(context.closeCount).toBe(1);

@@ -1,5 +1,6 @@
 import type { Transmit } from '#src/types/apdu.types.ts';
 import type { PcscFactory, PcscReader, ReaderProbeResult, ReaderTiming } from '#src/types/yubikey.types.ts';
+import { READ_COMMANDS } from '#src/apdu/apdu.constants.ts';
 import { toPrintable } from '#src/utils/text/printable.ts';
 import { errorMessage } from '#src/utils/text/error-message.ts';
 import { NOT_FOUND_MESSAGE, READER_NAME_PATTERN } from '#src/yubikey/yubikey.constants.ts';
@@ -46,7 +47,7 @@ async function probeReader<T>(
     const protocol = await connectExclusive(reader);
     let value: T;
     try {
-      value = await probe(createTransmit(reader, protocol));
+      value = await probe(createTransmit(reader, protocol, READ_COMMANDS));
     } finally {
       await disconnectWithReset(reader);
     }

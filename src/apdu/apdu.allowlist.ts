@@ -1,6 +1,6 @@
 import { readByte } from '#src/utils/encoding/bytes.ts';
 import { toPaddedHex } from '#src/utils/encoding/hex.ts';
-import { ALLOWED_COMMANDS, CLA, HEADER_OFFSET, DATA_OFFSET, LE_LENGTH } from '#src/apdu/apdu.constants.ts';
+import { CLA, HEADER_OFFSET, DATA_OFFSET, LE_LENGTH } from '#src/apdu/apdu.constants.ts';
 import type { AllowedCommand } from '#src/types/apdu.types.ts';
 
 /**
@@ -34,13 +34,14 @@ function hasExactData(apdu: Buffer, expected: readonly number[]): boolean {
 
 /**
  * Refuses any encoded command APDU that is not on the allowlist: the CLA must be `00`, the (INS, P1, P2) triple must
- * be listed, and where the entry fixes the command data (SELECT, READ PUBLIC KEY) the data must match exactly.
+ * be in `allowlist`, and where the entry fixes the command data (SELECT, READ PUBLIC KEY) the data must match exactly.
  *
  * @param {Buffer} apdu - The encoded command APDU, checked before it is transmitted.
+ * @param {readonly AllowedCommand[]} allowlist - The commands this session may send.
  *
  * @throws {Error} If the APDU is not allowed; the message names the header, and says when only the command data is wrong.
  */
-export function assertAllowedApdu(apdu: Buffer): void {
+export function assertAllowedApdu(apdu: Buffer, allowlist: readonly AllowedCommand[]): void {
   const cla = readByte(apdu, HEADER_OFFSET.CLA);
   const ins = readByte(apdu, HEADER_OFFSET.INS);
   const p1 = readByte(apdu, HEADER_OFFSET.P1);
@@ -48,7 +49,7 @@ export function assertAllowedApdu(apdu: Buffer): void {
   const header = `CLA=${formatByte(cla)} INS=${formatByte(ins)} P1=${formatByte(p1)} P2=${formatByte(p2)}`;
   const entry: AllowedCommand | undefined =
     cla === CLA
-      ? ALLOWED_COMMANDS.find((allowed) => allowed.ins === ins && allowed.p1 === p1 && allowed.p2 === p2)
+      ? allowlist.find((allowed) => allowed.ins === ins && allowed.p1 === p1 && allowed.p2 === p2)
       : undefined;
   if (entry === undefined) {
     throw new Error(`APDU not allowed: ${header}`);

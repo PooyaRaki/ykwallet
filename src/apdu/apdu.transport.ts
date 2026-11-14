@@ -1,5 +1,4 @@
 import { concatBytes } from '#src/utils/encoding/bytes.ts';
-import { assertAllowedApdu } from '#src/apdu/apdu.allowlist.ts';
 import { parseWith } from '#src/utils/validation/validation.ts';
 import type { Transmit, ApduCommand, ApduResponse } from '#src/types/apdu.types.ts';
 import {
@@ -49,17 +48,16 @@ function encodeGetResponse(length: number): Buffer {
 }
 
 /**
- * Checks an APDU against the allowlist, sends it, and parses the response.
- * Every APDU, including GET RESPONSE, goes through here, so nothing outside the allowlist reaches the card.
+ * Sends an APDU and parses the response. Every APDU, including GET RESPONSE, goes through here; the
+ * transmit function enforces the session's allowlist.
  *
  * @param {Transmit} transmit - Sends one raw APDU to the card.
  * @param {Buffer} apdu - The encoded command APDU.
  *
  * @returns {Promise<ApduResponse>} The card's response, split into data and status word.
- * @throws {Error} If the APDU is not on the allowlist (nothing is transmitted).
+ * @throws {Error} If transmit rejects the APDU or the response is malformed.
  */
 async function exchange(transmit: Transmit, apdu: Buffer): Promise<ApduResponse> {
-  assertAllowedApdu(apdu);
   return parseApduResponse(parseWith(rawApduResponseSchema, await transmit(apdu), 'card response'));
 }
 
@@ -102,7 +100,7 @@ async function collectChainedResponse(transmit: Transmit, firstResponse: ApduRes
  *
  * @returns {Promise<Buffer>} The response data, without the status word.
  * @throws {ApduStatusError} If the card returns any status other than 9000.
- * @throws {Error} If the command is not on the allowlist.
+ * @throws {Error} If `transmit` refuses the command (not on the session's allowlist).
  */
 export async function sendCommand(transmit: Transmit, command: ApduCommand): Promise<Buffer> {
   const apdu = encodeCommand(command);
