@@ -25,15 +25,15 @@ export function createMnemonic(random: RandomBytes): string {
 }
 
 /**
- * Derives the signing key at `m/44'/60'/0'/0/0` and seals it. No plaintext copy of the private key or the seed
- * outlives the call.
+ * Derives the signing key at `m/44'/60'/0'/0/0` and seals it. No copy of the private key or the seed that this
+ * code holds outlives the call (bip32 intermediates and the mnemonic string are out of its reach).
  *
  * @param {string} mnemonic - The BIP-39 mnemonic.
  * @param {Buffer | undefined} passphrase - The optional BIP-39 passphrase, printable ASCII; the caller zeroes it.
  * @param {RandomBytes} random - Source of the sealing key and nonce.
  *
  * @returns {DerivedKey} The sealed private key, its uncompressed public key and its address.
- * @throws {Error} If the mnemonic is invalid or the derivation yields no private key (then the public key step throws).
+ * @throws {Error} If the mnemonic is invalid, or if the derived key has no private key.
  */
 export function deriveSigningKey(mnemonic: string, passphrase: Buffer | undefined, random: RandomBytes): DerivedKey {
   if (!validateMnemonic(mnemonic, wordlist)) {

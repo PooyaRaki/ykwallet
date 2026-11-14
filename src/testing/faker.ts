@@ -1,7 +1,7 @@
 import { faker } from '@faker-js/faker';
 import { type Address, type Hex, getAddress } from 'viem';
 import type { FirmwareVersion } from '#src/types/yubikey.types.ts';
-import { LOWER_CASE_HEX_LETTER, UPPER_CASE_HEX_LETTER } from '#src/testing/testing.constants.ts';
+import { LOWER_CASE_HEX_LETTER, PRINTABLE_ASCII, UPPER_CASE_HEX_LETTER } from '#src/testing/testing.constants.ts';
 
 /**
  * A random checksummed address with both upper- and lower-case letters, so that changing the case of one letter
@@ -110,8 +110,10 @@ export function fakeFirmwareVersion(): FirmwareVersion {
 /**
  * A random wallet passphrase.
  *
- * @returns {string} 1 to 256 printable ASCII characters (0x20-0x7E).
+ * @param {number} [length] - Characters (default random, 1 to 256).
+ *
+ * @returns {string} Printable ASCII characters (0x20-0x7E), spaces and punctuation included.
  */
-export function fakePassphrase(): string {
-  return faker.string.alphanumeric({ length: { min: 1, max: 256 } });
+export function fakePassphrase(length = faker.number.int({ min: 1, max: 256 })): string {
+  return faker.string.fromCharacters(PRINTABLE_ASCII, length);
 }

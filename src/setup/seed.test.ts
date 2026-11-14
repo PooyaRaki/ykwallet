@@ -5,6 +5,7 @@ import { validateMnemonic } from '@scure/bip39';
 import { wordlist } from '@scure/bip39/wordlists/english';
 import { mnemonicToAccount } from 'viem/accounts';
 import { createMnemonic, deriveSigningKey } from '#src/setup/seed.ts';
+import { asError } from '#src/testing/as-error.ts';
 import { fakeBytes, fakePassphrase } from '#src/testing/faker.ts';
 
 const HARDHAT_MNEMONIC = 'test test test test test test test test test test test junk';
@@ -41,9 +42,9 @@ describe('deriveSigningKey', () => {
     expect(derived.address).toBe(HARDHAT_ADDRESS);
   });
 
-  it('applies the passphrase like viem does', () => {
+  it.each([undefined, 1, 256])('applies a passphrase of length %p like viem does', (length) => {
     const mnemonic = createMnemonic(fakeBytes);
-    const passphrase = fakePassphrase();
+    const passphrase = fakePassphrase(length);
 
     const withPassphrase = deriveSigningKey(mnemonic, Buffer.from(passphrase, 'latin1'), fakeBytes);
     const without = deriveSigningKey(mnemonic, undefined, fakeBytes);
@@ -68,6 +69,14 @@ describe('deriveSigningKey', () => {
   it('throws on an invalid mnemonic', () => {
     const words = faker.helpers.multiple(() => faker.string.alpha(8), { count: 24 }).join(' ');
 
-    expect(() => deriveSigningKey(words, undefined, fakeBytes)).toThrow();
+    let failure = new Error('did not throw');
+    try {
+      deriveSigningKey(words, undefined, fakeBytes);
+    } catch (error) {
+      failure = asError(error);
+    }
+
+    expect(failure.message).toBe('The mnemonic is not a valid English BIP-39 mnemonic.');
+    expect(words.split(' ').some((word) => failure.message.includes(word))).toBe(false);
   });
 });
