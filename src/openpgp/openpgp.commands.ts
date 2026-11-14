@@ -1,7 +1,7 @@
 import { derivePinVerifier } from './kdf.ts';
 import { extractEcPoint } from './public-key.ts';
 import { parseWith } from '../utils/validation.ts';
-import { HEX_RADIX } from '../utils/encoding.constants.ts';
+import { formatTag } from '../utils/hex.ts';
 import type { Transmit } from '../types/apdu.types.ts';
 import type { KdfParameters } from '../types/card.types.ts';
 import { sendCommand } from '../apdu/apdu.transport.ts';
@@ -54,7 +54,7 @@ export async function getData(transmit: Transmit, tag: number): Promise<Buffer> 
     ins: OPENPGP_INS.GET_DATA,
     params: [GET_DATA_P1, tag],
     data: Buffer.alloc(0),
-    description: `GET DATA ${tag.toString(HEX_RADIX).toUpperCase()}`,
+    description: `GET DATA ${formatTag(tag)}`,
     expectResponse: true,
   });
 }

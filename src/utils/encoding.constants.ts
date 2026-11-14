@@ -4,5 +4,8 @@ export const HEX_CHARS_PER_BYTE = 2;
 /** Radix for hex string conversion. */
 export const HEX_RADIX = 16;
 
+/** Largest value of one byte. */
+export const BYTE_MAX = 0xff;
+
 /** Bits per byte. */
 export const BITS_PER_BYTE = 8;

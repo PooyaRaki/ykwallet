@@ -1,6 +1,7 @@
 import { describe, expect, test as it } from 'bun:test';
 import type { KdfParameters } from '../types/card.types.ts';
 import { derivePinVerifier } from './kdf.ts';
+import { MAX_KDF_ITERATION_OCTETS } from './card.constants.ts';
 
 // Expected digests were computed once with an independent implementation (Python hashlib):
 //   unit = salt + pin; data = (unit * n)[:max(count, len(unit))]; hashlib.new(h, data).hexdigest()
@@ -59,5 +60,11 @@ describe('derivePinVerifier', () => {
     derivePinVerifier(pin, s2k('sha256', 65_536));
     expect(pin.toString('utf8')).toBe('123456');
     expect(salt.toString('hex')).toBe('0102030405060708');
+  });
+
+  it('refuses an iteration count above the cap itself, before hashing', () => {
+    expect(() => derivePinVerifier(pin, s2k('sha256', MAX_KDF_ITERATION_OCTETS + 1))).toThrow(
+      'KDF iteration count too large',
+    );
   });
 });

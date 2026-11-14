@@ -1,3 +1,5 @@
+import type { AllowedCommand } from '../types/apdu.types.ts';
+
 /** APDU class byte (ISO 7816 interindustry, no secure messaging). */
 export const CLA = 0x00;
 
@@ -47,29 +49,30 @@ export const MAX_SHORT_COMMAND_DATA_LENGTH = 255;
 export const MAX_SHORT_RESPONSE_DATA_LENGTH = 256;
 
 /**
- * The only command headers (INS, P1, P2) this tool may ever send; CLA is always `CLA`.
- * Everything else, including key generation, PUT DATA and PIN changes, is refused before transmit.
- * The only state-changing entries are VERIFY PW1 and PSO:CDS.
+ * The only commands this tool may ever send: a header (INS, P1, P2) under CLA `CLA`, and for SELECT and READ PUBLIC
+ * KEY the exact command data. Everything else, including key generation, PUT DATA, PIN changes, selecting another
+ * application or reading another key, is refused before transmit. The only state-changing entries are VERIFY PW1 and
+ * PSO:CDS.
  */
-export const ALLOWED_COMMAND_HEADERS: readonly (readonly [ins: number, p1: number, p2: number])[] = [
-  /** SELECT by AID. */
-  [0xa4, 0x04, 0x00],
+export const ALLOWED_COMMANDS: readonly AllowedCommand[] = [
+  /** SELECT by AID: only the OpenPGP application (RID D2 76 00 01 24, application 01). */
+  { ins: 0xa4, p1: 0x04, p2: 0x00, data: [0xd2, 0x76, 0x00, 0x01, 0x24, 0x01] },
   /** GET DATA: application identifier (AID). */
-  [0xca, 0x00, 0x4f],
+  { ins: 0xca, p1: 0x00, p2: 0x4f },
   /** GET DATA: PW status bytes. */
-  [0xca, 0x00, 0xc4],
+  { ins: 0xca, p1: 0x00, p2: 0xc4 },
   /** GET DATA: user interaction flag (touch policy) of the signature key. */
-  [0xca, 0x00, 0xd6],
+  { ins: 0xca, p1: 0x00, p2: 0xd6 },
   /** GET DATA: KDF-DO. */
-  [0xca, 0x00, 0xf9],
+  { ins: 0xca, p1: 0x00, p2: 0xf9 },
   /** Yubico GET VERSION (firmware version). */
-  [0xf1, 0x00, 0x00],
-  /** GENERATE ASYMMETRIC KEY PAIR in read-only mode: read the signature public key. */
-  [0x47, 0x81, 0x00],
+  { ins: 0xf1, p1: 0x00, p2: 0x00 },
+  /** GENERATE ASYMMETRIC KEY PAIR in read-only mode: only the signature key's public key (CRT B6 00). */
+  { ins: 0x47, p1: 0x81, p2: 0x00, data: [0xb6, 0x00] },
   /** VERIFY PW1 for signing. */
-  [0x20, 0x00, 0x81],
+  { ins: 0x20, p1: 0x00, p2: 0x81 },
   /** PSO: COMPUTE DIGITAL SIGNATURE. */
-  [0x2a, 0x9e, 0x9a],
+  { ins: 0x2a, p1: 0x9e, p2: 0x9a },
   /** GET RESPONSE. */
-  [0xc0, 0x00, 0x00],
+  { ins: 0xc0, p1: 0x00, p2: 0x00 },
 ];

@@ -75,6 +75,10 @@ export function readBerLength(buffer: Buffer, offset: number): BerLength {
 /**
  * Guards a TLV walk against hostile lengths by requiring every step to move forward.
  *
+ * Belt and braces: an element always spans at least its tag and length bytes, so `readTlvElement` cannot return an
+ * end offset at or before its start today. The check stays so that a future change to the parsing (multi-byte tags,
+ * another length form) can never turn a hostile card response into an endless loop.
+ *
  * @param previousOffset - Offset the step started at.
  * @param nextOffset - Offset the step ended at.
  * @throws If `nextOffset` does not strictly exceed `previousOffset`.
@@ -105,4 +109,23 @@ export function findTlvValue(buffer: Buffer, tag: number, startOffset = 0): Buff
     offset = element.endOffset;
   }
   return undefined;
+}
+
+/**
+ * Decodes every element of a flat single-byte-tag TLV sequence, in order.
+ *
+ * @param buffer - Source buffer.
+ * @returns The elements.
+ * @throws If an element is truncated or malformed.
+ */
+export function readTlvSequence(buffer: Buffer): TlvElement[] {
+  const elements: TlvElement[] = [];
+  let offset = 0;
+  while (offset < buffer.length) {
+    const element = readTlvElement(buffer, offset);
+    assertProgress(offset, element.endOffset);
+    elements.push(element);
+    offset = element.endOffset;
+  }
+  return elements;
 }

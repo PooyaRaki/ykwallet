@@ -119,3 +119,39 @@ describe('parseKdfDo', () => {
     expect(() => parseKdfDo(hex(data))).toThrow('unsupported KDF');
   });
 });
+
+describe('parseKdfDo tags', () => {
+  it('accepts the other KDF-DO tags of the specification (85 to 88)', () => {
+    const kdfDo = hex(
+      '81 01 03 82 01 08 83 04 00 00 10 00 84 08 01 02 03 04 05 06 07 08 ' +
+        '85 01 AA 86 01 BB 87 02 CC CC 88 02 DD DD',
+    );
+    expect(parseKdfDo(kdfDo)).toMatchObject({ kind: 'iterated-salted-s2k', iterationCount: 0x10_00 });
+  });
+
+  it.each([
+    ['a repeated algorithm tag', '81 01 00 81 01 00', 'KDF-DO repeats tag 81'],
+    [
+      'a repeated count tag',
+      '81 01 03 82 01 08 83 04 00 00 10 00 83 04 00 00 20 00 84 08 01 02 03 04 05 06 07 08',
+      'KDF-DO repeats tag 83',
+    ],
+    ['an unknown tag', '81 01 00 90 01 00', 'KDF-DO has unexpected tag 90'],
+    ['tag 80', '80 01 00 81 01 00', 'KDF-DO has unexpected tag 80'],
+    [
+      'tag 89',
+      '81 01 03 82 01 08 83 04 00 00 10 00 84 08 01 02 03 04 05 06 07 08 89 01 00',
+      'KDF-DO has unexpected tag 89',
+    ],
+  ])('throws unsupported KDF on %s', (_name, data, cause) => {
+    let error: unknown;
+    try {
+      parseKdfDo(hex(data));
+    } catch (caught) {
+      error = caught;
+    }
+    expect(error).toBeInstanceOf(Error);
+    expect((error as Error).message).toContain('unsupported KDF');
+    expect(((error as Error).cause as Error).message).toBe(cause);
+  });
+});

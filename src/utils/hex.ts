@@ -1,5 +1,5 @@
 import type { Hex } from 'viem';
-import { HEX_RADIX, BITS_PER_BYTE, HEX_CHARS_PER_BYTE } from './encoding.constants.ts';
+import { HEX_RADIX, BITS_PER_BYTE, BYTE_MAX, HEX_CHARS_PER_BYTE } from './encoding.constants.ts';
 
 /**
  * Encodes a buffer as a `0x`-prefixed hex string.
@@ -40,4 +40,14 @@ export function toPaddedHex(value: bigint | number, byteLength: number): string 
  */
 export function bufferToBigInt(buffer: Buffer): bigint {
   return buffer.reduce((accumulator, byte) => (accumulator << BigInt(BITS_PER_BYTE)) | BigInt(byte), 0n);
+}
+
+/**
+ * Formats a data object tag as upper-case hex: 2 digits for a one-byte tag, 4 for a two-byte tag.
+ *
+ * @param tag - Tag value (0 to 0xFFFF).
+ * @returns E.g. `07`, `4F` or `5F50`.
+ */
+export function formatTag(tag: number): string {
+  return toPaddedHex(tag, tag > BYTE_MAX ? 2 : 1).toUpperCase();
 }

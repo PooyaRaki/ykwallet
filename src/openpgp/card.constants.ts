@@ -46,6 +46,13 @@ export const KDF_TAG = {
   PW1_SALT: 0x84,
 } as const;
 
+/**
+ * Every tag a KDF-DO may contain (OpenPGP card 3.4, section 4.3.2): the four above, plus the salts of the resetting
+ * code (85) and PW3 (86) and the initial PW1/PW3 hashes (87, 88). ykman and GnuPG write all of them, so a KDF-DO
+ * restricted to 81–84 would refuse every real KDF-enabled card. Any other tag is refused.
+ */
+export const KDF_DO_TAGS: ReadonlySet<number> = new Set([0x81, 0x82, 0x83, 0x84, 0x85, 0x86, 0x87, 0x88]);
+
 /** KDF algorithm identifiers (KDF-DO tag 81). */
 export const KDF_ALGORITHM = {
   NONE: 0x00,

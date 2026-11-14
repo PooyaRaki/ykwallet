@@ -3,6 +3,7 @@ import type { Transmit } from '../types/apdu.types.ts';
 import type { KdfParameters } from '../types/card.types.ts';
 import {
   computeDigitalSignature,
+  getData,
   readSignaturePublicKey,
   selectOpenPgp,
   verifySigningPin,
@@ -65,6 +66,14 @@ describe('readSignaturePublicKey', () => {
   it('rejects a point that is not on secp256k1', async () => {
     const { transmit } = answering(`86 41 04 ${'00'.repeat(64)} 90 00`);
     await expect(readSignaturePublicKey(transmit)).rejects.toThrow('not on secp256k1');
+  });
+});
+
+describe('getData', () => {
+  it('names the tag in upper-case hex when the card rejects the read', async () => {
+    const { transmit, copies } = answering('6A 88');
+    await expect(getData(transmit, 0x4f)).rejects.toThrow('GET DATA 4F');
+    expect(copies[0]).toEqual(hex('00 CA 00 4F 00'));
   });
 });
 

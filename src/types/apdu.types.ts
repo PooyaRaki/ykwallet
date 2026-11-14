@@ -6,6 +6,15 @@
  */
 export type Transmit = (apdu: Buffer) => Promise<Buffer>;
 
+/** One allowlist entry: a command header, and optionally the only command data allowed with it. */
+export interface AllowedCommand {
+  readonly ins: number;
+  readonly p1: number;
+  readonly p2: number;
+  /** When set, the command data field must be exactly these bytes (an Le byte may follow). */
+  readonly data?: readonly number[];
+}
+
 /** A short-form (ISO 7816) APDU command. */
 export interface ApduCommand {
   /** Instruction byte. */
