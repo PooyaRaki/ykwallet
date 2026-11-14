@@ -13,6 +13,8 @@
     "coverage": "bun test --coverage"
   },
   "dependencies": {
+    "@noble/curves": "1.9.1",
+    "@noble/hashes": "1.8.0",
     "@pokusew/pcsclite": "0.6.0",
     "viem": "2.57.19",
     "zod": "4.6.7"
