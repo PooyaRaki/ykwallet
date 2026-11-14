@@ -134,7 +134,8 @@ export function parsePinValidForMultipleSignatures(pwStatus: Buffer): boolean {
  *
  * @param kdfDo - Value of DO F9, or `undefined` if the card does not have it.
  * @returns `none` for an absent, empty or `81 01 00` KDF-DO, else the iterated-salted S2K parameters.
- * @throws "unsupported KDF" for anything else (including a repeated or unknown tag), and "KDF iteration count too large" above `MAX_KDF_ITERATION_OCTETS`.
+ * @throws "unsupported KDF" for anything else (including a repeated or unknown tag), and "KDF iteration count too
+ * large" above `MAX_KDF_ITERATION_OCTETS`.
  */
 export function parseKdfDo(kdfDo: Buffer | undefined): KdfParameters {
   if (kdfDo === undefined || kdfDo.length === 0) {
