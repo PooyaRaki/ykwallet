@@ -62,7 +62,7 @@ running, run `gpgconf --kill scdaemon`, because scdaemon holds the card.
 | `0`   | Signed. The signature is on stdout.                                                                                                                                               |
 | `1`   | Any error or refusal, including invalid arguments or file, hash mismatch, card policy violation, a wrong PIN, or an answer other than `sign`. One `Error: …` line goes to stderr. |
 | `129` | SIGHUP (the terminal went away).                                                                                                                                                  |
-| `130` | Cancelled with Ctrl+C or Ctrl+D, or SIGINT.                                                                                                                                       |
+| `130` | Cancelled with Ctrl+C or Ctrl+D at a prompt, or SIGINT. A cancelled prompt prints `… cancelled` (for example `PIN entry cancelled`), without the `Error:` prefix.                 |
 | `143` | SIGTERM.                                                                                                                                                                          |
 
 On SIGINT, SIGTERM or SIGHUP during the card session, the tool resets the card and then exits. It always restores the
@@ -112,8 +112,10 @@ Settings. The tool never uses the network, so get these values on another machin
 copying from the API, write numbers as decimal strings, write a `null` `data` as `"0x"`, and leave out the other
 fields. Including `safeTxHash` is recommended: the tool then refuses to sign if any field was copied wrong.
 
-The tool decodes ERC-20 `transfer`, `approve` and `transferFrom`, Safe owner, threshold, module, guard and
-fallback-handler changes, and one level of MultiSend. It warns about DELEGATECALL, calls to the Safe itself,
+The tool decodes ERC-20 `transfer`, `approve` and `transferFrom`, Safe owner, threshold, module, guard, module
+guard (Safe 1.5.0) and fallback-handler changes, and one level of MultiSend. A MultiSend inner transaction to
+`0x0` is shown as a call to the Safe itself, because the canonical MultiSend contracts (1.4.1 and later) send it
+there. It warns about DELEGATECALL, calls to the Safe itself,
 configuration changes, unlimited approvals, gas refunds and calldata it cannot decode.
 
 ## Development

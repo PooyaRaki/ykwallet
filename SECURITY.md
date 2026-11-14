@@ -104,16 +104,30 @@ the device:
 
 The recommended rotation, if your Safe owner key was imported or ever lived on firmware older than 5.7:
 
-1. On a YubiKey with firmware 5.7 or later, generate a new secp256k1 signature key on the device (in GnuPG,
+**Generate the new key on a second YubiKey, never on the one that holds the current owner key.** `key-attr` and
+`generate` overwrite the existing key(s) in the OpenPGP slots: run on the current device, they destroy the current
+owner key before the Safe knows the new one. Keep the old key and its device until the owner swap is confirmed
+on-chain. The old key is removed only in the last step.
+
+1. Take a **second** YubiKey with firmware 5.7 or later. Check its serial before going on, so you do not work on the
+   current owner's device by mistake.
+2. On that second YubiKey, generate a new secp256k1 signature key on the device (in GnuPG,
    `gpg --expert --card-edit`, then `admin`, then `key-attr` to choose ECC and secp256k1 for the signature key, then
-   `generate`, and decline the off-card backup).
-2. Attest that the key was generated on the card: `ykman openpgp keys attest sig attestation.pem`. Check the
-   attestation against the Yubico attestation CA.
-3. Apply the card settings above (touch `fixed`, PIN once, KDF).
-4. Get the new key's address (this tool shows it when it lists the YubiKeys).
-5. Add that address as an owner of the Safe, in a transaction signed by the current owners.
-6. Remove the old owner from the Safe in a separate transaction, and keep the threshold correct.
-7. Check the owner list in Safe{Wallet}, then retire the old key and destroy every copy of it.
+   `generate`, and decline the off-card backup). This overwrites whatever keys that YubiKey held.
+3. Attest that the key was generated on the card. See Yubico's OpenPGP attestation documentation
+   (<https://developers.yubico.com/PGP/Attestation.html>). `ykman openpgp keys attest sig <file>` produces the
+   attestation certificate for the signature key. It is signed by the device's attestation intermediate certificate
+   (`ykman openpgp certificates export att <file>`), which chains to Yubico's root CA. Verify the whole chain, and
+   check that the attested public key is the new key. Verify these ykman commands against your ykman version.
+4. Apply the card settings above (touch `fixed`, PIN once, KDF) to the second YubiKey.
+5. Get the new key's address (this tool shows it when it lists the YubiKeys).
+6. Add that address as an owner of the Safe, in a transaction signed by the current owners (the old key still
+   signs here).
+7. Check on-chain that the new address is an owner (in Safe{Wallet} or on a block explorer), and that the new key
+   can sign: for example, sign the next transaction with it.
+8. Remove the old owner from the Safe in a separate transaction, and keep the threshold correct.
+9. Check on-chain that the owner list and threshold are what you expect. Only then retire the old key: destroy every
+   copy of it and reset the OpenPGP application of the old device.
 
 ### M3: one key for Safe only
 
