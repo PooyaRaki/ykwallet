@@ -8,7 +8,6 @@ import { fakeBytes } from '#src/testing/faker.ts';
 import { fakePcsc } from '#src/testing/sign-run.ts';
 import { SETUP_READ_HEADERS, timing } from '#src/testing/testing.constants.ts';
 import type { FakeReader } from '#src/testing/fake-reader.ts';
-import type { RandomBytes } from '#src/types/random.types.ts';
 import type { Run, SetupRunFakes } from '#src/types/testing.types.ts';
 
 /**
@@ -60,21 +59,21 @@ export function plainSetupAnswers(adminPin: Buffer): string[] {
 }
 
 /**
- * A random source whose first call returns the given entropy (the mnemonic's), and faker bytes afterwards.
+ * Finds every run of consecutive mnemonic words that shows up in a text, ignoring case and anything between words.
  *
- * @param {Readonly<Buffer>} entropy - What the first call returns, copied (the caller zeroes what it gets).
+ * @param {string} text - What was written, e.g. stdout.
+ * @param {string} mnemonic - The words, separated by single spaces.
+ * @param {number} runLength - How many consecutive words make a run (at least 1).
  *
- * @returns {RandomBytes} The random source.
+ * @returns {string[]} The runs found, each as words separated by single spaces; empty when none shows up.
  */
-export function randomWithEntropy(entropy: Readonly<Buffer>): RandomBytes {
-  let first = true;
-  return (length) => {
-    if (!first) {
-      return fakeBytes(length);
-    }
-    first = false;
-    return Buffer.from(entropy);
-  };
+export function mnemonicRuns(text: string, mnemonic: string, runLength: number): string[] {
+  const textWords = ` ${Array.from(text.toLowerCase().matchAll(/[a-z]+/gu), ([word]) => word).join(' ')} `;
+  const words = mnemonic.split(' ');
+  const runs = words
+    .slice(0, words.length - runLength + 1)
+    .map((_, start) => words.slice(start, start + runLength).join(' '));
+  return runs.filter((run) => textWords.includes(` ${run} `));
 }
 
 /**

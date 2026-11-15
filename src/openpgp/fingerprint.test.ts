@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test';
+import { secp256k1 } from '@noble/curves/secp256k1';
 import { computeFingerprint, encodePublicKeyPacket } from '#src/openpgp/fingerprint.ts';
 import { fakeBytes, fakePublicKey, fakeTimestamp } from '#src/testing/faker.ts';
 import { hexBytes } from '#src/testing/hex-bytes.ts';
@@ -25,6 +26,13 @@ describe('encodePublicKeyPacket', () => {
 });
 
 describe('computeFingerprint', () => {
+  it('matches the fingerprint gpg computes (key 07 x 32, created 1700000000; gpg --list-packets keyid 3FCD3002C1C9D304)', () => {
+    const publicKey = Buffer.from(secp256k1.getPublicKey(Buffer.alloc(32, 0x07), false));
+    expect(computeFingerprint(publicKey, 1_700_000_000).toString('hex')).toBe(
+      'afeaba1b8bdb6afe1a1fd0ad3fcd3002c1c9d304',
+    );
+  });
+
   it('is 20 bytes and stable for the same key and time', () => {
     const point = fakePublicKey();
     const createdAt = fakeTimestamp();

@@ -1,6 +1,6 @@
-import { describe, expect, test as it } from 'bun:test';
+import { afterAll, beforeEach, describe, expect, spyOn, test as it } from 'bun:test';
 import { faker } from '@faker-js/faker';
-import { entropyToMnemonic } from '@scure/bip39';
+import { validateMnemonic } from '@scure/bip39';
 import { wordlist } from '@scure/bip39/wordlists/english';
 import { publicKeyToAddress } from 'viem/accounts';
 import {
@@ -13,30 +13,31 @@ import {
   SETTING_NOT_ON_SUFFIX,
   SETUP_USAGE,
 } from '#src/cli/setup.constants.ts';
-import { IMPORT_ABANDONED_MESSAGE, KEY_MISMATCH_MESSAGE } from '#src/setup/setup.constants.ts';
+import {
+  IMPORT_ABANDONED_MESSAGE,
+  KEY_MISMATCH_MESSAGE,
+  PINS_UNCHANGED_NOTE,
+  WRITE_STEP,
+} from '#src/setup/setup.constants.ts';
 import { deriveSigningKey } from '#src/setup/seed.ts';
+import { SealedSecret } from '#src/secrets/sealed-secret.ts';
 import { FakeReader } from '#src/testing/fake-reader.ts';
 import { fakeSetupCard } from '#src/testing/fake-setup-card.ts';
 import { fakeBytes, fakeNewPin, fakePassphrase, fakePublicKey, fakeReaderName } from '#src/testing/faker.ts';
 import { allResetAndReleased } from '#src/testing/sign-run.ts';
 import {
   afterClear,
-  randomWithEntropy,
+  mnemonicRuns,
   plainSetupAnswers,
   runSetup,
   seedOnScreen,
   writeHeaders,
 } from '#src/testing/setup-run.ts';
-import { BIP39_VECTOR_ENTROPY } from '#src/testing/testing.constants.ts';
+import { SEED_GRID_LINE, SETUP_WRITE_HEADER } from '#src/testing/testing.constants.ts';
 import { bufferToHex } from '#src/utils/encoding/hex.ts';
 import type { FakeSetupCard, FakeSetupCardOptions } from '#src/types/testing.types.ts';
 
-const VERIFY_PW3 = '00200083';
-const PUT_ATTRIBUTES = '00DA00C1';
-const IMPORT = '00DB3FFF';
-const PUT_FINGERPRINT = '00DA00C7';
-const PUT_GENERATION_TIME = '00DA00CE';
-const PUT_UIF = '00DA00D6';
+const { VERIFY_PW3, PUT_ATTRIBUTES, IMPORT, PUT_FINGERPRINT, PUT_GENERATION_TIME, PUT_UIF } = SETUP_WRITE_HEADER;
 
 /**
  * A setup card behind one reader, used for both discovery and the session.
@@ -162,7 +163,10 @@ describe('runSetupCommand', () => {
     expect(stdout).toBe('');
     const [line, ...others] = errorLines(stderr);
     expect(others).toEqual([]);
-    expect(line).toContain('2');
+    expect(line).toBe(
+      `Error: Setup stopped at the ${WRITE_STEP.verifyAdminPin.name}: Admin PIN failed (SW=63C2: wrong PIN, 2 tries ` +
+        `left). ${PINS_UNCHANGED_NOTE}`,
+    );
     expect(writeHeaders(card.headers)).toEqual([VERIFY_PW3]);
   });
 
@@ -186,23 +190,23 @@ describe('runSetupCommand', () => {
     const [line] = errorLines(stderr);
     expect(line).toContain('5.4.3');
     expect(line).toContain('5.7.0');
+    expect(stderr).not.toContain(ADMIN_PIN_PROMPT);
+    expect(writeHeaders(card.headers)).toEqual([]);
   });
 
   it.each([
     ['succeeds', {}],
     ['fails at the fingerprint', { failOn: PUT_FINGERPRINT }],
-  ])('never shows a seed word after the screen is cleared, nor on stdout, when the run %s', async (_, options) => {
+  ])('never shows the seed after the screen is cleared, nor on stdout, when the run %s', async (_, options) => {
     const { card, reader } = cardInReader(options);
-    const random = randomWithEntropy(BIP39_VECTOR_ENTROPY);
-    const { stdout, stderr } = await runSetup([], [[reader]], plainSetupAnswers(card.adminPin), { random });
-    const mnemonic = entropyToMnemonic(BIP39_VECTOR_ENTROPY, wordlist);
-    expect(seedOnScreen(stderr)).toBe(mnemonic);
+    const { stdout, stderr } = await runSetup([], [[reader]], plainSetupAnswers(card.adminPin));
+    const mnemonic = seedOnScreen(stderr);
+    expect(validateMnemonic(mnemonic, wordlist)).toBe(true);
     expect(stdout).not.toBe('');
-    for (const word of new Set(mnemonic.split(' '))) {
-      const pattern = new RegExp(`\\b${word}\\b`, 'iu');
-      expect(stdout).not.toMatch(pattern);
-      expect(afterClear(stderr)).not.toMatch(pattern);
-    }
+    expect(afterClear(stderr)).not.toBe('');
+    expect(mnemonicRuns(stdout, mnemonic, 3)).toEqual([]);
+    expect(mnemonicRuns(afterClear(stderr), mnemonic, 3)).toEqual([]);
+    expect(afterClear(stderr)).not.toMatch(SEED_GRID_LINE);
   });
 
   it.each([
@@ -275,6 +279,23 @@ describe('runSetupCommand', () => {
     expect(stdout).toBe('');
     expect(stderr.endsWith(`${line}\n`)).toBe(true);
     expect(card.state.publicKey).toBeUndefined();
+  });
+
+  describe('the sealed key', () => {
+    const destroy = spyOn(SealedSecret.prototype, 'destroy');
+    beforeEach(() => destroy.mockClear());
+    afterAll(() => destroy.mockRestore());
+
+    it.each([
+      ['succeeds', {}, []],
+      ['fails at the fingerprint', { failOn: PUT_FINGERPRINT }, []],
+      ['reads back another key', { readBackPublicKey: fakePublicKey() }, []],
+      ['stops after a declined import retry', { failOn: IMPORT }, ['n\r']],
+    ])('is destroyed once when the run %s', async (_, options, more) => {
+      const { card, reader } = cardInReader(options);
+      await runSetup([], [[reader]], [...plainSetupAnswers(card.adminPin), ...more]);
+      expect(destroy).toHaveBeenCalledTimes(1);
+    });
   });
 
   it('refuses any argument with the usage line, before touching PC/SC', async () => {

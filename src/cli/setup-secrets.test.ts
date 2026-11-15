@@ -8,6 +8,7 @@ import { asError } from '#src/testing/as-error.ts';
 import { faker } from '@faker-js/faker';
 import type { SettingsPlan } from '#src/types/setup.types.ts';
 import { DEFAULT_ADMIN_PIN, DEFAULT_USER_PIN } from '#src/openpgp/openpgp.constants.ts';
+import { ADMIN_PIN_LENGTH_MESSAGE } from '#src/cli/setup.constants.ts';
 
 const noSettings: SettingsPlan = { enableKdf: false, setTouchFixed: false, setPinOnce: false };
 const kdfSettings: SettingsPlan = { ...noSettings, enableKdf: true };
@@ -167,6 +168,20 @@ describe('readPinPlan', () => {
     expect(failureOf(result)).toBeInstanceOf(InputCancelledError);
     expect(allZeroed(buffers)).toBe(true);
   });
+
+  it.each([0, 7])(
+    'refuses a typed admin PIN of %d bytes at once, without showing it, and zeroes it',
+    async (length) => {
+      const short = fakePassphrase(length);
+      const { value: result, buffers } = await withAllocations(() =>
+        runPrompt([`${short}\r`], (io) => readPinPlan(fakeCardInfo(), noSettings, io)),
+      );
+      const error = asError(failureOf(result));
+      expect(error.message).toBe(ADMIN_PIN_LENGTH_MESSAGE);
+      expect(result.screen).not.toContain('Set a new user PIN?');
+      expect(allZeroed(buffers)).toBe(true);
+    },
+  );
 
   it('cancels on Ctrl+C at the admin PIN prompt', async () => {
     const result = await runPrompt(['\u0003'], (io) => readPinPlan(fakeCardInfo(), noSettings, io));

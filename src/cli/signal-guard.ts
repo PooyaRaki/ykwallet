@@ -88,6 +88,16 @@ export function installSignalHandlers(
         closeSession = undefined;
       };
     },
+    /**
+     * Runs `work` with signals held back (see {@link SignalHandlers.deferWhile}). Not re-entrant: the inner call's end
+     * would stop the deferral of the outer one. A signal pending when `work` fails exits with that signal's code, so
+     * the caller never sees the error (setup cannot show `IMPORT_ABANDONED_MESSAGE` then).
+     *
+     * @param {() => Promise<T>} work - The critical write.
+     *
+     * @returns {Promise<T>} What `work` returned; never settles when a signal is pending.
+     * @throws {unknown} What `work` threw, when no signal is pending.
+     */
     deferWhile: async (work) => {
       deferring = true;
       try {

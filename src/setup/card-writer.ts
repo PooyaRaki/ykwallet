@@ -166,7 +166,7 @@ async function importKey(transmit: Transmit, plan: SetupPlan, hooks: WriteHooks)
   try {
     await hooks.deferWhile(async () => {
       await putData(transmit, DATA_OBJECT_TAG.SIGNATURE_ATTRIBUTES, SECP256K1_ATTRIBUTES, WRITE_STEP.attributes.name);
-      await importSignatureKey(transmit, plan.key.key);
+      await importSignatureKey(transmit, plan.signingKey.key);
     });
   } catch (error) {
     hooks.progress(errorMessage(error));
@@ -190,7 +190,7 @@ function keySettingWrites(plan: SetupPlan): KeySettingWrite[] {
     {
       step: WRITE_STEP.fingerprint,
       tag: DATA_OBJECT_TAG.SIGNATURE_FINGERPRINT,
-      data: computeFingerprint(plan.key.publicKey, plan.createdAt),
+      data: computeFingerprint(plan.signingKey.publicKey, plan.createdAt),
     },
     {
       step: WRITE_STEP.generationTime,
@@ -250,5 +250,5 @@ export async function writeSetup(transmit: Transmit, plan: SetupPlan, hooks: Wri
   const writes = keySettingWrites(plan);
   await preparePins(transmit, plan, pinStepRunner(hooks.progress));
   await importKey(transmit, plan, hooks);
-  return { keyWritten: true, failedStep: await writeKeySettings(transmit, writes, hooks.progress) };
+  return { failedStep: await writeKeySettings(transmit, writes, hooks.progress) };
 }

@@ -18,17 +18,20 @@ import { fakeSetupPlan } from '#src/testing/fake-setup-plan.ts';
 import { fakeNewPin } from '#src/testing/faker.ts';
 import { hexBytes } from '#src/testing/hex-bytes.ts';
 import type { SetupPlan, WriteHooks } from '#src/types/setup.types.ts';
+import { SETUP_WRITE_HEADER } from '#src/testing/testing.constants.ts';
 
-const VERIFY_PW3 = '00200083';
-const PUT_KDF = '00DA00F9';
-const RESET_PW1 = '002C0281';
-const CHANGE_PW3 = '00240083';
-const PUT_ATTRIBUTES = '00DA00C1';
-const IMPORT = '00DB3FFF';
-const PUT_FINGERPRINT = '00DA00C7';
-const PUT_GENERATION_TIME = '00DA00CE';
-const PUT_UIF = '00DA00D6';
-const PUT_PW_STATUS = '00DA00C4';
+const {
+  VERIFY_PW3,
+  PUT_KDF,
+  RESET_PW1,
+  CHANGE_PW3,
+  PUT_ATTRIBUTES,
+  IMPORT,
+  PUT_FINGERPRINT,
+  PUT_GENERATION_TIME,
+  PUT_UIF,
+  PUT_PW_STATUS,
+} = SETUP_WRITE_HEADER;
 
 /**
  * Hooks that run the work straight away, answer every retry question the same way, and record what they saw.
@@ -72,7 +75,7 @@ describe('writeSetup', () => {
     const card = fakeSetupCard();
     const plan = fullPlan(card.adminPin);
     const outcome = await writeSetup(card.transmit, plan, recordingHooks());
-    expect(outcome).toEqual({ keyWritten: true, failedStep: undefined });
+    expect(outcome).toEqual({ failedStep: undefined });
     expect(card.headers).toEqual([
       VERIFY_PW3,
       PUT_KDF,
@@ -87,7 +90,7 @@ describe('writeSetup', () => {
       PUT_UIF,
       PUT_PW_STATUS,
     ]);
-    await checkSetup(card.transmit, plan.key.address, plan.settings);
+    await checkSetup(card.transmit, plan.signingKey.address, plan.settings);
   });
 
   it('writes the new PINs hashed with the new KDF, and the fingerprint, time, touch and PIN policy', async () => {
@@ -98,8 +101,8 @@ describe('writeSetup', () => {
     expect(kdf.kind).toBe('iterated-salted-s2k');
     expect(card.state.adminVerifier).toEqual(derivePinVerifier(plan.pins.newAdminPin ?? Buffer.alloc(0), kdf, 'admin'));
     expect(card.state.userVerifier).toEqual(derivePinVerifier(plan.pins.newUserPin ?? Buffer.alloc(0), kdf));
-    expect(card.state.publicKey).toEqual(plan.key.publicKey);
-    expect(card.state.fingerprint).toEqual(computeFingerprint(plan.key.publicKey, plan.createdAt));
+    expect(card.state.publicKey).toEqual(plan.signingKey.publicKey);
+    expect(card.state.fingerprint).toEqual(computeFingerprint(plan.signingKey.publicKey, plan.createdAt));
     const time = Buffer.alloc(4);
     time.writeUInt32BE(plan.createdAt);
     expect(card.state.generationTime).toEqual(time);
@@ -202,9 +205,9 @@ describe('writeSetup', () => {
       const plan = fullPlan(card.adminPin);
       const hooks = recordingHooks();
       const outcome = await writeSetup(card.transmit, plan, hooks);
-      expect(outcome).toEqual({ keyWritten: true, failedStep: name });
+      expect(outcome).toEqual({ failedStep: name });
       expect(card.headers.at(-1)).toBe(header);
-      expect(card.state.publicKey).toEqual(plan.key.publicKey);
+      expect(card.state.publicKey).toEqual(plan.signingKey.publicKey);
       expect(hooks.lines.at(-1)).toContain(name);
     },
   );

@@ -3,6 +3,7 @@ import { askYesNo } from '#src/cli/setup-confirm.ts';
 import { readMaskedInput } from '#src/cli/tty-input.ts';
 import { PRINTABLE_ASCII } from '#src/cli/cli.constants.ts';
 import {
+  ADMIN_PIN_LENGTH_MESSAGE,
   ADMIN_PIN_PROMPT,
   ENTRIES_DIFFER_MESSAGE,
   NEW_PIN_RULES,
@@ -15,6 +16,7 @@ import {
   PASSPHRASE_REQUEST,
 } from '#src/cli/setup.constants.ts';
 import { DEFAULT_ADMIN_PIN, PW3_MAX_LENGTH } from '#src/openpgp/openpgp.constants.ts';
+import { isValidAdminPinLength } from '#src/openpgp/openpgp.validators.ts';
 import type { PromptIo } from '#src/types/cli.types.ts';
 import type { PinReference } from '#src/types/card.types.ts';
 import type { CardInfo } from '#src/types/yubikey.types.ts';
@@ -89,7 +91,8 @@ export async function readNewPin(reference: PinReference, io: PromptIo): Promise
  * @param {PromptIo} io - The terminal to read from and the stream to print to.
  *
  * @returns {Promise<PinPlan>} The PINs; the caller must zero every buffer in it. On a throw, all are zeroed already.
- * @throws {Error} If the admin PIN is blocked or the last try is not confirmed, or a new PIN is refused.
+ * @throws {Error} If the admin PIN is blocked or the last try is not confirmed, the typed admin PIN is not 8 to 127
+ * bytes, or a new PIN is refused.
  * @throws {InputCancelledError} On Ctrl+C or Ctrl+D.
  */
 export async function readPinPlan(info: CardInfo, settings: SettingsPlan, io: PromptIo): Promise<PinPlan> {
@@ -101,6 +104,9 @@ export async function readPinPlan(info: CardInfo, settings: SettingsPlan, io: Pr
   });
   let newAdminPin: Buffer | undefined;
   try {
+    if (!isValidAdminPinLength(adminPin.length)) {
+      throw new Error(ADMIN_PIN_LENGTH_MESSAGE);
+    }
     if (settings.enableKdf || adminPin.equals(Buffer.from(DEFAULT_ADMIN_PIN))) {
       newAdminPin = await readNewPin('admin', io);
     }

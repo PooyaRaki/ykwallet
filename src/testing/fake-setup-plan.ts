@@ -34,7 +34,7 @@ export function fakeSetupPlan(adminPin: Buffer, overrides: Partial<SetupPlan> = 
     settings: { enableKdf: false, setTouchFixed: false, setPinOnce: false },
     pins: { adminPin, newAdminPin: undefined, newUserPin: undefined },
     kdf: KDF_NONE,
-    key: fakeDerivedKey(),
+    signingKey: fakeDerivedKey(),
     createdAt: fakeTimestamp(),
     random: fakeBytes,
     ...overrides,

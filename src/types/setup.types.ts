@@ -85,8 +85,8 @@ export interface SetupPlan {
   readonly pins: PinPlan;
   /** The card's KDF parameters before this run. */
   readonly kdf: KdfParameters;
-  /** The key to import. */
-  readonly key: DerivedKey;
+  /** The signing key to import. */
+  readonly signingKey: DerivedKey;
   /** Key creation time in Unix seconds (unsigned 32-bit), used for the fingerprint and the generation time. */
   readonly createdAt: number;
   /** Source of the fresh KDF salts. */
@@ -95,8 +95,6 @@ export interface SetupPlan {
 
 /** How the card write went once the key is on the card. */
 export interface WriteOutcome {
-  /** The key is in the signature slot. */
-  readonly keyWritten: true;
   /** Name of the first step after the import that failed, or `undefined` when every step succeeded. */
   readonly failedStep: KeySettingStepName | undefined;
 }
@@ -147,10 +145,10 @@ export type PinStep = (step: WriteStep, work: () => Promise<void>, changes?: Par
 
 /** Everything the setup command needs from the outside world. */
 export interface SetupDependencies extends CliDependencies {
-  /** Source of the entropy, the sealing key and the KDF salts (defaults to `node:crypto` randomBytes). */
-  readonly random?: RandomBytes;
-  /** The current time in milliseconds since the Unix epoch, for the key creation time (defaults to `Date.now`). */
-  readonly now?: () => number;
+  /** Source of the entropy, the sealing key and the KDF salts (`node:crypto` randomBytes in production). */
+  readonly random: RandomBytes;
+  /** The current time in milliseconds since the Unix epoch, for the key creation time (`Date.now` in production). */
+  readonly now: () => number;
 }
 
 /** What the setup session needs. */
@@ -161,8 +159,8 @@ export interface SetupSessionContext {
   readonly now: () => number;
   /** The raw terminal and stderr, for the prompts. */
   readonly io: PromptIo;
-  /** The key chosen during discovery. */
-  readonly key: SelectableYubiKey;
+  /** The YubiKey chosen during discovery. */
+  readonly yubiKey: SelectableYubiKey;
   /** Holds termination signals back while the key slot is being rewritten. */
   readonly deferWhile: SignalHandlers['deferWhile'];
 }

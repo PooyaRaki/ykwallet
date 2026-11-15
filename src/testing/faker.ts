@@ -122,12 +122,16 @@ export function fakePassphrase(length = faker.number.int({ min: 1, max: 256 })):
 }
 
 /**
- * A random uncompressed secp256k1 public key (a real curve point).
+ * A random uncompressed secp256k1 public key (a real curve point), from faker bytes so `FAKER_SEED` replays it.
  *
  * @returns {Buffer} 65 bytes, `04 ‖ x ‖ y`.
  */
 export function fakePublicKey(): Buffer {
-  return Buffer.from(secp256k1.getPublicKey(secp256k1.utils.randomPrivateKey(), false));
+  const privateKey = fakeBytes(32);
+  // A valid scalar every time: below 2^255 (so below the curve order) and never zero.
+  privateKey.writeUInt8(fakeByte() & 0x7f, 0);
+  privateKey.writeUInt8(fakeByte() | 0x01, 31);
+  return Buffer.from(secp256k1.getPublicKey(privateKey, false));
 }
 
 /**

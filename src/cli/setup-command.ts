@@ -1,5 +1,4 @@
 // The `bun setup` command. Read `runSetupCommand` (at the bottom) first: it lists the whole flow, step by step.
-import { randomBytes } from 'node:crypto';
 import { SETUP_COMMANDS } from '#src/apdu/apdu.constants.ts';
 import { EXIT_CODE, PIN_TRIES_COPY } from '#src/cli/cli.constants.ts';
 import { selectYubiKey } from '#src/cli/key-selection.ts';
@@ -46,15 +45,15 @@ import type {
  * Refuses a card that setup must not write: another card than the one selected, firmware older than 5.7.0
  * (EUCLEAK), or a blocked admin PIN.
  *
- * @param {SelectableYubiKey} key - The key selected during discovery.
+ * @param {SelectableYubiKey} yubiKey - The YubiKey selected during discovery.
  * @param {CardInfo} info - What the card in the session reports.
  *
  * @throws {Error} Naming the reason.
  */
-function assertCardCanBeSetUp(key: SelectableYubiKey, info: CardInfo): void {
-  if (info.serial !== key.serial) {
+function assertCardCanBeSetUp(yubiKey: SelectableYubiKey, info: CardInfo): void {
+  if (info.serial !== yubiKey.serial) {
     throw new Error(
-      `The YubiKey in reader "${key.readerName}" is not the one selected (serial changed); refusing to set it up`,
+      `The YubiKey in reader "${yubiKey.readerName}" is not the one selected (serial changed); refusing to set it up`,
     );
   }
   if (isFirmwareOlderThan(info.firmwareVersion, MIN_SAFE_FIRMWARE)) {
@@ -126,7 +125,7 @@ async function createAndWriteKey(
     passphrase?.fill(0);
     await showSeed(mnemonic, io);
     const createdAt = Math.floor(context.now() / MILLISECONDS_PER_SECOND);
-    const plan = { settings, pins, kdf: info.kdf, key: derived, createdAt, random };
+    const plan = { settings, pins, kdf: info.kdf, signingKey: derived, createdAt, random };
     const { failedStep } = await writeSetup(transmit, plan, writeHooks(context));
     const check = await checkSetup(transmit, derived.address, failedStep === undefined ? settings : KEY_ONLY_CHECK);
     return { address: derived.address, failedStep, ...check };
@@ -149,7 +148,7 @@ async function createAndWriteKey(
 async function setUpInSession(transmit: Transmit, context: SetupSessionContext): Promise<SetupResult> {
   const { io } = context;
   const { info, address } = await readSlotIdentity(transmit);
-  assertCardCanBeSetUp(context.key, info);
+  assertCardCanBeSetUp(context.yubiKey, info);
   if (address !== undefined) {
     await confirmOverwrite(address, io);
   }
@@ -172,22 +171,16 @@ async function setUpInteractively(deps: SetupDependencies, phase: InteractivePha
   const timing = deps.timing ?? DEFAULT_READER_TIMING;
 
   const keys = await discoverSetupCandidates(deps.createPcscContext, timing);
-  const key = await selectYubiKey(keys, undefined, io);
+  const yubiKey = await selectYubiKey(keys, undefined, io);
 
   const session = {
     createContext: deps.createPcscContext,
-    readerName: key.readerName,
+    readerName: yubiKey.readerName,
     timing,
     allowlist: SETUP_COMMANDS,
     guard: signalHandlers.guardSession,
   };
-  const context = {
-    random: deps.random ?? randomBytes,
-    now: deps.now ?? Date.now,
-    io,
-    key,
-    deferWhile: signalHandlers.deferWhile,
-  };
+  const context = { random: deps.random, now: deps.now, io, yubiKey, deferWhile: signalHandlers.deferWhile };
   return await withYubiKeySession(session, (connection) => setUpInSession(connection.transmit, context));
 }
 
@@ -250,7 +243,8 @@ function reportResult(result: SetupResult, deps: SetupDependencies): void {
  * 11. Print the address to stdout, and on stderr the Safe owner note and any `bun sign` policy item still off. If a
  *     write after the import failed, or a chosen setting reads back off, an `Error:` line names it instead of the
  *     note, and the exit code is 1.
- * 12. Zero every PIN and passphrase buffer and destroy the sealed key, on every path.
+ * 12. Zero every PIN and passphrase buffer and destroy the sealed key, on every path that returns or throws (a signal
+ *     exit skips this).
  *
  * Nothing is written to the card before step 9, so a refusal or Ctrl+C until then leaves it as it was. SIGINT,
  * SIGTERM and SIGHUP restore the terminal and exit 130, 143 and 129 (inside the card session they reset the card
