@@ -149,6 +149,11 @@ attempted.
   and a new address.
 - **Generation time failed:** cosmetic only.
 
+### Setup errors
+
+If setup stops with an error, look it up in the [setup FAQ](docs/setup-faq.md). It covers the common ones, such as
+`SCardEstablishContext error: Access denied.(0x8010006a)` when running over SSH or a remote session.
+
 ### Interrupting setup
 
 A Ctrl+C (or SIGTERM, SIGHUP) while the key is being imported or generated is held back until that step is done. Setup
