@@ -79,33 +79,6 @@ function assertValidPassphrase(entry: Buffer): void {
 }
 
 /**
- * Reads a new PIN twice and checks its length and that it is not the factory PIN.
- *
- * @param {PinReference} reference - Which PIN is being chosen.
- * @param {PromptIo} io - The terminal to read from and the stream to print to.
- *
- * @returns {Promise<Buffer>} The new PIN bytes; the caller must zero them.
- * @throws {EntryRefusedError} If the entries differ, the length is out of range or the PIN is the factory default.
- * @throws {InputCancelledError} On Ctrl+C or Ctrl+D.
- */
-export async function readNewPin(reference: PinReference, io: PromptIo): Promise<Buffer> {
-  const { name, minLength, maxLength, defaultPin } = NEW_PIN_RULES[reference];
-  const factoryPin = Buffer.from(defaultPin);
-  return await readConfirmed(
-    io,
-    { prompt: `New ${name}: `, repeatPrompt: `Repeat the new ${name}: `, label: `New ${name}`, maxBytes: maxLength },
-    (entry) => {
-      if (entry.length < minLength || entry.length > maxLength) {
-        throw new EntryRefusedError(`The new ${name} must be ${minLength} to ${maxLength} bytes`);
-      }
-      if (entry.equals(factoryPin)) {
-        throw new EntryRefusedError(`The new ${name} must not be the factory default`);
-      }
-    },
-  );
-}
-
-/**
  * Asks whether to set a new PIN (default yes) and, if so, reads it, offering to type it again each time it is
  * refused (3 attempts in all). A required PIN is read without asking.
  *
@@ -119,7 +92,8 @@ export async function readNewPin(reference: PinReference, io: PromptIo): Promise
  */
 async function offerNewPin(reference: PinReference, required: boolean, io: PromptIo): Promise<Buffer | undefined> {
   const question = `Set a new ${NEW_PIN_RULES[reference].name}?`;
-  if (!required && !(await askYesNo(question, true, io))) {
+  const wanted = required || (await askYesNo(question, true, io));
+  if (!wanted) {
     return undefined;
   }
   return await retryEntry(() => readNewPin(reference, io), io);
@@ -145,6 +119,33 @@ async function readAdminPin(io: PromptIo): Promise<Buffer> {
     throw new EntryRefusedError(ADMIN_PIN_LENGTH_MESSAGE);
   }
   return adminPin;
+}
+
+/**
+ * Reads a new PIN twice and checks its length and that it is not the factory PIN.
+ *
+ * @param {PinReference} reference - Which PIN is being chosen.
+ * @param {PromptIo} io - The terminal to read from and the stream to print to.
+ *
+ * @returns {Promise<Buffer>} The new PIN bytes; the caller must zero them.
+ * @throws {EntryRefusedError} If the entries differ, the length is out of range or the PIN is the factory default.
+ * @throws {InputCancelledError} On Ctrl+C or Ctrl+D.
+ */
+export async function readNewPin(reference: PinReference, io: PromptIo): Promise<Buffer> {
+  const { name, minLength, maxLength, defaultPin } = NEW_PIN_RULES[reference];
+  const factoryPin = Buffer.from(defaultPin);
+  return await readConfirmed(
+    io,
+    { prompt: `New ${name}: `, repeatPrompt: `Repeat the new ${name}: `, label: `New ${name}`, maxBytes: maxLength },
+    (entry) => {
+      if (entry.length < minLength || entry.length > maxLength) {
+        throw new EntryRefusedError(`The new ${name} must be ${minLength} to ${maxLength} bytes`);
+      }
+      if (entry.equals(factoryPin)) {
+        throw new EntryRefusedError(`The new ${name} must not be the factory default`);
+      }
+    },
+  );
 }
 
 /**
