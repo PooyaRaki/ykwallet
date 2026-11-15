@@ -79,15 +79,19 @@ describe('derivePinVerifier', () => {
 });
 
 describe('derivePinVerifier for the admin PIN', () => {
+  const randomPin = Buffer.from(fakePin(), 'utf8');
+
   it('uses the PW3 salt when the KDF-DO has one', () => {
     const pw3Salt = fakeBytes(8);
     const kdf: KdfParameters = { ...s2k('sha256', 20), pw3Salt };
-    const expected = derivePinVerifier(pin, { ...s2k('sha256', 20), pw1Salt: pw3Salt });
-    expect(derivePinVerifier(pin, kdf, 'admin')).toEqual(expected);
+    const expected = derivePinVerifier(randomPin, { ...s2k('sha256', 20), pw1Salt: pw3Salt });
+    expect(derivePinVerifier(randomPin, kdf, 'admin')).toEqual(expected);
   });
 
   it('falls back to the PW1 salt without a PW3 salt', () => {
-    expect(derivePinVerifier(pin, s2k('sha256', 20), 'admin')).toEqual(derivePinVerifier(pin, s2k('sha256', 20)));
+    expect(derivePinVerifier(randomPin, s2k('sha256', 20), 'admin')).toEqual(
+      derivePinVerifier(randomPin, s2k('sha256', 20)),
+    );
   });
 });
 

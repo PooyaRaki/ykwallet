@@ -26,6 +26,14 @@ export type KdfParameters =
       readonly pw3Salt: Buffer | undefined;
     };
 
+/** The KDF a setup writes to the card. */
+export interface KdfDoSetup {
+  /** The parameters, as `parseKdfDo` would read them back. */
+  readonly kdf: KdfParameters;
+  /** The TLV bytes to PUT DATA into DO F9. */
+  readonly encoded: Buffer;
+}
+
 /** What this tool uses from the PW status bytes (DO C4). */
 export interface PwStatus {
   /** True if one PIN verification allows several signatures (PW status byte 0 is 01). */

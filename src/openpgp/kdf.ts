@@ -11,7 +11,7 @@ import {
   KDF_ITERATION_COUNT_LENGTH,
   KDF_SETUP_ITERATION_COUNT,
 } from '#src/openpgp/card.constants.ts';
-import type { KdfParameters, PinReference } from '#src/types/card.types.ts';
+import type { KdfDoSetup, KdfParameters, PinReference } from '#src/types/card.types.ts';
 
 /**
  * Builds a block of whole repetitions of `unit`, about `S2K_BLOCK_BYTES` long (at least one repetition).
@@ -102,9 +102,9 @@ export function derivePinVerifier(pin: Buffer, kdf: KdfParameters, reference: Pi
  *
  * @param {RandomBytes} random - Source of the three 8-byte salts.
  *
- * @returns {{ kdf: KdfParameters; encoded: Buffer }} The parameters and the TLV bytes to PUT DATA into DO F9.
+ * @returns {KdfDoSetup} The parameters and the TLV bytes to PUT DATA into DO F9.
  */
-export function createKdfDo(random: RandomBytes): { kdf: KdfParameters; encoded: Buffer } {
+export function createKdfDo(random: RandomBytes): KdfDoSetup {
   const pw1Salt = random(KDF_SALT_LENGTH);
   const resettingCodeSalt = random(KDF_SALT_LENGTH);
   const pw3Salt = random(KDF_SALT_LENGTH);

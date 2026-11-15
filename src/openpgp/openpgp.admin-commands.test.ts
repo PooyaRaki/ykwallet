@@ -1,4 +1,8 @@
-import { describe, expect, test as it } from 'bun:test';
+import { describe, expect, spyOn, test as it } from 'bun:test';
+// biome-ignore lint/performance/noNamespaceImport: spyOn needs the module object.
+import * as kdfModule from '#src/openpgp/kdf.ts';
+// biome-ignore lint/performance/noNamespaceImport: spyOn needs the module object.
+import * as keyImportModule from '#src/openpgp/key-import.ts';
 import type { KdfParameters } from '#src/types/card.types.ts';
 import { SealedSecret } from '#src/secrets/sealed-secret.ts';
 import { derivePinVerifier } from '#src/openpgp/kdf.ts';
@@ -82,6 +86,20 @@ describe('importSignatureKey', () => {
     expect(copies[0]?.subarray(-32)).toEqual(keyBytes);
     expect(live[0]?.every((byte) => byte === 0)).toBe(true);
   });
+
+  it('zeroes the plaintext import data it built', async () => {
+    const spy = spyOn(keyImportModule, 'buildKeyImportData');
+    try {
+      await importSignatureKey(answering('90 00').transmit, SealedSecret.seal(fakeBytes(32), fakeBytes));
+      const built = spy.mock.results[0]?.value;
+      if (!Buffer.isBuffer(built)) {
+        throw new Error('buildKeyImportData did not return a buffer');
+      }
+      expect(built.every((byte) => byte === 0)).toBe(true);
+    } finally {
+      spy.mockRestore();
+    }
+  });
 });
 
 describe('resetUserPin', () => {
@@ -116,6 +134,16 @@ describe('changeAdminPin', () => {
       ]),
     );
     expect(live[0]?.every((byte) => byte === 0)).toBe(true);
+  });
+
+  it('validates both PINs before deriving anything from the old one', async () => {
+    const spy = spyOn(kdfModule, 'derivePinVerifier');
+    try {
+      await expect(changeAdminPin(answering('90 00').transmit, fakeBytes(8), fakeBytes(7), none)).rejects.toThrow();
+      expect(spy).not.toHaveBeenCalled();
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it('refuses a short new PIN before transmitting', async () => {

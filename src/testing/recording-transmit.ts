@@ -1,6 +1,6 @@
 import { hexBytes } from '#src/testing/hex-bytes.ts';
 import type { Transmit } from '#src/types/apdu.types.ts';
-import type { Recorded } from '#src/types/recording-transmit.types.ts';
+import type { Recorded } from '#src/types/testing.types.ts';
 
 /**
  * Builds a transmit that answers every APDU with the same response.

@@ -119,10 +119,15 @@ export async function changeAdminPin(
   newPin: Buffer,
   kdf: KdfParameters,
 ): Promise<void> {
-  const oldVerifier = derivePinVerifier(parseWith(adminPinBytesSchema, oldPin, 'Old admin PIN'), kdf, 'admin');
-  const newVerifier = derivePinVerifier(parseWith(adminPinBytesSchema, newPin, 'New admin PIN'), kdf, 'admin');
-  const data = Buffer.concat([oldVerifier, newVerifier]);
+  const checkedOld = parseWith(adminPinBytesSchema, oldPin, 'Old admin PIN');
+  const checkedNew = parseWith(adminPinBytesSchema, newPin, 'New admin PIN');
+  let oldVerifier: Buffer | undefined;
+  let newVerifier: Buffer | undefined;
+  let data: Buffer | undefined;
   try {
+    oldVerifier = derivePinVerifier(checkedOld, kdf, 'admin');
+    newVerifier = derivePinVerifier(checkedNew, kdf, 'admin');
+    data = Buffer.concat([oldVerifier, newVerifier]);
     await sendCommand(transmit, {
       ins: OPENPGP_INS.CHANGE_REFERENCE_DATA,
       params: OPENPGP_PARAMS.CHANGE_PW3,
@@ -131,8 +136,8 @@ export async function changeAdminPin(
       sensitive: true,
     });
   } finally {
-    oldVerifier.fill(0);
-    newVerifier.fill(0);
-    data.fill(0);
+    oldVerifier?.fill(0);
+    newVerifier?.fill(0);
+    data?.fill(0);
   }
 }

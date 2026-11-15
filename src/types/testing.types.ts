@@ -75,3 +75,10 @@ export interface RunFakes {
   readonly signals?: FakeSignals;
   readonly terminal?: FakeTerminal;
 }
+
+/** Records the APDUs passed to transmit: the live buffer and a copy taken at transmit time. */
+export interface Recorded {
+  readonly transmit: Transmit;
+  readonly live: Buffer[];
+  readonly copies: Buffer[];
+}
