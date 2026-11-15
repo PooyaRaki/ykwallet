@@ -1,12 +1,12 @@
 import { publicKeyToAddress } from 'viem/accounts';
 import { hexBytes } from '#src/testing/hex-bytes.ts';
 import { expect, describe, test as it } from 'bun:test';
-import { bufferToHex } from '#src/utils/encoding/hex.ts';
+import { bufferToHex } from '#src/shared/encoding/hex.ts';
 import { fakeSetupCard } from '#src/testing/fake-setup-card.ts';
 import { fakeBytes, fakePublicKey } from '#src/testing/faker.ts';
-import { createKdfDo, derivePinVerifier } from '#src/openpgp/kdf.ts';
-import { readSlotIdentity } from '#src/yubikey/yubikey.discovery.ts';
-import { DEFAULT_ADMIN_PIN } from '#src/openpgp/openpgp.constants.ts';
+import { readSlotIdentity } from '#src/device/yubikey.discovery.ts';
+import { createKdfDo, derivePinVerifier } from '#src/protocol/openpgp/kdf.ts';
+import { DEFAULT_ADMIN_PIN } from '#src/protocol/openpgp/openpgp.constants.ts';
 
 /**
  * Encodes a short APDU with command data.

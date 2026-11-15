@@ -7,7 +7,7 @@ import {
   PW3_MIN_LENGTH,
   DEFAULT_USER_PIN,
   DEFAULT_ADMIN_PIN,
-} from '#src/openpgp/openpgp.constants.ts';
+} from '#src/protocol/openpgp/openpgp.constants.ts';
 
 /** Erases the screen and the scrollback, and homes the cursor. */
 // biome-ignore lint/security/noSecrets: terminal escape sequences, not a secret.

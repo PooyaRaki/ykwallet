@@ -1,9 +1,9 @@
 import { z } from 'zod';
 import { maxUint256 } from 'viem';
-import { lowerCaseHex } from '#src/utils/encoding/hex.ts';
+import { lowerCaseHex } from '#src/shared/encoding/hex.ts';
 import type { SafeTransaction } from '#src/types/safe.types.ts';
-import { hash32Schema } from '#src/signature/signature.schemas.ts';
-import { addressSchema } from '#src/utils/validation/address.schemas.ts';
+import { addressSchema } from '#src/shared/validation/address.schemas.ts';
+import { hash32Schema } from '#src/protocol/signature/signature.schemas.ts';
 import {
   OPERATION,
   DECIMAL_PATTERN,

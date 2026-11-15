@@ -1,12 +1,12 @@
 import { publicKeyToAddress } from 'viem/accounts';
 import { type Address, isAddressEqual } from 'viem';
+import { readCardInfo } from '#src/device/card-info.ts';
 import type { Transmit } from '#src/types/apdu.types.ts';
-import { bufferToHex } from '#src/utils/encoding/hex.ts';
-import { readCardInfo } from '#src/yubikey/card-info.ts';
+import { bufferToHex } from '#src/shared/encoding/hex.ts';
 import type { CardInfo } from '#src/types/yubikey.types.ts';
-import { evaluateCardPolicy } from '#src/yubikey/card-policy.ts';
-import { readSignaturePublicKey } from '#src/openpgp/openpgp.commands.ts';
+import { evaluateCardPolicy } from '#src/device/card-policy.ts';
 import { WRITE_STEP, KEY_MISMATCH_MESSAGE } from '#src/setup/setup.constants.ts';
+import { readSignaturePublicKey } from '#src/protocol/openpgp/openpgp.commands.ts';
 import type { KeyOrigin, SetupCheck, SettingsPlan } from '#src/types/setup.types.ts';
 
 /**

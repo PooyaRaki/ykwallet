@@ -5,7 +5,7 @@ import { expect, describe, test as it } from 'bun:test';
 import type { SigningRequest } from '#src/types/safe.types.ts';
 import { decodeCalldata } from '#src/safe/calldata-decoder.ts';
 import { encodeTestCall } from '#src/testing/test-calldata.ts';
-import { parseWith } from '#src/utils/validation/validation.ts';
+import { parseWith } from '#src/shared/validation/validation.ts';
 import { computeSafeTxHash } from '#src/safe/safe-transaction.ts';
 import { safeTransactionSchema } from '#src/safe/safe.schemas.ts';
 import { transactionJson } from '#src/testing/safe-tx-fixture.ts';

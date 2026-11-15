@@ -1,6 +1,6 @@
 import type { Address } from 'viem';
 import { publicKeyToAddress } from 'viem/accounts';
-import { bufferToHex } from '#src/utils/encoding/hex.ts';
+import { bufferToHex } from '#src/shared/encoding/hex.ts';
 
 /**
  * Gives the Ethereum address of a public key, as setup and the fake cards compute it.

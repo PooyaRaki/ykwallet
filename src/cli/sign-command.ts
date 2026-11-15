@@ -8,17 +8,17 @@ import { parseCliArguments } from '#src/cli/arguments.ts';
 import { selectYubiKey } from '#src/cli/key-selection.ts';
 import { signSafeTxHash } from '#src/safe/safe-signer.ts';
 import { reportFailure } from '#src/cli/report-failure.ts';
-import { SIGN_COMMANDS } from '#src/apdu/apdu.constants.ts';
 import { confirmSigningRequest } from '#src/cli/confirm.ts';
 import { enforceCardPolicy } from '#src/cli/card-policy-gate.ts';
 import { installSignalHandlers } from '#src/cli/signal-guard.ts';
 import { EXIT_CODE, PIN_PROMPT } from '#src/cli/cli.constants.ts';
-import { PW1_MAX_LENGTH } from '#src/openpgp/openpgp.constants.ts';
 import { parseSigningRequest } from '#src/safe/safe-transaction.ts';
-import { withYubiKeySession } from '#src/yubikey/yubikey.session.ts';
-import { DEFAULT_READER_TIMING } from '#src/yubikey/yubikey.constants.ts';
+import { withYubiKeySession } from '#src/device/yubikey.session.ts';
+import { SIGN_COMMANDS } from '#src/protocol/apdu/apdu.constants.ts';
+import { DEFAULT_READER_TIMING } from '#src/device/yubikey.constants.ts';
+import { PW1_MAX_LENGTH } from '#src/protocol/openpgp/openpgp.constants.ts';
 import type { KeyIdentity, AvailableYubiKey } from '#src/types/yubikey.types.ts';
-import { readKeyIdentity, discoverYubiKeys } from '#src/yubikey/yubikey.discovery.ts';
+import { readKeyIdentity, discoverYubiKeys } from '#src/device/yubikey.discovery.ts';
 import type { CliArguments, SessionContext, CliDependencies, InteractivePhase } from '#src/types/cli.types.ts';
 
 /**

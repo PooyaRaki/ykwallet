@@ -280,7 +280,7 @@ calldata it cannot decode.
 | `bun run fix`   | Applies Biome's safe fixes.                                                                                                         |
 | `bun run audit` | Fails on a known high or critical vulnerability in a dependency.                                                                    |
 
-`src/sign.ts` and `src/setup.ts` only connect the real process streams and the native pcsclite binding to
+`src/bin/sign.ts` and `src/bin/setup.ts` only connect the real process streams and the native pcsclite binding to
 `runSignCommand` in `src/cli/sign-command.ts` and `runSetupCommand` in `src/cli/setup-command.ts`. No test imports
 them, so they are not in the coverage report. Everything else is tested with fakes.
 

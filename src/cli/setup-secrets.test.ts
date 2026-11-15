@@ -7,7 +7,7 @@ import { fakeNewPin, fakePassphrase } from '#src/testing/faker.ts';
 import { ADMIN_PIN_LENGTH_MESSAGE } from '#src/cli/setup.constants.ts';
 import { InputCancelledError } from '#src/cli/input-cancelled-error.ts';
 import { readNewPin, readPinPlan, askPassphrase } from '#src/cli/setup-secrets.ts';
-import { DEFAULT_USER_PIN, DEFAULT_ADMIN_PIN } from '#src/openpgp/openpgp.constants.ts';
+import { DEFAULT_USER_PIN, DEFAULT_ADMIN_PIN } from '#src/protocol/openpgp/openpgp.constants.ts';
 import { allZeroed, failureOf, runPrompt, successOf, withAllocations } from '#src/testing/prompt-run.ts';
 
 const noSettings: SettingsPlan = { enableKdf: false, setTouchFixed: false, setPinOnce: false };

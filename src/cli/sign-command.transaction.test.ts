@@ -2,7 +2,7 @@ import type { Hex } from 'viem';
 import { fakeCard } from '#src/testing/fake-card.ts';
 import { expect, describe, test as it } from 'bun:test';
 import { FakeReader } from '#src/testing/fake-reader.ts';
-import { parseWith } from '#src/utils/validation/validation.ts';
+import { parseWith } from '#src/shared/validation/validation.ts';
 import { computeSafeTxHash } from '#src/safe/safe-transaction.ts';
 import { multiSendData } from '#src/testing/multisend-fixture.ts';
 import { safeTransactionSchema } from '#src/safe/safe.schemas.ts';

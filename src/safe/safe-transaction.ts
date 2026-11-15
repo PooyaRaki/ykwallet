@@ -1,9 +1,9 @@
 import { type Hex, hashTypedData } from 'viem';
-import { toPrintable } from '#src/utils/text/printable.ts';
+import { toPrintable } from '#src/shared/text/printable.ts';
 import { decodeCalldata } from '#src/safe/calldata-decoder.ts';
-import { parseWith } from '#src/utils/validation/validation.ts';
+import { parseWith } from '#src/shared/validation/validation.ts';
 import { safeTransactionSchema } from '#src/safe/safe.schemas.ts';
-import { findDuplicateKey } from '#src/utils/validation/json-keys.ts';
+import { findDuplicateKey } from '#src/shared/validation/json-keys.ts';
 import type { SigningRequest, SafeTransaction } from '#src/types/safe.types.ts';
 import { SAFE_TX_TYPES, MAX_TRANSACTION_JSON_BYTES } from '#src/safe/safe.constants.ts';
 

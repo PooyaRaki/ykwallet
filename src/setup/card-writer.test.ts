@@ -3,17 +3,17 @@ import { fakeNewPin } from '#src/testing/faker.ts';
 import { hexBytes } from '#src/testing/hex-bytes.ts';
 import { addressOf } from '#src/testing/address-of.ts';
 import { checkSetup } from '#src/setup/setup-check.ts';
-import { parseKdfDo } from '#src/openpgp/card-data.ts';
 import { writeSetup } from '#src/setup/card-writer.ts';
-import { derivePinVerifier } from '#src/openpgp/kdf.ts';
 import { expect, describe, test as it } from 'bun:test';
 import { fakeSetupCard } from '#src/testing/fake-setup-card.ts';
-import { computeFingerprint } from '#src/openpgp/fingerprint.ts';
+import { parseKdfDo } from '#src/protocol/openpgp/card-data.ts';
+import { derivePinVerifier } from '#src/protocol/openpgp/kdf.ts';
 import { SETUP_WRITE_HEADER } from '#src/testing/testing.constants.ts';
 import { InputCancelledError } from '#src/cli/input-cancelled-error.ts';
+import { computeFingerprint } from '#src/protocol/openpgp/fingerprint.ts';
 import { signalHoldLog, recordingHooks } from '#src/testing/recording-hooks.ts';
-import { DEFAULT_USER_PIN, DEFAULT_ADMIN_PIN } from '#src/openpgp/openpgp.constants.ts';
 import { seedKeyOf, fakeSetupPlan, fullSetupPlan } from '#src/testing/fake-setup-plan.ts';
+import { DEFAULT_USER_PIN, DEFAULT_ADMIN_PIN } from '#src/protocol/openpgp/openpgp.constants.ts';
 import {
   WRITE_STEP,
   PINS_FACTORY_NOTE,

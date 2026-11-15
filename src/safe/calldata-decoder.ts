@@ -1,4 +1,4 @@
-import { lowerCaseHex } from '#src/utils/encoding/hex.ts';
+import { lowerCaseHex } from '#src/shared/encoding/hex.ts';
 import { parseMultiSendTransactions } from '#src/safe/multisend.ts';
 import type { KnownCall, DecodedCall, DecodedArgument } from '#src/types/safe.types.ts';
 import { SELECTOR_BYTES, KNOWN_SELECTORS, KNOWN_FUNCTIONS_ABI } from '#src/safe/safe.constants.ts';

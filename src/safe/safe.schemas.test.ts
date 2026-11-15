@@ -1,7 +1,7 @@
 import { getAddress, zeroAddress } from 'viem';
 import { expect, describe, test as it } from 'bun:test';
 import { fakeHash, fakeUint } from '#src/testing/faker.ts';
-import { parseWith } from '#src/utils/validation/validation.ts';
+import { parseWith } from '#src/shared/validation/validation.ts';
 import { safeTransactionSchema } from '#src/safe/safe.schemas.ts';
 import { transactionJson } from '#src/testing/safe-tx-fixture.ts';
 import { NONCE, SAFE_ADDRESS, TOKEN_ADDRESS, TRANSFER_DATA } from '#src/testing/safe-tx-fixture.constants.ts';

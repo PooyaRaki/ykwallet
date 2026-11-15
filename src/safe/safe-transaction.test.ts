@@ -1,7 +1,7 @@
 import { fakeHash } from '#src/testing/faker.ts';
 import { expect, describe, test as it } from 'bun:test';
 import type { SafeTransaction } from '#src/types/safe.types.ts';
-import { parseWith } from '#src/utils/validation/validation.ts';
+import { parseWith } from '#src/shared/validation/validation.ts';
 import { multiSendData } from '#src/testing/multisend-fixture.ts';
 import { safeTransactionSchema } from '#src/safe/safe.schemas.ts';
 import { transactionJson } from '#src/testing/safe-tx-fixture.ts';

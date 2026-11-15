@@ -1,9 +1,9 @@
 import { parseArgs } from 'node:util';
 import { USAGE } from '#src/cli/cli.constants.ts';
 import type { CliArguments } from '#src/types/cli.types.ts';
-import { errorMessage } from '#src/utils/text/error-message.ts';
-import { parseWith } from '#src/utils/validation/validation.ts';
-import { addressSchema } from '#src/utils/validation/address.schemas.ts';
+import { errorMessage } from '#src/shared/text/error-message.ts';
+import { parseWith } from '#src/shared/validation/validation.ts';
+import { addressSchema } from '#src/shared/validation/address.schemas.ts';
 
 /**
  * Runs `node:util` `parseArgs` in strict mode, so unknown options and options without a value are refused.

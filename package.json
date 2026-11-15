@@ -7,8 +7,8 @@
     "#src/*": "./src/*"
   },
   "scripts": {
-    "sign": "bun --no-install src/sign.ts",
-    "setup": "bun --no-install src/setup.ts",
+    "sign": "bun --no-install src/bin/sign.ts",
+    "setup": "bun --no-install src/bin/setup.ts",
     "typecheck": "tsc --noEmit",
     "lint": "biome lint --error-on-warnings .",
     "ci:biome": "biome ci --error-on-warnings .",

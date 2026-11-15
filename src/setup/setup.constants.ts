@@ -1,6 +1,6 @@
 import type { PinReference } from '#src/types/card.types.ts';
 import type { PinState, KeyOrigin, SettingsPlan } from '#src/types/setup.types.ts';
-import { DEFAULT_USER_PIN, DEFAULT_ADMIN_PIN } from '#src/openpgp/openpgp.constants.ts';
+import { DEFAULT_USER_PIN, DEFAULT_ADMIN_PIN } from '#src/protocol/openpgp/openpgp.constants.ts';
 
 /** Entropy of the mnemonic in bytes: 32 bytes (256 bits) give 24 words. */
 export const MNEMONIC_ENTROPY_BYTES = 32;

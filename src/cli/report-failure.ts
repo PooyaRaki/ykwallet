@@ -1,7 +1,7 @@
 import { EXIT_CODE } from '#src/cli/cli.constants.ts';
 import type { TextOutput } from '#src/types/cli.types.ts';
-import { toPrintable } from '#src/utils/text/printable.ts';
-import { errorMessage } from '#src/utils/text/error-message.ts';
+import { toPrintable } from '#src/shared/text/printable.ts';
+import { errorMessage } from '#src/shared/text/error-message.ts';
 import { InputCancelledError } from '#src/cli/input-cancelled-error.ts';
 
 /**

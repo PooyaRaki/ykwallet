@@ -1,8 +1,8 @@
-import { createKdfDo } from '#src/openpgp/kdf.ts';
 import { hexBytes } from '#src/testing/hex-bytes.ts';
 import { addressOf } from '#src/testing/address-of.ts';
 import { checkSetup } from '#src/setup/setup-check.ts';
 import { expect, describe, test as it } from 'bun:test';
+import { createKdfDo } from '#src/protocol/openpgp/kdf.ts';
 import type { SettingsPlan } from '#src/types/setup.types.ts';
 import { fakeSetupCard } from '#src/testing/fake-setup-card.ts';
 import { fakeDerivedKey } from '#src/testing/fake-setup-plan.ts';

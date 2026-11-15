@@ -1,4 +1,4 @@
-import { toPrintable } from '#src/utils/text/printable.ts';
+import { toPrintable } from '#src/shared/text/printable.ts';
 import { size, type Hex, formatEther, zeroAddress, type Address, isAddressEqual } from 'viem';
 import type {
   CallSite,

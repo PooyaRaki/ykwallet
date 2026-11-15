@@ -1,5 +1,5 @@
 import { fakePublicKey } from '#src/testing/faker.ts';
-import { SealedSecret } from '#src/secrets/sealed-secret.ts';
+import { SealedSecret } from '#src/shared/secrets/sealed-secret.ts';
 import { SETUP_WRITE_HEADER } from '#src/testing/testing.constants.ts';
 import { spyOn, expect, afterAll, describe, beforeEach, test as it } from 'bun:test';
 import { KEY_MISMATCH_MESSAGE, KEY_ABANDONED_MESSAGE } from '#src/setup/setup.constants.ts';

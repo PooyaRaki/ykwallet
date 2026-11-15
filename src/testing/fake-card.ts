@@ -3,8 +3,8 @@ import { secp256k1 } from '@noble/curves/secp256k1';
 import { hexBytes } from '#src/testing/hex-bytes.ts';
 import type { Transmit } from '#src/types/apdu.types.ts';
 import { fakeBytes, fakeSerial } from '#src/testing/faker.ts';
-import { FINGERPRINT_LENGTH } from '#src/openpgp/card.constants.ts';
 import type { FakeCard, FakeCardOptions } from '#src/types/testing.types.ts';
+import { FINGERPRINT_LENGTH } from '#src/protocol/openpgp/card.constants.ts';
 import { applicationRelatedData } from '#src/testing/application-related-data.ts';
 
 /**

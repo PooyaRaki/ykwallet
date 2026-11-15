@@ -1,11 +1,11 @@
 import { type Hex, isAddressEqual } from 'viem';
 import { readVisibleLine } from '#src/cli/tty-input.ts';
-import { formatFirmware } from '#src/yubikey/firmware.ts';
+import { formatFirmware } from '#src/device/firmware.ts';
 import { listChoiceSchema } from '#src/cli/cli.schemas.ts';
-import { toPrintable } from '#src/utils/text/printable.ts';
-import { parseWith } from '#src/utils/validation/validation.ts';
+import { toPrintable } from '#src/shared/text/printable.ts';
+import { parseWith } from '#src/shared/validation/validation.ts';
 import type { PromptIo, TextOutput } from '#src/types/cli.types.ts';
-import { NO_USABLE_MESSAGE } from '#src/yubikey/yubikey.constants.ts';
+import { NO_USABLE_MESSAGE } from '#src/device/yubikey.constants.ts';
 import { YES_NO_ANSWERS, DUPLICATE_IDENTITY_MESSAGE } from '#src/cli/cli.constants.ts';
 import type { DiscoveredYubiKey, SelectableYubiKey } from '#src/types/yubikey.types.ts';
 

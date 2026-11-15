@@ -5,9 +5,9 @@ import { readMaskedInput } from '#src/cli/tty-input.ts';
 import type { CardInfo } from '#src/types/yubikey.types.ts';
 import { PRINTABLE_ASCII } from '#src/cli/cli.constants.ts';
 import type { PinReference } from '#src/types/card.types.ts';
-import { isValidAdminPinLength } from '#src/openpgp/openpgp.validators.ts';
-import { PW3_MAX_LENGTH, DEFAULT_ADMIN_PIN } from '#src/openpgp/openpgp.constants.ts';
+import { isValidAdminPinLength } from '#src/protocol/openpgp/openpgp.validators.ts';
 import type { PinPlan, SettingsPlan, ConfirmedEntryRequest } from '#src/types/setup.types.ts';
+import { PW3_MAX_LENGTH, DEFAULT_ADMIN_PIN } from '#src/protocol/openpgp/openpgp.constants.ts';
 import {
   NEW_PIN_RULES,
   ADMIN_PIN_PROMPT,
