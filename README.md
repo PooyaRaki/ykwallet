@@ -32,8 +32,14 @@ refuses to change the lockfile. `@pokusew/pcsclite` is the only dependency allow
 bun setup
 ```
 
-`bun setup` puts a new secp256k1 signing key on a YubiKey and turns on the card settings `bun sign` needs. The key is
-made from a 24-word seed phrase that you write on paper, so you can restore the same owner key if the YubiKey is lost.
+`bun setup` puts a new secp256k1 signing key on a YubiKey and turns on the card settings `bun sign` needs. You choose
+where the key is made:
+
+- **On this computer**, from a 24-word seed phrase that you write on paper. You can restore the same owner key if the
+  YubiKey is lost, but anyone who gets the words can sign without the YubiKey.
+- **On the YubiKey.** The key never leaves the card and there is no backup: if the YubiKey is lost, this Safe owner is
+  gone, and the other owners of the Safe must replace it.
+
 Unlike `bun sign`, it **writes to the card**. Read [Seed-backed keys](SECURITY.md#seed-backed-keys) in SECURITY.md
 first, and do not use it for a real key until you have run the [hardware checklist](docs/setup-hardware-checklist.md)
 on a spare YubiKey. Run it on a clean, offline machine, in an interactive terminal (it refuses if stdin is not a TTY).
@@ -46,25 +52,30 @@ It takes no arguments. The steps are:
 3. If the slot already holds a key, it shows that key's address and warns that setup destroys it for good, and that a
    Safe with that address as an owner loses this YubiKey as a signer. Type `overwrite` to go on; any other answer
    aborts with nothing written.
-4. It asks `y/N` about each card setting that is not already on, and lists the others as "already on". The three
+4. It asks where to create the key: `1` on this computer (a seed you can back up) or `2` on the YubiKey (no backup).
+   There is no default; any other answer asks again.
+5. It asks `y/N` about each card setting that is not already on, and lists the others as "already on". The three
    settings are PIN hashing (KDF), touch `fixed` for every signature (it cannot be turned off without deleting the
    key), and a PIN valid for one signature. Nothing is written yet.
-5. It shows how many admin PIN tries are left (with one left, type `yes` to go on) and asks for the admin PIN. You
+6. It shows how many admin PIN tries are left (with one left, type `yes` to go on) and asks for the admin PIN. You
    must choose a new admin PIN (8 to 127 bytes, typed twice, not `12345678`) if the one you typed is the default or if
    you turned on the KDF. It asks `Set a new user PIN? (Y/n)`; with the KDF on, a new user PIN (6 to 127 bytes, typed
    twice, not `123456`) is required and not asked. The old user PIN is not needed.
-6. It asks `Add a passphrase? (y/N)`. A passphrase is never stored, not even on the card: with it the 24 words alone
+7. With option 1, it asks `Add a passphrase? (y/N)`. A passphrase is never stored, not even on the card: with it the 24 words alone
    are useless, and if you forget it the backup is worthless. Keep it apart from the paper. It must be printable ASCII,
    1 to 256 bytes, typed twice.
-7. It generates the key in memory and shows the 24 words in a grid. Write them on paper, in order. Never type them
-   into a computer or photograph them. Type `done` when they are on paper (any other answer asks again). The screen
-   and scrollback are then cleared. Until this point nothing has been written to the card.
-8. It writes the card, naming each step on stderr ("Importing the key…"), then reads the public key back and checks
-   that it matches the generated key. If the import fails, it asks `Retry the import? (y/N)`; if you decline, no key
-   was written, so destroy the paper.
-9. It prints the checksummed Ethereum address to stdout. Add that address as an owner of your Safe.
+8. With option 1, it generates the key in memory and shows the 24 words in a grid. Write them on paper, in order.
+   Never type them into a computer or photograph them. Type `done` when they are on paper (any other answer asks
+   again). The screen and scrollback are then cleared. With option 2 there are no words and no passphrase: it asks
+   `Generate the key on the YubiKey? It cannot be backed up. (y/N)` instead, and any answer but `y` aborts. Until this
+   point nothing has been written to the card.
+9. It writes the card, naming each step on stderr ("Importing the key…" or "Generating the key on the YubiKey…"),
+   then reads the public key back and checks that it matches the key it put there. If that step fails, it asks
+   `Retry the import? (y/N)` or `Retry the key generation? (y/N)`. If you decline, no key was written (with option 1,
+   destroy the paper).
+10. It prints the checksummed Ethereum address to stdout. Add that address as an owner of your Safe.
 
-Keep the paper (and the passphrase, apart from it) somewhere safe: anyone who has the words and the passphrase can sign
+With option 1, keep the paper (and the passphrase, apart from it) somewhere safe: anyone who has the words and the passphrase can sign
 as this owner without the YubiKey. If you declined a setting `bun sign` requires, setup says so, and `bun sign` refuses
 the card until you turn it on (see [Card policy](SECURITY.md#card-policy)).
 

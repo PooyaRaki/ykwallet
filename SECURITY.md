@@ -120,14 +120,15 @@ on-chain. The old key is removed only in the last step.
 
 1. Take a **second** YubiKey with firmware 5.7 or later. Check its serial before going on, so you do not work on the
    current owner's device by mistake.
-2. On that second YubiKey, generate a new secp256k1 signature key on the device (in GnuPG,
-   `gpg --expert --card-edit`, then `admin`, then `key-attr` to choose ECC and secp256k1 for the signature key, then
-   `generate`, and decline the off-card backup). This overwrites whatever keys that YubiKey held.
-   Alternatively, run `bun setup` on that second YubiKey if you want a seed-backed key you can restore. That is a
+2. On that second YubiKey, generate a new secp256k1 signature key on the device: run `bun setup` and choose option
+   `2` (on the YubiKey). It writes only the signature key's attributes and generates that key, so it overwrites the
+   signature key that YubiKey held. GnuPG does the same (`gpg --expert --card-edit`, then `admin`, then `key-attr` to
+   choose ECC and secp256k1 for the signature key, then `generate`, and decline the off-card backup), but overwrites
+   all three OpenPGP keys. Option `1` of `bun setup` gives a seed-backed key you can restore instead. That is a
    trade-off, not a substitute: the key is made on the host and imported, so it is an imported key in the sense
    above, and you cannot attest it (see [Seed-backed keys](#seed-backed-keys)). Use it only if the ability to restore
    the owner key from paper matters more to you than on-device generation, and skip step 3 for it.
-3. Attest that the key was generated on the card. See Yubico's OpenPGP attestation documentation on
+3. Attest that the key was generated on the card (`bun setup` does not attest; do it with `ykman`). See Yubico's OpenPGP attestation documentation on
    developers.yubico.com. `ykman openpgp keys attest sig <file>` produces the
    attestation certificate for the signature key. It is signed by the device's attestation intermediate certificate
    (`ykman openpgp certificates export att <file>`), which chains to Yubico's root CA. Verify the whole chain, and
@@ -177,9 +178,10 @@ card.
 ## `bun setup` writes to the card
 
 `bun setup` is a separate entry point with its own allowlist: the read commands above (including GET RESPONSE) plus
-the writes below. It has no VERIFY PW1 and no PSO:CDS, so it cannot sign. It has no GENERATE (`47 80`), TERMINATE
-DF or ACTIVATE FILE, so it cannot generate a key on the card or reset the OpenPGP application. A test asserts that the
-`bun sign` list refuses every entry that exists only here.
+the writes below. It has no VERIFY PW1 and no PSO:CDS, so it cannot sign. Its GENERATE (`47 80 00`) accepts only the
+command data `B6 00`, so it can generate the signature key and no other. It has no TERMINATE DF or ACTIVATE FILE, so
+it cannot reset the OpenPGP application. A test asserts that the `bun sign` list refuses every entry that exists only
+here, GENERATE included.
 
 | Command                                    | Header (INS P1 P2)     | Purpose                                                                  |
 | ------------------------------------------ | ---------------------- | ------------------------------------------------------------------------ |
@@ -189,23 +191,29 @@ DF or ACTIVATE FILE, so it cannot generate a key on the card or reset the OpenPG
 | RESET RETRY COUNTER with PW3, setting PW1  | `2C 02 81`             | Set the new user PIN without the old one.                                |
 | PUT DATA: signature key attributes         | `DA 00 C1`             | ECDSA, secp256k1.                                                        |
 | PUT DATA (odd INS): import the private key | `DB 3F FF`             | The key, in an extended header list. The plaintext key crosses USB here. |
+| GENERATE ASYMMETRIC KEY PAIR               | `47 80 00`             | Generate the signature key on the card (option 2). Data exactly `B6 00`. |
 | PUT DATA: fingerprint, generation time     | `DA 00 C7`, `DA 00 CE` | So gpg and ykman see the slot as in use.                                 |
 | PUT DATA: signature touch policy           | `DA 00 D6`             | `02 20`: touch `fixed`.                                                  |
 | PUT DATA: PW status bytes                  | `DA 00 C4`             | PIN valid for one signature.                                             |
 
-A key import replaces whatever
-key the slot held, so `bun setup` asks you to type `overwrite` first when the slot is not empty, and it writes
-nothing until you have confirmed the seed backup. From the key attributes to the end of the key import, SIGINT, SIGTERM
-and SIGHUP are deferred, not ignored, and handled right after, so a Ctrl+C cannot leave the slot half-written by itself.
+A key import or generation replaces whatever key the slot held, so `bun setup` asks you to type `overwrite` first when
+the slot is not empty, and it writes nothing until you have confirmed the seed backup (option 1) or confirmed that the
+key has no backup (option 2). From the key attributes to the end of the key import or generation, SIGINT, SIGTERM and
+SIGHUP are deferred, not ignored, and handled right after, so a Ctrl+C cannot leave the slot half-written by itself.
 
-After the write, setup reads the public key back and requires its address to equal the derived one; if not, it exits
-with `1`, prints no address, and tells you to destroy the backup you wrote and not use the card. If the import fails
-it offers to retry in the same run. If you stop, it says that no key was written and the seed you wrote down is on no
-card.
+After the write, setup reads the public key back and requires its address to equal the key it put there (the derived
+one, or the one the card returned from GENERATE); if not, it exits with `1`, prints no address, and tells you not to
+use the card (and, with option 1, to destroy the backup you wrote). If the import or generation fails it offers to
+retry in the same run. If you stop, it says that no key was written (with option 1, that the seed you wrote down is on
+no card) or that no key was generated.
 
 ## Seed-backed keys
 
-The key `bun setup` writes is derived on the host from a BIP-39 seed (256-bit entropy, 24 English words, and an
+This section is about option 1 of `bun setup`. With option 2 the key is generated on the card: there is no seed, no
+passphrase and no backup, and none of the in-memory points below apply, since the private key never leaves the card.
+The partial-failure and KDF points apply to both options.
+
+The key `bun setup` option 1 writes is derived on the host from a BIP-39 seed (256-bit entropy, 24 English words, and an
 optional passphrase) at the path `m/44'/60'/0'/0/0`, so a standard wallet restores the same address. **It is an
 imported key in the M1 sense above.** It existed outside the card, in the memory of the machine that ran setup, and
 the card cannot prove it is the only holder. You cannot produce an on-device attestation for it. What you get in

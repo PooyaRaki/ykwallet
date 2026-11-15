@@ -10,6 +10,9 @@ Use a clean, offline machine, and only throw-away seeds, addresses and PINs. Sto
 Before each item, reset the card with `ykman openpgp reset` (this erases the OpenPGP application, so do it only on the
 spare). Item 3 is the exception: it starts, without a reset, from the state item 2 left.
 
+At the question "Where should the key be created?", answer `1` (on this computer) in items 1 to 5, and `2` (on the
+YubiKey) in item 6.
+
 ## 1. The admin PIN after the KDF is turned on
 
 The tool assumes that after PUT DATA `F9` (KDF-DO) both PINs are the factory defaults, so the admin PIN is `12345678`;
@@ -71,6 +74,19 @@ Record the result here before going on: the admin PIN is the factory default aft
    key with an all-zero fingerprint), and whether `bun sign` lists the card: a key that did land is listed with its
    address, though setup said no key was written. Then run setup again: it must succeed on that card.
 
+## 6. A key generated on the YubiKey
+
+1. Reset the card. Run `bun setup`, answer `2` at "Where should the key be created?", `N` to every setting, and `y`
+   to "Generate the key on the YubiKey? It cannot be backed up.". Choose new PINs when asked.
+2. Expected: no passphrase question and no seed screen. The progress shows `Generating the key on the YubiKey…`, the
+   address goes to stdout, and the exit code is `0`.
+3. `gpg --card-status` shows the key attributes `secp256k1` for the signature key and a signature key fingerprint
+   (not all zeros). The encryption and authentication slots are as they were.
+4. `bun sign` with a test transaction signs, and the signature recovers to the address setup printed.
+5. Put a key on the card with touch `fixed` (item 2, step 4), then run `bun setup` again, type `overwrite`, and answer
+   `2`. Record whether the card accepts GENERATE under touch `fixed`, or whether setup fails with an `Error:` line that
+   names the key generation (and, if so, whether the old key is still on the card).
+
 ## Result
 
 | Item                                   | Passed | Notes |
@@ -80,5 +96,6 @@ Record the result here before going on: the admin PIN is the factory default aft
 | 3. Card with a key and touch `fixed`   |        |       |
 | 4. The seed restores the same address  |        |       |
 | 5. Unplug during the key import        |        |       |
+| 6. A key generated on the YubiKey      |        |       |
 
 Only when every item has passed, use `bun setup` for a real key.
