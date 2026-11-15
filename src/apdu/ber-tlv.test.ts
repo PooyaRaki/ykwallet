@@ -83,6 +83,38 @@ describe('findTlvValue', () => {
   });
 });
 
+describe('findTlvValue with multi-byte tags', () => {
+  const value = fakeBytes(faker.number.int({ min: 1, max: 16 }));
+
+  it.each([
+    ['5F 52', 0x5f_52],
+    ['7F 74', 0x7f_74],
+    ['7F 66', 0x7f_66],
+  ])('reads %s as one two-byte tag', (tag, number) => {
+    const element = Buffer.concat([hexBytes(tag), Buffer.from([value.length]), value]);
+    expect(findTlvValue(element, number)).toEqual(value);
+  });
+
+  it('skips two-byte tags to find a single-byte one after them', () => {
+    const data = Buffer.concat([
+      hexBytes('5F 52 02'),
+      fakeBytes(2),
+      hexBytes('7F 74 03 81 01 20 73'),
+      Buffer.from([value.length]),
+      value,
+    ]);
+    expect(findTlvValue(data, 0x73)).toEqual(value);
+  });
+
+  it('throws when the tag is cut off after its first byte', () => {
+    expect(() => findTlvValue(hexBytes('5F'), 0x73)).toThrow('Truncated');
+  });
+
+  it('throws on a tag of more than two bytes', () => {
+    expect(() => findTlvValue(hexBytes('5F 81 01 00'), 0x73)).toThrow('BER tag too long');
+  });
+});
+
 describe('assertProgress', () => {
   const offset = faker.number.int({ min: 1, max: 1000 });
 

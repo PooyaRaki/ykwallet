@@ -10,6 +10,7 @@ import {
 } from '#src/openpgp/card-data.ts';
 import { fakeBytes, fakeSerial } from '#src/testing/faker.ts';
 import { asError } from '#src/testing/as-error.ts';
+import { applicationRelatedContent, applicationRelatedData } from '#src/testing/application-related-data.ts';
 import { hexBytes } from '#src/testing/hex-bytes.ts';
 
 describe('parseSerial', () => {
@@ -87,6 +88,18 @@ describe('parseSignatureFingerprint', () => {
     expect(parseSignatureFingerprint(data)).toEqual(fingerprints.subarray(0, 20));
   });
 
+  it.each([
+    ['the whole 6E object (6E 82 LL LL)', applicationRelatedData(fingerprints)],
+    ['the 6E content', applicationRelatedContent(fingerprints)],
+  ])('reads a real YubiKey 5 layout (4F, 5F 52, 7F 74, then 73) from %s', (_name, data) => {
+    expect(parseSignatureFingerprint(data)).toEqual(fingerprints.subarray(0, 20));
+  });
+
+  it('accepts a C5 longer than 60 bytes, as newer firmware may send, and takes its first 20', () => {
+    const longer = fakeBytes(faker.number.int({ min: 61, max: 100 }));
+    expect(parseSignatureFingerprint(applicationRelatedData(longer))).toEqual(longer.subarray(0, 20));
+  });
+
   it('finds C5 after other data objects', () => {
     const other = Buffer.concat([hexBytes('C0 02'), fakeBytes(2), c5]);
     expect(parseSignatureFingerprint(Buffer.concat([hexBytes('73 42'), other]))).toEqual(fingerprints.subarray(0, 20));
@@ -103,6 +116,12 @@ describe('parseSignatureFingerprint', () => {
   it('throws when C5 is 59 bytes', () => {
     const short = Buffer.concat([hexBytes('73 3D C5 3B'), fingerprints.subarray(0, 59)]);
     expect(() => parseSignatureFingerprint(short)).toThrow('(C5)');
+  });
+
+  it('throws when a multi-byte tag is cut off at the end', () => {
+    expect(() =>
+      parseSignatureFingerprint(Buffer.concat([applicationRelatedContent(fingerprints), hexBytes('5F')])),
+    ).toThrow('Truncated');
   });
 });
 

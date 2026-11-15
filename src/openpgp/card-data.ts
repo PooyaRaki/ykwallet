@@ -137,13 +137,14 @@ export function parseKdfDo(kdfDo: Buffer | undefined): KdfParameters {
 }
 
 /**
- * Finds the signature key fingerprint in the application related data (DO 6E). A card returns the value of 6E, which
- * starts with the 73 data object; some return it wrapped in the 6E tag, so both are accepted.
+ * Finds the signature key fingerprint in the application related data (DO 6E). A YubiKey 5 sends 6E wrapped in its
+ * tag, holding 4F (AID), 5F 52 (historical bytes), 7F 74 (general feature management) and then 73 (the discretionary
+ * data objects, which hold C5). The bare content of 6E is accepted too.
  *
  * @param {Buffer} applicationRelatedData - Response of GET DATA 6E, with or without the 6E tag and length.
  *
- * @returns {Buffer} The first 20 bytes of DO C5: the signature key fingerprint, all zero if the slot is empty. A copy.
- * @throws {Error} If DO 73 or DO C5 is missing, or C5 is not 60 bytes.
+ * @returns {Buffer} The first 20 bytes of DO C5: the signature key fingerprint, all zero if none was written. A copy.
+ * @throws {Error} If the TLV is malformed, DO 73 or DO C5 is missing, or C5 is shorter than 60 bytes.
  */
 export function parseSignatureFingerprint(applicationRelatedData: Buffer): Buffer {
   const content = findTlvValue(applicationRelatedData, DATA_OBJECT_TAG.APPLICATION_RELATED) ?? applicationRelatedData;
@@ -152,8 +153,9 @@ export function parseSignatureFingerprint(applicationRelatedData: Buffer): Buffe
     throw new Error('Application related data has no discretionary data objects (73)');
   }
   const fingerprints = findTlvValue(discretionary, DATA_OBJECT_TAG.FINGERPRINTS);
-  if (fingerprints?.length !== FINGERPRINTS_LENGTH) {
-    throw new Error(`Application related data has no ${FINGERPRINTS_LENGTH}-byte fingerprints (C5)`);
+  // GnuPG accepts 60 bytes or more (newer firmware may append more fingerprints); the signature key's comes first.
+  if (fingerprints === undefined || fingerprints.length < FINGERPRINTS_LENGTH) {
+    throw new Error(`Application related data has no fingerprints of ${FINGERPRINTS_LENGTH} bytes or more (C5)`);
   }
   return Buffer.from(fingerprints.subarray(0, FINGERPRINT_LENGTH));
 }

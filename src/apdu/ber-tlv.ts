@@ -1,6 +1,6 @@
 import { readByte } from '#src/utils/encoding/bytes.ts';
 import { BITS_PER_BYTE } from '#src/utils/encoding/encoding.constants.ts';
-import type { BerLength, TlvElement } from '#src/types/ber-tlv.types.ts';
+import type { BerLength, BerTag, TlvElement } from '#src/types/ber-tlv.types.ts';
 import { BER } from '#src/apdu/ber-tlv.constants.ts';
 
 /**
@@ -22,17 +22,43 @@ function readUnsigned(buffer: Buffer, offset: number, byteCount: number): number
 }
 
 /**
- * Decodes the single-byte-tag TLV element starting at `offset`.
+ * Decodes a BER tag field: one byte, or more when the first byte's tag number bits are all set (1F) and, after it,
+ * for as long as a byte has bit 8 set.
+ *
+ * @param {Buffer} buffer - The bytes holding the tag field.
+ * @param {number} offset - Index of the first tag byte.
+ *
+ * @returns {BerTag} The tag as one big-endian number, and the offset at which the length field starts.
+ * @throws {Error} If the tag is truncated or longer than `BER.MAX_TAG_BYTES`.
+ */
+function readBerTag(buffer: Buffer, offset: number): BerTag {
+  let tag = readByte(buffer, offset);
+  let nextOffset = offset + 1;
+  let continues = (tag & BER.TAG_NUMBER_MASK) === BER.TAG_NUMBER_MASK;
+  while (continues) {
+    if (nextOffset - offset >= BER.MAX_TAG_BYTES) {
+      throw new Error('BER tag too long in card response');
+    }
+    const tagByte = readByte(buffer, nextOffset);
+    tag = (tag << BITS_PER_BYTE) | tagByte;
+    nextOffset += 1;
+    continues = (tagByte & BER.MORE_TAG_BYTES) !== 0;
+  }
+  return { tag, lengthOffset: nextOffset };
+}
+
+/**
+ * Decodes the TLV element starting at `offset`.
  *
  * @param {Buffer} buffer - The TLV sequence.
- * @param {number} offset - Index of the element's tag byte.
+ * @param {number} offset - Index of the element's first tag byte.
  *
  * @returns {TlvElement} The tag, the value (a view into `buffer`), and the offset just past the element.
- * @throws {Error} If the value runs past the end of the buffer.
+ * @throws {Error} If the tag or length is malformed, or the value runs past the end of the buffer.
  */
 function readTlvElement(buffer: Buffer, offset: number): TlvElement {
-  const tag = readByte(buffer, offset);
-  const { valueLength, valueOffset } = readBerLength(buffer, offset + 1);
+  const { tag, lengthOffset } = readBerTag(buffer, offset);
+  const { valueLength, valueOffset } = readBerLength(buffer, lengthOffset);
   const endOffset = valueOffset + valueLength;
   if (endOffset > buffer.length) {
     throw new Error('Truncated TLV element in card response');
@@ -41,7 +67,7 @@ function readTlvElement(buffer: Buffer, offset: number): TlvElement {
 }
 
 /**
- * Walks a flat single-byte-tag TLV sequence one element at a time, so a caller can stop early.
+ * Walks a flat TLV sequence one element at a time, so a caller can stop early.
  *
  * @param {Buffer} buffer - The TLV sequence.
  *
@@ -89,8 +115,8 @@ export function readBerLength(buffer: Buffer, offset: number): BerLength {
  * Guards a TLV walk against hostile lengths by requiring every step to move forward.
  *
  * Belt and braces: an element always spans at least its tag and length bytes, so `readTlvElement` cannot return an
- * end offset at or before its start today. The check stays so that a future change to the parsing (multi-byte tags,
- * another length form) can never turn a hostile card response into an endless loop.
+ * end offset at or before its start today. The check stays so that a future change to the parsing (another tag or
+ * length form) can never turn a hostile card response into an endless loop.
  *
  * @param {number} previousOffset - Where the current element started.
  * @param {number} nextOffset - Where the next element would start.
@@ -107,7 +133,7 @@ export function assertProgress(previousOffset: number, nextOffset: number): void
  * Finds the value of the first element with the given tag in a flat TLV sequence. Elements after it are not read.
  *
  * @param {Buffer} buffer - The TLV sequence.
- * @param {number} tag - The single-byte tag to look for.
+ * @param {number} tag - The tag to look for, as one big-endian number (e.g. 0x73 or 0x7F49).
  *
  * @returns {Buffer | undefined} The element's value, or `undefined` if no element has that tag.
  * @throws {Error} If an element before the match is truncated or malformed.
@@ -122,7 +148,7 @@ export function findTlvValue(buffer: Buffer, tag: number): Buffer | undefined {
 }
 
 /**
- * Decodes every element of a flat single-byte-tag TLV sequence, in order.
+ * Decodes every element of a flat TLV sequence, in order.
  *
  * @param {Buffer} buffer - The TLV sequence.
  *

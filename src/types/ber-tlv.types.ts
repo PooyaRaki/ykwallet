@@ -6,9 +6,17 @@ export interface BerLength {
   readonly valueOffset: number;
 }
 
-/** A single decoded single-byte-tag BER-TLV element. */
+/** A decoded BER-TLV tag field. */
+export interface BerTag {
+  /** The tag bytes as one big-endian number, e.g. 0x5F52. */
+  readonly tag: number;
+  /** Offset at which the length field starts. */
+  readonly lengthOffset: number;
+}
+
+/** A single decoded BER-TLV element. */
 export interface TlvElement {
-  /** Tag byte. */
+  /** The tag bytes as one big-endian number: 0x73 for a one-byte tag, 0x5F52 for a two-byte one. */
   readonly tag: number;
   /** Value bytes. */
   readonly value: Buffer;

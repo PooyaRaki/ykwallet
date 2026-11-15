@@ -2,7 +2,8 @@ import { secp256k1 } from '@noble/curves/secp256k1';
 import { assertAllowedApdu } from '#src/apdu/apdu.allowlist.ts';
 import { SETUP_COMMANDS } from '#src/apdu/apdu.constants.ts';
 import { readTlvSequence } from '#src/apdu/ber-tlv.ts';
-import { KDF_TAG } from '#src/openpgp/card.constants.ts';
+import { FINGERPRINT_LENGTH, KDF_TAG } from '#src/openpgp/card.constants.ts';
+import { applicationRelatedData } from '#src/testing/application-related-data.ts';
 import { DEFAULT_ADMIN_PIN, SECP256K1_ATTRIBUTES, SECP256K1_KEY_BYTES } from '#src/openpgp/openpgp.constants.ts';
 import { fakeBytes, fakeNewPin, fakeSerial } from '#src/testing/faker.ts';
 import { hexBytes } from '#src/testing/hex-bytes.ts';
@@ -71,7 +72,7 @@ function initialState(options: FakeSetupCardOptions, adminPin: Buffer): FakeSetu
     kdfDo: options.kdfDo ?? hexBytes('81 01 00'),
     attributes: undefined,
     publicKey: options.publicKey,
-    fingerprint: options.publicKey === undefined ? Buffer.alloc(20) : fakeBytes(20),
+    fingerprint: options.publicKey === undefined ? Buffer.alloc(FINGERPRINT_LENGTH) : fakeBytes(FINGERPRINT_LENGTH),
     generationTime: undefined,
     uif: options.uif ?? hexBytes('00 20'),
     pinValidity: options.pinOnce === true ? 0x00 : 0x01,
@@ -92,7 +93,7 @@ export function fakeSetupCard(options: FakeSetupCardOptions = {}): FakeSetupCard
   const adminPin = startingAdminPin(options);
   const state = initialState(options, adminPin);
   const serial = fakeSerial();
-  const otherFingerprints = fakeBytes(40);
+  const otherFingerprints = fakeBytes(2 * FINGERPRINT_LENGTH);
   const headers: string[] = [];
   let failuresLeft = options.failTimes ?? Number.POSITIVE_INFINITY;
 
@@ -221,7 +222,8 @@ export function fakeSetupCard(options: FakeSetupCardOptions = {}): FakeSetupCard
       '00CA00C4': () =>
         Buffer.from([state.pinValidity, 0x7f, 0x7f, 0x7f, TRIES, 0x00, state.adminPinTries, 0x90, 0x00]),
       '00CA00F9': () => Buffer.concat([state.kdfDo, OK]),
-      '00CA006E': () => Buffer.concat([hexBytes('73 3E C5 3C'), state.fingerprint, otherFingerprints, OK]),
+      '00CA006E': () =>
+        Buffer.concat([applicationRelatedData(Buffer.concat([state.fingerprint, otherFingerprints])), OK]),
       '00478100': () =>
         publicKey === undefined ? NOT_FOUND : Buffer.concat([hexBytes('7F 49 43 86 41'), publicKey, OK]),
       '00200083': () => verify(data),
