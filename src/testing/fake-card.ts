@@ -1,6 +1,6 @@
 import { publicKeyToAddress } from 'viem/accounts';
-import { secp256k1 } from '@noble/curves/secp256k1';
 import { hexBytes } from '#src/testing/hex-bytes.ts';
+import { secp256k1 } from '@noble/curves/secp256k1.js';
 import { fakeBytes, fakeSerial } from '#src/testing/faker.ts';
 import type { Transmit } from '#src/protocol/apdu/apdu.types.ts';
 import { FINGERPRINT_LENGTH } from '#src/protocol/openpgp/card.constants.ts';
@@ -61,7 +61,7 @@ export function fakeCard(options: FakeCardOptions = {}): FakeCard {
       const digest = Buffer.from(apdu.subarray(5, 5 + 32));
       const touched = options.beforeSign?.() ?? Promise.resolve();
       return touched.then(() =>
-        Buffer.concat([Buffer.from(secp256k1.sign(digest, privateKey).toCompactRawBytes()), hexBytes('90 00')]),
+        Buffer.concat([Buffer.from(secp256k1.sign(digest, privateKey, { prehash: false })), hexBytes('90 00')]),
       );
     }
     const response = responses.get(header);

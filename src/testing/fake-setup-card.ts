@@ -1,5 +1,5 @@
-import { secp256k1 } from '@noble/curves/secp256k1';
 import { hexBytes } from '#src/testing/hex-bytes.ts';
+import { secp256k1 } from '@noble/curves/secp256k1.js';
 import { readTlvSequence } from '#src/protocol/apdu/ber-tlv.ts';
 import type { Transmit } from '#src/protocol/apdu/apdu.types.ts';
 import { SETUP_COMMANDS } from '#src/protocol/apdu/apdu.constants.ts';

@@ -1,5 +1,5 @@
 import { faker } from '@faker-js/faker';
-import { secp256k1 } from '@noble/curves/secp256k1';
+import { secp256k1 } from '@noble/curves/secp256k1.js';
 import { type Hex, getAddress, type Address } from 'viem';
 import type { FirmwareVersion } from '#src/device/yubikey.types.ts';
 import { NEW_PIN_RULES } from '#src/features/setup/setup.constants.ts';

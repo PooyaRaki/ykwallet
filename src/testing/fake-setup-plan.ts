@@ -1,4 +1,4 @@
-import { secp256k1 } from '@noble/curves/secp256k1';
+import { secp256k1 } from '@noble/curves/secp256k1.js';
 import { KDF_NONE } from '#src/protocol/openpgp/card.constants.ts';
 import { SealedSecret } from '#src/shared/secrets/sealed-secret.ts';
 import { fakeBytes, fakeNewPin, fakeTimestamp } from '#src/testing/faker.ts';

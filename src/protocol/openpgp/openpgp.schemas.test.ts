@@ -1,6 +1,6 @@
-import { secp256k1 } from '@noble/curves/secp256k1';
 import { hexBytes } from '#src/testing/hex-bytes.ts';
 import { expect, describe, test as it } from 'vitest';
+import { secp256k1 } from '@noble/curves/secp256k1.js';
 import { fakePin, fakeBytes } from '#src/testing/faker.ts';
 import { digestSchema, ecPointSchema, pinBytesSchema } from '#src/protocol/openpgp/openpgp.schemas.ts';
 

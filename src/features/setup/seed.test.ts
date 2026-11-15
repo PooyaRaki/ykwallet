@@ -3,9 +3,9 @@ import { it, expect, describe } from 'vitest';
 import { validateMnemonic } from '@scure/bip39';
 import { mnemonicToAccount } from 'viem/accounts';
 import { asError } from '#src/testing/as-error.ts';
-import { secp256k1 } from '@noble/curves/secp256k1';
 import { addressOf } from '#src/testing/address-of.ts';
-import { wordlist } from '@scure/bip39/wordlists/english';
+import { secp256k1 } from '@noble/curves/secp256k1.js';
+import { wordlist } from '@scure/bip39/wordlists/english.js';
 import { fakeBytes, fakePassphrase } from '#src/testing/faker.ts';
 import { createMnemonic, deriveSigningKey } from '#src/features/setup/seed.ts';
 

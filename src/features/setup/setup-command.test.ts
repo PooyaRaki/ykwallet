@@ -4,7 +4,7 @@ import { expect, describe, test as it } from 'vitest';
 import { addressOf } from '#src/testing/address-of.ts';
 import { errorLine } from '#src/testing/screen-text.ts';
 import { EMOJI } from '#src/terminal/style.constants.ts';
-import { wordlist } from '@scure/bip39/wordlists/english';
+import { wordlist } from '@scure/bip39/wordlists/english.js';
 import { allResetAndReleased } from '#src/testing/sign-run.ts';
 import { deriveSigningKey } from '#src/features/setup/seed.ts';
 import { SEED_GRID_LINE, SETUP_WRITE_HEADER } from '#src/testing/testing.constants.ts';

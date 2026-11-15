@@ -1,4 +1,4 @@
-import { sha256, sha512 } from '@noble/hashes/sha2';
+import { sha256, sha512 } from '@noble/hashes/sha2.js';
 import type { TouchPolicy, KdfParameters } from '#src/protocol/openpgp/card.types.ts';
 
 /** Tags of the data objects read with GET DATA. */

@@ -1,4 +1,4 @@
-import { xchacha20poly1305 } from '@noble/ciphers/chacha';
+import { xchacha20poly1305 } from '@noble/ciphers/chacha.js';
 import type { RandomBytes } from '#src/shared/secrets/random.types.ts';
 import { SEALED_SECRET_KEY_LENGTH, SEALED_SECRET_NONCE_LENGTH } from '#src/shared/secrets/sealed-secret.constants.ts';
 

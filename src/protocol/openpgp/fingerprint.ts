@@ -1,4 +1,4 @@
-import { sha1 } from '@noble/hashes/legacy';
+import { sha1 } from '@noble/hashes/legacy.js';
 import {
   MAX_UINT32,
   PGP_V4_VERSION,

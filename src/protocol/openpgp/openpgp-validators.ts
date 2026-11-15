@@ -1,4 +1,4 @@
-import { secp256k1 } from '@noble/curves/secp256k1';
+import { secp256k1 } from '@noble/curves/secp256k1.js';
 import {
   PW1_MAX_LENGTH,
   PW1_MIN_LENGTH,
@@ -15,7 +15,7 @@ import {
  */
 export function isOnSecp256k1(point: Buffer): boolean {
   try {
-    secp256k1.ProjectivePoint.fromHex(point).assertValidity();
+    secp256k1.Point.fromBytes(point).assertValidity();
     return true;
   } catch {
     return false;
