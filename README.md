@@ -212,7 +212,7 @@ configuration changes, unlimited approvals, gas refunds and calldata it cannot d
 them, so they are not in the coverage report. Everything else is tested with fakes.
 
 CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs on every push: typecheck, Biome,
-`bun audit`, the tests with coverage (uploaded to Codecov) and a Trivy scan. Dependabot proposes dependency and
+`bun audit`, the tests with coverage (the Codecov upload is disabled for now) and a Trivy scan. Dependabot proposes dependency and
 GitHub Actions updates weekly.
 
 ## License

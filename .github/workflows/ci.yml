@@ -56,7 +56,8 @@ jobs:
         run: ${{ matrix.command }}
 
       - name: Upload coverage to Codecov
-        if: matrix.name == 'test'
+        # Disabled for now. To re-enable, set this back to: matrix.name == 'test'
+        if: false
         uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         with:
           files: ./coverage/lcov.info
