@@ -22,6 +22,7 @@ Rules for any agent (or human) changing this repository. They are mandatory.
 - One file has one responsibility and holds one kind of object: a file of types does not also hold constants or functions, and vice versa.
 - A class gets its own exported module, named after it in kebab case (`PackedReader` → `packed-reader.ts`). Never declare a class inside another module, not even a private helper.
 - Where they go: types and interfaces in `src/types/<domain>.types.ts`; constants in `<module>.constants.ts`; zod schemas in `<module>.schemas.ts`; functions and classes in their own module.
+- File names are kebab case. A dot only separates the kind suffix (`.types`, `.constants`, `.schemas`, `.test`): `apdu-transport.ts`, never `apdu.transport.ts`. A test file split by scenario is `<module>.<scenario>.test.ts` (`sign-command.terminal.test.ts`).
 
 ## Imports
 
