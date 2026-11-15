@@ -1,0 +1,272 @@
+// The `bun setup` command. Read `runSetupCommand` (at the bottom) first: it lists the whole flow, step by step.
+import { randomBytes } from 'node:crypto';
+import { SETUP_COMMANDS } from '#src/apdu/apdu.constants.ts';
+import { EXIT_CODE, PIN_TRIES_COPY } from '#src/cli/cli.constants.ts';
+import { selectYubiKey } from '#src/cli/key-selection.ts';
+import { RawTerminal } from '#src/cli/raw-terminal.ts';
+import { reportFailure } from '#src/cli/report-failure.ts';
+import { showSeed } from '#src/cli/seed-display.ts';
+import { askSettings } from '#src/cli/setup-choices.ts';
+import { askYesNo, confirmOverwrite } from '#src/cli/setup-confirm.ts';
+import { askPassphrase, readPinPlan } from '#src/cli/setup-secrets.ts';
+import {
+  MILLISECONDS_PER_SECOND,
+  POLICY_REMINDER_PREFIX,
+  RETRY_IMPORT_QUESTION,
+  SAFE_OWNER_NOTE,
+  SETUP_USAGE,
+} from '#src/cli/setup.constants.ts';
+import { installSignalHandlers } from '#src/cli/signal-guard.ts';
+import { writeSetup } from '#src/setup/card-writer.ts';
+import { createMnemonic, deriveSigningKey } from '#src/setup/seed.ts';
+import { checkSetup } from '#src/setup/setup-check.ts';
+import { KEY_ONLY_CHECK } from '#src/setup/setup.constants.ts';
+import { evaluateCardPolicy } from '#src/yubikey/card-policy.ts';
+import { formatFirmware, isFirmwareOlderThan } from '#src/yubikey/firmware.ts';
+import { discoverSetupCandidates, readSlotIdentity } from '#src/yubikey/yubikey.discovery.ts';
+import { DEFAULT_READER_TIMING, MIN_SAFE_FIRMWARE } from '#src/yubikey/yubikey.constants.ts';
+import { withYubiKeySession } from '#src/yubikey/yubikey.session.ts';
+import type { Transmit } from '#src/types/apdu.types.ts';
+import type { InteractivePhase } from '#src/types/cli.types.ts';
+import type { CardInfo, SelectableYubiKey } from '#src/types/yubikey.types.ts';
+import type {
+  DerivedKey,
+  PinPlan,
+  SettingsPlan,
+  SetupDependencies,
+  SetupResult,
+  SetupSessionContext,
+  WriteHooks,
+} from '#src/types/setup.types.ts';
+
+/**
+ * Refuses a card that setup must not write: another card than the one selected, firmware older than 5.7.0
+ * (EUCLEAK), or a blocked admin PIN.
+ *
+ * @param {SelectableYubiKey} key - The key selected during discovery.
+ * @param {CardInfo} info - What the card in the session reports.
+ *
+ * @throws {Error} Naming the reason.
+ */
+function assertCardCanBeSetUp(key: SelectableYubiKey, info: CardInfo): void {
+  if (info.serial !== key.serial) {
+    throw new Error(
+      `The YubiKey in reader "${key.readerName}" is not the one selected (serial changed); refusing to set it up`,
+    );
+  }
+  if (isFirmwareOlderThan(info.firmwareVersion, MIN_SAFE_FIRMWARE)) {
+    throw new Error(
+      `Firmware ${formatFirmware(info.firmwareVersion)} is vulnerable to EUCLEAK (YSA-2024-03); setup needs a ` +
+        `YubiKey with firmware ${formatFirmware(MIN_SAFE_FIRMWARE)} or later`,
+    );
+  }
+  if (info.adminPinTriesLeft === 0) {
+    throw new Error(PIN_TRIES_COPY.admin.blockedMessage);
+  }
+}
+
+/**
+ * Lists the `bun sign` policy items the card will still miss after this run: the settings the user left off.
+ *
+ * @param {CardInfo} info - What the card reported before the write.
+ * @param {SettingsPlan} settings - The settings this run switched on.
+ *
+ * @returns {readonly string[]} One message per item still off; empty when `bun sign` will accept the card.
+ */
+function remainingPolicyGaps(info: CardInfo, settings: SettingsPlan): readonly string[] {
+  return evaluateCardPolicy({
+    ...info,
+    signatureTouchPolicy: settings.setTouchFixed ? 'fixed' : info.signatureTouchPolicy,
+    pinValidForMultipleSignatures: info.pinValidForMultipleSignatures && !settings.setPinOnce,
+  });
+}
+
+/**
+ * Zeroes every PIN buffer of the plan.
+ *
+ * @param {PinPlan} pins - The PINs typed for this run.
+ */
+function zeroPins(pins: PinPlan): void {
+  pins.adminPin.fill(0);
+  pins.newAdminPin?.fill(0);
+  pins.newUserPin?.fill(0);
+}
+
+/**
+ * Builds what the card writer needs from the command: signal deferral, the retry question and progress on stderr.
+ *
+ * @param {SetupSessionContext} context - The terminal, stderr and signal handlers.
+ *
+ * @returns {WriteHooks} The hooks.
+ */
+function writeHooks(context: SetupSessionContext): WriteHooks {
+  const { io } = context;
+  return {
+    deferWhile: context.deferWhile,
+    askRetry: () => askYesNo(RETRY_IMPORT_QUESTION, false, io),
+    progress: (line) => io.stderr.write(`${line}\n`),
+  };
+}
+
+/**
+ * Steps 6 to 10 of {@link runSetupCommand}: the PINs, the passphrase, the new key and its backup, the write and the
+ * check. Every PIN and passphrase buffer is zeroed and the sealed key destroyed when this returns or throws.
+ *
+ * @param {Transmit} transmit - Sends one raw APDU to the card in the session.
+ * @param {SetupSessionContext} context - Random source, clock, terminal and signal handlers.
+ * @param {CardInfo} info - What the card reported at the start of the session.
+ * @param {SettingsPlan} settings - The settings to switch on.
+ *
+ * @returns {Promise<SetupResult>} The new key's address, the step that failed after the import (if any), and the
+ * policy items still off.
+ * @throws {Error} If a prompt is refused or cancelled, a write fails before the key is on the card, or the check fails.
+ */
+async function createAndWriteKey(
+  transmit: Transmit,
+  context: SetupSessionContext,
+  info: CardInfo,
+  settings: SettingsPlan,
+): Promise<SetupResult> {
+  const { io, random } = context;
+  const pins = await readPinPlan(info, settings, io);
+  let passphrase: Buffer | undefined;
+  let derived: DerivedKey | undefined;
+  try {
+    passphrase = await askPassphrase(io);
+    const mnemonic = createMnemonic(random);
+    derived = deriveSigningKey(mnemonic, passphrase, random);
+    passphrase?.fill(0);
+    await showSeed(mnemonic, io);
+    const createdAt = Math.floor(context.now() / MILLISECONDS_PER_SECOND);
+    const plan = { settings, pins, kdf: info.kdf, key: derived, createdAt, random };
+    const { failedStep } = await writeSetup(transmit, plan, writeHooks(context));
+    await checkSetup(transmit, derived.address, failedStep === undefined ? settings : KEY_ONLY_CHECK);
+    return { address: derived.address, failedStep, policyGaps: remainingPolicyGaps(info, settings) };
+  } finally {
+    zeroPins(pins);
+    passphrase?.fill(0);
+    derived?.key.destroy();
+  }
+}
+
+/**
+ * Steps 3 to 10 of {@link runSetupCommand}, inside the exclusive card session.
+ *
+ * @param {Transmit} transmit - Sends one raw APDU to the card in the session.
+ * @param {SetupSessionContext} context - Random source, clock, terminal, selected key and signal handlers.
+ *
+ * @returns {Promise<SetupResult>} How the run ended once the key is on the card and checked.
+ * @throws {Error} If the card is refused, a prompt is refused or cancelled, or a write or the check fails.
+ */
+async function setUpInSession(transmit: Transmit, context: SetupSessionContext): Promise<SetupResult> {
+  const { io } = context;
+  const { info, address } = await readSlotIdentity(transmit);
+  assertCardCanBeSetUp(context.key, info);
+  if (address !== undefined) {
+    await confirmOverwrite(address, io);
+  }
+  const settings = await askSettings(info, io);
+  return await createAndWriteKey(transmit, context, info, settings);
+}
+
+/**
+ * Steps 2 to 10 of {@link runSetupCommand}, with the terminal in raw mode.
+ *
+ * @param {SetupDependencies} deps - PC/SC, streams, signals, timing, random source and clock.
+ * @param {InteractivePhase} phase - The raw terminal and the installed signal handlers.
+ *
+ * @returns {Promise<SetupResult>} How the run ended once the key is on the card and checked.
+ * @throws {Error} If no key is chosen, the card is refused, or any prompt or card command fails.
+ */
+async function setUpInteractively(deps: SetupDependencies, phase: InteractivePhase): Promise<SetupResult> {
+  const { terminal, signalHandlers } = phase;
+  const io = { terminal, stderr: deps.stderr };
+  const timing = deps.timing ?? DEFAULT_READER_TIMING;
+
+  const keys = await discoverSetupCandidates(deps.createPcscContext, timing);
+  const key = await selectYubiKey(keys, undefined, io);
+
+  const session = {
+    createContext: deps.createPcscContext,
+    readerName: key.readerName,
+    timing,
+    allowlist: SETUP_COMMANDS,
+    guard: signalHandlers.guardSession,
+  };
+  const context = {
+    random: deps.random ?? randomBytes,
+    now: deps.now ?? Date.now,
+    io,
+    key,
+    deferWhile: signalHandlers.deferWhile,
+  };
+  return await withYubiKeySession(session, (connection) => setUpInSession(connection.transmit, context));
+}
+
+/**
+ * Prints the address to stdout, then on stderr either the failed step (as an error) or the Safe owner note and the
+ * policy items still off.
+ *
+ * @param {SetupResult} result - How the run ended.
+ * @param {SetupDependencies} deps - Provides stdout and stderr.
+ *
+ * @throws {Error} Naming the failed step, if a write after the import failed.
+ */
+function reportResult(result: SetupResult, deps: SetupDependencies): void {
+  deps.stdout.write(`${result.address}\n`);
+  if (result.failedStep !== undefined) {
+    throw new Error(
+      `The key is on the card, but setup stopped at the ${result.failedStep}; ` +
+        'set it with gpg or ykman before using this card with bun sign',
+    );
+  }
+  deps.stderr.write(SAFE_OWNER_NOTE);
+  for (const gap of result.policyGaps) {
+    deps.stderr.write(`${POLICY_REMINDER_PREFIX}${gap}\n`);
+  }
+}
+
+/**
+ * The `bun setup` command. The flow:
+ *
+ * 1. Refuse any argument, put the terminal in raw mode (fails at once without a TTY) and install the signal handlers.
+ * 2. Discover the connected YubiKeys, read-only (an empty signature slot is a valid choice), and let the user pick one.
+ * 3. Open one exclusive session to it (setup allowlist), check it is still the same card, and refuse firmware older
+ *    than 5.7.0 or a blocked admin PIN.
+ * 4. If the slot holds a key, show its address and require the user to type `overwrite`.
+ * 5. Offer each setting that is not on yet (KDF, touch `fixed`, PIN valid for one signature); nothing is written yet.
+ * 6. Read the admin PIN, and the new admin and user PINs where needed or wanted.
+ * 7. Offer a passphrase, generate the 24-word mnemonic and derive the key, sealed in memory.
+ * 8. Show the words until the user types `done`, then clear the screen and the scrollback.
+ * 9. Write the card: PINs and KDF, the key (signals held back, retry on failure), its fingerprint and time, settings.
+ * 10. Check the key read back from the card (and the chosen settings), and close the session with a card reset.
+ * 11. Print the address to stdout, and on stderr the Safe owner note and any `bun sign` policy item still off. If a
+ *     write after the import failed, an `Error:` line names it instead and the exit code is 1.
+ * 12. Zero every PIN and passphrase buffer and destroy the sealed key, on every path.
+ *
+ * Nothing is written to the card before step 9, so a refusal or Ctrl+C until then leaves it as it was. SIGINT,
+ * SIGTERM and SIGHUP restore the terminal and exit 130, 143 and 129 (inside the card session they reset the card
+ * first). Prompts, progress and errors go to stderr; an error is one `Error: …` line.
+ *
+ * @param {SetupDependencies} deps - PC/SC, arguments, streams, signals, timing, random source and clock.
+ *
+ * @returns {Promise<number>} The exit code: 0 on success, 1 on any error or refusal, 130 if the user cancelled.
+ */
+export async function runSetupCommand(deps: SetupDependencies): Promise<number> {
+  try {
+    if (deps.args.length > 0) {
+      throw new Error(SETUP_USAGE);
+    }
+    const terminal = RawTerminal.open(deps.terminal, { onInterrupt: () => deps.signals.raise('SIGINT') });
+    const signalHandlers = installSignalHandlers(deps.signals, () => terminal.close());
+    try {
+      reportResult(await setUpInteractively(deps, { terminal, signalHandlers }), deps);
+      return EXIT_CODE.SUCCESS;
+    } finally {
+      signalHandlers.remove();
+      terminal.close();
+    }
+  } catch (error) {
+    return reportFailure(error, deps.stderr);
+  }
+}

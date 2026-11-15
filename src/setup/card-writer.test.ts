@@ -13,6 +13,7 @@ import {
   WRITE_STEP,
 } from '#src/setup/setup.constants.ts';
 import { fakeSetupCard } from '#src/testing/fake-setup-card.ts';
+import { InputCancelledError } from '#src/cli/input-cancelled-error.ts';
 import { fakeSetupPlan } from '#src/testing/fake-setup-plan.ts';
 import { fakeNewPin } from '#src/testing/faker.ts';
 import { hexBytes } from '#src/testing/hex-bytes.ts';
@@ -168,6 +169,19 @@ describe('writeSetup', () => {
     expect(card.state.publicKey).toBeUndefined();
   });
 
+  it('gives up when the retry question is cancelled, keeping the cancellation as the cause', async () => {
+    const card = fakeSetupCard({ failOn: IMPORT });
+    const cancelled = new InputCancelledError(faker.lorem.sentence());
+    const hooks = { ...recordingHooks(), askRetry: () => Promise.reject(cancelled) };
+    const error = await writeSetup(card.transmit, fakeSetupPlan(card.adminPin), hooks).catch(
+      (caught: unknown) => caught,
+    );
+    expect(error).toBeInstanceOf(Error);
+    expect(error).toHaveProperty('message', IMPORT_ABANDONED_MESSAGE);
+    expect(error).toHaveProperty('cause', cancelled);
+    expect(card.headers.at(-1)).toBe(IMPORT);
+  });
+
   it('asks again as often as the import keeps failing', async () => {
     const failTimes = faker.number.int({ min: 2, max: 5 });
     const card = fakeSetupCard({ failOn: IMPORT, failTimes });
@@ -181,16 +195,19 @@ describe('writeSetup', () => {
     [PUT_GENERATION_TIME, 'generation time'],
     [PUT_UIF, 'touch policy'],
     [PUT_PW_STATUS, 'PIN once'],
-  ])('when %s fails after the import, reports "%s" and stops; the key stays on the card', async (header, name) => {
-    const card = fakeSetupCard({ failOn: header });
-    const plan = fullPlan(card.adminPin);
-    const hooks = recordingHooks();
-    const outcome = await writeSetup(card.transmit, plan, hooks);
-    expect(outcome).toEqual({ keyWritten: true, failedStep: name });
-    expect(card.headers.at(-1)).toBe(header);
-    expect(card.state.publicKey).toEqual(plan.key.publicKey);
-    expect(hooks.lines.at(-1)).toContain(name);
-  });
+  ] as const)(
+    'when %s fails after the import, reports "%s" and stops; the key stays on the card',
+    async (header, name) => {
+      const card = fakeSetupCard({ failOn: header });
+      const plan = fullPlan(card.adminPin);
+      const hooks = recordingHooks();
+      const outcome = await writeSetup(card.transmit, plan, hooks);
+      expect(outcome).toEqual({ keyWritten: true, failedStep: name });
+      expect(card.headers.at(-1)).toBe(header);
+      expect(card.state.publicKey).toEqual(plan.key.publicKey);
+      expect(hooks.lines.at(-1)).toContain(name);
+    },
+  );
 
   it('stops before the key on a wrong admin PIN, and says the PINs are unchanged', async () => {
     const card = fakeSetupCard();

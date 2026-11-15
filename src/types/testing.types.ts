@@ -3,6 +3,7 @@ import type { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import type { FakeContext } from '#src/testing/fake-context.ts';
 import type { FakeSignals } from '#src/testing/fake-signals.ts';
 import type { Address, Hex } from 'viem';
+import type { RandomBytes } from '#src/types/random.types.ts';
 
 /** The transaction JSON, as JSON values. */
 export type TransactionJson = Record<string, unknown>;
@@ -52,8 +53,8 @@ export interface FakeCard {
 
 /** Behaviour of a fake reader. */
 export interface FakeReaderOptions {
-  /** Card behind the reader. */
-  readonly card?: FakeCard;
+  /** Card behind the reader (a signing or a setup fake). */
+  readonly card?: Pick<FakeCard, 'transmit'>;
   /** Error returned by connect (e.g. a sharing violation). */
   readonly connectError?: Error;
   /** Error returned by disconnect. */
@@ -76,6 +77,12 @@ export interface RunFakes {
   readonly terminal?: FakeTerminal;
 }
 
+/** Fakes a setup test wants to control itself. */
+export interface SetupRunFakes extends RunFakes {
+  /** Source of the random bytes; faker bytes by default. */
+  readonly random?: RandomBytes;
+}
+
 /** Records the APDUs passed to transmit: the live buffer and a copy taken at transmit time. */
 export interface Recorded {
   readonly transmit: Transmit;
@@ -91,6 +98,8 @@ export interface FakeSetupCardOptions {
   readonly kdfDo?: Buffer;
   /** Remaining admin PIN tries; 3 by default. */
   readonly adminPinTries?: number;
+  /** Firmware version bytes (GET VERSION response without the status word), hex; `05 07 02` by default. */
+  readonly firmware?: string;
   /** Public key already in the signature slot; empty slot by default. */
   readonly publicKey?: Buffer;
   /** Touch policy UIF value on the card; `00 20` (off) by default. */
@@ -134,7 +143,7 @@ export interface FakeSetupCard {
   readonly transmit: Transmit;
   /** APDU headers (CLA INS P1 P2, upper-case hex) received, in order. */
   readonly headers: string[];
-  /** The admin PIN the card starts with. */
+  /** The admin PIN the card starts with (the factory PIN when `kdfDo` is given). */
   readonly adminPin: Buffer;
   readonly state: FakeSetupCardState;
 }

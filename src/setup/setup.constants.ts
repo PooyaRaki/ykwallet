@@ -1,4 +1,4 @@
-import type { AdminPinAfterKdfWrite, WriteStep } from '#src/types/setup.types.ts';
+import type { AdminPinAfterKdfWrite, SettingsPlan, WriteStep } from '#src/types/setup.types.ts';
 
 /** Entropy of the mnemonic in bytes: 32 bytes (256 bits) give 24 words. */
 export const MNEMONIC_ENTROPY_BYTES = 32;
@@ -36,12 +36,16 @@ export const WRITE_STEP = {
   userPin: { name: 'new user PIN', progress: 'Setting the new user PIN…' },
   adminPin: { name: 'new admin PIN', progress: 'Setting the new admin PIN…' },
   verifyNewAdminPin: { name: 'new admin PIN check', progress: 'Checking the new admin PIN…' },
+  attributes: { name: 'key attributes', progress: 'Writing the key attributes…' },
   keyImport: { name: 'key import', progress: 'Importing the key…' },
   fingerprint: { name: 'fingerprint', progress: 'Writing the key fingerprint…' },
   generationTime: { name: 'generation time', progress: 'Writing the key generation time…' },
   touch: { name: 'touch policy', progress: 'Setting the touch policy to fixed…' },
   pinOnce: { name: 'PIN once', progress: 'Making the PIN valid for one signature…' },
 } as const satisfies Record<string, WriteStep>;
+
+/** The settings check after a write that stopped early: only the key is checked, no setting is required. */
+export const KEY_ONLY_CHECK: SettingsPlan = { enableKdf: false, setTouchFixed: false, setPinOnce: false };
 
 /** UIF value of the signature key that setup writes: touch `fixed` (02), then the button feature byte (20). */
 export const TOUCH_FIXED_UIF = Buffer.from([0x02, 0x20]);

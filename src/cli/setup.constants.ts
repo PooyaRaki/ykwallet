@@ -102,3 +102,18 @@ export const NEW_PIN_RULES: Readonly<Record<PinReference, NewPinRules>> = {
 
 /** Words per row of the seed grid. */
 export const SEED_COLUMNS = 4;
+
+/** Usage line of `bun setup`, which takes no arguments. */
+export const SETUP_USAGE = 'Usage: bun setup';
+
+/** Asked after a failed key import. */
+export const RETRY_IMPORT_QUESTION = 'Retry the import?';
+
+/** Shown on stderr after the address. */
+export const SAFE_OWNER_NOTE = 'Add this address as a Safe owner.\n';
+
+/** Starts the reminder of a `bun sign` policy item the user chose to leave off. */
+export const POLICY_REMINDER_PREFIX = 'Still off, so bun sign refuses this card until it is on: ';
+
+/** Converts the clock's milliseconds to the key creation time's seconds. */
+export const MILLISECONDS_PER_SECOND = 1000;

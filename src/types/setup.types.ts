@@ -2,7 +2,9 @@ import type { Address } from 'viem';
 import type { SealedSecret } from '#src/secrets/sealed-secret.ts';
 import type { KdfParameters } from '#src/types/card.types.ts';
 import type { RandomBytes } from '#src/types/random.types.ts';
-import type { SignalHandlers } from '#src/types/cli.types.ts';
+import type { CliDependencies, PromptIo, SignalHandlers } from '#src/types/cli.types.ts';
+import type { SelectableYubiKey } from '#src/types/yubikey.types.ts';
+import type { WRITE_STEP } from '#src/setup/setup.constants.ts';
 
 /** The signing key derived from a mnemonic. */
 export interface DerivedKey {
@@ -92,7 +94,7 @@ export interface WriteOutcome {
   /** The key is in the signature slot. */
   readonly keyWritten: true;
   /** Name of the first step after the import that failed, or `undefined` when every step succeeded. */
-  readonly failedStep: string | undefined;
+  readonly failedStep: KeySettingStepName | undefined;
 }
 
 /** What the card writer needs from the command around it. */
@@ -113,9 +115,16 @@ export interface WriteStep {
   readonly progress: string;
 }
 
+/** The write steps that follow the key import. */
+export type KeySettingStep = (typeof WRITE_STEP)['fingerprint' | 'generationTime' | 'touch' | 'pinOnce'];
+
+/** The name of a write step that follows the key import, e.g. `fingerprint`. */
+export type KeySettingStepName = KeySettingStep['name'];
+
 /** One PUT DATA that follows the key import. */
 export interface KeySettingWrite {
-  readonly step: WriteStep;
+  /** The step, for its progress line and its name in errors. */
+  readonly step: KeySettingStep;
   /** The data object tag (P2). */
   readonly tag: number;
   /** The new value. */
@@ -131,3 +140,35 @@ export interface KeySettingWrite {
  * @param {boolean} changesPins - Whether the step, once it succeeds, has changed the card's PINs.
  */
 export type PinStep = (step: WriteStep, work: () => Promise<void>, changesPins: boolean) => Promise<void>;
+
+/** Everything the setup command needs from the outside world. */
+export interface SetupDependencies extends CliDependencies {
+  /** Source of the entropy, the sealing key and the KDF salts (defaults to `node:crypto` randomBytes). */
+  readonly random?: RandomBytes;
+  /** The current time in milliseconds since the Unix epoch, for the key creation time (defaults to `Date.now`). */
+  readonly now?: () => number;
+}
+
+/** What the setup session needs. */
+export interface SetupSessionContext {
+  /** Source of the entropy, the sealing key and the KDF salts. */
+  readonly random: RandomBytes;
+  /** The current time in milliseconds since the Unix epoch. */
+  readonly now: () => number;
+  /** The raw terminal and stderr, for the prompts. */
+  readonly io: PromptIo;
+  /** The key chosen during discovery. */
+  readonly key: SelectableYubiKey;
+  /** Holds termination signals back while the key slot is being rewritten. */
+  readonly deferWhile: SignalHandlers['deferWhile'];
+}
+
+/** How a setup run ended, once the key is on the card and checked. */
+export interface SetupResult {
+  /** The EIP-55 checksummed address of the new key. */
+  readonly address: Address;
+  /** The first step after the import that failed, or `undefined` when all succeeded. */
+  readonly failedStep: KeySettingStepName | undefined;
+  /** The `bun sign` policy violations the card still has (settings the user chose to leave off). */
+  readonly policyGaps: readonly string[];
+}

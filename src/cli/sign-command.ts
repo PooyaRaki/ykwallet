@@ -9,10 +9,8 @@ import { EXIT_CODE, PIN_PROMPT } from '#src/cli/cli.constants.ts';
 import type { CliArguments, CliDependencies, SessionContext, InteractivePhase } from '#src/types/cli.types.ts';
 import { RawTerminal } from '#src/cli/raw-terminal.ts';
 import { readMaskedInput } from '#src/cli/tty-input.ts';
-import { toPrintable } from '#src/utils/text/printable.ts';
-import { errorMessage } from '#src/utils/text/error-message.ts';
 import { installSignalHandlers } from '#src/cli/signal-guard.ts';
-import { InputCancelledError } from '#src/cli/input-cancelled-error.ts';
+import { reportFailure } from '#src/cli/report-failure.ts';
 import { SIGN_COMMANDS } from '#src/apdu/apdu.constants.ts';
 import { PW1_MAX_LENGTH } from '#src/openpgp/openpgp.constants.ts';
 import { withYubiKeySession } from '#src/yubikey/yubikey.session.ts';
@@ -106,24 +104,6 @@ async function signInteractively(deps: CliDependencies, args: CliArguments, phas
 }
 
 /**
- * Prints a failure as one printable line (messages may carry card, PC/SC or transaction text) and picks the exit code.
- *
- * @param {unknown} error - Whatever was thrown.
- * @param {CliDependencies} deps - Provides the stderr stream.
- *
- * @returns {number} 130 for a cancelled prompt, 1 otherwise.
- */
-function reportFailure(error: unknown, deps: CliDependencies): number {
-  const message = toPrintable(errorMessage(error).replaceAll(/\s*\n\s*/gu, ' '));
-  if (error instanceof InputCancelledError) {
-    deps.stderr.write(`${message}\n`);
-    return EXIT_CODE.CANCELLED;
-  }
-  deps.stderr.write(`Error: ${message}\n`);
-  return EXIT_CODE.FAILURE;
-}
-
-/**
  * The `bun sign` command. The flow:
  *
  * 1. Parse the arguments, put the terminal in raw mode (fails at once without a TTY) and install the signal handlers.
@@ -158,6 +138,6 @@ export async function runSignCommand(deps: CliDependencies): Promise<number> {
       terminal.close();
     }
   } catch (error) {
-    return reportFailure(error, deps);
+    return reportFailure(error, deps.stderr);
   }
 }

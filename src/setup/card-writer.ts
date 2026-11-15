@@ -23,6 +23,7 @@ import type { Transmit } from '#src/types/apdu.types.ts';
 import type { KdfParameters } from '#src/types/card.types.ts';
 import type {
   AdminPinAfterKdfWrite,
+  KeySettingStepName,
   KeySettingWrite,
   PinStep,
   SetupPlan,
@@ -127,24 +128,41 @@ async function preparePins(transmit: Transmit, plan: SetupPlan, step: PinStep): 
 }
 
 /**
+ * Asks whether to retry the failed key import. A cancelled or failed question counts as giving up.
+ *
+ * @param {WriteHooks['askRetry']} askRetry - Asks the user.
+ *
+ * @returns {Promise<boolean>} `true` to try the import again.
+ * @throws {Error} `IMPORT_ABANDONED_MESSAGE`, with the question's error as `cause`, if the question fails (Ctrl+C,
+ * closed terminal).
+ */
+async function retryWanted(askRetry: WriteHooks['askRetry']): Promise<boolean> {
+  try {
+    return await askRetry();
+  } catch (cause) {
+    throw new Error(IMPORT_ABANDONED_MESSAGE, { cause });
+  }
+}
+
+/**
  * Writes the key attributes and imports the key, with signals held back, asking to retry for as long as it fails.
  *
  * @param {Transmit} transmit - Sends one raw APDU to the card.
  * @param {SetupPlan} plan - The setup plan.
  * @param {WriteHooks} hooks - Signal deferral, the retry question and progress.
  *
- * @throws {Error} `IMPORT_ABANDONED_MESSAGE` if the import failed and the user declined to retry.
+ * @throws {Error} `IMPORT_ABANDONED_MESSAGE` if the import failed and the user declined (or cancelled) the retry.
  */
 async function importKey(transmit: Transmit, plan: SetupPlan, hooks: WriteHooks): Promise<void> {
   hooks.progress(WRITE_STEP.keyImport.progress);
   try {
     await hooks.deferWhile(async () => {
-      await putData(transmit, DATA_OBJECT_TAG.SIGNATURE_ATTRIBUTES, SECP256K1_ATTRIBUTES, 'Signature key attributes');
+      await putData(transmit, DATA_OBJECT_TAG.SIGNATURE_ATTRIBUTES, SECP256K1_ATTRIBUTES, WRITE_STEP.attributes.name);
       await importSignatureKey(transmit, plan.key.key);
     });
   } catch (error) {
     hooks.progress(errorMessage(error));
-    if (await hooks.askRetry()) {
+    if (await retryWanted(hooks.askRetry)) {
       return importKey(transmit, plan, hooks);
     }
     throw new Error(IMPORT_ABANDONED_MESSAGE, { cause: error });
@@ -188,13 +206,13 @@ function keySettingWrites(plan: SetupPlan): KeySettingWrite[] {
  * @param {KeySettingWrite[]} writes - The writes, in order.
  * @param {WriteHooks['progress']} progress - Shows the progress line of each write, and the error of a failed one.
  *
- * @returns {Promise<string | undefined>} The name of the failed step, or `undefined` when all succeeded.
+ * @returns {Promise<KeySettingStepName | undefined>} The name of the failed step, or `undefined` when all succeeded.
  */
 async function writeKeySettings(
   transmit: Transmit,
   writes: KeySettingWrite[],
   progress: WriteHooks['progress'],
-): Promise<string | undefined> {
+): Promise<KeySettingStepName | undefined> {
   for (const { step, tag, data } of writes) {
     progress(step.progress);
     try {
@@ -218,7 +236,7 @@ async function writeKeySettings(
  *
  * @returns {Promise<WriteOutcome>} The key is written; `failedStep` names the first later write that failed, if any.
  * @throws {Error} If a step before the key fails (naming it and whether the PINs changed), or the import failed and
- * the user declined to retry (`IMPORT_ABANDONED_MESSAGE`).
+ * the user declined or cancelled the retry (`IMPORT_ABANDONED_MESSAGE`).
  */
 export async function writeSetup(transmit: Transmit, plan: SetupPlan, hooks: WriteHooks): Promise<WriteOutcome> {
   const writes = keySettingWrites(plan);

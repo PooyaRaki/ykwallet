@@ -3,7 +3,7 @@ import { assertAllowedApdu } from '#src/apdu/apdu.allowlist.ts';
 import { SETUP_COMMANDS } from '#src/apdu/apdu.constants.ts';
 import { readTlvSequence } from '#src/apdu/ber-tlv.ts';
 import { KDF_TAG } from '#src/openpgp/card.constants.ts';
-import { SECP256K1_ATTRIBUTES, SECP256K1_KEY_BYTES } from '#src/openpgp/openpgp.constants.ts';
+import { DEFAULT_ADMIN_PIN, SECP256K1_ATTRIBUTES, SECP256K1_KEY_BYTES } from '#src/openpgp/openpgp.constants.ts';
 import { fakeBytes, fakeNewPin, fakeSerial } from '#src/testing/faker.ts';
 import { hexBytes } from '#src/testing/hex-bytes.ts';
 import type { FakeSetupCard, FakeSetupCardOptions, FakeSetupCardState } from '#src/types/testing.types.ts';
@@ -33,6 +33,21 @@ function initialHashes(kdfDo: Buffer): { user: Buffer; admin: Buffer } {
     throw new Error('KDF-DO without initial PIN hashes');
   }
   return { user: Buffer.from(user), admin: Buffer.from(admin) };
+}
+
+/**
+ * Gives the admin PIN the card starts with: the factory PIN under a given KDF-DO (its initial hash is of that PIN),
+ * else the `adminPin` option or a random one.
+ *
+ * @param {FakeSetupCardOptions} options - The card settings.
+ *
+ * @returns {Buffer} A new buffer with the PIN.
+ */
+function startingAdminPin(options: FakeSetupCardOptions): Buffer {
+  if (options.kdfDo !== undefined) {
+    return Buffer.from(DEFAULT_ADMIN_PIN);
+  }
+  return options.adminPin ?? Buffer.from(fakeNewPin('admin'));
 }
 
 /**
@@ -74,7 +89,7 @@ function initialState(options: FakeSetupCardOptions, adminPin: Buffer): FakeSetu
  * @returns {FakeSetupCard} The card's transmit function, the headers it received, its starting admin PIN and its state.
  */
 export function fakeSetupCard(options: FakeSetupCardOptions = {}): FakeSetupCard {
-  const adminPin = options.adminPin ?? Buffer.from(fakeNewPin('admin'));
+  const adminPin = startingAdminPin(options);
   const state = initialState(options, adminPin);
   const serial = fakeSerial();
   const otherFingerprints = fakeBytes(40);
@@ -201,7 +216,7 @@ export function fakeSetupCard(options: FakeSetupCardOptions = {}): FakeSetupCard
     const reads: Record<string, () => Buffer> = {
       '00A40400': () => OK,
       '00CA004F': () => hexBytes(`D2 76 00 01 24 01 03 04 00 06 ${serial} 00 00 90 00`),
-      '00F10000': () => hexBytes('05 07 02 90 00'),
+      '00F10000': () => hexBytes(`${options.firmware ?? '05 07 02'} 90 00`),
       '00CA00D6': () => Buffer.concat([state.uif, OK]),
       '00CA00C4': () =>
         Buffer.from([state.pinValidity, 0x7f, 0x7f, 0x7f, TRIES, 0x00, state.adminPinTries, 0x90, 0x00]),

@@ -5,6 +5,8 @@ import { fakeBytes, fakePublicKey } from '#src/testing/faker.ts';
 import { bufferToHex } from '#src/utils/encoding/hex.ts';
 import { readSlotIdentity } from '#src/yubikey/yubikey.discovery.ts';
 import { hexBytes } from '#src/testing/hex-bytes.ts';
+import { createKdfDo, derivePinVerifier } from '#src/openpgp/kdf.ts';
+import { DEFAULT_ADMIN_PIN } from '#src/openpgp/openpgp.constants.ts';
 
 /**
  * Encodes a short APDU with command data.
@@ -57,6 +59,14 @@ describe('fakeSetupCard', () => {
   it('refuses every VERIFY once the admin PIN is blocked', async () => {
     const card = fakeSetupCard({ adminPinTries: 0 });
     expect(await card.transmit(apdu('00 20 00 83', card.adminPin))).toEqual(hexBytes('69 83'));
+  });
+
+  it('starts with the factory admin PIN, hashed, when a KDF-DO is given', async () => {
+    const { kdf, encoded } = createKdfDo(fakeBytes);
+    const card = fakeSetupCard({ kdfDo: encoded });
+    expect(card.adminPin).toEqual(Buffer.from(DEFAULT_ADMIN_PIN));
+    const verifier = derivePinVerifier(card.adminPin, kdf, 'admin');
+    expect(await card.transmit(apdu('00 20 00 83', verifier))).toEqual(hexBytes('90 00'));
   });
 
   it('refuses to start with a KDF-DO that has no initial PIN hashes', () => {
