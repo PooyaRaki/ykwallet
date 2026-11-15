@@ -57,6 +57,22 @@ async function readConfirmed(
 }
 
 /**
+ * Checks a passphrase: 1 to 256 bytes, every byte printable ASCII.
+ *
+ * @param {Buffer} entry - The passphrase bytes; not changed.
+ *
+ * @throws {Error} If the length or a byte is out of range (the message never includes the passphrase).
+ */
+function assertValidPassphrase(entry: Buffer): void {
+  if (entry.length < 1 || entry.length > PASSPHRASE_MAX_LENGTH) {
+    throw new Error(PASSPHRASE_LENGTH_MESSAGE);
+  }
+  if (entry.some((byte) => byte < PRINTABLE_ASCII.FIRST || byte > PRINTABLE_ASCII.LAST)) {
+    throw new Error(PASSPHRASE_NOT_ASCII_MESSAGE);
+  }
+}
+
+/**
  * Reads a new PIN twice and checks its length and that it is not the factory PIN.
  *
  * @param {PinReference} reference - Which PIN is being chosen.
@@ -117,22 +133,6 @@ export async function readPinPlan(info: CardInfo, settings: SettingsPlan, io: Pr
     adminPin.fill(0);
     newAdminPin?.fill(0);
     throw error;
-  }
-}
-
-/**
- * Checks a passphrase: 1 to 256 bytes, every byte printable ASCII.
- *
- * @param {Buffer} entry - The passphrase bytes; not changed.
- *
- * @throws {Error} If the length or a byte is out of range (the message never includes the passphrase).
- */
-function assertValidPassphrase(entry: Buffer): void {
-  if (entry.length < 1 || entry.length > PASSPHRASE_MAX_LENGTH) {
-    throw new Error(PASSPHRASE_LENGTH_MESSAGE);
-  }
-  if (entry.some((byte) => byte < PRINTABLE_ASCII.FIRST || byte > PRINTABLE_ASCII.LAST)) {
-    throw new Error(PASSPHRASE_NOT_ASCII_MESSAGE);
   }
 }
 

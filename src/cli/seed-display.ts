@@ -4,6 +4,23 @@ import { CLEAR_SCREEN, SEED_COLUMNS, SEED_DONE_ANSWER, SEED_DONE_PROMPT, SEED_NO
 import type { PromptIo } from '#src/types/cli.types.ts';
 
 /**
+ * Asks once for `done`.
+ *
+ * @param {PromptIo} io - The terminal to read from and the stream to print to.
+ *
+ * @returns {Promise<string>} What was typed: a prefix of `done`, possibly empty.
+ * @throws {InvalidAnswerError} If a character is typed that cannot be part of `done`.
+ * @throws {InputCancelledError} On Ctrl+C or Ctrl+D.
+ */
+function askDone(io: PromptIo): Promise<string> {
+  return readVisibleLine(io.terminal, io.stderr, {
+    prompt: SEED_DONE_PROMPT,
+    label: 'Confirmation',
+    validAnswers: [SEED_DONE_ANSWER],
+  });
+}
+
+/**
  * Lays out the mnemonic as a numbered grid, filled row by row.
  *
  * @param {string} mnemonic - The words, separated by single spaces.
@@ -20,23 +37,6 @@ export function formatSeed(mnemonic: string): string {
     rows.push(`  ${cells.slice(start, start + SEED_COLUMNS).join('  ')}`.trimEnd());
   }
   return rows.join('\n');
-}
-
-/**
- * Asks once for `done`.
- *
- * @param {PromptIo} io - The terminal to read from and the stream to print to.
- *
- * @returns {Promise<string>} What was typed: a prefix of `done`, possibly empty.
- * @throws {InvalidAnswerError} If a character is typed that cannot be part of `done`.
- * @throws {InputCancelledError} On Ctrl+C or Ctrl+D.
- */
-function askDone(io: PromptIo): Promise<string> {
-  return readVisibleLine(io.terminal, io.stderr, {
-    prompt: SEED_DONE_PROMPT,
-    label: 'Confirmation',
-    validAnswers: [SEED_DONE_ANSWER],
-  });
 }
 
 /**

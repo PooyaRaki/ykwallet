@@ -26,6 +26,18 @@ function repeatToBlock(unit: Buffer): Buffer {
 }
 
 /**
+ * Encodes one short-form TLV (every KDF-DO value is under 128 bytes).
+ *
+ * @param {number} tag - One-byte tag.
+ * @param {Buffer} value - The value (copied, not modified).
+ *
+ * @returns {Buffer} `tag ‖ length ‖ value`.
+ */
+function tlv(tag: number, value: Buffer): Buffer {
+  return Buffer.concat([Buffer.from([tag, value.length]), value]);
+}
+
+/**
  * OpenPGP iterated and salted S2K (RFC 4880 §3.7.1.3): hashes `salt ‖ pin` repeated and truncated to
  * `max(count, salt.length + pin.length)` octets. Every intermediate buffer is zeroed before returning.
  *
@@ -135,16 +147,4 @@ export function createKdfDo(random: RandomBytes): KdfDoSetup {
     intermediate.fill(0);
   }
   return { kdf, encoded };
-}
-
-/**
- * Encodes one short-form TLV (every KDF-DO value is under 128 bytes).
- *
- * @param {number} tag - One-byte tag.
- * @param {Buffer} value - The value (copied, not modified).
- *
- * @returns {Buffer} `tag ‖ length ‖ value`.
- */
-function tlv(tag: number, value: Buffer): Buffer {
-  return Buffer.concat([Buffer.from([tag, value.length]), value]);
 }
