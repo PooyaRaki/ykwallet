@@ -110,5 +110,5 @@ unplugged and another plugged in.
 **Cause:** a write to the card failed partway. The rest of the message names the step and what state the PINs are in.
 
 **Fix:** read the whole message. If the key is already on the card, see
-[When a later step fails](../README.md#when-a-later-step-fails). If the import or generation itself failed, see step 9
-of the [walkthrough](../README.md#walkthrough).
+[When something goes wrong](setup.md#when-something-goes-wrong). If the import or generation itself failed, see step 9
+of the [setup steps](setup.md#steps).

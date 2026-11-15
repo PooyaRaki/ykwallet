@@ -1,0 +1,71 @@
+# Setting up a YubiKey
+
+`yarn setup` puts a new secp256k1 key in the OpenPGP signature slot of a YubiKey, turns on the card settings
+`yarn sign` needs, and prints the key's Ethereum address.
+
+> [!WARNING]
+> Unlike `yarn sign`, `yarn setup` **writes to the card**. Read [Seed-backed keys](../SECURITY.md#seed-backed-keys)
+> first, and pass the [hardware checklist](setup-hardware-checklist.md) on a spare YubiKey before you use it for a real
+> key.
+
+Run it with no arguments, in an interactive terminal, on a clean, offline machine.
+
+## Where the key is created
+
+| Option                  | Backup                                                                      | Trade-off                                                    |
+| ----------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| **1. On this computer** | A 24-word seed phrase on paper. It restores the key if the YubiKey is lost. | Anyone who gets the words can sign without the YubiKey.      |
+| **2. On the YubiKey**   | None. The key never leaves the card.                                        | Lose the YubiKey and the other Safe owners must replace you. |
+
+## Steps
+
+Nothing is written to the card before step 9.
+
+1. **Pick a card.** Setup lists the connected YubiKeys, reading them only; an empty slot shows as
+   `empty signature slot`. Pick one by number, or confirm the only one with `y`.
+2. **Check the card.** It opens an exclusive session, checks the serial again, and refuses firmware older than 5.7 or a
+   blocked admin PIN.
+3. **Confirm an overwrite.** If the slot holds a key, setup shows its address and warns that the key is destroyed for
+   good, so any Safe with that owner loses this signer. Type `overwrite` to go on; anything else aborts.
+4. **Choose where to create the key:** `1` or `2` from the table above. There is no default.
+5. **Choose the card settings.** It asks `y/N` for each one not already on: PIN hashing (KDF), touch `fixed` for every
+   signature (it cannot be turned off without deleting the key), and a PIN valid for one signature.
+6. **Enter the PINs.** Type the admin PIN (with one try left, type `yes` first). Setup then offers to set a new admin
+   PIN and a new user PIN. A new admin PIN (8 to 127 bytes, not `12345678`) is required if yours is the default or you
+   turned on the KDF; a new user PIN (6 to 127 bytes, not `123456`) is required with the KDF. The old user PIN is not
+   needed. A refused entry (wrong length, a mismatch, a factory PIN) can be retried, up to 3 attempts. A wrong admin
+   PIN is only caught by the card, in step 9.
+7. **Add a passphrase (option 1, optional).** It is never stored, not even on the card: without it the 24 words are
+   useless, and if you forget it the backup is worthless. Keep it apart from the paper. Printable ASCII, 1 to 256
+   bytes.
+8. **Back up or confirm.**
+   - Option 1: write the 24 words on paper, in order, then type `done`. Never type them into a computer or photograph
+     them. The screen and scrollback are then cleared.
+   - Option 2: answer `y` to `Generate the key on the YubiKey? It cannot be backed up.`; anything else aborts.
+9. **Write the card.** Setup imports or generates the key, offering a retry if that fails, then reads the public key
+   back and checks it. If you decline the retry of an import, no key was written: destroy the paper. If you decline
+   the retry of a generation, the card may hold no key or a new one: run setup again before using it.
+10. **Get the address.** ✅ Add the printed address as an owner of your Safe.
+
+With option 1, keep the paper (and the passphrase, apart from it) safe: anyone who has both can sign as this owner
+without the YubiKey. If you declined a setting `yarn sign` requires, setup says so, and `yarn sign` refuses the card
+until you turn it on.
+
+Only the address goes to stdout, so `yarn setup > address.txt` works. Exit codes are the same as for
+[`yarn sign`](sign.md#exit-codes).
+
+## When something goes wrong
+
+- **Setup stops with an error:** look it up in the [setup FAQ](setup-faq.md).
+- **A step after the key write fails** (the fingerprint, the generation time, the touch policy or the PIN setting), or
+  a chosen setting reads back off: the key is on the card. Setup prints the address, what `yarn sign` still refuses,
+  and one `Error:` line naming the step, then exits `1`. After a failed fingerprint or generation time, the touch and
+  PIN-once writes were not attempted.
+  - Touch or PIN setting off: `yarn sign` refuses the card until you fix it with `gpg` or `ykman`.
+  - Fingerprint failed: `yarn sign` still works, but `gpg` and `ykman` show the slot as empty (or with the old
+    fingerprint of a replaced key). Running setup again makes a new key and a new address.
+  - Generation time failed: cosmetic only.
+- **Interrupted** (Ctrl+C, SIGTERM or SIGHUP) while the key is imported or generated: the signal waits until that step
+  is done, then setup exits `130` (`143`, `129`) without printing the address. The new key is on the card, and
+  `yarn sign` lists the card with its address. With option 2 the old key is gone, so check that list before you rely
+  on the card.
