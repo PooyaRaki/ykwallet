@@ -5,6 +5,7 @@ import { SealedSecret } from '#src/secrets/sealed-secret.ts';
 import { fakeBytes } from '#src/testing/faker.ts';
 import { hexBytes } from '#src/testing/hex-bytes.ts';
 
+// biome-ignore lint/security/noSecrets: a function name, not a secret.
 describe('buildKeyImportData', () => {
   it('is the fixed 12-byte header followed by the key', () => {
     const keyBytes = fakeBytes(32);

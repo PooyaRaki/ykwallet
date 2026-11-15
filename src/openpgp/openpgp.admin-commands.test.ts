@@ -93,12 +93,13 @@ describe('importSignatureKey', () => {
   });
 
   it('zeroes the plaintext import data it built', async () => {
+    // biome-ignore lint/security/noSecrets: a function name, not a secret.
     const spy = spyOn(keyImportModule, 'buildKeyImportData');
     try {
       await importSignatureKey(answering('90 00').transmit, SealedSecret.seal(fakeBytes(32), fakeBytes));
       const built = spy.mock.results[0]?.value;
       if (!Buffer.isBuffer(built)) {
-        throw new Error('buildKeyImportData did not return a buffer');
+        throw new Error('the key import data is not a buffer');
       }
       expect(built.every((byte) => byte === 0)).toBe(true);
     } finally {
