@@ -28,11 +28,9 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 10
+    # github-actions supports only default-days: the semver-*-days keys are rejected for this ecosystem.
     cooldown:
       default-days: 7
-      semver-major-days: 30
-      semver-minor-days: 14
-      semver-patch-days: 7
     commit-message:
       prefix: "ci(deps)"
     labels:
