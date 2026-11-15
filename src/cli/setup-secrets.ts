@@ -64,7 +64,7 @@ async function readConfirmed(
  * @throws {Error} If the length or a byte is out of range (the message never includes the passphrase).
  */
 function assertValidPassphrase(entry: Buffer): void {
-  if (entry.length < 1 || entry.length > PASSPHRASE_MAX_LENGTH) {
+  if (entry.length === 0 || entry.length > PASSPHRASE_MAX_LENGTH) {
     throw new Error(PASSPHRASE_LENGTH_MESSAGE);
   }
   if (entry.some((byte) => byte < PRINTABLE_ASCII.FIRST || byte > PRINTABLE_ASCII.LAST)) {
