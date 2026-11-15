@@ -14,6 +14,7 @@ Rules for any agent (or human) changing this repository. They are mandatory.
 - Never cast. No `as` type assertions (including `as unknown as`, `as any`, `as Error`), no `<T>value` assertions, and no non-null `!` assertions.
 - Narrow types instead: type guards, `instanceof`, discriminated unions, `satisfies`, and zod schemas for untrusted input.
 - `as const` is allowed: it narrows a literal, it does not override the type checker.
+- Type explicitly: every parameter, every function's return, and every variable whose value is not a literal or a call gets an annotation, callbacks and arrows assigned to a typed variable included. Biome's `useExplicitType` enforces this. The exception is a literal default parameter (`x = 1`), which `noInferrableTypes` keeps unannotated: make it optional instead (`x?: number`, then `x ?? 1`).
 
 ## File structure
 
