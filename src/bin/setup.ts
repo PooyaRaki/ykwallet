@@ -2,8 +2,8 @@
 import process from 'node:process';
 import pcsclite from '@pokusew/pcsclite';
 import { randomBytes } from 'node:crypto';
-import { runSetupCommand } from '#src/cli/setup-command.ts';
-import { createProcessSignals } from '#src/cli/process-signals.ts';
+import { runSetupCommand } from '#src/features/setup/setup-command.ts';
+import { createProcessSignals } from '#src/terminal/process-signals.ts';
 
 process.exitCode = await runSetupCommand({
   args: process.argv.slice(2),

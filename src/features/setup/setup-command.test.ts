@@ -1,0 +1,185 @@
+import { faker } from '@faker-js/faker';
+import { validateMnemonic } from '@scure/bip39';
+import { addressOf } from '#src/testing/address-of.ts';
+import { expect, describe, test as it } from 'bun:test';
+import { wordlist } from '@scure/bip39/wordlists/english';
+import { allResetAndReleased } from '#src/testing/sign-run.ts';
+import { deriveSigningKey } from '#src/features/setup/seed.ts';
+import { SEED_GRID_LINE, SETUP_WRITE_HEADER } from '#src/testing/testing.constants.ts';
+import { fakeBytes, fakeNewPin, fakePublicKey, fakePassphrase } from '#src/testing/faker.ts';
+import {
+  runSetup,
+  afterClear,
+  errorLines,
+  slotAddress,
+  cardInReader,
+  mnemonicRuns,
+  seedOnScreen,
+  writeHeaders,
+  plainSetupAnswers,
+} from '#src/testing/setup-run.ts';
+import {
+  WRITE_STEP,
+  SETUP_USAGE,
+  SETTINGS_INTRO,
+  SAFE_OWNER_NOTE,
+  ADMIN_PIN_PROMPT,
+  OVERWRITE_PROMPT,
+  PINS_UNCHANGED_NOTE,
+  POLICY_REMINDER_PREFIX,
+} from '#src/features/setup/setup.constants.ts';
+
+const { VERIFY_PW3, PUT_ATTRIBUTES, IMPORT, PUT_FINGERPRINT, PUT_GENERATION_TIME }: typeof SETUP_WRITE_HEADER =
+  SETUP_WRITE_HEADER;
+
+describe('runSetupCommand', () => {
+  it('sets up an empty card with every setting, new PINs and a passphrase, and prints only the address', async () => {
+    const { card, reader } = cardInReader();
+    const newAdminPin = fakeNewPin('admin');
+    const newUserPin = fakeNewPin('user');
+    const passphrase = fakePassphrase(faker.number.int({ min: 12, max: 64 }));
+    const typed = ['y\r', '1\r', 'y\r', 'y\r', 'y\r', `${card.adminPin}\r`];
+    typed.push(`${newAdminPin}\r`, `${newAdminPin}\r`, `${newUserPin}\r`, `${newUserPin}\r`);
+    typed.push('y\r', `${passphrase}\r`, `${passphrase}\r`, 'done\r');
+    const { exitCode, stdout, stderr, terminal, contexts, signals } = await runSetup([], [[reader]], typed);
+
+    expect(exitCode).toBe(0);
+    const address = slotAddress(card);
+    expect(stdout).toBe(`${address}\n`);
+    const backup = deriveSigningKey(seedOnScreen(stderr), Buffer.from(passphrase), fakeBytes);
+    expect(address).toBe(addressOf(backup.publicKey));
+    backup.key.destroy();
+    expect(afterClear(stderr)).toContain(SAFE_OWNER_NOTE);
+    expect(stderr).not.toContain(POLICY_REMINDER_PREFIX);
+    for (const secret of [card.adminPin.toString(), newAdminPin, newUserPin, passphrase]) {
+      expect(stderr).not.toContain(secret);
+    }
+    expect(card.state.uif).toEqual(Buffer.from([0x02, 0x20]));
+    expect(card.state.pinValidity).toBe(0);
+    expect(terminal.rawModes).toEqual([true, false]);
+    expect(signals.handlerCount()).toBe(0);
+    expect(allResetAndReleased([reader], contexts)).toBe(true);
+  });
+
+  it('reminds of the sign policy items left off, and writes only the key', async () => {
+    const { card, reader } = cardInReader();
+    const { exitCode, stdout, stderr } = await runSetup([], [[reader]], plainSetupAnswers(card.adminPin));
+    expect(exitCode).toBe(0);
+    expect(stdout).toBe(`${slotAddress(card)}\n`);
+    expect(stderr.split(POLICY_REMINDER_PREFIX)).toHaveLength(3);
+    expect(writeHeaders(card.headers)).toEqual([
+      VERIFY_PW3,
+      PUT_ATTRIBUTES,
+      IMPORT,
+      PUT_FINGERPRINT,
+      PUT_GENERATION_TIME,
+    ]);
+  });
+});
+
+describe('runSetupCommand with a key in the slot', () => {
+  it('aborts with nothing written when the slot holds a key and the answer is not "overwrite"', async () => {
+    const publicKey = fakePublicKey();
+    const { card, reader } = cardInReader({ publicKey });
+    const { exitCode, stdout, stderr } = await runSetup([], [[reader]], ['y\r', 'n\r']);
+    expect(exitCode).toBe(1);
+    expect(stdout).toBe('');
+    expect(stderr).toContain(addressOf(publicKey));
+    expect(writeHeaders(card.headers)).toEqual([]);
+  });
+
+  it('asks for "overwrite" when the slot holds a key whose fingerprint is all zero', async () => {
+    const publicKey = fakePublicKey();
+    const { card, reader } = cardInReader({ publicKey, fingerprint: Buffer.alloc(20) });
+    const { exitCode, stderr } = await runSetup([], [[reader]], ['y\r', 'n\r']);
+    expect(exitCode).toBe(1);
+    expect(stderr).toContain(OVERWRITE_PROMPT);
+    expect(stderr).toContain(addressOf(publicKey));
+    expect(writeHeaders(card.headers)).toEqual([]);
+  });
+
+  it('replaces the key in the slot once the user types "overwrite"', async () => {
+    const { card, reader } = cardInReader({ publicKey: fakePublicKey() });
+    const [select = '', ...rest] = plainSetupAnswers(card.adminPin);
+    const { exitCode, stdout } = await runSetup([], [[reader]], [select, 'overwrite\r', ...rest]);
+    expect(exitCode).toBe(0);
+    expect(stdout).toBe(`${slotAddress(card)}\n`);
+  });
+});
+
+describe('runSetupCommand refusals before any write', () => {
+  it('refuses any argument with the usage line, before touching PC/SC', async () => {
+    const { reader } = cardInReader();
+    const { exitCode, stdout, stderr, contexts } = await runSetup([faker.lorem.word()], [[reader]]);
+    expect(exitCode).toBe(1);
+    expect(stdout).toBe('');
+    expect(stderr).toBe(`Error: ${SETUP_USAGE}\n`);
+    expect(contexts).toEqual([]);
+  });
+
+  it('refuses a blocked admin PIN before asking anything after the selection', async () => {
+    const { card, reader } = cardInReader({ adminPinTries: 0 });
+    const { exitCode, stderr } = await runSetup([], [[reader]], plainSetupAnswers(card.adminPin));
+    expect(exitCode).toBe(1);
+    expect(stderr).not.toContain(SETTINGS_INTRO);
+    expect(stderr).not.toContain(ADMIN_PIN_PROMPT);
+    expect(errorLines(stderr)).toEqual([
+      'Error: The admin PIN is blocked; the card can only be reset (outside this tool)',
+    ]);
+    expect(writeHeaders(card.headers)).toEqual([]);
+  });
+
+  it('refuses firmware older than 5.7.0 before asking anything after the selection', async () => {
+    const { card, reader } = cardInReader({ firmware: '05 04 03' });
+    const { exitCode, stderr } = await runSetup([], [[reader]], plainSetupAnswers(card.adminPin));
+    expect(exitCode).toBe(1);
+    expect(stderr).not.toContain(SETTINGS_INTRO);
+    const [line] = errorLines(stderr);
+    expect(line).toContain('5.4.3');
+    expect(line).toContain('5.7.0');
+    expect(stderr).not.toContain(ADMIN_PIN_PROMPT);
+    expect(writeHeaders(card.headers)).toEqual([]);
+  });
+
+  it('stops after a wrong admin PIN with one error line giving the tries left, and no PUT DATA', async () => {
+    const { card, reader } = cardInReader();
+    const typed = plainSetupAnswers(Buffer.from(fakeNewPin('admin')));
+    const { exitCode, stdout, stderr } = await runSetup([], [[reader]], typed);
+    expect(exitCode).toBe(1);
+    expect(stdout).toBe('');
+    const [line, ...others] = errorLines(stderr);
+    expect(others).toEqual([]);
+    expect(line).toBe(
+      `Error: Setup stopped at the ${WRITE_STEP.verifyAdminPin.name}: Admin PIN failed (SW=63C2: wrong PIN, 2 tries ` +
+        `left). ${PINS_UNCHANGED_NOTE}`,
+    );
+    expect(writeHeaders(card.headers)).toEqual([VERIFY_PW3]);
+  });
+});
+
+describe('runSetupCommand seed display', () => {
+  it('exits 130 with nothing written on Ctrl+C at the seed confirmation, and clears the screen', async () => {
+    const { card, reader } = cardInReader();
+    const typed = plainSetupAnswers(card.adminPin).with(-1, '\u0003');
+    const { exitCode, stdout, stderr } = await runSetup([], [[reader]], typed);
+    expect(exitCode).toBe(130);
+    expect(stdout).toBe('');
+    expect(writeHeaders(card.headers)).toEqual([]);
+    expect(afterClear(stderr)).not.toContain(seedOnScreen(stderr));
+  });
+
+  it.each([
+    ['succeeds', {}],
+    ['fails at the fingerprint', { failOn: PUT_FINGERPRINT }],
+  ])('never shows the seed after the screen is cleared, nor on stdout, when the run %s', async (_, options) => {
+    const { card, reader } = cardInReader(options);
+    const { stdout, stderr } = await runSetup([], [[reader]], plainSetupAnswers(card.adminPin));
+    const mnemonic = seedOnScreen(stderr);
+    expect(validateMnemonic(mnemonic, wordlist)).toBe(true);
+    expect(stdout).not.toBe('');
+    expect(afterClear(stderr)).not.toBe('');
+    expect(mnemonicRuns(stdout, mnemonic, 3)).toEqual([]);
+    expect(mnemonicRuns(afterClear(stderr), mnemonic, 3)).toEqual([]);
+    expect(afterClear(stderr)).not.toMatch(SEED_GRID_LINE);
+  });
+});

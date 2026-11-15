@@ -1,7 +1,7 @@
 import type { Transmit } from '#src/types/apdu.types.ts';
 import type { KdfParameters } from '#src/types/card.types.ts';
 import type { Hex, Address, DecodeFunctionDataReturnType } from 'viem';
-import type { KNOWN_FUNCTIONS_ABI, SUPPORTED_SAFE_VERSIONS } from '#src/safe/safe.constants.ts';
+import type { KNOWN_FUNCTIONS_ABI, SUPPORTED_SAFE_VERSIONS } from '#src/features/sign/safe/safe.constants.ts';
 
 /**
  * Receives progress notifications from the signing step.

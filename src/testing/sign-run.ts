@@ -1,12 +1,12 @@
 import { isHex, type Hex, recoverAddress } from 'viem';
 import { FakeOutput } from '#src/testing/fake-output.ts';
-import { runSignCommand } from '#src/cli/sign-command.ts';
 import { FakeContext } from '#src/testing/fake-context.ts';
 import { FakeSignals } from '#src/testing/fake-signals.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import type { FakeReader } from '#src/testing/fake-reader.ts';
 import type { PcscFactory } from '#src/types/yubikey.types.ts';
 import type { Run, RunFakes } from '#src/types/testing.types.ts';
+import { runSignCommand } from '#src/features/sign/sign-command.ts';
 import { timing, signatureLine } from '#src/testing/testing.constants.ts';
 
 /**

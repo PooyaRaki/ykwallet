@@ -1,0 +1,162 @@
+import { faker } from '@faker-js/faker';
+import { expect, describe, test as it } from 'bun:test';
+import { FakeSignals } from '#src/testing/fake-signals.ts';
+import { installSignalHandlers } from '#src/terminal/signal-guard.ts';
+
+/**
+ * Builds a close function that records its calls.
+ *
+ * @param {() => Promise<void>} [outcome] - What each close returns (resolves at once by default).
+ *
+ * @returns {{ close: () => Promise<void>; calls: string[] }} The close function and its call log.
+ */
+function recordingClose(outcome: () => Promise<void> = () => Promise.resolve()): {
+  close: () => Promise<void>;
+  calls: string[];
+} {
+  const calls: string[] = [];
+  return {
+    calls,
+    close: () => {
+      calls.push('close');
+      return outcome();
+    },
+  };
+}
+
+const exitCodes = [
+  ['SIGINT', 130],
+  ['SIGTERM', 143],
+  ['SIGHUP', 129],
+] as const;
+
+describe('installSignalHandlers outside a card session', () => {
+  it.each(exitCodes)('on %s, runs beforeExit and exits with %d', async (signal, code) => {
+    const signals = new FakeSignals();
+    const calls: string[] = [];
+    installSignalHandlers(signals, () => calls.push('beforeExit'));
+    expect(signals.handlerCount()).toBe(3);
+    signals.emit(signal);
+    expect(await signals.exited).toBe(code);
+    expect(calls).toEqual(['beforeExit']);
+  });
+
+  it('removes every handler', () => {
+    const signals = new FakeSignals();
+    installSignalHandlers(signals, () => undefined).remove();
+    expect(signals.handlerCount()).toBe(0);
+  });
+});
+
+describe('installSignalHandlers inside a card session', () => {
+  it.each(exitCodes)('on %s, closes the session, then exits with %d', async (signal, code) => {
+    const signals = new FakeSignals();
+    const { close, calls } = recordingClose();
+    installSignalHandlers(signals, () => calls.push('beforeExit'), 1000).guardSession(close);
+    signals.emit(signal);
+    expect(await signals.exited).toBe(code);
+    expect(calls).toEqual(['close', 'beforeExit']);
+  });
+
+  it('exits even when close fails', async () => {
+    const signals = new FakeSignals();
+    const { close } = recordingClose(() => Promise.reject(new Error(faker.lorem.sentence())));
+    installSignalHandlers(signals, () => undefined, 1000).guardSession(close);
+    signals.emit('SIGINT');
+    expect(await signals.exited).toBe(130);
+  });
+
+  it('exits after the timeout when close hangs', async () => {
+    const signals = new FakeSignals();
+    const { close } = recordingClose(() => new Promise<void>(() => undefined));
+    installSignalHandlers(signals, () => undefined, 10).guardSession(close);
+    signals.emit('SIGTERM');
+    expect(await signals.exited).toBe(143);
+  });
+
+  it('exits immediately on a second signal while closing', async () => {
+    const signals = new FakeSignals();
+    const { close, calls } = recordingClose(() => new Promise<void>(() => undefined));
+    installSignalHandlers(signals, () => undefined, 1000).guardSession(close);
+    signals.emit('SIGTERM');
+    signals.emit('SIGINT');
+    expect(await signals.exited).toBe(130);
+    expect(signals.exitCodes).toEqual([130]);
+    expect(calls).toEqual(['close']);
+  });
+
+  it('exits at once again after the session is released', async () => {
+    const signals = new FakeSignals();
+    const { close, calls } = recordingClose();
+    const release = installSignalHandlers(signals, () => undefined, 1000).guardSession(close);
+    release();
+    signals.emit('SIGHUP');
+    expect(await signals.exited).toBe(129);
+    expect(calls).toEqual([]);
+  });
+});
+
+describe('installSignalHandlers deferWhile with a signal', () => {
+  it('holds a signal until the work resolves, then closes the session and exits', async () => {
+    const signals = new FakeSignals();
+    const { close, calls } = recordingClose();
+    const handlers = installSignalHandlers(signals, () => calls.push('beforeExit'), 1000);
+    handlers.guardSession(close);
+    const { promise, resolve } = Promise.withResolvers<void>();
+    handlers.deferWhile(() => promise.then(() => calls.push('work done')));
+    signals.raise('SIGTERM');
+    await Promise.resolve();
+    expect(signals.exitCodes).toEqual([]);
+    expect(calls).toEqual([]);
+    resolve();
+    expect(await signals.exited).toBe(143);
+    expect(calls).toEqual(['work done', 'close', 'beforeExit']);
+  });
+
+  it('remembers only the first signal', async () => {
+    const signals = new FakeSignals();
+    const handlers = installSignalHandlers(signals, () => undefined, 1000);
+    const { promise, resolve } = Promise.withResolvers<void>();
+    handlers.deferWhile(() => promise);
+    signals.raise('SIGHUP');
+    signals.raise('SIGINT');
+    resolve();
+    expect(await signals.exited).toBe(129);
+    expect(signals.exitCodes).toEqual([129]);
+  });
+
+  it('still exits with the signal code when the work rejects', async () => {
+    const signals = new FakeSignals();
+    const handlers = installSignalHandlers(signals, () => undefined, 1000);
+    const { promise, reject } = Promise.withResolvers<void>();
+    handlers.deferWhile(() => promise);
+    signals.raise('SIGINT');
+    reject(new Error(faker.lorem.sentence()));
+    expect(await signals.exited).toBe(130);
+  });
+
+  it('handles signals immediately again after the work settles', async () => {
+    const signals = new FakeSignals();
+    const handlers = installSignalHandlers(signals, () => undefined, 1000);
+    await handlers.deferWhile(() => Promise.resolve());
+    signals.raise('SIGHUP');
+    expect(await signals.exited).toBe(129);
+  });
+});
+
+describe('installSignalHandlers deferWhile without a signal', () => {
+  it('returns the value of the work and does not exit when no signal arrives', async () => {
+    const signals = new FakeSignals();
+    const handlers = installSignalHandlers(signals, () => undefined, 1000);
+    const value = faker.string.alphanumeric(8);
+    expect(await handlers.deferWhile(() => Promise.resolve(value))).toBe(value);
+    expect(signals.exitCodes).toEqual([]);
+  });
+
+  it('rethrows the error of the work when no signal arrives', async () => {
+    const signals = new FakeSignals();
+    const handlers = installSignalHandlers(signals, () => undefined, 1000);
+    const message = faker.lorem.sentence();
+    await expect(handlers.deferWhile(() => Promise.reject(new Error(message)))).rejects.toThrow(message);
+  });
+});

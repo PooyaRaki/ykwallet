@@ -281,8 +281,9 @@ calldata it cannot decode.
 | `bun run audit` | Fails on a known high or critical vulnerability in a dependency.                                                                    |
 
 `src/bin/sign.ts` and `src/bin/setup.ts` only connect the real process streams and the native pcsclite binding to
-`runSignCommand` in `src/cli/sign-command.ts` and `runSetupCommand` in `src/cli/setup-command.ts`. No test imports
-them, so they are not in the coverage report. Everything else is tested with fakes.
+`runSignCommand` in `src/features/sign/sign-command.ts` and `runSetupCommand` in
+`src/features/setup/setup-command.ts`. No test imports them, so they are not in the coverage report. Everything else
+is tested with fakes.
 
 🤖 CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs on every push: typecheck, Biome, `bun audit`, the
 tests with coverage (the Codecov upload is disabled for now) and a Trivy scan. Dependabot proposes dependency and
