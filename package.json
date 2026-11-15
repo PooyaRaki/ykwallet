@@ -27,7 +27,7 @@
     "@noble/curves": "1.9.1",
     "@noble/hashes": "1.8.0",
     "@pokusew/pcsclite": "0.6.0",
-    "@scure/bip32": "1.7.0",
+    "@scure/bip32": "2.4.0",
     "@scure/bip39": "1.6.0",
     "viem": "2.57.19",
     "zod": "4.6.7"
