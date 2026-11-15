@@ -34,9 +34,9 @@ describe('runSetupCommand when a write after the import fails', () => {
     },
   );
 
-  it('after a failed fingerprint, reminds of the chosen touch and PIN settings it never wrote', async () => {
+  it('after a failed fingerprint, reminds of the touch and the chosen PIN setting it never wrote', async () => {
     const { card, reader } = cardInReader({ failOn: PUT_FINGERPRINT });
-    const typed = plainSetupAnswers(card.adminPin).with(3, 'y\r').with(4, 'y\r');
+    const typed = plainSetupAnswers(card.adminPin).with(3, 'y\r');
     const { exitCode, stdout, stderr } = await runSetup([], [[reader]], typed);
     expect(exitCode).toBe(1);
     expect(stdout).toBe(`${slotAddress(card)}\n`);
@@ -48,8 +48,7 @@ describe('runSetupCommand when a write after the import fails', () => {
 
   it('prints the address, then one error line naming the setting, when a chosen setting reads back off', async () => {
     const { card, reader } = cardInReader({ ignoreWrite: PUT_UIF });
-    const typed = plainSetupAnswers(card.adminPin).with(3, 'y\r');
-    const { exitCode, stdout, stderr } = await runSetup([], [[reader]], typed);
+    const { exitCode, stdout, stderr } = await runSetup([], [[reader]], plainSetupAnswers(card.adminPin));
     expect(exitCode).toBe(1);
     expect(stdout).toBe(`${slotAddress(card)}\n`);
     const [line, ...others] = errorLines(stderr);

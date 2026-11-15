@@ -28,8 +28,9 @@ Nothing is written to the card before step 9.
 3. **Confirm an overwrite.** If the slot holds a key, setup shows its address and warns that the key is destroyed for
    good, so any Safe with that owner loses this signer. Type `overwrite` to go on; anything else aborts.
 4. **Choose where to create the key:** `1` or `2` from the table above. There is no default.
-5. **Choose the card settings.** It asks `y/N` for each one not already on: PIN hashing (KDF), touch `fixed` for every
-   signature (it cannot be turned off without deleting the key), and a PIN valid for one signature.
+5. **Choose the card settings.** It asks `y/N` for each one not already on: PIN hashing (KDF) and a PIN valid for one
+   signature. Touch `fixed` for every signature is not asked: setup always sets it (it cannot be turned off without
+   deleting the key).
 6. **Enter the PINs.** Type the admin PIN (with one try left, type `yes` first). Setup then offers to set a new admin
    PIN and a new user PIN. A new admin PIN (8 to 127 bytes, not `12345678`) is required if yours is the default or you
    turned on the KDF; a new user PIN (6 to 127 bytes, not `123456`) is required with the KDF. The old user PIN is not

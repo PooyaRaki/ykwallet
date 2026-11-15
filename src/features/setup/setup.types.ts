@@ -21,11 +21,11 @@ export type KeyOrigin = 'seed' | 'card';
 /** The key setup puts on the card: one derived from a seed, to import, or one the card generates itself. */
 export type KeySource = { readonly origin: 'seed'; readonly key: DerivedKey } | { readonly origin: 'card' };
 
-/** What the user chose to switch on in this run (settings already on are never asked, so they are `false`). */
+/** The settings this run switches on (settings already on are never asked, so they are `false`). */
 export interface SettingsPlan {
   /** Turn on the PIN key derivation (iterated-salted S2K, SHA-256). */
   readonly enableKdf: boolean;
-  /** Set the signature touch policy to `fixed`. */
+  /** Set the signature touch policy to `fixed`; never asked, `true` unless the card already has `fixed`. */
   readonly setTouchFixed: boolean;
   /** Make the user PIN valid for one signature only. */
   readonly setPinOnce: boolean;

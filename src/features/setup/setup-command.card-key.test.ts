@@ -18,8 +18,14 @@ import {
   PASSPHRASE_EXPLANATION,
 } from '#src/features/setup/setup.constants.ts';
 
-const { VERIFY_PW3, PUT_ATTRIBUTES, GENERATE, PUT_FINGERPRINT, PUT_GENERATION_TIME }: typeof SETUP_WRITE_HEADER =
-  SETUP_WRITE_HEADER;
+const {
+  VERIFY_PW3,
+  PUT_ATTRIBUTES,
+  GENERATE,
+  PUT_FINGERPRINT,
+  PUT_GENERATION_TIME,
+  PUT_UIF,
+}: typeof SETUP_WRITE_HEADER = SETUP_WRITE_HEADER;
 
 describe('runSetupCommand with a key generated on the card', () => {
   it('generates the key on the card and prints only its address, with no seed and no passphrase', async () => {
@@ -34,6 +40,7 @@ describe('runSetupCommand with a key generated on the card', () => {
       GENERATE,
       PUT_FINGERPRINT,
       PUT_GENERATION_TIME,
+      PUT_UIF,
     ]);
     expect(stderr).not.toContain(PASSPHRASE_EXPLANATION);
     expect(stderr).not.toContain(SEED_NOTE);

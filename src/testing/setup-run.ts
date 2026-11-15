@@ -57,7 +57,7 @@ export async function runSetup(
 }
 
 /**
- * The answers of a run that makes the key from a seed, switches no setting on, keeps both PINs, adds no passphrase and
+ * The answers of a run that makes the key from a seed, declines both settings asked (KDF, PIN once), keeps both PINs, adds no passphrase and
  * confirms the seed.
  *
  * @param {Buffer} adminPin - The admin PIN to type.
@@ -65,11 +65,11 @@ export async function runSetup(
  * @returns {string[]} One entry per prompt.
  */
 export function plainSetupAnswers(adminPin: Buffer): string[] {
-  return ['y\r', '1\r', 'n\r', 'n\r', 'n\r', `${adminPin}\r`, 'n\r', 'n\r', 'n\r', 'done\r'];
+  return ['y\r', '1\r', 'n\r', 'n\r', `${adminPin}\r`, 'n\r', 'n\r', 'n\r', 'done\r'];
 }
 
 /**
- * The answers of a run that generates the key on the card, switches no setting on, keeps both PINs and accepts that
+ * The answers of a run that generates the key on the card, declines both settings asked (KDF, PIN once), keeps both PINs and accepts that
  * the key has no backup.
  *
  * @param {Buffer} adminPin - The admin PIN to type.
@@ -77,7 +77,7 @@ export function plainSetupAnswers(adminPin: Buffer): string[] {
  * @returns {string[]} One entry per prompt.
  */
 export function cardSetupAnswers(adminPin: Buffer): string[] {
-  return ['y\r', '2\r', 'n\r', 'n\r', 'n\r', `${adminPin}\r`, 'n\r', 'n\r', 'y\r'];
+  return ['y\r', '2\r', 'n\r', 'n\r', `${adminPin}\r`, 'n\r', 'n\r', 'y\r'];
 }
 
 /**

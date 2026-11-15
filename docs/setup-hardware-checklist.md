@@ -32,13 +32,15 @@ Record the result here before going on: the admin PIN is the factory default aft
 
 ## 2. An empty card, every setting off
 
-1. Reset the card. Run `yarn setup`, answer `N` to every setting (KDF, touch, PIN once), and `N` to the passphrase.
+1. Reset the card. Run `yarn setup`, answer `N` to every setting asked (KDF, PIN once), and `N` to the passphrase.
+   Setup says the touch policy will be set to fixed, without asking.
    Choose new PINs when asked.
 2. Expected: the card is listed as `empty signature slot`, no overwrite question appears, and the address goes to
-   stdout. Setup reminds you of the policy items that are still off.
+   stdout. Setup reminds you of the policy items that are still off (the PIN once, not the touch policy), and
+   `ykman openpgp info` shows the signature touch policy as `Fixed`.
 3. `gpg --card-status` shows a signature key fingerprint (not all zeros) and the key attributes `secp256k1`.
-4. Reset the card first, then run it again from an empty card, this time with every setting on (`y` to KDF, touch
-   `fixed` and PIN once). Then
+4. Reset the card first, then run it again from an empty card, this time with every setting on (`y` to KDF and
+   PIN once). Then
    `gpg --card-status` shows `Signature PIN ....: forced`, `KDF setting ......: on`, and `ykman openpgp info` shows the
    signature touch policy as `Fixed`.
 5. `yarn sign` with a test transaction signs, and the signature recovers to the address setup printed. Compare the
@@ -76,7 +78,7 @@ Record the result here before going on: the admin PIN is the factory default aft
 
 ## 6. A key generated on the YubiKey
 
-1. Reset the card. Run `yarn setup`, answer `2` at "Where should the key be created?", `N` to every setting, and `y`
+1. Reset the card. Run `yarn setup`, answer `2` at "Where should the key be created?", `N` to every setting asked, and `y`
    to "Generate the key on the YubiKey? It cannot be backed up.". Choose new PINs when asked.
 2. Expected: no passphrase question and no seed screen. The progress shows `Generating the key on the YubiKey…`, the
    address goes to stdout, and the exit code is `0`.

@@ -32,7 +32,7 @@ import {
   POLICY_REMINDER_PREFIX,
 } from '#src/features/setup/setup.constants.ts';
 
-const { VERIFY_PW3, PUT_ATTRIBUTES, IMPORT, PUT_FINGERPRINT, PUT_GENERATION_TIME }: typeof SETUP_WRITE_HEADER =
+const { VERIFY_PW3, PUT_ATTRIBUTES, IMPORT, PUT_FINGERPRINT, PUT_GENERATION_TIME, PUT_UIF }: typeof SETUP_WRITE_HEADER =
   SETUP_WRITE_HEADER;
 
 describe('runSetupCommand', () => {
@@ -41,7 +41,7 @@ describe('runSetupCommand', () => {
     const newAdminPin = fakeNewPin('admin');
     const newUserPin = fakeNewPin('user');
     const passphrase = fakePassphrase(faker.number.int({ min: 12, max: 64 }));
-    const typed = ['y\r', '1\r', 'y\r', 'y\r', 'y\r', `${card.adminPin}\r`];
+    const typed = ['y\r', '1\r', 'y\r', 'y\r', `${card.adminPin}\r`];
     typed.push(`${newAdminPin}\r`, `${newAdminPin}\r`, `${newUserPin}\r`, `${newUserPin}\r`);
     typed.push('y\r', `${passphrase}\r`, `${passphrase}\r`, 'done\r');
     const { exitCode, stdout, stderr, terminal, contexts, signals } = await runSetup([], [[reader]], typed);
@@ -66,18 +66,20 @@ describe('runSetupCommand', () => {
     expect(allResetAndReleased([reader], contexts)).toBe(true);
   });
 
-  it('reminds of the sign policy items left off, and writes only the key', async () => {
+  it('reminds of the sign policy item left off, and writes the key and the touch policy', async () => {
     const { card, reader } = cardInReader();
     const { exitCode, stdout, stderr } = await runSetup([], [[reader]], plainSetupAnswers(card.adminPin));
     expect(exitCode).toBe(0);
     expect(stdout).toBe(`${slotAddress(card)}\n`);
-    expect(stderr.split(POLICY_REMINDER_PREFIX)).toHaveLength(3);
+    expect(stderr.split(POLICY_REMINDER_PREFIX)).toHaveLength(2);
+    expect(card.state.uif).toEqual(Buffer.from([0x02, 0x20]));
     expect(writeHeaders(card.headers)).toEqual([
       VERIFY_PW3,
       PUT_ATTRIBUTES,
       IMPORT,
       PUT_FINGERPRINT,
       PUT_GENERATION_TIME,
+      PUT_UIF,
     ]);
   });
 });

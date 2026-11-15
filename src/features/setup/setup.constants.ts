@@ -175,20 +175,23 @@ export const SETTINGS_TITLE = 'Card settings (nothing is written until the end)'
 export const WRITE_TITLE = 'Writing to the YubiKey';
 
 /** One setting that can be offered. */
-export const SETTING_COPY: Readonly<Record<'kdf' | 'touch' | 'pinOnce', SettingCopy>> = {
+export const SETTING_COPY: Readonly<Record<'kdf' | 'pinOnce', SettingCopy>> = {
   kdf: {
     question: 'Hash the PIN on the computer before it crosses USB (KDF, iterated-salted S2K with SHA-256)?',
     alreadyOn: 'PIN hashing (KDF): already on',
-  },
-  touch: {
-    question: 'Require a touch for every signature, fixed? It cannot be turned off again without deleting the key.',
-    alreadyOn: 'Touch for every signature: already on',
   },
   pinOnce: {
     question: 'Make the PIN valid for one signature only?',
     alreadyOn: 'PIN valid for one signature: already on',
   },
 };
+
+/** Shown in the settings when the card's touch policy is not `fixed` yet: setup always sets it, without asking. */
+export const TOUCH_WILL_BE_FIXED =
+  'Touch for every signature: will be set to fixed (it cannot be turned off again without deleting the key)';
+
+/** Shown in the settings when the card's touch policy is already `fixed`. */
+export const TOUCH_ALREADY_FIXED = 'Touch for every signature: already fixed';
 
 /** Rules for a new PIN, by which PIN it is. */
 export const NEW_PIN_RULES: Readonly<Record<PinReference, NewPinRules>> = {

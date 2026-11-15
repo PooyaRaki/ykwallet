@@ -4,9 +4,23 @@ import { sectionHeading } from '#src/terminal/layout.ts';
 import type { CardInfo } from '#src/device/yubikey.types.ts';
 import type { PromptIo } from '#src/terminal/terminal.types.ts';
 import { askYesNo } from '#src/features/setup/setup-confirm.ts';
-import { REQUIRED_TOUCH_POLICIES } from '#src/device/yubikey.constants.ts';
 import type { SettingCopy, SettingsPlan } from '#src/features/setup/setup.types.ts';
-import { SETTING_COPY, SETTINGS_TITLE } from '#src/features/setup/setup.constants.ts';
+import {
+  SETTING_COPY,
+  SETTINGS_TITLE,
+  TOUCH_ALREADY_FIXED,
+  TOUCH_WILL_BE_FIXED,
+} from '#src/features/setup/setup.constants.ts';
+
+/**
+ * Prints one settings line in the success colour, after the success emoji.
+ *
+ * @param {string} line - What to say.
+ * @param {PromptIo} io - Provides the stream to print to.
+ */
+function note(line: string, io: PromptIo): void {
+  io.stderr.write(`${painterFor(io.stderr)(`${EMOJI.success} ${line}`, 'success')}\n`);
+}
 
 /**
  * Offers one setting: says it is already on, or asks whether to switch it on (default no).
@@ -19,29 +33,27 @@ import { SETTING_COPY, SETTINGS_TITLE } from '#src/features/setup/setup.constant
  */
 async function offer(isOn: boolean, copy: SettingCopy, io: PromptIo): Promise<boolean> {
   if (isOn) {
-    io.stderr.write(`${painterFor(io.stderr)(`${EMOJI.success} ${copy.alreadyOn}`, 'success')}\n`);
+    note(copy.alreadyOn, io);
     return false;
   }
   return await askYesNo(copy.question, false, io);
 }
 
 /**
- * Collects which card settings to switch on. Settings already on are listed and not asked. Nothing is written yet.
+ * Collects which card settings to switch on. Settings already on are listed and not asked. The touch policy is never
+ * asked: it is set to `fixed` unless the card already has it. Nothing is written yet.
  *
  * @param {CardInfo} info - What the card reports now.
  * @param {PromptIo} io - The terminal to read from and the stream to print to.
  *
- * @returns {Promise<SettingsPlan>} A flag per setting that the user wants switched on in this run.
+ * @returns {Promise<SettingsPlan>} A flag per setting to switch on in this run.
  * @throws {InputCancelledError} On Ctrl+C or Ctrl+D.
  */
 export async function askSettings(info: CardInfo, io: PromptIo): Promise<SettingsPlan> {
   io.stderr.write(sectionHeading(`${EMOJI.settings} ${SETTINGS_TITLE}`, painterFor(io.stderr)));
   const enableKdf = await offer(info.kdf.kind !== 'none', SETTING_COPY.kdf, io);
-  const setTouchFixed = await offer(
-    REQUIRED_TOUCH_POLICIES.includes(info.signatureTouchPolicy),
-    SETTING_COPY.touch,
-    io,
-  );
+  const setTouchFixed = info.signatureTouchPolicy !== 'fixed';
+  note(setTouchFixed ? TOUCH_WILL_BE_FIXED : TOUCH_ALREADY_FIXED, io);
   const setPinOnce = await offer(!info.pinValidForMultipleSignatures, SETTING_COPY.pinOnce, io);
   return { enableKdf, setTouchFixed, setPinOnce };
 }
