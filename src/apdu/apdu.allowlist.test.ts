@@ -87,10 +87,26 @@ describe('per-session allowlists', () => {
   it.each([
     ['VERIFY PW1', '00 20 00 81'],
     ['PSO:CDS', '00 2A 9E 9A'],
-    ['GENERATE', '00 47 80 00'],
     ['TERMINATE DF', '00 E6 00 00'],
     ['ACTIVATE FILE', '00 44 00 00'],
   ])('setup refuses %s', (_name, header) => {
     expect(() => assertAllowedApdu(hexBytes(header), SETUP_COMMANDS)).toThrow('APDU not allowed');
+  });
+
+  it('setup allows GENERATE for the signature key', () => {
+    expect(() => assertAllowedApdu(hexBytes('00 47 80 00 02 B6 00 00'), SETUP_COMMANDS)).not.toThrow();
+  });
+
+  it.each([
+    ['decryption', 'B8 00'],
+    ['authentication', 'A4 00'],
+  ])('setup refuses GENERATE for the %s key', (_name, crt) => {
+    expect(() => assertAllowedApdu(hexBytes(`00 47 80 00 02 ${crt} 00`), SETUP_COMMANDS)).toThrow(
+      'command data not allowed',
+    );
+  });
+
+  it('sign refuses GENERATE', () => {
+    expect(() => assertAllowedApdu(hexBytes('00 47 80 00 02 B6 00 00'), SIGN_COMMANDS)).toThrow('APDU not allowed');
   });
 });

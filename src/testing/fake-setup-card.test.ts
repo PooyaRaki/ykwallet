@@ -56,6 +56,12 @@ describe('fakeSetupCard', () => {
     expect(await card.transmit(apdu('00 DB 3F FF', fakeBytes(44)))).toEqual(hexBytes('6A 80'));
   });
 
+  it('refuses a key generation before the secp256k1 attributes are written', async () => {
+    const card = fakeSetupCard();
+    await card.transmit(apdu('00 20 00 83', card.adminPin));
+    expect(await card.transmit(apdu('00 47 80 00', hexBytes('B6 00')))).toEqual(hexBytes('6A 80'));
+  });
+
   it('refuses every VERIFY once the admin PIN is blocked', async () => {
     const card = fakeSetupCard({ adminPinTries: 0 });
     expect(await card.transmit(apdu('00 20 00 83', card.adminPin))).toEqual(hexBytes('69 83'));

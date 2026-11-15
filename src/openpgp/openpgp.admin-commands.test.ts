@@ -9,8 +9,13 @@ import { derivePinVerifier } from '#src/openpgp/kdf.ts';
 import { answering } from '#src/testing/recording-transmit.ts';
 import { fakeBytes } from '#src/testing/faker.ts';
 import { hexBytes } from '#src/testing/hex-bytes.ts';
+import { ApduStatusError } from '#src/apdu/apdu.response.ts';
+import { DATA_OBJECT_TAG } from '#src/openpgp/card.constants.ts';
+import { SECP256K1_ATTRIBUTES } from '#src/openpgp/openpgp.constants.ts';
+import { fakeSetupCard } from '#src/testing/fake-setup-card.ts';
 import {
   changeAdminPin,
+  generateSignatureKey,
   importSignatureKey,
   putData,
   resetUserPin,
@@ -150,5 +155,24 @@ describe('changeAdminPin', () => {
     const { transmit, copies } = answering('90 00');
     await expect(changeAdminPin(transmit, fakeBytes(8), fakeBytes(7), none)).rejects.toThrow('Admin PIN must be 8');
     expect(copies).toHaveLength(0);
+  });
+});
+
+describe('generateSignatureKey', () => {
+  it('returns the key the card generated', async () => {
+    const card = fakeSetupCard();
+    await verifyAdminPin(card.transmit, card.adminPin, none);
+    await putData(card.transmit, DATA_OBJECT_TAG.SIGNATURE_ATTRIBUTES, SECP256K1_ATTRIBUTES, 'key attributes');
+    const publicKey = await generateSignatureKey(card.transmit);
+    expect(publicKey).toEqual(card.state.publicKey ?? Buffer.alloc(0));
+    expect(publicKey).toHaveLength(65);
+    expect(publicKey.at(0)).toBe(0x04);
+  });
+
+  it('is refused before the admin PIN is verified', async () => {
+    const card = fakeSetupCard();
+    const error = await generateSignatureKey(card.transmit).catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(ApduStatusError);
+    expect(error).toHaveProperty('statusWord', 0x69_82);
   });
 });

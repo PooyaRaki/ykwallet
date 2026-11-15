@@ -1,5 +1,7 @@
 import { PUBLIC_KEY_TAG } from '#src/openpgp/openpgp.constants.ts';
 import { findTlvValue, readBerLength } from '#src/apdu/ber-tlv.ts';
+import { ecPointSchema } from '#src/openpgp/openpgp.schemas.ts';
+import { parseWith } from '#src/utils/validation/validation.ts';
 
 /**
  * Checks whether a response starts with the 7F49 public key template tag.
@@ -45,4 +47,16 @@ export function extractEcPoint(response: Buffer): Buffer {
     throw new Error('No public key in card response');
   }
   return point;
+}
+
+/**
+ * Reads the signature key's public key out of a READ PUBLIC KEY or GENERATE response.
+ *
+ * @param {Buffer} response - The response data, without the status word.
+ *
+ * @returns {Buffer} The uncompressed secp256k1 point (`04 ‖ x ‖ y`).
+ * @throws {Error} If the response holds no EC point, or it is not a 65-byte uncompressed point on secp256k1.
+ */
+export function parseSignaturePublicKey(response: Buffer): Buffer {
+  return parseWith(ecPointSchema, extractEcPoint(response), 'public key from card');
 }

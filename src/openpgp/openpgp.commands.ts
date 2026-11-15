@@ -1,12 +1,12 @@
 import { derivePinVerifier } from '#src/openpgp/kdf.ts';
-import { extractEcPoint } from '#src/openpgp/public-key.ts';
+import { parseSignaturePublicKey } from '#src/openpgp/public-key.ts';
 import { parseWith } from '#src/utils/validation/validation.ts';
 import { formatTag } from '#src/utils/encoding/hex.ts';
 import type { Transmit } from '#src/types/apdu.types.ts';
 import type { KdfParameters } from '#src/types/card.types.ts';
 import { sendCommand } from '#src/apdu/apdu.transport.ts';
 import { rawSignatureSchema } from '#src/signature/signature.schemas.ts';
-import { digestSchema, ecPointSchema, pinBytesSchema } from '#src/openpgp/openpgp.schemas.ts';
+import { digestSchema, pinBytesSchema } from '#src/openpgp/openpgp.schemas.ts';
 import {
   GET_DATA_P1,
   OPENPGP_AID,
@@ -47,7 +47,7 @@ export async function readSignaturePublicKey(transmit: Transmit): Promise<Buffer
     description: 'Read public key',
     expectResponse: true,
   });
-  return parseWith(ecPointSchema, extractEcPoint(response), 'public key from card');
+  return parseSignaturePublicKey(response);
 }
 
 /**

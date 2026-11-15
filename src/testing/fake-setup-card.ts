@@ -164,6 +164,19 @@ export function fakeSetupCard(options: FakeSetupCardOptions = {}): FakeSetupCard
   }
 
   /**
+   * Generates a key pair in the signature slot from a random private key, and answers with the public key template.
+   *
+   * @returns {Buffer} The response.
+   */
+  function generateKey(): Buffer {
+    if (state.attributes?.equals(SECP256K1_ATTRIBUTES) !== true) {
+      return WRONG_DATA;
+    }
+    state.publicKey = Buffer.from(secp256k1.getPublicKey(fakeBytes(SECP256K1_KEY_BYTES), false));
+    return Buffer.concat([hexBytes('7F 49 43 86 41'), state.publicKey, OK]);
+  }
+
+  /**
    * Applies the KDF-DO write: both PINs become the factory PINs hashed with the new KDF, and PW3 must be verified again.
    *
    * @param {Buffer} data - The new KDF-DO.
@@ -208,6 +221,9 @@ export function fakeSetupCard(options: FakeSetupCardOptions = {}): FakeSetupCard
     };
     if (header === '00DB3FFF') {
       return importKey(data);
+    }
+    if (header === '00478000') {
+      return generateKey();
     }
     if (header === options.ignoreWrite) {
       return OK;

@@ -2,12 +2,13 @@ import { sendCommand } from '#src/apdu/apdu.transport.ts';
 import { derivePinVerifier } from '#src/openpgp/kdf.ts';
 import { parseWith } from '#src/utils/validation/validation.ts';
 import { buildKeyImportData } from '#src/openpgp/key-import.ts';
+import { parseSignaturePublicKey } from '#src/openpgp/public-key.ts';
 import { formatTag } from '#src/utils/encoding/hex.ts';
 import type { Transmit } from '#src/types/apdu.types.ts';
 import type { KdfParameters } from '#src/types/card.types.ts';
 import type { SealedSecret } from '#src/secrets/sealed-secret.ts';
 import { adminPinBytesSchema, pinBytesSchema } from '#src/openpgp/openpgp.schemas.ts';
-import { OPENPGP_INS, OPENPGP_PARAMS } from '#src/openpgp/openpgp.constants.ts';
+import { OPENPGP_INS, OPENPGP_PARAMS, SIGNATURE_KEY_CRT } from '#src/openpgp/openpgp.constants.ts';
 
 /**
  * Verifies the admin PIN (PW3), applying the card's KDF first. The derived verifier and the encoded APDU are zeroed
@@ -51,6 +52,27 @@ export async function putData(transmit: Transmit, tag: number, data: Buffer, des
     data,
     description: `${description} (PUT DATA ${formatTag(tag)})`,
   });
+}
+
+/**
+ * Generates a new key pair in the signature slot, on the card, replacing the key it held. The private key never
+ * leaves the card. Needs the admin PIN verified and the secp256k1 key attributes written first.
+ *
+ * @param {Transmit} transmit - Sends one raw APDU to the card.
+ *
+ * @returns {Promise<Buffer>} The new public key, as an uncompressed secp256k1 point (`04 ‖ x ‖ y`).
+ * @throws {ApduStatusError} If the card refuses the generation.
+ * @throws {Error} If the card does not return a 65-byte uncompressed point.
+ */
+export async function generateSignatureKey(transmit: Transmit): Promise<Buffer> {
+  const response = await sendCommand(transmit, {
+    ins: OPENPGP_INS.GENERATE_ASYMMETRIC_KEY_PAIR,
+    params: OPENPGP_PARAMS.GENERATE_KEY,
+    data: SIGNATURE_KEY_CRT,
+    description: 'Generate signature key',
+    expectResponse: true,
+  });
+  return parseSignaturePublicKey(response);
 }
 
 /**

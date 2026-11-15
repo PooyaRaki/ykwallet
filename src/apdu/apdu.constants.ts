@@ -103,6 +103,8 @@ export const SETUP_COMMANDS: readonly AllowedCommand[] = [
   { ins: 0xda, p1: 0x00, p2: 0xd6 },
   /** PUT DATA: KDF-DO (F9). */
   { ins: 0xda, p1: 0x00, p2: 0xf9 },
+  /** GENERATE ASYMMETRIC KEY PAIR: generate the signature key only (CRT B6 00). */
+  { ins: 0x47, p1: 0x80, p2: 0x00, data: [0xb6, 0x00] },
   /** PUT DATA (odd INS): import a private key (DB 3F FF). */
   { ins: 0xdb, p1: 0x3f, p2: 0xff },
   /** CHANGE REFERENCE DATA for PW3 (admin PIN). */
