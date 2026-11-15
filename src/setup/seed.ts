@@ -2,7 +2,6 @@ import { secp256k1 } from '@noble/curves/secp256k1';
 import { HDKey } from '@scure/bip32';
 import { entropyToMnemonic, mnemonicToSeedSync, validateMnemonic } from '@scure/bip39';
 import { wordlist } from '@scure/bip39/wordlists/english';
-import { publicKeyToAddress } from 'viem/utils';
 import { SealedSecret } from '#src/secrets/sealed-secret.ts';
 import { DERIVATION_PATH, MNEMONIC_ENTROPY_BYTES } from '#src/setup/setup.constants.ts';
 import type { RandomBytes } from '#src/types/random.types.ts';
@@ -32,7 +31,7 @@ export function createMnemonic(random: RandomBytes): string {
  * @param {Buffer | undefined} passphrase - The optional BIP-39 passphrase, printable ASCII; the caller zeroes it.
  * @param {RandomBytes} random - Source of the sealing key and nonce.
  *
- * @returns {DerivedKey} The sealed private key, its uncompressed public key and its address.
+ * @returns {DerivedKey} The sealed private key and its uncompressed public key.
  * @throws {Error} If the mnemonic is invalid, or if the derived key has no private key.
  */
 export function deriveSigningKey(mnemonic: string, passphrase: Buffer | undefined, random: RandomBytes): DerivedKey {
@@ -45,8 +44,7 @@ export function deriveSigningKey(mnemonic: string, passphrase: Buffer | undefine
   const privateKey = Uint8Array.from(child.privateKey ?? []); // never empty for a derived key; an empty one fails below
   try {
     const publicKey = Buffer.from(secp256k1.getPublicKey(privateKey, false));
-    const address = publicKeyToAddress(`0x${publicKey.toString('hex')}`);
-    return { key: SealedSecret.seal(privateKey, random), publicKey, address };
+    return { key: SealedSecret.seal(privateKey, random), publicKey };
   } finally {
     privateKey.fill(0);
     child.wipePrivateData();

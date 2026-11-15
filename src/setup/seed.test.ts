@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test';
+import { addressOf } from '#src/testing/address-of.ts';
 import { faker } from '@faker-js/faker';
 import { secp256k1 } from '@noble/curves/secp256k1';
 import { validateMnemonic } from '@scure/bip39';
@@ -39,7 +40,7 @@ describe('deriveSigningKey', () => {
   it('derives the published Hardhat address', () => {
     const derived = deriveSigningKey(HARDHAT_MNEMONIC, undefined, fakeBytes);
 
-    expect(derived.address).toBe(HARDHAT_ADDRESS);
+    expect(addressOf(derived.publicKey)).toBe(HARDHAT_ADDRESS);
   });
 
   it.each([undefined, 1, 256])('applies a passphrase of length %p like viem does', (length) => {
@@ -49,8 +50,8 @@ describe('deriveSigningKey', () => {
     const withPassphrase = deriveSigningKey(mnemonic, Buffer.from(passphrase, 'latin1'), fakeBytes);
     const without = deriveSigningKey(mnemonic, undefined, fakeBytes);
 
-    expect(withPassphrase.address).toBe(mnemonicToAccount(mnemonic, { passphrase }).address);
-    expect(withPassphrase.address).not.toBe(without.address);
+    expect(addressOf(withPassphrase.publicKey)).toBe(mnemonicToAccount(mnemonic, { passphrase }).address);
+    expect(withPassphrase.publicKey).not.toEqual(without.publicKey);
   });
 
   it('seals the private key that belongs to the public key', () => {

@@ -8,10 +8,15 @@ export const MNEMONIC_ENTROPY_BYTES = 32;
 /** BIP-44 path of the Ethereum signing key (first account, first address). */
 export const DERIVATION_PATH = "m/44'/60'/0'/0/0";
 
-/** Shown when the user stops retrying a failed key import or generation, by where the key is made. */
+/**
+ * Shown when the user stops retrying a failed key import or generation, by where the key is made. A generation whose
+ * answer was lost (card unplugged) may still have replaced the key, so the card case does not claim there is none.
+ */
 export const KEY_ABANDONED_MESSAGE: Readonly<Record<KeyOrigin, string>> = {
   seed: 'No key was written. Destroy the seed phrase you wrote down; it is on no card.',
-  card: 'No key was generated on the card.',
+  card:
+    'The key generation did not finish. The card may hold no key, or a new key it could not report; do not use it ' +
+    'until setup is run again.',
 };
 
 /** Shown when the key read back from the card is not the one setup put there, by where the key is made. */
@@ -22,7 +27,7 @@ export const KEY_MISMATCH_MESSAGE: Readonly<Record<KeyOrigin, string>> = {
   card: 'The key on the card does not match the key it generated. Do not use this card until setup is run again.',
 };
 
-/** Added to a failure before the key import when no PIN has changed yet. */
+/** Added to a failure before the key step when no PIN has changed yet. */
 export const PINS_UNCHANGED_NOTE = 'The PINs on the card are unchanged, and no key was written.';
 
 /**

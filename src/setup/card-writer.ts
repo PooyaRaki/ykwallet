@@ -46,7 +46,7 @@ function currentAdminPin(plan: SetupPlan): Buffer {
 }
 
 /**
- * Says what the PINs on the card are, for an error that stops setup before the key import.
+ * Says what the PINs on the card are, for an error that stops setup before the key step.
  *
  * @param {PinStates} pins - What each PIN is now.
  *
@@ -64,7 +64,7 @@ function describePins(pins: PinStates): string {
 }
 
 /**
- * Builds the runner of the steps before the key import. It tracks what each PIN is, so a failure can say so.
+ * Builds the runner of the steps before the key step. It tracks what each PIN is, so a failure can say so.
  *
  * @param {WriteHooks['progress']} progress - Shows the progress line of each step.
  *
@@ -227,7 +227,7 @@ function keySettingWrites(plan: SetupPlan, publicKey: Buffer, generationTime: Bu
 }
 
 /**
- * Sends the writes that follow the import, stopping at the first failure.
+ * Sends the writes that follow the key import or generation, stopping at the first failure.
  *
  * @param {Transmit} transmit - Sends one raw APDU to the card.
  * @param {KeySettingWrite[]} writes - The writes, in order.

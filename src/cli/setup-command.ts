@@ -243,7 +243,7 @@ async function setUpInteractively(deps: SetupDependencies, phase: InteractivePha
  *
  * @returns {string | undefined} The message, with what to do about it, or `undefined` when nothing went wrong.
  */
-function problemAfterImport(result: SetupResult): string | undefined {
+function problemAfterKey(result: SetupResult): string | undefined {
   if (result.failedStep !== undefined) {
     return `${KEY_ON_CARD_PREFIX}setup stopped at the ${result.failedStep}; ${FAILED_STEP_ADVICE[result.failedStep]}`;
   }
@@ -264,7 +264,7 @@ function problemAfterImport(result: SetupResult): string | undefined {
  */
 function reportResult(result: SetupResult, deps: SetupDependencies): void {
   deps.stdout.write(`${result.address}\n`);
-  const problem = problemAfterImport(result);
+  const problem = problemAfterKey(result);
   if (problem === undefined) {
     deps.stderr.write(SAFE_OWNER_NOTE);
   }
@@ -296,7 +296,7 @@ function reportResult(result: SetupResult, deps: SetupDependencies): void {
  * 10. Check the key read back from the card (a mismatch is fatal: no address), read back the chosen settings, and close
  *     the session with a card reset.
  * 11. Print the address to stdout, and on stderr the Safe owner note and any `bun sign` policy item still off. If a
- *     write after the import failed, or a chosen setting reads back off, an `Error:` line names it instead of the
+ *     write after the key step failed, or a chosen setting reads back off, an `Error:` line names it instead of the
  *     note, and the exit code is 1.
  * 12. Zero every PIN and passphrase buffer and destroy a sealed key, on every path that returns or throws (a signal
  *     exit skips this).

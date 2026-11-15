@@ -1,24 +1,18 @@
 import { secp256k1 } from '@noble/curves/secp256k1';
-import { publicKeyToAddress } from 'viem/accounts';
 import { KDF_NONE } from '#src/openpgp/card.constants.ts';
 import { SealedSecret } from '#src/secrets/sealed-secret.ts';
 import { fakeBytes, fakeTimestamp } from '#src/testing/faker.ts';
-import { bufferToHex } from '#src/utils/encoding/hex.ts';
 import type { DerivedKey, SetupPlan } from '#src/types/setup.types.ts';
 
 /**
  * A random signing key, sealed as setup derives it.
  *
- * @returns {DerivedKey} The sealed private key, its public key and address; the caller destroys the key.
+ * @returns {DerivedKey} The sealed private key and its public key; the caller destroys the key.
  */
 export function fakeDerivedKey(): DerivedKey {
   const privateKey = fakeBytes(32);
   const publicKey = Buffer.from(secp256k1.getPublicKey(privateKey, false));
-  return {
-    key: SealedSecret.seal(privateKey, fakeBytes),
-    publicKey,
-    address: publicKeyToAddress(bufferToHex(publicKey)),
-  };
+  return { key: SealedSecret.seal(privateKey, fakeBytes), publicKey };
 }
 
 /**

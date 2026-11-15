@@ -1,4 +1,5 @@
 import { describe, expect, test as it } from 'bun:test';
+import { addressOf } from '#src/testing/address-of.ts';
 import { createKdfDo } from '#src/openpgp/kdf.ts';
 import { checkSetup } from '#src/setup/setup-check.ts';
 import { KEY_MISMATCH_MESSAGE, KEY_ONLY_CHECK, WRITE_STEP } from '#src/setup/setup.constants.ts';
@@ -22,7 +23,8 @@ function allOn(): FakeSetupCardOptions {
 
 describe('checkSetup', () => {
   it('accepts a card whose key and settings match the plan, with no policy gap', async () => {
-    const { publicKey, address } = fakeDerivedKey();
+    const { publicKey } = fakeDerivedKey();
+    const address = addressOf(publicKey);
     const card = fakeSetupCard({ ...allOn(), publicKey });
     expect(await checkSetup(card.transmit, address, ALL_ON, 'seed')).toEqual({ settingOff: undefined, policyGaps: [] });
   });
@@ -33,7 +35,8 @@ describe('checkSetup', () => {
   });
 
   it('refuses a card that reads back another key than the one in its slot', async () => {
-    const { publicKey, address } = fakeDerivedKey();
+    const { publicKey } = fakeDerivedKey();
+    const address = addressOf(publicKey);
     const card = fakeSetupCard({ ...allOn(), publicKey, readBackPublicKey: fakePublicKey() });
     await expect(checkSetup(card.transmit, address, ALL_ON, 'seed')).rejects.toThrow(KEY_MISMATCH_MESSAGE.seed);
   });
@@ -43,13 +46,15 @@ describe('checkSetup', () => {
     [WRITE_STEP.touch.name, { kdfDo: createKdfDo(fakeBytes).encoded, uif: hexBytes('01 20'), pinOnce: true }],
     [WRITE_STEP.pinOnce.name, { kdfDo: createKdfDo(fakeBytes).encoded, uif: hexBytes('02 20') }],
   ])('names a chosen setting that is not on (%s), without throwing', async (name, options) => {
-    const { publicKey, address } = fakeDerivedKey();
+    const { publicKey } = fakeDerivedKey();
+    const address = addressOf(publicKey);
     const card = fakeSetupCard({ ...options, publicKey });
     expect(await checkSetup(card.transmit, address, ALL_ON, 'seed')).toMatchObject({ settingOff: name });
   });
 
   it('does not require a setting that was not chosen, and lists the sign policy gaps the card has', async () => {
-    const { publicKey, address } = fakeDerivedKey();
+    const { publicKey } = fakeDerivedKey();
+    const address = addressOf(publicKey);
     const card = fakeSetupCard({ publicKey });
     const result = await checkSetup(card.transmit, address, KEY_ONLY_CHECK, 'seed');
     expect(result.settingOff).toBeUndefined();

@@ -120,16 +120,16 @@ on-chain. The old key is removed only in the last step.
 
 1. Take a **second** YubiKey with firmware 5.7 or later. Check its serial before going on, so you do not work on the
    current owner's device by mistake.
-2. On that second YubiKey, generate a new secp256k1 signature key on the device: run `bun setup` and choose option
-   `2` (on the YubiKey). It writes only the signature key's attributes and generates that key, so it overwrites the
-   signature key that YubiKey held. GnuPG does the same (`gpg --expert --card-edit`, then `admin`, then `key-attr` to
-   choose ECC and secp256k1 for the signature key, then `generate`, and decline the off-card backup), but overwrites
+2. On that second YubiKey, generate a new secp256k1 signature key on the device: run `bun setup` and choose option `2`
+   (on the YubiKey). Of the three OpenPGP keys it touches only the signature key, which it overwrites; it also sets the
+   PINs and the card settings you choose. GnuPG does the same (`gpg --expert --card-edit`, then `admin`, then `key-attr`
+   to choose ECC and secp256k1 for the signature key, then `generate`, and decline the off-card backup), but overwrites
    all three OpenPGP keys. Option `1` of `bun setup` gives a seed-backed key you can restore instead. That is a
-   trade-off, not a substitute: the key is made on the host and imported, so it is an imported key in the sense
-   above, and you cannot attest it (see [Seed-backed keys](#seed-backed-keys)). Use it only if the ability to restore
-   the owner key from paper matters more to you than on-device generation, and skip step 3 for it.
-3. Attest that the key was generated on the card (`bun setup` does not attest; do it with `ykman`). See Yubico's OpenPGP attestation documentation on
-   developers.yubico.com. `ykman openpgp keys attest sig <file>` produces the
+   trade-off, not a substitute: the key is made on the host and imported, so it is an imported key in the sense above,
+   and you cannot attest it (see [Seed-backed keys](#seed-backed-keys)). Use it only if the ability to restore the owner
+   key from paper matters more to you than on-device generation, and skip step 3 for it.
+3. Attest that the key was generated on the card (`bun setup` does not attest; do it with `ykman`). See Yubico's
+   OpenPGP attestation documentation on developers.yubico.com. `ykman openpgp keys attest sig <file>` produces the
    attestation certificate for the signature key. It is signed by the device's attestation intermediate certificate
    (`ykman openpgp certificates export att <file>`), which chains to Yubico's root CA. Verify the whole chain, and
    check that the attested public key is the new key. Verify these ykman commands against your ykman version.
@@ -200,12 +200,16 @@ A key import or generation replaces whatever key the slot held, so `bun setup` a
 the slot is not empty, and it writes nothing until you have confirmed the seed backup (option 1) or confirmed that the
 key has no backup (option 2). From the key attributes to the end of the key import or generation, SIGINT, SIGTERM and
 SIGHUP are deferred, not ignored, and handled right after, so a Ctrl+C cannot leave the slot half-written by itself.
+A signal held back this way exits once the key is on the card, before the fingerprint is written and the address is
+printed; `bun sign` lists the card with the new key's address.
 
 After the write, setup reads the public key back and requires its address to equal the key it put there (the derived
 one, or the one the card returned from GENERATE); if not, it exits with `1`, prints no address, and tells you not to
 use the card (and, with option 1, to destroy the backup you wrote). If the import or generation fails it offers to
-retry in the same run. If you stop, it says that no key was written (with option 1, that the seed you wrote down is on
-no card) or that no key was generated.
+retry in the same run. If you stop after a failed import, it says that no key was written and the seed you wrote down
+is on no card. If you stop after a failed generation, it says the generation did not finish: a generation whose answer
+was lost (for example, the card was unplugged) may still have replaced the key, so it does not claim the slot is
+empty.
 
 ## Seed-backed keys
 
@@ -254,7 +258,7 @@ exchange is a backup: if the YubiKey is lost, the owner key can be restored.
   fingerprint does not stop `bun sign`, which reads the public key itself, but the slot then shows in `gpg` and `ykman`
   as empty (all-zero fingerprint) or, if setup replaced a key whose fingerprint was set, with that old fingerprint.
   Running `bun setup` again does not repair this: it makes a new key and a new address. A failed generation time is
-  cosmetic. A key whose read-back address differs from the derived one is the only fatal case: no address is
+  cosmetic. A key whose read-back address differs from the key setup put there is the only fatal case: no address is
   printed.
 
 ## Supply chain

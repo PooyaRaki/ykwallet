@@ -86,6 +86,10 @@ Record the result here before going on: the admin PIN is the factory default aft
 5. Put a key on the card with touch `fixed` (item 2, step 4), then run `bun setup` again, type `overwrite`, and answer
    `2`. Record whether the card accepts GENERATE under touch `fixed`, or whether setup fails with an `Error:` line that
    names the key generation (and, if so, whether the old key is still on the card).
+6. Reset the card. Run `bun setup` with option `2` and, as soon as `Generating the key on the YubiKey…` appears,
+   unplug the YubiKey. Answer `N` to the retry question. Expected: setup says the generation did not finish, exit code
+   `1`, no address on stdout. Plug the card back in and record what `gpg --card-status` and `bun sign`'s key list
+   show (no key, or a new key). Then run setup again: it must succeed on that card.
 
 ## Result
 

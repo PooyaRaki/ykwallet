@@ -61,23 +61,24 @@ It takes no arguments. The steps are:
    must choose a new admin PIN (8 to 127 bytes, typed twice, not `12345678`) if the one you typed is the default or if
    you turned on the KDF. It asks `Set a new user PIN? (Y/n)`; with the KDF on, a new user PIN (6 to 127 bytes, typed
    twice, not `123456`) is required and not asked. The old user PIN is not needed.
-7. With option 1, it asks `Add a passphrase? (y/N)`. A passphrase is never stored, not even on the card: with it the 24 words alone
-   are useless, and if you forget it the backup is worthless. Keep it apart from the paper. It must be printable ASCII,
-   1 to 256 bytes, typed twice.
+7. With option 1, it asks `Add a passphrase? (y/N)`. A passphrase is never stored, not even on the card: with it the
+   24 words alone are useless, and if you forget it the backup is worthless. Keep it apart from the paper. It must be
+   printable ASCII, 1 to 256 bytes, typed twice.
 8. With option 1, it generates the key in memory and shows the 24 words in a grid. Write them on paper, in order.
    Never type them into a computer or photograph them. Type `done` when they are on paper (any other answer asks
    again). The screen and scrollback are then cleared. With option 2 there are no words and no passphrase: it asks
    `Generate the key on the YubiKey? It cannot be backed up. (y/N)` instead, and any answer but `y` aborts. Until this
    point nothing has been written to the card.
-9. It writes the card, naming each step on stderr ("Importing the key…" or "Generating the key on the YubiKey…"),
-   then reads the public key back and checks that it matches the key it put there. If that step fails, it asks
-   `Retry the import? (y/N)` or `Retry the key generation? (y/N)`. If you decline, no key was written (with option 1,
-   destroy the paper).
+9. It writes the card, naming each step on stderr ("Importing the key…" or "Generating the key on the YubiKey…"). If
+   the import or generation fails, it asks `Retry the import? (y/N)` or `Retry the key generation? (y/N)`. If you
+   decline an import retry, no key was written: destroy the paper. If you decline a generation retry, setup says the
+   generation did not finish; the card may hold no key or a new one, so run setup again before using it. Then it reads
+   the public key back and checks that it matches the key it put there.
 10. It prints the checksummed Ethereum address to stdout. Add that address as an owner of your Safe.
 
-With option 1, keep the paper (and the passphrase, apart from it) somewhere safe: anyone who has the words and the passphrase can sign
-as this owner without the YubiKey. If you declined a setting `bun sign` requires, setup says so, and `bun sign` refuses
-the card until you turn it on (see [Card policy](SECURITY.md#card-policy)).
+With option 1, keep the paper (and the passphrase, apart from it) somewhere safe: anyone who has the words and the
+passphrase can sign as this owner without the YubiKey. If you declined a setting `bun sign` requires, setup says so, and
+`bun sign` refuses the card until you turn it on (see [Card policy](SECURITY.md#card-policy)).
 
 Only the address goes to stdout; prompts and errors go to stderr, so `bun setup > address.txt` works. The exit codes
 are the same as for `bun sign` (see below): `0` on success, `1` on any error, `129`, `130` and `143` for SIGHUP,
@@ -89,6 +90,11 @@ is off is caught by the card policy, so `bun sign` refuses the card until you fi
 fingerprint does not stop `bun sign`, which reads the key itself, but `gpg` and `ykman` show the slot as empty (or, if
 setup replaced a key, with that key's old fingerprint). Running `bun setup` again makes a new key and a new address.
 A failed generation time is cosmetic.
+
+A Ctrl+C (or SIGTERM, SIGHUP) while the key is being imported or generated is held back until that step is done, then
+setup exits with `130` (`143`, `129`) and prints no address. The new key is on the card: `bun sign` lists the card
+with its address. With option 1 you can also get the address from the paper; with option 2 the old key is gone, so
+check `bun sign`'s list before you rely on the card.
 
 ## Usage
 

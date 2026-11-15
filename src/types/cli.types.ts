@@ -122,7 +122,8 @@ export interface SignalHandlers {
    * Runs `work` with signals held back: the first signal that arrives is remembered (later ones are ignored) and
    * handled as usual once `work` settles. Without a signal it returns, or rethrows, what `work` did. With a signal
    * pending the process exits instead, so the returned promise may never settle: if `work` failed (a failed key
-   * import), the process exits with that signal's code before the caller can show `IMPORT_ABANDONED_MESSAGE`.
+   * import or generation), the process exits with that signal's code before the caller can show
+   * `KEY_ABANDONED_MESSAGE`.
    * Not re-entrant: do not call it again from inside `work`, as the inner call would stop the deferral early.
    */
   readonly deferWhile: <T>(work: () => Promise<T>) => Promise<T>;

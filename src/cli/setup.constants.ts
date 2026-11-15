@@ -143,10 +143,10 @@ export const SETTING_NOT_ON_SUFFIX = 'is not on after writing it';
 /** What to do when a chosen setting reads back off. */
 export const SETTING_NOT_ON_ADVICE = 'check the card with gpg --card-status before using it with bun sign';
 
-/** Starts the error of a write after the key import that failed, or of a setting that reads back off. */
+/** Starts the error of a write after the key import or generation that failed, or of a setting that reads back off. */
 export const KEY_ON_CARD_PREFIX = 'The key is on the card, but ';
 
-/** What to do after each write that follows the key import fails. */
+/** What to do after each write that follows the key import or generation fails. */
 export const FAILED_STEP_ADVICE: Readonly<Record<KeySettingStepName, string>> = {
   fingerprint:
     'gpg and ykman may show the slot as empty or with the old fingerprint, though bun sign can use the key; ' +

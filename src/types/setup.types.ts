@@ -12,8 +12,6 @@ export interface DerivedKey {
   key: SealedSecret;
   /** The 65-byte uncompressed public key (0x04 prefix). */
   publicKey: Buffer;
-  /** The EIP-55 checksummed Ethereum address of the public key. */
-  address: Address;
 }
 
 /** Where the new key is made: on the host from a seed (it can be backed up), or on the card (it cannot). */
@@ -133,13 +131,13 @@ export interface WriteStep {
   readonly progress: string;
 }
 
-/** The write steps that follow the key import. */
+/** The write steps that follow the key import or generation. */
 export type KeySettingStep = (typeof WRITE_STEP)['fingerprint' | 'generationTime' | 'touch' | 'pinOnce'];
 
-/** The name of a write step that follows the key import, e.g. `fingerprint`. */
+/** The name of a write step that follows the key import or generation, e.g. `fingerprint`. */
 export type KeySettingStepName = KeySettingStep['name'];
 
-/** One PUT DATA that follows the key import. */
+/** One PUT DATA that follows the key import or generation. */
 export interface KeySettingWrite {
   /** The step, for its progress line and its name in errors. */
   readonly step: KeySettingStep;
@@ -150,7 +148,7 @@ export interface KeySettingWrite {
 }
 
 /**
- * Runs one write step that comes before the key import, and on failure throws an error that names the step and says
+ * Runs one write step that comes before the key step, and on failure throws an error that names the step and says
  * what the PINs are now.
  *
  * @param {WriteStep} step - The step being run.
@@ -193,6 +191,6 @@ export interface SetupCheck {
 export interface SetupResult extends SetupCheck {
   /** The EIP-55 checksummed address of the new key. */
   readonly address: Address;
-  /** The first step after the import that failed, or `undefined` when all succeeded. */
+  /** The first step after the key import or generation that failed, or `undefined` when all succeeded. */
   readonly failedStep: KeySettingStepName | undefined;
 }

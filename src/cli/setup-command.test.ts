@@ -1,8 +1,8 @@
 import { afterAll, beforeEach, describe, expect, spyOn, test as it } from 'bun:test';
+import { addressOf as addressOfKey } from '#src/testing/address-of.ts';
 import { faker } from '@faker-js/faker';
 import { validateMnemonic } from '@scure/bip39';
 import { wordlist } from '@scure/bip39/wordlists/english';
-import { publicKeyToAddress } from 'viem/accounts';
 import {
   ADMIN_PIN_PROMPT,
   FAILED_STEP_ADVICE,
@@ -38,7 +38,6 @@ import {
   writeHeaders,
 } from '#src/testing/setup-run.ts';
 import { SEED_GRID_LINE, SETUP_WRITE_HEADER } from '#src/testing/testing.constants.ts';
-import { bufferToHex } from '#src/utils/encoding/hex.ts';
 import type { FakeSetupCard, FakeSetupCardOptions } from '#src/types/testing.types.ts';
 
 const { VERIFY_PW3, PUT_ATTRIBUTES, IMPORT, GENERATE, PUT_FINGERPRINT, PUT_GENERATION_TIME, PUT_UIF } =
@@ -75,7 +74,7 @@ function errorLines(stderr: string): string[] {
  * @returns {string} The checksummed address, or an empty string for an empty slot.
  */
 function addressOf(publicKey: Buffer | undefined): string {
-  return publicKey === undefined ? '' : publicKeyToAddress(bufferToHex(publicKey));
+  return publicKey === undefined ? '' : addressOfKey(publicKey);
 }
 
 describe('runSetupCommand', () => {
@@ -93,7 +92,7 @@ describe('runSetupCommand', () => {
     const address = addressOf(card.state.publicKey);
     expect(stdout).toBe(`${address}\n`);
     const backup = deriveSigningKey(seedOnScreen(stderr), Buffer.from(passphrase), fakeBytes);
-    expect(address).toBe(backup.address);
+    expect(address).toBe(addressOfKey(backup.publicKey));
     backup.key.destroy();
     expect(afterClear(stderr)).toContain(SAFE_OWNER_NOTE);
     expect(stderr).not.toContain(POLICY_REMINDER_PREFIX);
@@ -355,7 +354,17 @@ describe('runSetupCommand with a key generated on the card', () => {
     expect(writeHeaders(card.headers)).toEqual([]);
   });
 
-  it('asks to retry the generation, and on "no" says no key was generated', async () => {
+  it('generates the key on a retry answered "yes", and prints its address', async () => {
+    const { card, reader } = cardInReader({ failOn: GENERATE, failTimes: 1 });
+    const typed = [...cardSetupAnswers(card.adminPin), 'y\r'];
+    const { exitCode, stdout, stderr } = await runSetup([], [[reader]], typed);
+    expect(exitCode).toBe(0);
+    expect(stderr).toContain(RETRY_KEY_QUESTION.card);
+    expect(card.headers.filter((header) => header === GENERATE)).toHaveLength(2);
+    expect(stdout).toBe(`${addressOf(card.state.publicKey)}\n`);
+  });
+
+  it('asks to retry the generation, and on "no" says it did not finish', async () => {
     const { card, reader } = cardInReader({ failOn: GENERATE });
     const typed = [...cardSetupAnswers(card.adminPin), 'n\r'];
     const { exitCode, stdout, stderr } = await runSetup([], [[reader]], typed);

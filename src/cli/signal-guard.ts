@@ -91,7 +91,7 @@ export function installSignalHandlers(
     /**
      * Runs `work` with signals held back (see {@link SignalHandlers.deferWhile}). Not re-entrant: the inner call's end
      * would stop the deferral of the outer one. A signal pending when `work` fails exits with that signal's code, so
-     * the caller never sees the error (setup cannot show `IMPORT_ABANDONED_MESSAGE` then).
+     * the caller never sees the error (setup cannot show `KEY_ABANDONED_MESSAGE` then).
      *
      * @param {() => Promise<T>} work - The critical write.
      *

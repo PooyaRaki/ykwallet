@@ -1,4 +1,5 @@
 import { describe, expect, test as it } from 'bun:test';
+import { addressOf } from '#src/testing/address-of.ts';
 import { faker } from '@faker-js/faker';
 import { parseKdfDo } from '#src/openpgp/card-data.ts';
 import { derivePinVerifier } from '#src/openpgp/kdf.ts';
@@ -91,7 +92,7 @@ describe('writeSetup', () => {
       PUT_UIF,
       PUT_PW_STATUS,
     ]);
-    await checkSetup(card.transmit, seedKeyOf(plan).address, plan.settings, 'seed');
+    await checkSetup(card.transmit, addressOf(seedKeyOf(plan).publicKey), plan.settings, 'seed');
   });
 
   it('writes the new PINs hashed with the new KDF, and the fingerprint, time, touch and PIN policy', async () => {
@@ -331,7 +332,7 @@ describe('writeSetup with a key generated on the card', () => {
     expect(hooks.lines.filter((line) => line === WRITE_STEP.keyGeneration.progress)).toHaveLength(2);
   });
 
-  it('gives up when the retry is declined, saying no key was generated', async () => {
+  it('gives up when the retry is declined, saying the generation did not finish', async () => {
     const card = fakeSetupCard({ failOn: GENERATE });
     const error = writeSetup(card.transmit, cardPlan(card.adminPin), recordingHooks(false));
     await expect(error).rejects.toThrow(KEY_ABANDONED_MESSAGE.card);
