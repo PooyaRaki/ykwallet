@@ -72,8 +72,9 @@ Only the address goes to stdout; prompts and errors go to stderr, so `bun setup 
 are the same as for `bun sign` (see below): `0` on success, `1` on any error, `129`, `130` and `143` for SIGHUP,
 Ctrl+C/Ctrl+D or SIGINT, and SIGTERM. If the key is on the card but a later step (the fingerprint, the touch policy or
 the PIN setting) failed, the address is still printed, then one `Error:` line names the step and the exit code is `1`.
-A failed touch or PIN setting makes `bun sign` refuse the card until you fix it with `gpg` or `ykman`; a failed
-fingerprint or generation time is cosmetic (`gpg` may show the slot as empty) and `bun sign` still works.
+A failed touch or PIN setting is caught by the card policy, so `bun sign` refuses the card until you fix it with `gpg`
+or `ykman`. A failed fingerprint makes the slot read as empty, so `bun sign` refuses the card until the fingerprint is
+written (with `gpg` or `ykman`, or by running `bun setup` again). Only a failed generation time is cosmetic.
 
 ## Usage
 

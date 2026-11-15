@@ -34,7 +34,8 @@ Record the result here before going on: `ADMIN_PIN_AFTER_KDF_WRITE` is correct f
 2. Expected: the card is listed as `empty signature slot`, no overwrite question appears, and the address goes to
    stdout. Setup reminds you of the policy items that are still off.
 3. `gpg --card-status` shows a signature key fingerprint (not all zeros) and the key attributes `secp256k1`.
-4. Reset the card first, then run it again from an empty card, this time with every setting on (`y` to KDF, touch `fixed` and PIN once). Then
+4. Reset the card first, then run it again from an empty card, this time with every setting on (`y` to KDF, touch
+   `fixed` and PIN once). Then
    `gpg --card-status` shows `Signature PIN ....: forced`, `KDF setting ......: on`, and `ykman openpgp info` shows the
    signature touch policy as `Fixed`.
 5. `bun sign` with a test transaction signs, and the signature recovers to the address setup printed. Compare the

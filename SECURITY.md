@@ -235,11 +235,12 @@ exchange is a backup: if the YubiKey is lost, the owner key can be restored.
   and has **not been confirmed on hardware**. If the card behaves differently, that step fails, and setup stops before
   the key is touched and says whether the PINs changed. Do not use `bun setup` for a real key until item 1 of the
   [hardware checklist](docs/setup-hardware-checklist.md) has passed.
-- **Partial failures.** If the key is on the card but a later step fails (fingerprint, generation time, touch policy,
-  PIN once), the address is still printed, one `Error:` line names the step, and the exit code is `1`. A failed touch policy or
-  PIN-once step is gated by the card policy: `bun sign` refuses the card until it is fixed with `gpg` or `ykman`. A
-  failed fingerprint or generation time is cosmetic: `gpg` and `ykman` may show the slot as empty, `bun sign` still
-  works, and the tool tells you to fix it with `gpg` or `ykman`.
+- **Partial failures.** If the key is on the card but a later step fails (fingerprint, generation time, touch
+  policy, PIN once), the address is still printed, one `Error:` line names the step, and the exit code is `1`. A failed
+  touch policy or PIN-once step is caught by the card policy: `bun sign` refuses the card until it is fixed with `gpg`
+  or `ykman`. A failed fingerprint leaves it all zero, so the slot reads as empty and `bun sign` does not select the
+  card until the fingerprint is written (with `gpg` or `ykman`, or by running `bun setup` again). Only a failed
+  generation time is cosmetic.
 
 ## Supply chain
 
