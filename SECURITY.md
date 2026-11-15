@@ -157,15 +157,15 @@ Every command APDU goes through an allowlist before it is sent. Anything not on 
 PC/SC. The class byte must be `00`. The allowlist is fixed when the session opens: `bun sign` opens its session with
 the list below, and has no way to ask for the `bun setup` list.
 
-| Command                                                             | Header (INS P1 P2)                                         | Command data                                                         |
-| ------------------------------------------------------------------- | ---------------------------------------------------------- | -------------------------------------------------------------------- |
-| SELECT the OpenPGP application                                      | `A4 04 00`                                                 | Exactly `D2 76 00 01 24 01`                                          |
-| GET DATA: AID, PW status, signature touch policy, KDF-DO, app. data | `CA 00 4F`, `CA 00 C4`, `CA 00 D6`, `CA 00 F9`, `CA 00 6E` | —                                                                    |
-| Yubico GET VERSION                                                  | `F1 00 00`                                                 | —                                                                    |
-| READ PUBLIC KEY of the signature key                                | `47 81 00`                                                 | Exactly `B6 00` (P1 `81` only reads the key, it never generates one) |
-| VERIFY PW1 for signing                                              | `20 00 81`                                                 | The PIN, or its KDF hash                                             |
-| PSO: COMPUTE DIGITAL SIGNATURE                                      | `2A 9E 9A`                                                 | The 32-byte `safeTxHash`                                             |
-| GET RESPONSE                                                        | `C0 00 00`                                                 | —                                                                    |
+| Command                                                   | Header (INS P1 P2)                     | Command data                                                         |
+| --------------------------------------------------------- | -------------------------------------- | -------------------------------------------------------------------- |
+| SELECT the OpenPGP application                            | `A4 04 00`                             | Exactly `D2 76 00 01 24 01`                                          |
+| GET DATA: AID, PW status, touch policy, KDF-DO, app. data | `CA 00` + `4F`, `C4`, `D6`, `F9`, `6E` | —                                                                    |
+| Yubico GET VERSION                                        | `F1 00 00`                             | —                                                                    |
+| READ PUBLIC KEY of the signature key                      | `47 81 00`                             | Exactly `B6 00` (P1 `81` only reads the key, it never generates one) |
+| VERIFY PW1 for signing                                    | `20 00 81`                             | The PIN, or its KDF hash                                             |
+| PSO: COMPUTE DIGITAL SIGNATURE                            | `2A 9E 9A`                             | The 32-byte `safeTxHash`                                             |
+| GET RESPONSE                                              | `C0 00 00`                             | —                                                                    |
 
 So `bun sign` cannot generate or import keys, change PINs or settings, write any data object, or select another
 application. The only commands that change card state are VERIFY PW1 (which sets the PIN verification state, cleared
@@ -236,8 +236,10 @@ exchange is a backup: if the YubiKey is lost, the owner key can be restored.
   the key is touched and says whether the PINs changed. Do not use `bun setup` for a real key until item 1 of the
   [hardware checklist](docs/setup-hardware-checklist.md) has passed.
 - **Partial failures.** If the key is on the card but a later step fails (fingerprint, generation time, touch policy,
-  PIN once), the address is still printed, one `Error:` line names the step, and the exit code is `1`. The card policy
-  makes `bun sign` refuse the card until the setting is fixed with `gpg` or `ykman`, so nothing unsafe follows.
+  PIN once), the address is still printed, one `Error:` line names the step, and the exit code is `1`. A failed touch policy or
+  PIN-once step is gated by the card policy: `bun sign` refuses the card until it is fixed with `gpg` or `ykman`. A
+  failed fingerprint or generation time is cosmetic: `gpg` and `ykman` may show the slot as empty, `bun sign` still
+  works, and the tool tells you to fix it with `gpg` or `ykman`.
 
 ## Supply chain
 
