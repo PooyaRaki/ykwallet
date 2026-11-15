@@ -21,7 +21,7 @@ Rules for any agent (or human) changing this repository. They are mandatory.
 - Extract interfaces, types, enums and constants into their own files.
 - One file has one responsibility and holds one kind of object: a file of types does not also hold constants or functions, and vice versa.
 - A class gets its own exported module, named after it in kebab case (`PackedReader` → `packed-reader.ts`). Never declare a class inside another module, not even a private helper.
-- Where they go: types and interfaces in `src/types/<domain>.types.ts`; constants in `<module>.constants.ts`; zod schemas in `<module>.schemas.ts`; functions and classes in their own module.
+- Where they go: types and interfaces in `<module>.types.ts`, constants in `<module>.constants.ts` and zod schemas in `<module>.schemas.ts`, each in the folder of the code that owns them; functions and classes in their own module. There is no central `types/` folder: a type used by several folders lives in the lowest one that uses it.
 - File names are kebab case. A dot only separates the kind suffix (`.types`, `.constants`, `.schemas`, `.test`): `apdu-transport.ts`, never `apdu.transport.ts`. A test file split by scenario is `<module>.<scenario>.test.ts` (`sign-command.terminal.test.ts`).
 
 ## Imports
@@ -59,7 +59,7 @@ Rules for any agent (or human) changing this repository. They are mandatory.
 
 ## Paradigm
 
-- Write functions by default. Logic is stateless functions; dependencies come in as parameters typed by interfaces in `src/types/`.
+- Write functions by default. Logic is stateless functions; dependencies come in as parameters typed by interfaces in the owning folder's `*.types.ts`.
 - Data is plain objects: types and interfaces in `*.types.ts`, fixed tables in `*.constants.ts`.
 - Use a class only for:
   1. error types (`extends Error`),
