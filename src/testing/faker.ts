@@ -2,6 +2,7 @@ import { faker } from '@faker-js/faker';
 import { secp256k1 } from '@noble/curves/secp256k1';
 import { type Address, type Hex, getAddress } from 'viem';
 import type { FirmwareVersion } from '#src/types/yubikey.types.ts';
+import { DEFAULT_ADMIN_PIN } from '#src/openpgp/openpgp.constants.ts';
 import { LOWER_CASE_HEX_LETTER, PRINTABLE_ASCII, UPPER_CASE_HEX_LETTER } from '#src/testing/testing.constants.ts';
 
 /**
@@ -135,4 +136,14 @@ export function fakePublicKey(): Buffer {
  */
 export function fakeTimestamp(): number {
   return faker.number.int({ min: 1, max: 0xff_ff_ff_ff });
+}
+
+/**
+ * A random new admin PIN, valid for the card and never the factory default.
+ *
+ * @returns {string} 8 to 127 printable ASCII characters.
+ */
+export function fakeAdminPin(): string {
+  const pin = fakePassphrase(faker.number.int({ min: 8, max: 127 }));
+  return pin === DEFAULT_ADMIN_PIN ? fakeAdminPin() : pin;
 }

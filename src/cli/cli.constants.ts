@@ -1,4 +1,6 @@
 import type { TerminationSignal } from '#src/types/cli.types.ts';
+import type { PinTriesCopy } from '#src/types/setup.types.ts';
+import type { PinReference } from '#src/types/card.types.ts';
 /** Keystroke bytes the raw terminal readers act on. */
 export const KEY = {
   CARRIAGE_RETURN: 0x0d,
@@ -72,6 +74,17 @@ export const LAST_PIN_TRY_PROMPT =
 
 /** The only answer to {@link LAST_PIN_TRY_PROMPT} that proceeds to the PIN prompt. */
 export const LAST_PIN_TRY_ANSWER = 'yes';
+
+/** The tries check's wording per PIN. */
+export const PIN_TRIES_COPY: Readonly<Record<PinReference, PinTriesCopy>> = {
+  user: { triesLabel: 'PIN tries left', blockedMessage: PIN_BLOCKED_MESSAGE, lastTryPrompt: LAST_PIN_TRY_PROMPT },
+  admin: {
+    triesLabel: 'Admin PIN tries left',
+    blockedMessage: 'The admin PIN is blocked; the card can only be reset (outside this tool)',
+    lastTryPrompt:
+      'Only 1 admin PIN try left: a wrong PIN blocks the admin PIN. Type "yes" to enter the PIN (anything else aborts): ',
+  },
+};
 
 /** Prompt for the user PIN. */
 export const PIN_PROMPT = 'YubiKey user PIN: ';

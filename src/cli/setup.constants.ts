@@ -1,0 +1,96 @@
+import {
+  DEFAULT_ADMIN_PIN,
+  DEFAULT_USER_PIN,
+  PW1_MAX_LENGTH,
+  PW1_MIN_LENGTH,
+  PW3_MAX_LENGTH,
+  PW3_MIN_LENGTH,
+} from '#src/openpgp/openpgp.constants.ts';
+import type { PinReference } from '#src/types/card.types.ts';
+import type { NewPinRules } from '#src/types/setup.types.ts';
+
+/** Erases the screen and the scrollback, and homes the cursor. */
+export const CLEAR_SCREEN = '\x1b[2J\x1b[3J\x1b[H';
+
+/** The answer that lets setup destroy the key in the slot. */
+export const OVERWRITE_ANSWER = 'overwrite';
+
+/** The answer that says the seed is on paper. */
+export const SEED_DONE_ANSWER = 'done';
+
+/** Refusal when the overwrite answer is anything else. */
+export const SETUP_ABORTED_MESSAGE = 'Setup aborted by user';
+
+/** Prompt for the overwrite answer. */
+export const OVERWRITE_PROMPT = 'Type "overwrite" to destroy this key and continue (anything else aborts): ';
+
+/** Prompt for the seed backup answer. */
+export const SEED_DONE_PROMPT = 'Type "done" once the 24 words are on paper: ';
+
+/** Prompt for the admin PIN already on the card. */
+export const ADMIN_PIN_PROMPT = 'YubiKey admin PIN: ';
+
+/** Prompt that asks whether to set a new user PIN. */
+export const NEW_USER_PIN_QUESTION = 'Set a new user PIN?';
+
+/** Prompt that asks whether to add a passphrase. */
+export const PASSPHRASE_QUESTION = 'Add a passphrase?';
+
+/** The mismatch refusal; it never shows what was typed. */
+export const ENTRIES_DIFFER_MESSAGE = 'The two entries do not match';
+
+/** Longest passphrase in bytes. */
+export const PASSPHRASE_MAX_LENGTH = 256;
+
+/** Refusal for a passphrase with a byte outside printable ASCII. */
+export const PASSPHRASE_NOT_ASCII_MESSAGE =
+  'The passphrase must be printable ASCII (letters, digits, symbols and spaces) so every wallet derives the same key';
+
+/** Refusal for a passphrase of the wrong length. */
+export const PASSPHRASE_LENGTH_MESSAGE = `The passphrase must be 1 to ${PASSPHRASE_MAX_LENGTH} bytes`;
+
+/** Prompts for the passphrase, entered twice. */
+export const PASSPHRASE_REQUEST = {
+  prompt: 'Passphrase: ',
+  repeatPrompt: 'Repeat the passphrase: ',
+  label: 'Passphrase',
+  maxBytes: PASSPHRASE_MAX_LENGTH,
+} as const;
+
+/** The two lines shown before the passphrase question. */
+export const PASSPHRASE_EXPLANATION =
+  'A passphrase is never stored, not even on the card: with it the 24 words alone are useless, and if you forget it the backup is worthless.\n' +
+  'Keep it apart from the paper with the words.\n';
+
+/** The note shown under the seed words. */
+export const SEED_NOTE =
+  'Write these 24 words down on paper, in order. Never type them into a computer or photograph them.\n' +
+  'They are the only backup of the key, and the screen is cleared once you confirm.\n';
+
+/** Shown before the settings questions. */
+export const SETTINGS_INTRO = 'Card settings (nothing is written until the end):\n';
+
+/** One setting that can be offered. */
+export const SETTING_COPY = {
+  kdf: {
+    question: 'Hash the PIN on the computer before it crosses USB (KDF, iterated-salted S2K with SHA-256)?',
+    alreadyOn: 'PIN hashing (KDF): already on',
+  },
+  touch: {
+    question: 'Require a touch for every signature, fixed? It cannot be turned off again without deleting the key.',
+    alreadyOn: 'Touch for every signature: already on',
+  },
+  pinOnce: {
+    question: 'Make the PIN valid for one signature only?',
+    alreadyOn: 'PIN valid for one signature: already on',
+  },
+} as const;
+
+/** Rules for a new PIN, by which PIN it is. */
+export const NEW_PIN_RULES: Readonly<Record<PinReference, NewPinRules>> = {
+  user: { name: 'user PIN', minLength: PW1_MIN_LENGTH, maxLength: PW1_MAX_LENGTH, defaultPin: DEFAULT_USER_PIN },
+  admin: { name: 'admin PIN', minLength: PW3_MIN_LENGTH, maxLength: PW3_MAX_LENGTH, defaultPin: DEFAULT_ADMIN_PIN },
+};
+
+/** Words per row of the seed grid. */
+export const SEED_COLUMNS = 4;

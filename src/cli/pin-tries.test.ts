@@ -5,6 +5,7 @@ import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import { InputCancelledError } from '#src/cli/input-cancelled-error.ts';
 import { fakePin } from '#src/testing/faker.ts';
 import { asError } from '#src/testing/as-error.ts';
+import { failureOf, runPrompt } from '#src/testing/prompt-run.ts';
 
 const lastTryPrompt =
   'Only 1 PIN try left: a wrong PIN blocks the PIN. Type "yes" to enter the PIN (anything else aborts): ';
@@ -71,5 +72,16 @@ describe('confirmPinTries', () => {
   it('cancels on Ctrl+C at the extra prompt', async () => {
     const { outcome } = await check(1, '\u0003');
     expect(outcome).toBeInstanceOf(InputCancelledError);
+  });
+
+  it('words the admin PIN check for the admin PIN', async () => {
+    const proceed = await runPrompt([], (io) => confirmPinTries(2, io, 'admin'));
+    expect(proceed.screen).toBe('Admin PIN tries left: 2\n');
+    const blocked = await runPrompt([], (io) => confirmPinTries(0, io, 'admin'));
+    expect(asError(failureOf(blocked)).message).toBe(
+      'The admin PIN is blocked; the card can only be reset (outside this tool)',
+    );
+    const last = await runPrompt(['yes\r'], (io) => confirmPinTries(1, io, 'admin'));
+    expect(last.screen).toContain('Only 1 admin PIN try left: a wrong PIN blocks the admin PIN.');
   });
 });
