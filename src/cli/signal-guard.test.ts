@@ -96,7 +96,7 @@ describe('installSignalHandlers inside a card session', () => {
   });
 });
 
-describe('installSignalHandlers deferWhile', () => {
+describe('installSignalHandlers deferWhile with a signal', () => {
   it('holds a signal until the work resolves, then closes the session and exits', async () => {
     const signals = new FakeSignals();
     const { close, calls } = recordingClose();
@@ -125,21 +125,6 @@ describe('installSignalHandlers deferWhile', () => {
     expect(signals.exitCodes).toEqual([129]);
   });
 
-  it('returns the value of the work and does not exit when no signal arrives', async () => {
-    const signals = new FakeSignals();
-    const handlers = installSignalHandlers(signals, () => undefined, 1000);
-    const value = faker.string.alphanumeric(8);
-    expect(await handlers.deferWhile(() => Promise.resolve(value))).toBe(value);
-    expect(signals.exitCodes).toEqual([]);
-  });
-
-  it('rethrows the error of the work when no signal arrives', async () => {
-    const signals = new FakeSignals();
-    const handlers = installSignalHandlers(signals, () => undefined, 1000);
-    const message = faker.lorem.sentence();
-    await expect(handlers.deferWhile(() => Promise.reject(new Error(message)))).rejects.toThrow(message);
-  });
-
   it('still exits with the signal code when the work rejects', async () => {
     const signals = new FakeSignals();
     const handlers = installSignalHandlers(signals, () => undefined, 1000);
@@ -156,5 +141,22 @@ describe('installSignalHandlers deferWhile', () => {
     await handlers.deferWhile(() => Promise.resolve());
     signals.raise('SIGHUP');
     expect(await signals.exited).toBe(129);
+  });
+});
+
+describe('installSignalHandlers deferWhile without a signal', () => {
+  it('returns the value of the work and does not exit when no signal arrives', async () => {
+    const signals = new FakeSignals();
+    const handlers = installSignalHandlers(signals, () => undefined, 1000);
+    const value = faker.string.alphanumeric(8);
+    expect(await handlers.deferWhile(() => Promise.resolve(value))).toBe(value);
+    expect(signals.exitCodes).toEqual([]);
+  });
+
+  it('rethrows the error of the work when no signal arrives', async () => {
+    const signals = new FakeSignals();
+    const handlers = installSignalHandlers(signals, () => undefined, 1000);
+    const message = faker.lorem.sentence();
+    await expect(handlers.deferWhile(() => Promise.reject(new Error(message)))).rejects.toThrow(message);
   });
 });

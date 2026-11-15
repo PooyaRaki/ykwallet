@@ -12,6 +12,7 @@ import { ADMIN_PIN_LENGTH_MESSAGE } from '#src/cli/setup.constants.ts';
 
 const noSettings: SettingsPlan = { enableKdf: false, setTouchFixed: false, setPinOnce: false };
 const kdfSettings: SettingsPlan = { ...noSettings, enableKdf: true };
+const currentAdminPin = fakeNewPin('admin');
 
 describe('readNewPin', () => {
   it.each([['user'], ['admin']] as const)(
@@ -29,6 +30,22 @@ describe('readNewPin', () => {
     },
   );
 
+  it('zeroes the first entry when the second prompt is cancelled', async () => {
+    const pin = fakeNewPin('admin');
+    const { value: result, buffers } = await withAllocations(() =>
+      runPrompt([`${pin}\r`, '\u0003'], (io) => readNewPin('admin', io)),
+    );
+    expect(failureOf(result)).toBeInstanceOf(InputCancelledError);
+    expect(allZeroed(buffers)).toBe(true);
+  });
+
+  it('cancels on Ctrl+C at the first prompt', async () => {
+    const result = await runPrompt(['\u0003'], (io) => readNewPin('user', io));
+    expect(failureOf(result)).toBeInstanceOf(InputCancelledError);
+  });
+});
+
+describe('readNewPin refusals', () => {
   it('rejects a mismatch without showing either entry, and zeroes everything', async () => {
     const first = fakeNewPin('admin');
     const second = `${first}x`;
@@ -68,25 +85,9 @@ describe('readNewPin', () => {
     expect(asError(failureOf(result)).message).toBe(`The new ${reference} PIN must not be the factory default`);
     expect(allZeroed(buffers)).toBe(true);
   });
-
-  it('zeroes the first entry when the second prompt is cancelled', async () => {
-    const pin = fakeNewPin('admin');
-    const { value: result, buffers } = await withAllocations(() =>
-      runPrompt([`${pin}\r`, '\u0003'], (io) => readNewPin('admin', io)),
-    );
-    expect(failureOf(result)).toBeInstanceOf(InputCancelledError);
-    expect(allZeroed(buffers)).toBe(true);
-  });
-
-  it('cancels on Ctrl+C at the first prompt', async () => {
-    const result = await runPrompt(['\u0003'], (io) => readNewPin('user', io));
-    expect(failureOf(result)).toBeInstanceOf(InputCancelledError);
-  });
 });
 
 describe('readPinPlan', () => {
-  const currentAdminPin = fakeNewPin('admin');
-
   it('keeps both PINs when the admin PIN is not the default and the user declines', async () => {
     const result = await runPrompt([`${currentAdminPin}\r`, 'n\r'], (io) =>
       readPinPlan(fakeCardInfo({ adminPinTriesLeft: 3 }), noSettings, io),
@@ -133,7 +134,9 @@ describe('readPinPlan', () => {
     expect(plan.newUserPin?.toString()).toBe(user);
     expect(result.screen).not.toContain('Set a new user PIN?');
   });
+});
 
+describe('readPinPlan admin PIN checks', () => {
   it('refuses a blocked admin PIN before any prompt', async () => {
     const result = await runPrompt([], (io) => readPinPlan(fakeCardInfo({ adminPinTriesLeft: 0 }), noSettings, io));
     expect(asError(failureOf(result)).message).toBe(
@@ -146,27 +149,6 @@ describe('readPinPlan', () => {
     const result = await runPrompt(['\r'], (io) => readPinPlan(fakeCardInfo({ adminPinTriesLeft: 1 }), noSettings, io));
     expect(asError(failureOf(result)).message).toBe('PIN entry aborted by user');
     expect(result.screen).toContain('Only 1 admin PIN try left');
-  });
-
-  it('zeroes the admin PIN when a new PIN is refused', async () => {
-    const { value: result, buffers } = await withAllocations(() =>
-      runPrompt([`${DEFAULT_ADMIN_PIN}\r`, `${DEFAULT_ADMIN_PIN}\r`, `${DEFAULT_ADMIN_PIN}\r`], (io) =>
-        readPinPlan(fakeCardInfo(), noSettings, io),
-      ),
-    );
-    expect(asError(failureOf(result)).message).toBe('The new admin PIN must not be the factory default');
-    expect(allZeroed(buffers)).toBe(true);
-  });
-
-  it('zeroes the admin PIN and the new admin PIN when the user PIN step is cancelled', async () => {
-    const admin = fakeNewPin('admin');
-    const { value: result, buffers } = await withAllocations(() =>
-      runPrompt([`${currentAdminPin}\r`, `${admin}\r`, `${admin}\r`, '\u0003'], (io) =>
-        readPinPlan(fakeCardInfo(), kdfSettings, io),
-      ),
-    );
-    expect(failureOf(result)).toBeInstanceOf(InputCancelledError);
-    expect(allZeroed(buffers)).toBe(true);
   });
 
   it.each([0, 7])(
@@ -186,6 +168,29 @@ describe('readPinPlan', () => {
   it('cancels on Ctrl+C at the admin PIN prompt', async () => {
     const result = await runPrompt(['\u0003'], (io) => readPinPlan(fakeCardInfo(), noSettings, io));
     expect(failureOf(result)).toBeInstanceOf(InputCancelledError);
+  });
+});
+
+describe('readPinPlan zeroing on failure', () => {
+  it('zeroes the admin PIN when a new PIN is refused', async () => {
+    const { value: result, buffers } = await withAllocations(() =>
+      runPrompt([`${DEFAULT_ADMIN_PIN}\r`, `${DEFAULT_ADMIN_PIN}\r`, `${DEFAULT_ADMIN_PIN}\r`], (io) =>
+        readPinPlan(fakeCardInfo(), noSettings, io),
+      ),
+    );
+    expect(asError(failureOf(result)).message).toBe('The new admin PIN must not be the factory default');
+    expect(allZeroed(buffers)).toBe(true);
+  });
+
+  it('zeroes the admin PIN and the new admin PIN when the user PIN step is cancelled', async () => {
+    const admin = fakeNewPin('admin');
+    const { value: result, buffers } = await withAllocations(() =>
+      runPrompt([`${currentAdminPin}\r`, `${admin}\r`, `${admin}\r`, '\u0003'], (io) =>
+        readPinPlan(fakeCardInfo(), kdfSettings, io),
+      ),
+    );
+    expect(failureOf(result)).toBeInstanceOf(InputCancelledError);
+    expect(allZeroed(buffers)).toBe(true);
   });
 });
 
