@@ -69,6 +69,8 @@ export interface PcscReader {
     protocol: number,
     callback: (error: Error | null, data: Buffer) => void,
   ) => void;
+  /** Stops watching the reader's status; until then its watcher keeps the process alive. */
+  readonly close: () => void;
   readonly on: {
     (event: 'status', listener: (status: PcscReaderStatus) => void): unknown;
     (event: 'error', listener: (error: Error) => void): unknown;
@@ -87,6 +89,9 @@ export interface PcscContext {
     (event: 'error', listener: (error: Error) => void): unknown;
   };
   readonly removeListener: (event: 'reader', listener: (reader: PcscReader) => void) => unknown;
+  /** The readers announced and not unplugged since, by name; each one watches its status until closed. */
+  readonly readers: Readonly<Record<string, PcscReader>>;
+  /** Stops watching for readers; the readers keep watching their status until each is closed. */
   readonly close: () => void;
 }
 

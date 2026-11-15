@@ -6,6 +6,8 @@ import type { PcscContext } from '#src/device/yubikey.types.ts';
 export class FakeContext extends EventEmitter implements PcscContext {
   /** Number of times close was called. */
   closeCount = 0;
+  /** The readers announced, by name. */
+  readonly readers: Record<string, FakeReader> = {};
 
   /** Counts the close. */
   close(): void {
@@ -19,6 +21,7 @@ export class FakeContext extends EventEmitter implements PcscContext {
    * @param {boolean} [present] - Whether a card is inserted at once (default `true`).
    */
   attach(reader: FakeReader, present?: boolean): void {
+    this.readers[reader.name] = reader;
     this.emit('reader', reader);
     if (present ?? true) {
       reader.setCardPresent(true);

@@ -102,7 +102,9 @@ declare module '@pokusew/pcsclite' {
        * @returns {this} The context, for chaining.
        */
       on(event: 'error', listener: (err: Error) => void): this;
-      /** Releases the PC/SC context. */
+      /** The readers announced and not unplugged since, by name. */
+      readonly readers: Record<string, CardReader>;
+      /** Releases the PC/SC context. It does not close the readers. */
       close(): void;
     }
   }

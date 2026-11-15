@@ -18,6 +18,8 @@ export class FakeReader extends EventEmitter implements PcscReader {
   readonly dispositions: number[] = [];
   /** True while connected. */
   connected = false;
+  /** Number of times close was called. */
+  closeCount = 0;
   private readonly options: FakeReaderOptions;
 
   /**
@@ -86,6 +88,11 @@ export class FakeReader extends EventEmitter implements PcscReader {
       (response) => callback(null, response),
       (error: unknown) => callback(asError(error), Buffer.alloc(0)),
     );
+  }
+
+  /** Counts the close. */
+  close(): void {
+    this.closeCount += 1;
   }
 
   /**

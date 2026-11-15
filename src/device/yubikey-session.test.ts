@@ -33,6 +33,7 @@ describe('openYubiKeySession', () => {
     await session.close();
     expect(chosen.dispositions).toEqual([chosen.SCARD_RESET_CARD]);
     expect(context.closeCount).toBe(1);
+    expect([other.closeCount, chosen.closeCount]).toEqual([1, 1]);
   });
 
   it('propagates transmit errors', async () => {

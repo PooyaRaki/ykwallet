@@ -1,4 +1,5 @@
 import { waitForReaders } from '#src/device/reader-wait.ts';
+import { closePcscContext } from '#src/device/pcsc-context.ts';
 import type { AllowedCommand } from '#src/protocol/apdu/apdu.types.ts';
 import { createTransmit, connectExclusive, disconnectWithReset } from '#src/device/card-channel.ts';
 import type {
@@ -43,12 +44,12 @@ export async function openYubiKeySession(
       readerName,
       transmit: createTransmit(reader, protocol, allowlist),
       close: (): Promise<void> => {
-        closing ??= disconnectWithReset(reader).finally(() => pcsc.close());
+        closing ??= disconnectWithReset(reader).finally(() => closePcscContext(pcsc));
         return closing;
       },
     };
   } catch (error) {
-    pcsc.close();
+    closePcscContext(pcsc);
     throw error;
   }
 }

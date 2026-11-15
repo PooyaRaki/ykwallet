@@ -1,5 +1,6 @@
 import { toPrintable } from '#src/shared/text/printable.ts';
 import { waitForReaders } from '#src/device/reader-wait.ts';
+import { closePcscContext } from '#src/device/pcsc-context.ts';
 import type { Transmit } from '#src/protocol/apdu/apdu.types.ts';
 import { errorMessage } from '#src/shared/text/error-message.ts';
 import { READ_COMMANDS } from '#src/protocol/apdu/apdu.constants.ts';
@@ -87,6 +88,6 @@ export async function probeYubiKeyReaders<T>(
     }
     return results;
   } finally {
-    pcsc.close();
+    closePcscContext(pcsc);
   }
 }
