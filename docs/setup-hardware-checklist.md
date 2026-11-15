@@ -1,0 +1,81 @@
+# `bun setup` hardware checklist
+
+Run this by hand on a **spare** YubiKey (firmware 5.7 or later) before you use `bun setup` for a real key. The unit
+tests use a fake card; only this list shows how a real card behaves. Do not use `bun setup` for a real key until
+item 1 has passed.
+
+Use a clean, offline machine, and only throw-away seeds, addresses and PINs. Stop scdaemon first
+(`gpgconf --kill scdaemon`). Note the card's serial and make sure only the spare YubiKey is connected.
+
+After each item, reset the card for the next one with `ykman openpgp reset` (this erases the OpenPGP application, so
+do it only on the spare).
+
+## 1. The admin PIN after the KDF is turned on
+
+The tool assumes that after PUT DATA `F9` (KDF-DO) the admin PIN is the factory default, `12345678`
+(`ADMIN_PIN_AFTER_KDF_WRITE = 'default'` in `src/setup/setup.constants.ts`). Nothing has confirmed this on hardware.
+
+1. Reset the card. Set a **non-default** admin PIN with gpg (`gpg --card-edit`, `admin`, `passwd`, option 3). Write
+   it down.
+2. Run `bun setup`. Choose `y` for the KDF, and answer the other questions as you like. Type the non-default admin PIN
+   when asked. Choose new PINs.
+3. Expected if the assumption is right: setup completes, prints the address, exits `0`. `gpg --card-status` shows
+   `KDF setting ......: on`, and the new admin and user PINs both work (for example, change one with `gpg`).
+4. If setup fails at "Setting the new user PIN" or "Setting the new admin PIN", the card kept the old admin PIN (or did
+   something else). Note exactly which step failed and what the card accepts, then set `ADMIN_PIN_AFTER_KDF_WRITE` to
+   `'unchanged'` (the PIN you typed) if that is what happened, and run the item again.
+
+Record the result here before going on: `ADMIN_PIN_AFTER_KDF_WRITE` is correct for this firmware: yes / no.
+
+## 2. An empty card, every setting off
+
+1. Reset the card. Run `bun setup`, answer `N` to every setting (KDF, touch, PIN once), and `N` to the passphrase.
+   Choose new PINs when asked.
+2. Expected: the card is listed as `empty signature slot`, no overwrite question appears, and the address goes to
+   stdout. Setup reminds you of the policy items that are still off.
+3. `gpg --card-status` shows a signature key fingerprint (not all zeros) and the key attributes `secp256k1`.
+4. Run it again from an empty card, this time with every setting on (`y` to KDF, touch `fixed` and PIN once). Then
+   `gpg --card-status` shows `Signature PIN ....: forced`, `KDF setting ......: on`, and `ykman openpgp info` shows the
+   signature touch policy as `Fixed`.
+5. `bun sign` with a test transaction signs, and the signature recovers to the address setup printed. Compare the
+   address with `bun sign`'s key list.
+
+## 3. A card that already holds a key, touch `fixed`
+
+1. Put a key on the card with touch `fixed` (item 2, step 4, leaves the card in this state).
+2. Run `bun setup`. Expected: the card is listed with its address, setup shows the overwrite warning with that
+   address, and any answer other than `overwrite` aborts with `Setup aborted by user` and exit code `1`, with nothing
+   written (check with `gpg --card-status`).
+3. Run it again and type `overwrite`. Expected: either the new key is imported and the address printed, or the
+   import fails with an `Error:` line that names the step. Which one is the finding: the code does not yet know whether
+   a `fixed` policy blocks a key import. Record the outcome and, if the import fails, whether setup said so clearly
+   and whether the old key is still on the card.
+
+## 4. The seed restores the same address
+
+1. Reset the card and run `bun setup` with a passphrase. Write the 24 words on paper and note the passphrase.
+2. In a wallet that supports a BIP-39 passphrase (for example a hardware wallet or MetaMask with an extra word),
+   restore from the 24 words and the passphrase, at the path `m/44'/60'/0'/0/0`. The first Ethereum address must equal
+   the address setup printed.
+3. Restore from the 24 words **without** the passphrase: the address must differ. Repeat step 1 without a passphrase
+   and check that the words alone give the address.
+
+## 5. Unplug during "Importing the key…"
+
+1. Reset the card. Run `bun setup` and, as soon as the line `Importing the key…` appears, unplug the YubiKey.
+2. Expected: an `Error:` line, exit code `1`, no address on stdout. With a retry question, answer `N`; setup says that no
+   key was written and the seed you wrote down is on no card.
+3. Plug the card back in and run `gpg --card-status`. Record what state the slot is in (empty, or an unreadable
+   key), and that `bun sign` refuses the card or does not list it. Then run setup again: it must succeed on that card.
+
+## Result
+
+| Item                                   | Passed | Notes |
+| -------------------------------------- | ------ | ----- |
+| 1. Admin PIN after the KDF             |        |       |
+| 2. Empty card, all settings off and on |        |       |
+| 3. Card with a key and touch `fixed`   |        |       |
+| 4. The seed restores the same address  |        |       |
+| 5. Unplug during the key import        |        |       |
+
+Only when every item has passed, use `bun setup` for a real key.

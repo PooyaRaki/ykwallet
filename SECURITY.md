@@ -1,8 +1,8 @@
 # Security
 
-This tool signs Safe transactions with the OpenPGP signature key of a YubiKey. A signature it produces can move
-everything the Safe holds, so this document says what the tool protects against, what it does not, and how to set up
-the card.
+This tool signs Safe transactions with the OpenPGP signature key of a YubiKey (`bun sign`) and can put a seed-backed
+key on a YubiKey (`bun setup`). A signature it produces can move everything the Safe holds, so this document says what
+the tool protects against, what it does not, and how to set up the card.
 
 ## Reporting a vulnerability
 
@@ -75,7 +75,8 @@ gpg/card> kdf-setup
 ```
 
 Do this before you set the PINs: switching the KDF on can return the PINs to their defaults (`123456` and
-`12345678`), so set or change them right after. The tool prints a recommendation when the KDF is off.
+`12345678`), so set or change them right after. The tool prints a recommendation when the KDF is off. `bun setup` can
+turn the KDF on for you.
 
 ## Card policy
 
@@ -112,7 +113,7 @@ the device:
 
 The recommended rotation, if your Safe owner key was imported or ever lived on firmware older than 5.7:
 
-**Generate the new key on a second YubiKey, never on the one that holds the current owner key.** `key-attr` and
+**Prefer a key generated on the device, on a second YubiKey, never on the one that holds the current owner key.** `key-attr` and
 `generate` overwrite the existing key(s) in the OpenPGP slots: run on the current device, they destroy the current
 owner key before the Safe knows the new one. Keep the old key and its device until the owner swap is confirmed
 on-chain. The old key is removed only in the last step.
@@ -122,6 +123,10 @@ on-chain. The old key is removed only in the last step.
 2. On that second YubiKey, generate a new secp256k1 signature key on the device (in GnuPG,
    `gpg --expert --card-edit`, then `admin`, then `key-attr` to choose ECC and secp256k1 for the signature key, then
    `generate`, and decline the off-card backup). This overwrites whatever keys that YubiKey held.
+   Alternatively, run `bun setup` on that second YubiKey if you want a seed-backed key you can restore. That is a
+   trade-off, not a substitute: the key is made on the host and imported, so it is an imported key in the sense
+   above, and you cannot attest it (see [Seed-backed keys](#seed-backed-keys)). Use it only if the ability to restore
+   the owner key from paper matters more to you than on-device generation, and skip step 3 for it.
 3. Attest that the key was generated on the card. See Yubico's OpenPGP attestation documentation on
    developers.yubico.com. `ykman openpgp keys attest sig <file>` produces the
    attestation certificate for the signature key. It is signed by the device's attestation intermediate certificate
@@ -146,24 +151,93 @@ owner signature. Keeping the key for Safe only means that this tool, which shows
 only thing that asks it to sign. Stop scdaemon while signing (`gpgconf --kill scdaemon`): it would otherwise hold the
 card, and the exclusive session would fail.
 
-## The card is never written
+## `bun sign` never writes to the card
 
 Every command APDU goes through an allowlist before it is sent. Anything not on it is refused before it reaches
-PC/SC. The class byte must be `00`.
+PC/SC. The class byte must be `00`. The allowlist is fixed when the session opens: `bun sign` opens its session with
+the list below, and has no way to ask for the `bun setup` list.
 
-| Command                                                  | Header (INS P1 P2)                             | Command data                                                         |
-| -------------------------------------------------------- | ---------------------------------------------- | -------------------------------------------------------------------- |
-| SELECT the OpenPGP application                           | `A4 04 00`                                     | Exactly `D2 76 00 01 24 01`                                          |
-| GET DATA: AID, PW status, signature touch policy, KDF-DO | `CA 00 4F`, `CA 00 C4`, `CA 00 D6`, `CA 00 F9` | —                                                                    |
-| Yubico GET VERSION                                       | `F1 00 00`                                     | —                                                                    |
-| READ PUBLIC KEY of the signature key                     | `47 81 00`                                     | Exactly `B6 00` (P1 `81` only reads the key, it never generates one) |
-| VERIFY PW1 for signing                                   | `20 00 81`                                     | The PIN, or its KDF hash                                             |
-| PSO: COMPUTE DIGITAL SIGNATURE                           | `2A 9E 9A`                                     | The 32-byte `safeTxHash`                                             |
-| GET RESPONSE                                             | `C0 00 00`                                     | —                                                                    |
+| Command                                                             | Header (INS P1 P2)                                         | Command data                                                         |
+| ------------------------------------------------------------------- | ---------------------------------------------------------- | -------------------------------------------------------------------- |
+| SELECT the OpenPGP application                                      | `A4 04 00`                                                 | Exactly `D2 76 00 01 24 01`                                          |
+| GET DATA: AID, PW status, signature touch policy, KDF-DO, app. data | `CA 00 4F`, `CA 00 C4`, `CA 00 D6`, `CA 00 F9`, `CA 00 6E` | —                                                                    |
+| Yubico GET VERSION                                                  | `F1 00 00`                                                 | —                                                                    |
+| READ PUBLIC KEY of the signature key                                | `47 81 00`                                                 | Exactly `B6 00` (P1 `81` only reads the key, it never generates one) |
+| VERIFY PW1 for signing                                              | `20 00 81`                                                 | The PIN, or its KDF hash                                             |
+| PSO: COMPUTE DIGITAL SIGNATURE                                      | `2A 9E 9A`                                                 | The 32-byte `safeTxHash`                                             |
+| GET RESPONSE                                                        | `C0 00 00`                                                 | —                                                                    |
 
-So the tool cannot generate or import keys, change PINs or settings, write any data object, or select another
+So `bun sign` cannot generate or import keys, change PINs or settings, write any data object, or select another
 application. The only commands that change card state are VERIFY PW1 (which sets the PIN verification state, cleared
-by the reset at the end) and PSO:CDS (which increments the signature counter).
+by the reset at the end) and PSO:CDS (which increments the signature counter). GET DATA `6E` (application related
+data) is read to find out whether the signature slot is empty; `bun sign` does not select an empty card.
+
+## `bun setup` writes to the card
+
+`bun setup` is a separate entry point with its own allowlist: the read commands above (including GET RESPONSE) plus
+the writes below. It has no VERIFY PW1 and no PSO:CDS, so it cannot sign. It has no GENERATE (`47 80`), TERMINATE
+DF or ACTIVATE FILE, so it cannot generate a key on the card or reset the OpenPGP application. A test asserts that the
+`bun sign` list refuses every entry that exists only here.
+
+| Command                                    | Header (INS P1 P2)     | Purpose                                                                  |
+| ------------------------------------------ | ---------------------- | ------------------------------------------------------------------------ |
+| VERIFY PW3 (admin PIN)                     | `20 00 83`             | Unlock the writes. The PIN, or its KDF hash.                             |
+| PUT DATA: KDF-DO                           | `DA 00 F9`             | Turn on PIN hashing, with fresh random salts.                            |
+| CHANGE REFERENCE DATA for PW3              | `24 00 83`             | Set the new admin PIN.                                                   |
+| RESET RETRY COUNTER with PW3, setting PW1  | `2C 02 81`             | Set the new user PIN without the old one.                                |
+| PUT DATA: signature key attributes         | `DA 00 C1`             | ECDSA, secp256k1.                                                        |
+| PUT DATA (odd INS): import the private key | `DB 3F FF`             | The key, in an extended header list. The plaintext key crosses USB here. |
+| PUT DATA: fingerprint, generation time     | `DA 00 C7`, `DA 00 CE` | So gpg and ykman see the slot as in use.                                 |
+| PUT DATA: signature touch policy           | `DA 00 D6`             | `02 20`: touch `fixed`.                                                  |
+| PUT DATA: PW status bytes                  | `DA 00 C4`             | PIN valid for one signature.                                             |
+
+A key import replaces whatever
+key the slot held, so `bun setup` asks you to type `overwrite` first when the slot is not empty, and it writes
+nothing until you have confirmed the seed backup. From the key attributes to the end of the key import, SIGINT, SIGTERM
+and SIGHUP are deferred, not ignored, and handled right after, so a Ctrl+C cannot leave the slot half-written by itself.
+
+After the write, setup reads the public key back and requires its address to equal the derived one; if not, it exits
+with `1`, prints no address, and tells you to destroy the backup you wrote and not use the card. If the import fails
+it offers to retry in the same run. If you stop, it says that no key was written and the seed you wrote down is on no
+card.
+
+## Seed-backed keys
+
+The key `bun setup` writes is derived on the host from a BIP-39 seed (256-bit entropy, 24 English words, and an
+optional passphrase) at the path `m/44'/60'/0'/0/0`, so a standard wallet restores the same address. **It is an
+imported key in the M1 sense above.** It existed outside the card, in the memory of the machine that ran setup, and
+the card cannot prove it is the only holder. You cannot produce an on-device attestation for it. What you get in
+exchange is a backup: if the YubiKey is lost, the owner key can be restored.
+
+- **Anyone with the seed can sign without the YubiKey.** Anyone who gets the 24 words, and the passphrase if you used
+  one, can sign as that Safe owner without the card, the PIN or a touch. The card policy cannot stop it. Treat the
+  paper like the key itself: keep it offline and apart from the YubiKey, never type it into a computer or photograph
+  it, and keep the passphrase apart from the paper. The passphrase is never stored, not even on the card, so forgetting
+  it makes the backup worthless. It must be printable ASCII (1 to 256 bytes) so every wallet derives the same key.
+- **The key in memory.** Right after derivation, the 32-byte private key is sealed with XChaCha20-Poly1305
+  (`@noble/ciphers`) under a random 256-bit key, and the plaintext is zeroed. It is opened only into the key-import
+  APDU buffer, and the opened key, that buffer, the wrapping key, the nonce and the ciphertext are zeroed right after
+  the import. PIN and passphrase buffers are zeroed after use. This is best effort, and it has limits:
+  - The wrapping key sits in the same process as the ciphertext. The sealing keeps the key from lying around readable
+    (swap, crash dumps); it does not stop malware that can read the process.
+  - The mnemonic is shown to you, and it is a JavaScript string, which cannot be zeroed. `@scure/bip39` also takes the
+    passphrase as a string, so an unzeroable copy exists while the seed is derived. The `@scure` intermediates are wiped
+    where the library allows.
+  - The import APDU carries the plaintext key over USB, because YubiKey OpenPGP has no secure messaging. `pcscd`, a
+    USB sniffer or anything on the bus could read it.
+  - The seed screen is cleared (`ESC[2J ESC[3J ESC[H`) after you type `done`, but a terminal, multiplexer or screen
+    recorder may keep what it displayed.
+- **Run `bun setup` on a clean, offline machine**, ideally a dedicated one booted from trusted media, with nothing
+  else running. A compromised host can read the seed as it is shown.
+- **Admin PIN after the KDF write (unconfirmed).** When setup turns on the KDF, it assumes writing the KDF-DO resets
+  both PINs to their factory values, so it uses the default admin PIN (`12345678`) to set the new PINs
+  (`ADMIN_PIN_AFTER_KDF_WRITE = 'default'` in `src/setup/setup.constants.ts`). This follows the earlier note on the KDF
+  and has **not been confirmed on hardware**. If the card behaves differently, that step fails, and setup stops before
+  the key is touched and says whether the PINs changed. Do not use `bun setup` for a real key until item 1 of the
+  [hardware checklist](docs/setup-hardware-checklist.md) has passed.
+- **Partial failures.** If the key is on the card but a later step fails (fingerprint, generation time, touch policy,
+  PIN once), the address is still printed, one `Error:` line names the step, and the exit code is `1`. The card policy
+  makes `bun sign` refuse the card until the setting is fixed with `gpg` or `ykman`, so nothing unsafe follows.
 
 ## Supply chain
 

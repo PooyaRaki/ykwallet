@@ -4,13 +4,14 @@ A command-line tool that signs [Safe](https://safe.global) multisig transactions
 YubiKey, over PC/SC. It takes the transaction as a JSON argument, checks it, computes the EIP-712 `safeTxHash` itself,
 shows you what the transaction does, and prints a 65-byte owner signature (`r‖s‖v`, `v` = 27/28) that Safe accepts.
 
-The tool never uses the network and never writes to the card. See [SECURITY.md](SECURITY.md) for the threat model and
-the card settings it requires.
+The tool never uses the network. `bun sign` never writes to the card; `bun setup` (below) is a separate command that
+puts a new key on a YubiKey. See [SECURITY.md](SECURITY.md) for the threat model and the card settings it requires.
 
 ## Requirements
 
 - [Bun](https://bun.sh) 1.4.4.
-- A YubiKey with firmware 5.7 or later, with a secp256k1 key in the OpenPGP signature slot.
+- A YubiKey with firmware 5.7 or later. To sign, it needs a secp256k1 key in the OpenPGP signature slot; if it has
+  none, `bun setup` creates one (see [Set up a YubiKey](#set-up-a-yubikey)).
 - `pcscd` running (Debian/Ubuntu: `sudo apt install pcscd`, then `sudo systemctl enable --now pcscd.socket`).
 - To build the native `@pokusew/pcsclite` addon: a C/C++ toolchain (`make`, `g++`, `python3`) and the pcsc-lite
   development headers (Debian/Ubuntu: `sudo apt install build-essential python3 libpcsclite-dev`).
@@ -24,6 +25,53 @@ bun install --frozen-lockfile
 `bunfig.toml` already sets `frozenLockfile`, `exact` and a 7-day `minimumReleaseAge`, so a plain `bun install` also
 refuses to change the lockfile. `@pokusew/pcsclite` is the only dependency allowed to run an install script
 (`trustedDependencies`), which builds its native addon.
+
+## Set up a YubiKey
+
+```sh
+bun setup
+```
+
+`bun setup` puts a new secp256k1 signing key on a YubiKey and turns on the card settings `bun sign` needs. The key is
+made from a 24-word seed phrase that you write on paper, so you can restore the same owner key if the YubiKey is lost.
+Unlike `bun sign`, it **writes to the card**. Read [Seed-backed keys](SECURITY.md#seed-backed-keys) in SECURITY.md
+first, and do not use it for a real key until you have run the [hardware checklist](docs/setup-hardware-checklist.md)
+on a spare YubiKey. Run it on a clean, offline machine, in an interactive terminal (it refuses if stdin is not a TTY).
+It takes no arguments. The steps are:
+
+1. It lists the connected YubiKeys, reading them only. A card with an empty signature slot is listed as
+   `empty signature slot`. Pick one by number, or confirm the only one with `y`.
+2. It opens an exclusive session to that card and checks the serial again. It refuses firmware older than 5.7 and a
+   blocked admin PIN.
+3. If the slot already holds a key, it shows that key's address and warns that setup destroys it for good, and that a
+   Safe with that address as an owner loses this YubiKey as a signer. Type `overwrite` to go on; any other answer
+   aborts with nothing written.
+4. It asks `y/N` about each card setting that is not already on, and lists the others as "already on". The three
+   settings are PIN hashing (KDF), touch `fixed` for every signature (it cannot be turned off without deleting the
+   key), and a PIN valid for one signature. Nothing is written yet.
+5. It shows how many admin PIN tries are left (with one left, type `yes` to go on) and asks for the admin PIN. You
+   must choose a new admin PIN (8 to 127 bytes, typed twice, not `12345678`) if the one you typed is the default or if
+   you turned on the KDF. It asks `Set a new user PIN? (Y/n)`; with the KDF on, a new user PIN (6 to 127 bytes, typed
+   twice, not `123456`) is required and not asked. The old user PIN is not needed.
+6. It asks `Add a passphrase? (y/N)`. A passphrase is never stored, not even on the card: with it the 24 words alone
+   are useless, and if you forget it the backup is worthless. Keep it apart from the paper. It must be printable ASCII,
+   1 to 256 bytes, typed twice.
+7. It generates the key in memory and shows the 24 words in a grid. Write them on paper, in order. Never type them
+   into a computer or photograph them. Type `done` when they are on paper (any other answer asks again). The screen
+   and scrollback are then cleared. Until this point nothing has been written to the card.
+8. It writes the card, naming each step on stderr ("Importing the key…"), then reads the public key back and checks
+   that it matches the generated key. If the import fails, it asks `Retry the import? (y/N)`; if you decline, no key
+   was written, so destroy the paper.
+9. It prints the checksummed Ethereum address to stdout. Add that address as an owner of your Safe.
+
+Keep the paper (and the passphrase, apart from it) somewhere safe: anyone who has the words and the passphrase can sign
+as this owner without the YubiKey. If you declined a setting `bun sign` requires, setup says so, and `bun sign` refuses
+the card until you turn it on (see [Card policy](SECURITY.md#card-policy)).
+
+Only the address goes to stdout; prompts and errors go to stderr, so `bun setup > address.txt` works. The exit codes
+are the same as for `bun sign` (see below): `0` on success, `1` on any error, `129`, `130` and `143` for SIGHUP,
+Ctrl+C/Ctrl+D or SIGINT, and SIGTERM. If the key is on the card but a later step (the fingerprint, the touch policy or
+the PIN setting) failed, the address is still printed, then one `Error:` line names the step and the exit code is `1`.
 
 ## Usage
 
@@ -135,6 +183,6 @@ configuration changes, unlimited approvals, gas refunds and calldata it cannot d
 | `bun run check` | Biome (`all` preset, warnings are errors), `tsc` strict, and the tests with coverage (at least 99% of lines and 100% of functions). |
 | `bun run fix`   | Applies Biome's safe fixes.                                                                                                         |
 
-`src/sign.ts` only connects the real process streams and the native pcsclite binding to `runSignCommand` in
-`src/cli/sign-command.ts`. No test imports it, so it is not in the coverage report. Everything else is tested with
-fakes.
+`src/sign.ts` and `src/setup.ts` only connect the real process streams and the native pcsclite binding to
+`runSignCommand` in `src/cli/sign-command.ts` and `runSetupCommand` in `src/cli/setup-command.ts`. No test imports
+them, so they are not in the coverage report. Everything else is tested with fakes.
