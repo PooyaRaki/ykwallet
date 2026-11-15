@@ -72,7 +72,6 @@ export async function showSeed(mnemonic: string, io: PromptIo): Promise<void> {
     let confirmed = false;
     while (!confirmed) {
       try {
-        // biome-ignore lint/performance/noAwaitInLoops: each ask must finish before the next one starts.
         confirmed = (await askDone(io)) === SEED_DONE_ANSWER;
       } catch (error) {
         if (!(error instanceof InvalidAnswerError)) {

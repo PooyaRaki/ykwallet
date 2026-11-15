@@ -83,7 +83,6 @@ export async function probeYubiKeyReaders<T>(
     });
     const results: ReaderProbeResult<T>[] = [];
     for (const reader of readers) {
-      // biome-ignore lint/performance/noAwaitInLoops: cards are probed one at a time on purpose.
       results.push(await probeReader(reader, probe));
     }
     return results;

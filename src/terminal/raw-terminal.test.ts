@@ -77,7 +77,6 @@ describe('RawTerminal.open', () => {
   it('refuses a TTY without raw mode support', () => {
     const terminal = new FakeTerminal();
     const noRawMode = {
-      // biome-ignore lint/style/useNamingConvention: property name is defined by Node's tty.ReadStream.
       isTTY: true,
       on: terminal.on.bind(terminal),
       removeListener: terminal.removeListener.bind(terminal),

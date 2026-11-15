@@ -24,5 +24,4 @@ const config: ViteUserConfig = defineConfig({
   },
 });
 
-// biome-ignore lint/style/noDefaultExport: Vitest reads the default export of its config file.
 export default config;

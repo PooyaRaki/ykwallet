@@ -10,10 +10,8 @@ import { computeSafeTxHash, parseSigningRequest } from '#src/features/sign/safe/
 import { NONCE, RECIPIENT, SAFE_ADDRESS, TRANSFER_DATA } from '#src/testing/safe-tx-fixture.constants.ts';
 
 /** `SafeTx` type hash as hard-coded in the Safe contracts (v1.3.0+). */
-// biome-ignore lint/security/noSecrets: public constant from the Safe contracts.
 const SAFE_TX_TYPEHASH = '0xbb8310d486368db6bd6f849402fdd73ad53d316b5a4b2644ad6efe0f941286d8';
 /** `EIP712Domain(uint256 chainId,address verifyingContract)` type hash as hard-coded in the Safe contracts. */
-// biome-ignore lint/security/noSecrets: public constant from the Safe contracts.
 const DOMAIN_SEPARATOR_TYPEHASH = '0x47e79534a245952e8b16893a336b85a3d9ea9fa8c573f3d803afb92a79469218';
 
 /**
@@ -85,7 +83,6 @@ describe('Safe transaction hash', () => {
         ),
       ),
     ).toBe(SAFE_TX_TYPEHASH);
-    // biome-ignore lint/security/noSecrets: EIP-712 type string from the Safe contracts.
     expect(keccak256(toBytes('EIP712Domain(uint256 chainId,address verifyingContract)'))).toBe(
       DOMAIN_SEPARATOR_TYPEHASH,
     );

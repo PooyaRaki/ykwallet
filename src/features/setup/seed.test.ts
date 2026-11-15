@@ -10,7 +10,6 @@ import { fakeBytes, fakePassphrase } from '#src/testing/faker.ts';
 import { createMnemonic, deriveSigningKey } from '#src/features/setup/seed.ts';
 
 const HARDHAT_MNEMONIC = 'test test test test test test test test test test test junk';
-// biome-ignore lint/security/noSecrets: published Hardhat test address, not a secret.
 const HARDHAT_ADDRESS = '0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266';
 
 describe('createMnemonic', () => {

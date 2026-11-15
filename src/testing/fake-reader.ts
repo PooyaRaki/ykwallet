@@ -5,11 +5,8 @@ import type { PcscReader, PcscReaderStatus } from '#src/device/yubikey.types.ts'
 
 /** A fake PC/SC reader. */
 export class FakeReader extends EventEmitter implements PcscReader {
-  // biome-ignore lint/style/useNamingConvention: constant name is defined by @pokusew/pcsclite.
   readonly SCARD_SHARE_EXCLUSIVE = 1;
-  // biome-ignore lint/style/useNamingConvention: constant name is defined by @pokusew/pcsclite.
   readonly SCARD_STATE_PRESENT = 0x20;
-  // biome-ignore lint/style/useNamingConvention: constant name is defined by @pokusew/pcsclite.
   readonly SCARD_RESET_CARD = 1;
   readonly name: string;
   /** Share modes passed to connect. */
@@ -40,7 +37,6 @@ export class FakeReader extends EventEmitter implements PcscReader {
    * @param {{ share_mode: number }} options - The connect options.
    * @param {(error: Error | null, protocol: number) => void} callback - Receives the error or protocol 2.
    */
-  // biome-ignore lint/style/useNamingConvention: option name is defined by @pokusew/pcsclite.
   connect(options: { share_mode: number }, callback: (error: Error | null, protocol: number) => void): void {
     this.shareModes.push(options.share_mode);
     queueMicrotask(() => {

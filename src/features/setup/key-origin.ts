@@ -48,7 +48,6 @@ export async function askKeyOrigin(io: PromptIo): Promise<KeyOrigin> {
   let origin: KeyOrigin | undefined;
   while (origin === undefined) {
     try {
-      // biome-ignore lint/performance/noAwaitInLoops: each ask must finish before the next one starts.
       origin = await askOnce(io);
     } catch (error) {
       if (!(error instanceof InvalidAnswerError)) {

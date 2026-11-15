@@ -54,12 +54,20 @@
             "requireAscii": true,
             "conventions": [
               {
-                "selector": { "kind": "objectLiteralProperty" },
+                "match": "(?:isTTY|share_mode|SafeTx|SCARD_[A-Z_]+)|(.+)"
+              },
+              {
+                "selector": {
+                  "kind": "objectLiteralProperty"
+                },
                 "formats": ["camelCase", "CONSTANT_CASE"]
               }
             ]
           }
         }
+      },
+      "performance": {
+        "noAwaitInLoops": "off"
       }
     }
   },
@@ -78,6 +86,9 @@
         "rules": {
           "style": {
             "noMagicNumbers": "off"
+          },
+          "security": {
+            "noSecrets": "off"
           }
         }
       }
@@ -91,6 +102,9 @@
           },
           "style": {
             "noMagicNumbers": "off"
+          },
+          "security": {
+            "noSecrets": "off"
           }
         }
       }
@@ -103,6 +117,26 @@
             "noNamespace": "off",
             "useNamingConvention": "off",
             "useConsistentMethodSignatures": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["vitest.config.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noDefaultExport": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/testing/faker-seed-reporter.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noProcessEnv": "off"
           }
         }
       }

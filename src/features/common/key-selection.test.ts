@@ -90,7 +90,6 @@ describe('selectYubiKey duplicate identities', () => {
     ['serial', { ...keyB, serial: keyA.serial }],
   ])('refuses two usable keys with the same %s, with or without --signer', async (_name, twin) => {
     for (const signer of [addressA, undefined]) {
-      // biome-ignore lint/performance/noAwaitInLoops: two runs, one after the other.
       const { outcome, stderr } = await select([keyA, busy, twin], signer, '1\r');
       expect(asError(outcome).message).toBe(duplicateMessage);
       expect(stderr).not.toContain('Select a YubiKey');

@@ -8,7 +8,6 @@ import type { TerminalInput } from '#src/terminal/terminal.types.ts';
  * when a prompt appears on {@link FakeTerminal.screen}, like a user who answers what they see.
  */
 export class FakeTerminal extends EventEmitter implements TerminalInput {
-  // biome-ignore lint/style/useNamingConvention: property name is defined by Node's tty.ReadStream.
   readonly isTTY: boolean;
   /** Raw-mode values set, in order. */
   readonly rawModes: boolean[] = [];

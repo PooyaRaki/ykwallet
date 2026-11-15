@@ -10,7 +10,6 @@ import type { Vitest, Reporter, TestRunEndReason } from 'vitest/node';
  * @returns {Reporter} Provides the seed when Vitest starts, and prints the replay command when the run fails.
  */
 export function fakerSeedReporter(): Reporter {
-  // biome-ignore lint/style/noProcessEnv: test-only seed override, read once per run.
   const { FAKER_SEED: requested }: NodeJS.ProcessEnv = process.env;
   const seed: number = requested === undefined ? faker.seed() : Number(requested);
   return {

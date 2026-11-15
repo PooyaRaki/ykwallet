@@ -5,7 +5,6 @@ import { hexBytes } from '#src/testing/hex-bytes.ts';
 import { SealedSecret } from '#src/shared/secrets/sealed-secret.ts';
 import { buildKeyImportData } from '#src/protocol/openpgp/key-import.ts';
 
-// biome-ignore lint/security/noSecrets: a function name, not a secret.
 describe('buildKeyImportData', () => {
   it('is the fixed 12-byte header followed by the key', () => {
     const keyBytes = fakeBytes(32);

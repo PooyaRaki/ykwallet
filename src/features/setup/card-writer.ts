@@ -244,7 +244,6 @@ async function writeKeySettings(
   for (const { step, tag, data } of writes) {
     progress(step.progress);
     try {
-      // biome-ignore lint/performance/noAwaitInLoops: each write must land before the next one is sent.
       await putData(transmit, tag, data, step.name);
     } catch (error) {
       progress(`The ${step.name} was not written: ${errorMessage(error)}`);

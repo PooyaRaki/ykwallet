@@ -13,7 +13,6 @@ import type { Transmit, AllowedCommand } from '#src/protocol/apdu/apdu.types.ts'
  */
 export function connectExclusive(reader: PcscReader): Promise<number> {
   return new Promise((resolve, reject) => {
-    // biome-ignore lint/style/useNamingConvention: option name is defined by @pokusew/pcsclite.
     reader.connect({ share_mode: reader.SCARD_SHARE_EXCLUSIVE }, (error, protocol) => {
       if (error) {
         reject(error);

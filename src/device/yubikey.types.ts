@@ -58,7 +58,6 @@ export interface PcscReader {
   readonly SCARD_STATE_PRESENT: number;
   readonly SCARD_RESET_CARD: number;
   readonly connect: (
-    // biome-ignore lint/style/useNamingConvention: option name is defined by @pokusew/pcsclite.
     options: { share_mode: number },
     callback: (error: Error | null, protocol: number) => void,
   ) => void;

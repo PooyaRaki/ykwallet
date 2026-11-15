@@ -84,7 +84,6 @@ export const TOUCH_FIXED_UIF = Buffer.from([0x02, 0x20]);
 export const PIN_ONCE_STATUS = Buffer.from([0x00]);
 
 /** Erases the screen and the scrollback, and homes the cursor. */
-// biome-ignore lint/security/noSecrets: terminal escape sequences, not a secret.
 export const CLEAR_SCREEN = '\x1b[2J\x1b[3J\x1b[H';
 
 /** The answer that lets setup destroy the key in the slot. */

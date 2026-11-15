@@ -29,7 +29,6 @@ describe('computeFingerprint', () => {
   it('matches the fingerprint gpg computes (key 07 x 32, created 1700000000; gpg --list-packets keyid 3FCD3002C1C9D304)', () => {
     const publicKey = Buffer.from(secp256k1.getPublicKey(Buffer.alloc(32, 0x07), false));
     expect(computeFingerprint(publicKey, 1_700_000_000).toString('hex')).toBe(
-      // biome-ignore lint/security/noSecrets: a fingerprint test vector computed by gpg, not a secret.
       'afeaba1b8bdb6afe1a1fd0ad3fcd3002c1c9d304',
     );
   });

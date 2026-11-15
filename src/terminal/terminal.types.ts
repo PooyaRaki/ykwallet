@@ -4,7 +4,6 @@ import type { SessionGuard } from '#src/device/yubikey.types.ts';
 /** The terminal input stream (process.stdin in production, a fake in tests). */
 export interface TerminalInput {
   /** True when the stream is an interactive terminal. */
-  // biome-ignore lint/style/useNamingConvention: property name is defined by Node's tty.ReadStream.
   readonly isTTY?: boolean | undefined;
   /** Switches raw mode on or off. Only present on TTY streams. */
   readonly setRawMode?: ((mode: boolean) => unknown) | undefined;

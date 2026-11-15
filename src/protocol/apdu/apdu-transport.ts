@@ -80,7 +80,6 @@ async function collectChainedResponse(transmit: Transmit, firstResponse: ApduRes
       throw new Error(`Card response chain exceeds ${MAX_CHAINED_RESPONSES} GET RESPONSE follow-ups`);
     }
     followUps += 1;
-    // biome-ignore lint/performance/noAwaitInLoops: GET RESPONSE chaining is inherently sequential.
     response = await exchange(transmit, encodeGetResponse(response.sw2));
     chunks.push(response.data);
     totalBytes += response.data.length;

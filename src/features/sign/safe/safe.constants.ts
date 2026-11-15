@@ -6,7 +6,6 @@ export const SUPPORTED_SAFE_VERSIONS = ['1.3.0', '1.4.1', '1.5.0'] as const;
 
 /** EIP-712 types of a Safe transaction, fields in contract order. */
 export const SAFE_TX_TYPES = {
-  // biome-ignore lint/style/useNamingConvention: EIP-712 type name defined by the Safe contracts.
   SafeTx: [
     { name: 'to', type: 'address' },
     { name: 'value', type: 'uint256' },
@@ -106,7 +105,6 @@ export const KNOWN_FUNCTIONS_ABI = parseAbi([
   'function addOwnerWithThreshold(address owner, uint256 threshold)',
   'function removeOwner(address prevOwner, address owner, uint256 threshold)',
   'function swapOwner(address prevOwner, address oldOwner, address newOwner)',
-  // biome-ignore lint/security/noSecrets: an ABI signature, not a secret.
   'function changeThreshold(uint256 threshold)',
   'function enableModule(address module)',
   'function disableModule(address prevModule, address module)',

@@ -8,7 +8,6 @@ export const testAbi = parseAbi([
   'function addOwnerWithThreshold(address owner, uint256 threshold)',
   'function removeOwner(address prevOwner, address owner, uint256 threshold)',
   'function swapOwner(address prevOwner, address oldOwner, address newOwner)',
-  // biome-ignore lint/security/noSecrets: an ABI signature, not a secret.
   'function changeThreshold(uint256 threshold)',
   'function enableModule(address module)',
   'function disableModule(address prevModule, address module)',
