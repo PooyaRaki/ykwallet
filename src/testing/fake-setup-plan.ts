@@ -1,7 +1,7 @@
 import { secp256k1 } from '@noble/curves/secp256k1';
 import { KDF_NONE } from '#src/openpgp/card.constants.ts';
 import { SealedSecret } from '#src/secrets/sealed-secret.ts';
-import { fakeBytes, fakeTimestamp } from '#src/testing/faker.ts';
+import { fakeBytes, fakeNewPin, fakeTimestamp } from '#src/testing/faker.ts';
 import type { DerivedKey, SetupPlan } from '#src/types/setup.types.ts';
 
 /**
@@ -33,6 +33,20 @@ export function fakeSetupPlan(adminPin: Buffer, overrides: Partial<SetupPlan> = 
     random: fakeBytes,
     ...overrides,
   };
+}
+
+/**
+ * A setup plan that turns every setting on and sets both new PINs.
+ *
+ * @param {Buffer} adminPin - The admin PIN on the card.
+ *
+ * @returns {SetupPlan} The plan, with random new PINs, key and creation time.
+ */
+export function fullSetupPlan(adminPin: Buffer): SetupPlan {
+  return fakeSetupPlan(adminPin, {
+    settings: { enableKdf: true, setTouchFixed: true, setPinOnce: true },
+    pins: { adminPin, newAdminPin: Buffer.from(fakeNewPin('admin')), newUserPin: Buffer.from(fakeNewPin('user')) },
+  });
 }
 
 /**

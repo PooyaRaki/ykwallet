@@ -5,6 +5,7 @@ import type { FakeSignals } from '#src/testing/fake-signals.ts';
 import type { FakeReader } from '#src/testing/fake-reader.ts';
 import type { Address, Hex } from 'viem';
 import type { RandomBytes } from '#src/types/random.types.ts';
+import type { WriteHooks } from '#src/types/setup.types.ts';
 
 /** The transaction JSON, as JSON values. */
 export type TransactionJson = Record<string, unknown>;
@@ -159,4 +160,20 @@ export interface FakeSetupCard {
 export interface SetupCardInReader {
   readonly card: FakeSetupCard;
   readonly reader: FakeReader;
+}
+
+/** Write hooks that record what the card writer showed and asked. */
+export interface RecordingHooks extends WriteHooks {
+  /** The progress lines, in order. */
+  readonly lines: string[];
+  /** One entry per retry question asked. */
+  readonly retries: number[];
+}
+
+/** Write hooks and a transmit that log card commands and signal holds in one list. */
+export interface SignalHoldLog {
+  readonly hooks: WriteHooks;
+  readonly transmit: Transmit;
+  /** APDU headers (CLA INS P1 P2, upper-case hex), `signals held` and `signals handled`, in the order they happened. */
+  readonly events: string[];
 }
