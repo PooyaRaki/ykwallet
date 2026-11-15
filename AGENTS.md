@@ -56,6 +56,7 @@ Rules for any agent (or human) changing this repository. They are mandatory.
 
 - Follow SOLID, KISS and DRY.
 - Follow clean code and clean architecture best practices: small focused functions, intention-revealing names, dependencies pointing inward, and side effects (card I/O, terminal, process) kept behind interfaces so they can be faked in tests.
+- The folders under `src/` are layers, lowest first: `shared`, `protocol`, `device`, `terminal`, `features`, `bin`. Import only from your own layer or a lower one. `features/sign` and `features/setup` never import each other (shared code goes in `features/common`), and production code never imports `src/testing/`. [src/layers.test.ts](src/layers.test.ts) enforces this; [docs/architecture.md](docs/architecture.md) explains each folder.
 
 ## Paradigm
 
