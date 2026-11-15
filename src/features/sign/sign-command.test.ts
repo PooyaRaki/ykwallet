@@ -1,7 +1,7 @@
 import type { Hex } from 'viem';
 import { fakeCard } from '#src/testing/fake-card.ts';
+import { expect, describe, test as it } from 'vitest';
 import { char, escaped } from '#src/testing/unicode.ts';
-import { expect, describe, test as it } from 'bun:test';
 import { FakeOutput } from '#src/testing/fake-output.ts';
 import { FakeReader } from '#src/testing/fake-reader.ts';
 import { FakeSignals } from '#src/testing/fake-signals.ts';

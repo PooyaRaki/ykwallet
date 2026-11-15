@@ -1,6 +1,6 @@
 import process from 'node:process';
 import { fakeByte } from '#src/testing/faker.ts';
-import { spyOn, expect, describe, test as it } from 'bun:test';
+import { vi, expect, describe, test as it } from 'vitest';
 import { createProcessSignals } from '#src/terminal/process-signals.ts';
 import type { TerminationSignal } from '#src/terminal/terminal.types.ts';
 import { EXIT_CODE_BY_SIGNAL } from '#src/terminal/terminal.constants.ts';
@@ -22,7 +22,7 @@ describe('createProcessSignals', () => {
 
   it('exits the real process with the given code', () => {
     const code = fakeByte();
-    const exit = spyOn(process, 'exit').mockImplementation(() => {
+    const exit = vi.spyOn(process, 'exit').mockImplementation(() => {
       throw new Error('process.exit called');
     });
     try {
@@ -34,7 +34,7 @@ describe('createProcessSignals', () => {
   });
 
   it.each(handledSignals)('raises %s on its own pid', (signal) => {
-    const kill = spyOn(process, 'kill').mockImplementation(() => true);
+    const kill = vi.spyOn(process, 'kill').mockImplementation(() => true);
     try {
       createProcessSignals().raise(signal);
       expect(kill).toHaveBeenCalledWith(process.pid, signal);

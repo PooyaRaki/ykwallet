@@ -1,18 +1,15 @@
 import { fakeBytes } from '#src/testing/faker.ts';
 import { hexBytes } from '#src/testing/hex-bytes.ts';
-// biome-ignore lint/performance/noNamespaceImport: spyOn needs the module object.
-import * as kdfModule from '#src/protocol/openpgp/kdf.ts';
+import { vi, expect, describe, test as it } from 'vitest';
 import { answering } from '#src/testing/recording-transmit.ts';
-import { spyOn, expect, describe, test as it } from 'bun:test';
 import { fakeSetupCard } from '#src/testing/fake-setup-card.ts';
 import { derivePinVerifier } from '#src/protocol/openpgp/kdf.ts';
 import { SealedSecret } from '#src/shared/secrets/sealed-secret.ts';
 import { ApduStatusError } from '#src/protocol/apdu/apdu-response.ts';
-// biome-ignore lint/performance/noNamespaceImport: spyOn needs the module object.
-import * as keyImportModule from '#src/protocol/openpgp/key-import.ts';
+import { allZeroed, withAllocations } from '#src/testing/prompt-run.ts';
 import type { KdfParameters } from '#src/protocol/openpgp/card.types.ts';
 import { DATA_OBJECT_TAG } from '#src/protocol/openpgp/card.constants.ts';
-import { SECP256K1_ATTRIBUTES } from '#src/protocol/openpgp/openpgp.constants.ts';
+import { KEY_IMPORT_HEADER, SECP256K1_ATTRIBUTES } from '#src/protocol/openpgp/openpgp.constants.ts';
 import {
   putData,
   resetUserPin,
@@ -93,18 +90,12 @@ describe('importSignatureKey', () => {
   });
 
   it('zeroes the plaintext import data it built', async () => {
-    // biome-ignore lint/security/noSecrets: a function name, not a secret.
-    const spy = spyOn(keyImportModule, 'buildKeyImportData');
-    try {
-      await importSignatureKey(answering('90 00').transmit, SealedSecret.seal(fakeBytes(32), fakeBytes));
-      const built = spy.mock.results[0]?.value;
-      if (!Buffer.isBuffer(built)) {
-        throw new Error('the key import data is not a buffer');
-      }
-      expect(built.every((byte) => byte === 0)).toBe(true);
-    } finally {
-      spy.mockRestore();
-    }
+    const key = SealedSecret.seal(fakeBytes(32), fakeBytes);
+    const importDataLength = KEY_IMPORT_HEADER.length + key.length;
+    const { buffers } = await withAllocations(() => importSignatureKey(answering('90 00').transmit, key));
+    const built = buffers.filter((buffer) => buffer.length === importDataLength);
+    expect(built).toHaveLength(1);
+    expect(allZeroed(built)).toBe(true);
   });
 });
 
@@ -143,12 +134,13 @@ describe('changeAdminPin', () => {
   });
 
   it('validates both PINs before deriving anything from the old one', async () => {
-    const spy = spyOn(kdfModule, 'derivePinVerifier');
+    const oldPin = fakeBytes(8);
+    const copy = vi.spyOn(Buffer, 'from');
     try {
-      await expect(changeAdminPin(answering('90 00').transmit, fakeBytes(8), fakeBytes(7), none)).rejects.toThrow();
-      expect(spy).not.toHaveBeenCalled();
+      await expect(changeAdminPin(answering('90 00').transmit, oldPin, fakeBytes(7), none)).rejects.toThrow();
+      expect(copy).not.toHaveBeenCalledWith(oldPin);
     } finally {
-      spy.mockRestore();
+      copy.mockRestore();
     }
   });
 

@@ -1,4 +1,4 @@
-import { expect, describe, test as it } from 'bun:test';
+import { expect, describe, test as it } from 'vitest';
 import { size, slice, type Hex, type Address } from 'viem';
 import { fakeUint, fakeAddress } from '#src/testing/faker.ts';
 import { encodeTestCall } from '#src/testing/test-calldata.ts';

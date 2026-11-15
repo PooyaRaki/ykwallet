@@ -1,5 +1,5 @@
 import { faker } from '@faker-js/faker';
-import { expect, describe, test as it } from 'bun:test';
+import { expect, describe, test as it } from 'vitest';
 import { findDuplicateKey } from '#src/shared/validation/json-keys.ts';
 
 /**

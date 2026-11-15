@@ -1,5 +1,5 @@
 import { faker } from '@faker-js/faker';
-import { it, expect, describe } from 'bun:test';
+import { it, expect, describe } from 'vitest';
 import { fakeBytes } from '#src/testing/faker.ts';
 import { hexBytes } from '#src/testing/hex-bytes.ts';
 import { SealedSecret } from '#src/shared/secrets/sealed-secret.ts';

@@ -1,4 +1,4 @@
-import { spyOn } from 'bun:test';
+import { vi } from 'vitest';
 import { RawTerminal } from '#src/terminal/raw-terminal.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import type { PromptIo } from '#src/terminal/terminal.types.ts';
@@ -75,7 +75,7 @@ export function successOf<T>(result: PromptRun<T>): T {
 export async function withAllocations<T>(run: () => Promise<T>): Promise<{ value: T; buffers: Buffer[] }> {
   const buffers: Buffer[] = [];
   const original = Buffer.alloc.bind(Buffer);
-  const spy = spyOn(Buffer, 'alloc').mockImplementation((...args: Parameters<typeof Buffer.alloc>) => {
+  const spy = vi.spyOn(Buffer, 'alloc').mockImplementation((...args: Parameters<typeof Buffer.alloc>) => {
     const buffer = original(...args);
     buffers.push(buffer);
     return buffer;

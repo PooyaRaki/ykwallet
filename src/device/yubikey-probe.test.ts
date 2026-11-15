@@ -1,6 +1,6 @@
 import { fakeCard } from '#src/testing/fake-card.ts';
+import { expect, describe, test as it } from 'vitest';
 import { char, escaped } from '#src/testing/unicode.ts';
-import { expect, describe, test as it } from 'bun:test';
 import { fakeReaderNames } from '#src/testing/faker.ts';
 import { FakeReader } from '#src/testing/fake-reader.ts';
 import { FakeContext } from '#src/testing/fake-context.ts';

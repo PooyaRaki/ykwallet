@@ -2,7 +2,8 @@
 
 [![CI](https://github.com/PooyaRaki/yubikey-safe-signer/actions/workflows/ci.yml/badge.svg)](https://github.com/PooyaRaki/yubikey-safe-signer/actions/workflows/ci.yml)
 [![License: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-blue)](LICENSE.md)
-[![Bun 1.4.4](https://img.shields.io/badge/bun-1.4.4-black?logo=bun)](https://bun.sh)
+[![Node.js 26.13.1](https://img.shields.io/badge/node.js-26.13.1-green?logo=nodedotjs)](https://nodejs.org)
+[![Yarn 4.18.1](https://img.shields.io/badge/yarn-4.18.1-blue?logo=yarn)](https://yarnpkg.com)
 
 Sign [Safe](https://safe.global) multisig transactions with the OpenPGP signature key of a YubiKey, offline, from the
 command line.
@@ -21,7 +22,7 @@ transaction does, and then asks the YubiKey (over PC/SC) for a signature. The re
 - 🛡️ **Enforces a card policy.** Signing is refused on a card that breaks the
   [card policy](SECURITY.md#card-policy), unless you pass `--i-accept-insecure-card`. A blocked user PIN is always
   refused.
-- 🔒 **Read-only signing.** `bun sign` never writes to the card. Only `bun setup`, a separate command, puts a new key on
+- 🔒 **Read-only signing.** `yarn sign` never writes to the card. Only `yarn setup`, a separate command, puts a new key on
   a YubiKey.
 
 See [SECURITY.md](SECURITY.md) for the threat model and the card settings the tool requires.
@@ -38,9 +39,10 @@ See [SECURITY.md](SECURITY.md) for the threat model and the card settings the to
 
 ## Requirements
 
-- [Bun](https://bun.sh) 1.4.4.
+- [Node.js](https://nodejs.org) 26.13.1 or later (it runs the TypeScript sources directly, with no build step).
+- [Yarn](https://yarnpkg.com) 4.18.1, through Corepack: `npm install --global corepack && corepack enable`.
 - A YubiKey with firmware 5.7 or later. To sign, it needs a secp256k1 key in the OpenPGP signature slot. If it has none,
-  `bun setup` creates one (see [Set up a YubiKey](#set-up-a-yubikey)).
+  `yarn setup` creates one (see [Set up a YubiKey](#set-up-a-yubikey)).
 - `pcscd` running. On Debian/Ubuntu: `sudo apt install pcscd`, then `sudo systemctl enable --now pcscd.socket`.
 - To build the native `@pokusew/pcsclite` addon: a C/C++ toolchain (`make`, `g++`, `python3`) and the pcsc-lite
   development headers. On Debian/Ubuntu: `sudo apt install build-essential python3 libpcsclite-dev`.
@@ -48,20 +50,20 @@ See [SECURITY.md](SECURITY.md) for the threat model and the card settings the to
 ## Install
 
 ```sh
-bun install --frozen-lockfile
+yarn install --immutable
 ```
 
-`bunfig.toml` already sets `frozenLockfile`, `exact` and a 7-day `minimumReleaseAge`, so a plain `bun install` also
-refuses to change the lockfile. `@pokusew/pcsclite` is the only dependency allowed to run an install script
-(`trustedDependencies`); that script builds its native addon.
+`.yarnrc.yml` already sets `enableImmutableInstalls`, exact versions and a 7-day `npmMinimalAgeGate`, so a plain
+`yarn install` also refuses to change the lockfile. `@pokusew/pcsclite` is the only dependency allowed to run an
+install script (`dependenciesMeta` in `package.json`); that script builds its native addon.
 
 ## Set up a YubiKey
 
 ```sh
-bun setup
+yarn setup
 ```
 
-`bun setup` puts a new secp256k1 signing key on a YubiKey and turns on the card settings `bun sign` needs. You choose
+`yarn setup` puts a new secp256k1 signing key on a YubiKey and turns on the card settings `yarn sign` needs. You choose
 where the key is created:
 
 | Option                  | Backup                                                                                     | Trade-off                                                                                          |
@@ -70,7 +72,7 @@ where the key is created:
 | **2. On the YubiKey**   | None. The key never leaves the card.                                                       | If the YubiKey is lost, this Safe owner is gone, and the other owners of the Safe must replace it. |
 
 > [!WARNING]
-> Unlike `bun sign`, `bun setup` **writes to the card**. Read [Seed-backed keys](SECURITY.md#seed-backed-keys) in
+> Unlike `yarn sign`, `yarn setup` **writes to the card**. Read [Seed-backed keys](SECURITY.md#seed-backed-keys) in
 > SECURITY.md first, and do not use it for a real key until you have run the
 > [hardware checklist](docs/setup-hardware-checklist.md) on a spare YubiKey.
 
@@ -115,13 +117,13 @@ arguments.
     Safe.
 
 With option 1, keep the paper (and the passphrase, apart from it) somewhere safe: anyone who has the words and the
-passphrase can sign as this owner without the YubiKey. If you declined a setting `bun sign` requires, setup says so,
-and `bun sign` refuses the card until you turn it on (see [Card policy](SECURITY.md#card-policy)).
+passphrase can sign as this owner without the YubiKey. If you declined a setting `yarn sign` requires, setup says so,
+and `yarn sign` refuses the card until you turn it on (see [Card policy](SECURITY.md#card-policy)).
 
 ### Output and exit codes
 
-Only the address goes to stdout; prompts and errors go to stderr, so `bun setup > address.txt` works. The exit codes
-are the same as for [`bun sign`](#exit-codes): `0` on success, `1` on any error, and `129`, `130` and `143` for SIGHUP,
+Only the address goes to stdout; prompts and errors go to stderr, so `yarn setup > address.txt` works. The exit codes
+are the same as for [`yarn sign`](#exit-codes): `0` on success, `1` on any error, and `129`, `130` and `143` for SIGHUP,
 Ctrl+C/Ctrl+D or SIGINT, and SIGTERM.
 
 ### When a later step fails
@@ -130,39 +132,39 @@ If the key is on the card but a later step (the fingerprint, the generation time
 failed, or a setting you chose reads back off, setup prints:
 
 1. the address,
-2. reminders of what `bun sign` still refuses,
+2. reminders of what `yarn sign` still refuses,
 3. one `Error:` line naming the step,
 
 and exits with code `1`. After a failed fingerprint or generation time, the touch and PIN-once writes were not
 attempted.
 
-- **Touch or PIN setting off:** caught by the card policy, so `bun sign` refuses the card until you fix it with `gpg` or
+- **Touch or PIN setting off:** caught by the card policy, so `yarn sign` refuses the card until you fix it with `gpg` or
   `ykman`.
-- **Fingerprint failed:** this does not stop `bun sign`, which reads the key itself, but `gpg` and `ykman` show the slot
-  as empty (or, if setup replaced a key, with that key's old fingerprint). Running `bun setup` again makes a new key
+- **Fingerprint failed:** this does not stop `yarn sign`, which reads the key itself, but `gpg` and `ykman` show the slot
+  as empty (or, if setup replaced a key, with that key's old fingerprint). Running `yarn setup` again makes a new key
   and a new address.
 - **Generation time failed:** cosmetic only.
 
 ### Interrupting setup
 
 A Ctrl+C (or SIGTERM, SIGHUP) while the key is being imported or generated is held back until that step is done. Setup
-then exits with `130` (`143`, `129`) and prints no address. The new key is on the card: `bun sign` lists the card with
+then exits with `130` (`143`, `129`) and prints no address. The new key is on the card: `yarn sign` lists the card with
 its address. With option 1, you can also get the address from the paper. With option 2, the old key is gone, so check
-`bun sign`'s list before you rely on the card.
+`yarn sign`'s list before you rely on the card.
 
 ## Sign a transaction
 
 ```sh
-bun sign '<safe-tx-json>' [--signer 0x<address>] [--i-accept-insecure-card]
+yarn sign '<safe-tx-json>' [--signer 0x<address>] [--i-accept-insecure-card]
 ```
 
 Pass the transaction JSON itself as the first argument, in single quotes so the shell leaves it alone:
 
 ```sh
-bun sign '{"safeAddress":"0x…","chainId":11155111,…}' --signer 0x<address>
+yarn sign '{"safeAddress":"0x…","chainId":11155111,…}' --signer 0x<address>
 ```
 
-The JSON may span several lines inside the quotes. If you have it saved, `bun sign "$(cat tx.json)"` also works.
+The JSON may span several lines inside the quotes. If you have it saved, `yarn sign "$(cat tx.json)"` also works.
 
 Run it in an interactive terminal; it refuses to run if stdin is not a TTY.
 
@@ -180,7 +182,7 @@ Run it in an interactive terminal; it refuses to run if stdin is not a TTY.
    touch the YubiKey. 👆
 
 Only the signature goes to stdout (`0x` followed by 130 hex digits). Prompts, the transaction details and errors go to
-stderr, so `bun sign '<safe-tx-json>' > signature.txt` works.
+stderr, so `yarn sign '<safe-tx-json>' > signature.txt` works.
 
 > [!TIP]
 > If the tool reports that no YubiKey was found and GnuPG is running, run `gpgconf --kill scdaemon`: scdaemon holds the
@@ -273,19 +275,23 @@ calldata it cannot decode.
 
 ## Development
 
-| Command         | What it does                                                                                                                        |
-| --------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `bun test`      | Unit tests (no hardware needed).                                                                                                    |
-| `bun run check` | Biome (`all` preset, warnings are errors), `tsc` strict, and the tests with coverage (at least 99% of lines and 100% of functions). |
-| `bun run fix`   | Applies Biome's safe fixes.                                                                                                         |
-| `bun run audit` | Fails on a known high or critical vulnerability in a dependency.                                                                    |
+| Command          | What it does                                                                                                                        |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `yarn test`      | Unit tests with Vitest (no hardware needed).                                                                                        |
+| `yarn run check` | Biome (`all` preset, warnings are errors), `tsc` strict, and the tests with coverage (at least 99% of lines and 100% of functions). |
+| `yarn run fix`   | Applies Biome's safe fixes.                                                                                                         |
+| `yarn run audit` | Fails on a known high or critical vulnerability in a dependency.                                                                    |
+
+Node runs the `.ts` files itself (type stripping), and the `#src/*` import alias is a Node subpath import
+(`imports` in `package.json`), so there is no build step and no path-mapping tool. Vitest compiles the `.ts` files
+itself and resolves the same `#src/*` imports; [vitest.config.ts](vitest.config.ts) holds its settings.
 
 `src/bin/sign.ts` and `src/bin/setup.ts` only connect the real process streams and the native pcsclite binding to
 `runSignCommand` in `src/features/sign/sign-command.ts` and `runSetupCommand` in
 `src/features/setup/setup-command.ts`. No test imports them, so they are not in the coverage report. Everything else
 is tested with fakes. [docs/architecture.md](docs/architecture.md) explains how `src/` is organized.
 
-🤖 CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs on every push: typecheck, Biome, `bun audit`, the
+🤖 CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs on every push: typecheck, Biome, `yarn npm audit`, the
 tests with coverage (the Codecov upload is disabled for now) and a Trivy scan. Dependabot proposes dependency and
 GitHub Actions updates weekly.
 

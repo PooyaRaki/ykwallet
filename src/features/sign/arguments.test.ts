@@ -1,5 +1,5 @@
 import { fakeAddress } from '#src/testing/faker.ts';
-import { expect, describe, test as it } from 'bun:test';
+import { expect, describe, test as it } from 'vitest';
 import { transactionJson } from '#src/testing/safe-tx-fixture.ts';
 import { parseCliArguments } from '#src/features/sign/arguments.ts';
 
@@ -7,7 +7,7 @@ const json = JSON.stringify(transactionJson());
 const checksummed = fakeAddress();
 /** The checksummed address with its first lower-case letter upper-cased, which breaks the checksum. */
 const badChecksum = checksummed.replace(/[a-f]/u, (letter) => letter.toUpperCase());
-const usage = "Usage: bun sign '<safe-tx-json>' [--signer 0x<address>] [--i-accept-insecure-card]";
+const usage = "Usage: yarn sign '<safe-tx-json>' [--signer 0x<address>] [--i-accept-insecure-card]";
 
 describe('parseCliArguments', () => {
   it('reads the transaction JSON with no options', () => {

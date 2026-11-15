@@ -1,4 +1,4 @@
-import { expect, describe, test as it } from 'bun:test';
+import { expect, describe, test as it } from 'vitest';
 import { fakeSetupCard } from '#src/testing/fake-setup-card.ts';
 import { fakeSetupPlan } from '#src/testing/fake-setup-plan.ts';
 import { writeSetup } from '#src/features/setup/card-writer.ts';

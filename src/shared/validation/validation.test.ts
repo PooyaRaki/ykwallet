@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { faker } from '@faker-js/faker';
 import { asError } from '#src/testing/as-error.ts';
-import { expect, describe, test as it } from 'bun:test';
+import { expect, describe, test as it } from 'vitest';
 import { parseWith } from '#src/shared/validation/validation.ts';
 
 /**

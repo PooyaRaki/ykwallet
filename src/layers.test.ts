@@ -1,12 +1,11 @@
-import { Glob } from 'bun';
 import { join } from 'node:path';
-import { readFileSync } from 'node:fs';
 import { faker } from '@faker-js/faker';
-import { expect, describe, test as it } from 'bun:test';
+import { globSync, readFileSync } from 'node:fs';
+import { expect, describe, test as it } from 'vitest';
 import { LAYER_RANK, SOURCE_IMPORT_PATTERN } from '#src/testing/layers.constants.ts';
 
 /** The `src/` folder: this test sits at its root. */
-const SOURCE_DIR: string = import.meta.dir;
+const SOURCE_DIR: string = import.meta.dirname;
 
 /**
  * Names the layer of a source file: its top folder under `src/`, or `features/<name>` inside a feature.
@@ -61,7 +60,7 @@ function violations(file: string, imports: readonly string[]): string[] {
  * @returns {Map<string, string[]>} Each file, relative to `src/`, with the `#src/` paths it imports.
  */
 function sourceImports(): Map<string, string[]> {
-  const files = [...new Glob('**/*.ts').scanSync({ cwd: SOURCE_DIR })].filter((file) => !file.endsWith('.test.ts'));
+  const files = globSync('**/*.ts', { cwd: SOURCE_DIR }).filter((file) => !file.endsWith('.test.ts'));
   return new Map(
     files.map((file) => {
       const source = readFileSync(join(SOURCE_DIR, file), 'utf8');

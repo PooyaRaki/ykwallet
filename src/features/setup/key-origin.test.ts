@@ -1,5 +1,5 @@
 import { asError } from '#src/testing/as-error.ts';
-import { expect, describe, test as it } from 'bun:test';
+import { expect, describe, test as it } from 'vitest';
 import { InputCancelledError } from '#src/terminal/input-cancelled-error.ts';
 import { failureOf, runPrompt, successOf } from '#src/testing/prompt-run.ts';
 import { askKeyOrigin, confirmNoBackup } from '#src/features/setup/key-origin.ts';

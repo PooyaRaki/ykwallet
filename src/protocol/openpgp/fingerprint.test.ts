@@ -1,4 +1,4 @@
-import { it, expect, describe } from 'bun:test';
+import { it, expect, describe } from 'vitest';
 import { secp256k1 } from '@noble/curves/secp256k1';
 import { hexBytes } from '#src/testing/hex-bytes.ts';
 import { fakeBytes, fakePublicKey, fakeTimestamp } from '#src/testing/faker.ts';

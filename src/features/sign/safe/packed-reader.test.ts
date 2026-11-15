@@ -1,6 +1,6 @@
 import { faker } from '@faker-js/faker';
 import { fakeBytes } from '#src/testing/faker.ts';
-import { expect, describe, test as it } from 'bun:test';
+import { expect, describe, test as it } from 'vitest';
 import { MALFORMED } from '#src/features/sign/safe/safe.constants.ts';
 import { PackedReader } from '#src/features/sign/safe/packed-reader.ts';
 

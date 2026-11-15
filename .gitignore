@@ -3,3 +3,4 @@ coverage/
 .superpowers/
 docs/superpowers/
 *.log
+.yarn/

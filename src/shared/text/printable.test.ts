@@ -1,7 +1,7 @@
 import { faker } from '@faker-js/faker';
+import { expect, describe, test as it } from 'vitest';
 import { fakeReaderName } from '#src/testing/faker.ts';
 import { char, escaped } from '#src/testing/unicode.ts';
-import { expect, describe, test as it } from 'bun:test';
 import { toPrintable } from '#src/shared/text/printable.ts';
 import { PRINTABLE_ASCII, CODE_POINT as CP } from '#src/testing/testing.constants.ts';
 

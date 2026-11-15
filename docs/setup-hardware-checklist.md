@@ -1,7 +1,7 @@
-# `bun setup` hardware checklist
+# `yarn setup` hardware checklist
 
-Run this by hand on a **spare** YubiKey (firmware 5.7 or later) before you use `bun setup` for a real key. The unit
-tests use a fake card; only this list shows how a real card behaves. Do not use `bun setup` for a real key until
+Run this by hand on a **spare** YubiKey (firmware 5.7 or later) before you use `yarn setup` for a real key. The unit
+tests use a fake card; only this list shows how a real card behaves. Do not use `yarn setup` for a real key until
 item 1 has passed.
 
 Use a clean, offline machine, and only throw-away seeds, addresses and PINs. Stop scdaemon first
@@ -20,19 +20,19 @@ right after the write it checks that PIN, hashed with the new KDF. Nothing has c
 
 1. Reset the card. Set a **non-default** admin PIN with gpg (`gpg --card-edit`, `admin`, `passwd`, option 3). Write
    it down.
-2. Run `bun setup`. Choose `y` for the KDF, and answer the other questions as you like. Type the non-default admin PIN
+2. Run `yarn setup`. Choose `y` for the KDF, and answer the other questions as you like. Type the non-default admin PIN
    when asked. Choose new PINs.
 3. Expected if the assumption is right: setup completes, prints the address, exits `0`. `gpg --card-status` shows
    `KDF setting ......: on`, and the new admin and user PINs both work (for example, change one with `gpg`).
 4. If the admin PIN check right after the "Turning on PIN hashing (KDF)…" line fails, the assumption is wrong. Stop:
    do not retry, since each try uses up one admin PIN try. Note the error line, reset the spare card, and report it.
-   Do not use `bun setup` with the KDF on this firmware.
+   Do not use `yarn setup` with the KDF on this firmware.
 
 Record the result here before going on: the admin PIN is the factory default after the KDF write: yes / no.
 
 ## 2. An empty card, every setting off
 
-1. Reset the card. Run `bun setup`, answer `N` to every setting (KDF, touch, PIN once), and `N` to the passphrase.
+1. Reset the card. Run `yarn setup`, answer `N` to every setting (KDF, touch, PIN once), and `N` to the passphrase.
    Choose new PINs when asked.
 2. Expected: the card is listed as `empty signature slot`, no overwrite question appears, and the address goes to
    stdout. Setup reminds you of the policy items that are still off.
@@ -41,13 +41,13 @@ Record the result here before going on: the admin PIN is the factory default aft
    `fixed` and PIN once). Then
    `gpg --card-status` shows `Signature PIN ....: forced`, `KDF setting ......: on`, and `ykman openpgp info` shows the
    signature touch policy as `Fixed`.
-5. `bun sign` with a test transaction signs, and the signature recovers to the address setup printed. Compare the
-   address with `bun sign`'s key list.
+5. `yarn sign` with a test transaction signs, and the signature recovers to the address setup printed. Compare the
+   address with `yarn sign`'s key list.
 
 ## 3. A card that already holds a key, touch `fixed`
 
 1. Put a key on the card with touch `fixed` (item 2, step 4, leaves the card in this state).
-2. Run `bun setup`. Expected: the card is listed with its address, setup shows the overwrite warning with that
+2. Run `yarn setup`. Expected: the card is listed with its address, setup shows the overwrite warning with that
    address, and any answer other than `overwrite` aborts with exit code `1` and nothing
    written (check with `gpg --card-status`). An empty line or a prefix of `overwrite` gives `Setup aborted by user`;
    other text gives an invalid-answer error.
@@ -58,7 +58,7 @@ Record the result here before going on: the admin PIN is the factory default aft
 
 ## 4. The seed restores the same address
 
-1. Reset the card and run `bun setup` with a passphrase. Write the 24 words on paper and note the passphrase.
+1. Reset the card and run `yarn setup` with a passphrase. Write the 24 words on paper and note the passphrase.
 2. In a wallet that supports a BIP-39 passphrase (for example a hardware wallet or MetaMask with an extra word),
    restore from the 24 words and the passphrase, at the path `m/44'/60'/0'/0/0`. The first Ethereum address must equal
    the address setup printed.
@@ -67,28 +67,28 @@ Record the result here before going on: the admin PIN is the factory default aft
 
 ## 5. Unplug during "Importing the key…"
 
-1. Reset the card. Run `bun setup` and, as soon as the line `Importing the key…` appears, unplug the YubiKey.
+1. Reset the card. Run `yarn setup` and, as soon as the line `Importing the key…` appears, unplug the YubiKey.
 2. Expected: an `Error:` line, exit code `1`, no address on stdout. With a retry question, answer `N`; setup says that no
    key was written and the seed you wrote down is on no card.
 3. Plug the card back in and run `gpg --card-status`. Record what state the slot is in (empty, an unreadable key, or a
-   key with an all-zero fingerprint), and whether `bun sign` lists the card: a key that did land is listed with its
+   key with an all-zero fingerprint), and whether `yarn sign` lists the card: a key that did land is listed with its
    address, though setup said no key was written. Then run setup again: it must succeed on that card.
 
 ## 6. A key generated on the YubiKey
 
-1. Reset the card. Run `bun setup`, answer `2` at "Where should the key be created?", `N` to every setting, and `y`
+1. Reset the card. Run `yarn setup`, answer `2` at "Where should the key be created?", `N` to every setting, and `y`
    to "Generate the key on the YubiKey? It cannot be backed up.". Choose new PINs when asked.
 2. Expected: no passphrase question and no seed screen. The progress shows `Generating the key on the YubiKey…`, the
    address goes to stdout, and the exit code is `0`.
 3. `gpg --card-status` shows the key attributes `secp256k1` for the signature key and a signature key fingerprint
    (not all zeros). The encryption and authentication slots are as they were.
-4. `bun sign` with a test transaction signs, and the signature recovers to the address setup printed.
-5. Put a key on the card with touch `fixed` (item 2, step 4), then run `bun setup` again, type `overwrite`, and answer
+4. `yarn sign` with a test transaction signs, and the signature recovers to the address setup printed.
+5. Put a key on the card with touch `fixed` (item 2, step 4), then run `yarn setup` again, type `overwrite`, and answer
    `2`. Record whether the card accepts GENERATE under touch `fixed`, or whether setup fails with an `Error:` line that
    names the key generation (and, if so, whether the old key is still on the card).
-6. Reset the card. Run `bun setup` with option `2` and, as soon as `Generating the key on the YubiKey…` appears,
+6. Reset the card. Run `yarn setup` with option `2` and, as soon as `Generating the key on the YubiKey…` appears,
    unplug the YubiKey. Answer `N` to the retry question. Expected: setup says the generation did not finish, exit code
-   `1`, no address on stdout. Plug the card back in and record what `gpg --card-status` and `bun sign`'s key list
+   `1`, no address on stdout. Plug the card back in and record what `gpg --card-status` and `yarn sign`'s key list
    show (no key, or a new key). Then run setup again: it must succeed on that card.
 
 ## Result
@@ -102,4 +102,4 @@ Record the result here before going on: the admin PIN is the factory default aft
 | 5. Unplug during the key import        |        |       |
 | 6. A key generated on the YubiKey      |        |       |
 
-Only when every item has passed, use `bun setup` for a real key.
+Only when every item has passed, use `yarn setup` for a real key.

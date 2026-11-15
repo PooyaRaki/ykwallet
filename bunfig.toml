@@ -1,9 +1,0 @@
-[install]
-exact = true
-frozenLockfile = true
-minimumReleaseAge = 604800 # 7 days
-auto = "disable"
-
-[test]
-preload = ["./src/testing/faker-seed.ts"]
-coverageThreshold = { lines = 0.99, functions = 1.0 }

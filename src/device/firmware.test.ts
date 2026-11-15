@@ -1,6 +1,6 @@
 import { faker } from '@faker-js/faker';
 import { hexBytes } from '#src/testing/hex-bytes.ts';
-import { expect, describe, test as it } from 'bun:test';
+import { expect, describe, test as it } from 'vitest';
 import { fakeFirmwareVersion } from '#src/testing/faker.ts';
 import { formatFirmware, isFirmwareOlderThan, parseFirmwareVersion } from '#src/device/firmware.ts';
 

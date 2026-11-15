@@ -1,5 +1,5 @@
 import { asError } from '#src/testing/as-error.ts';
-import { expect, describe, test as it } from 'bun:test';
+import { expect, describe, test as it } from 'vitest';
 import { RawTerminal } from '#src/terminal/raw-terminal.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import { parseWith } from '#src/shared/validation/validation.ts';

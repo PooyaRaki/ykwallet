@@ -1,6 +1,6 @@
 import { z, type ZodType } from 'zod';
 
-/** Any Node/Bun `Buffer`. */
+/** Any Node `Buffer`. */
 export const bufferSchema = z.instanceof(Buffer, { message: 'must be a Buffer' });
 
 /**

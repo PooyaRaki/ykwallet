@@ -1,4 +1,4 @@
-// The `bun sign` command. Read `runSignCommand` (at the bottom) first: it lists the whole flow, step by step.
+// The `yarn sign` command. Read `runSignCommand` (at the bottom) first: it lists the whole flow, step by step.
 import { type Hex, isAddressEqual } from 'viem';
 import { RawTerminal } from '#src/terminal/raw-terminal.ts';
 import { readMaskedInput } from '#src/terminal/tty-input.ts';
@@ -107,7 +107,7 @@ async function signInteractively(deps: CliDependencies, args: CliArguments, phas
 }
 
 /**
- * The `bun sign` command. The flow:
+ * The `yarn sign` command. The flow:
  *
  * 1. Parse the arguments, put the terminal in raw mode (fails at once without a TTY) and install the signal handlers.
  * 2. Validate the Safe transaction JSON and compute its safeTxHash locally. No card has been touched yet.

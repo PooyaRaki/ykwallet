@@ -1,6 +1,6 @@
 import { faker } from '@faker-js/faker';
 import { fakeBytes } from '#src/testing/faker.ts';
-import { expect, describe, test as it } from 'bun:test';
+import { expect, describe, test as it } from 'vitest';
 import { TWO_BYTE_TAG_MAX } from '#src/shared/encoding/encoding.constants.ts';
 import {
   formatTag,

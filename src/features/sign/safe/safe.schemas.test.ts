@@ -1,5 +1,5 @@
 import { getAddress, zeroAddress } from 'viem';
-import { expect, describe, test as it } from 'bun:test';
+import { expect, describe, test as it } from 'vitest';
 import { fakeHash, fakeUint } from '#src/testing/faker.ts';
 import { parseWith } from '#src/shared/validation/validation.ts';
 import { transactionJson } from '#src/testing/safe-tx-fixture.ts';

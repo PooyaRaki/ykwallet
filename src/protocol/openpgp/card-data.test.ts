@@ -1,7 +1,7 @@
 import { faker } from '@faker-js/faker';
 import { asError } from '#src/testing/as-error.ts';
 import { hexBytes } from '#src/testing/hex-bytes.ts';
-import { expect, describe, test as it } from 'bun:test';
+import { expect, describe, test as it } from 'vitest';
 import { fakeBytes, fakeSerial } from '#src/testing/faker.ts';
 import { MAX_KDF_ITERATION_OCTETS } from '#src/protocol/openpgp/card.constants.ts';
 import { applicationRelatedData, applicationRelatedContent } from '#src/testing/application-related-data.ts';

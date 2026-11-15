@@ -1,5 +1,5 @@
+import { expect, describe, test as it } from 'vitest';
 import { fakePublicKey } from '#src/testing/faker.ts';
-import { expect, describe, test as it } from 'bun:test';
 import { SEED_GRID_LINE, SETUP_WRITE_HEADER } from '#src/testing/testing.constants.ts';
 import {
   runSetup,

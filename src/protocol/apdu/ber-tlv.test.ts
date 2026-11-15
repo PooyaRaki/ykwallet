@@ -1,7 +1,7 @@
 import { faker } from '@faker-js/faker';
 import { fakeBytes } from '#src/testing/faker.ts';
 import { hexBytes } from '#src/testing/hex-bytes.ts';
-import { expect, describe, test as it } from 'bun:test';
+import { expect, describe, test as it } from 'vitest';
 import { findTlvValue, readBerLength, assertProgress } from '#src/protocol/apdu/ber-tlv.ts';
 
 /**

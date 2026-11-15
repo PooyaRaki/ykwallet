@@ -1,5 +1,5 @@
 /** Usage line. */
-export const USAGE = "Usage: bun sign '<safe-tx-json>' [--signer 0x<address>] [--i-accept-insecure-card]";
+export const USAGE = "Usage: yarn sign '<safe-tx-json>' [--signer 0x<address>] [--i-accept-insecure-card]";
 
 /** Prompt for the user PIN. */
 export const PIN_PROMPT = 'YubiKey user PIN: ';

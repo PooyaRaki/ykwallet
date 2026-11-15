@@ -1,7 +1,7 @@
 import { fakeCard } from '#src/testing/fake-card.ts';
 import { hexBytes } from '#src/testing/hex-bytes.ts';
 import { FakeReader } from '#src/testing/fake-reader.ts';
-import { spyOn, expect, describe, test as it } from 'bun:test';
+import { vi, expect, describe, test as it } from 'vitest';
 import { sendCommand } from '#src/protocol/apdu/apdu-transport.ts';
 import type { ApduCommand } from '#src/protocol/apdu/apdu.types.ts';
 import { READ_COMMANDS } from '#src/protocol/apdu/apdu.constants.ts';
@@ -40,15 +40,12 @@ describe('createTransmit allowlist', () => {
     const pin = Buffer.from(fakePin());
     const verify: ApduCommand = { ins: 0x20, params: [0x00, 0x81], data: pin, description: 'PIN', sensitive: true };
     const zeroFills: { before: Buffer; after: Buffer }[] = [];
-    const originalFill = Buffer.prototype.fill;
-    const fill = spyOn(Buffer.prototype, 'fill').mockImplementation(function (
-      this: Buffer,
-      ...args: Parameters<Buffer['fill']>
-    ) {
+    const originalFill: Buffer['fill'] = Buffer.prototype.fill;
+    const fill = vi.spyOn(Buffer.prototype, 'fill').mockImplementation(function (this: Buffer, ...args: unknown[]) {
       const before = Buffer.from(this);
-      const result = originalFill.apply(this, args);
+      Reflect.apply(originalFill, this, args);
       zeroFills.push({ before, after: Buffer.from(this) });
-      return result;
+      return this;
     });
     try {
       await expect(sendCommand(transmit, verify)).rejects.toThrow('INS=20 P1=00 P2=81');

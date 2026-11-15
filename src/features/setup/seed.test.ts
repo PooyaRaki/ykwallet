@@ -1,5 +1,5 @@
 import { faker } from '@faker-js/faker';
-import { it, expect, describe } from 'bun:test';
+import { it, expect, describe } from 'vitest';
 import { validateMnemonic } from '@scure/bip39';
 import { mnemonicToAccount } from 'viem/accounts';
 import { asError } from '#src/testing/as-error.ts';

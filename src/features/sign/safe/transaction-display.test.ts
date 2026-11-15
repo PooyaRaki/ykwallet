@@ -1,7 +1,7 @@
 import { zeroAddress, type Address } from 'viem';
 import { fakeAddress } from '#src/testing/faker.ts';
+import { expect, describe, test as it } from 'vitest';
 import { char, escaped } from '#src/testing/unicode.ts';
-import { expect, describe, test as it } from 'bun:test';
 import { encodeTestCall } from '#src/testing/test-calldata.ts';
 import { parseWith } from '#src/shared/validation/validation.ts';
 import { transactionJson } from '#src/testing/safe-tx-fixture.ts';

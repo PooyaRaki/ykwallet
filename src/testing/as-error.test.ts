@@ -1,6 +1,6 @@
 import { faker } from '@faker-js/faker';
 import { asError } from '#src/testing/as-error.ts';
-import { expect, describe, test as it } from 'bun:test';
+import { expect, describe, test as it } from 'vitest';
 
 describe('asError', () => {
   it('returns an Error unchanged', () => {

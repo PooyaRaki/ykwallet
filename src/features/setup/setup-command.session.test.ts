@@ -1,5 +1,5 @@
+import { expect, describe, test as it } from 'vitest';
 import { fakeReaderName } from '#src/testing/faker.ts';
-import { expect, describe, test as it } from 'bun:test';
 import { FakeReader } from '#src/testing/fake-reader.ts';
 import { FakeSignals } from '#src/testing/fake-signals.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';

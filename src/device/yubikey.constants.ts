@@ -37,4 +37,4 @@ export const MIN_KDF_FIRMWARE: FirmwareVersion = { major: 5, minor: 2, patch: 0 
 export const REQUIRED_TOUCH_POLICIES: readonly TouchPolicy[] = ['on', 'fixed'];
 
 /** Error message for a card whose signature slot holds no key. */
-export const EMPTY_SLOT_MESSAGE = 'Signature slot is empty (run bun setup first)';
+export const EMPTY_SLOT_MESSAGE = 'Signature slot is empty (run yarn setup first)';

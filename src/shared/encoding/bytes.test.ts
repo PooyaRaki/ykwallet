@@ -1,5 +1,5 @@
 import { faker } from '@faker-js/faker';
-import { expect, describe, test as it } from 'bun:test';
+import { expect, describe, test as it } from 'vitest';
 import { fakeByte, fakeBytes } from '#src/testing/faker.ts';
 import { readByte, concatBytes } from '#src/shared/encoding/bytes.ts';
 

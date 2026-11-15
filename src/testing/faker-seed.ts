@@ -1,8 +1,9 @@
-// Seeds faker once per test run and prints the seed.
-import process from 'node:process';
+// Seeds faker in every test file with the run's seed, which `faker-seed-reporter.ts` chose.
+import { vi, inject } from 'vitest';
 import { faker } from '@faker-js/faker';
 
-// biome-ignore lint/style/noProcessEnv: test-only seed override, read once at preload.
-const { FAKER_SEED: requested }: NodeJS.ProcessEnv = process.env;
-const seed = requested === undefined ? faker.seed() : faker.seed(Number(requested));
-process.stderr.write(`faker seed: ${seed} (replay with FAKER_SEED=${seed})\n`);
+// Workers are shared between test files (`isolate: false`). Dropping the module cache makes every file import its
+// modules afresh, so a module that calls faker when it loads (`safe-tx-fixture.constants.ts`) draws from this file's
+// seeded sequence, and `FAKER_SEED` replays a file the same way whichever files ran before it in the worker.
+vi.resetModules();
+faker.seed(inject('fakerSeed'));

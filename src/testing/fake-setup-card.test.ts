@@ -1,6 +1,6 @@
 import { publicKeyToAddress } from 'viem/accounts';
 import { hexBytes } from '#src/testing/hex-bytes.ts';
-import { expect, describe, test as it } from 'bun:test';
+import { expect, describe, test as it } from 'vitest';
 import { bufferToHex } from '#src/shared/encoding/hex.ts';
 import { fakeSetupCard } from '#src/testing/fake-setup-card.ts';
 import { fakeBytes, fakePublicKey } from '#src/testing/faker.ts';

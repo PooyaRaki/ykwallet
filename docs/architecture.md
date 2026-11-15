@@ -5,7 +5,7 @@ How `src/` is organized, and the rules that keep it that way.
 ## Layers
 
 The code is split into layers. A file may import from its own layer or from a layer below it, never from a layer
-above. `bun sign` and `bun setup` are two features on top; they share `features/common` but never import each other.
+above. `yarn sign` and `yarn setup` are two features on top; they share `features/common` but never import each other.
 
 ```text
  bin                    entry points: wire process streams, signals and PC/SC into a command
@@ -34,9 +34,9 @@ never does.
 | Folder                | What it holds                                                                                          |
 | --------------------- | ------------------------------------------------------------------------------------------------------ |
 | `bin/`                | `sign.ts` and `setup.ts`. Nothing else: they pass the real process and PC/SC binding to a command.     |
-| `features/sign/`      | `bun sign`: arguments, card policy gate, transaction confirmation and the signing session.             |
+| `features/sign/`      | `yarn sign`: arguments, card policy gate, transaction confirmation and the signing session.            |
 | `features/sign/safe/` | The Safe transaction: schema, EIP-712 hash, calldata and MultiSend decoding, display, owner signature. |
-| `features/setup/`     | `bun setup`: prompts, seed phrase, key origin, the card writer and the check after writing.            |
+| `features/setup/`     | `yarn setup`: prompts, seed phrase, key origin, the card writer and the check after writing.           |
 | `features/common/`    | The key list prompt and the PIN tries check, used by both commands.                                    |
 | `terminal/`           | Raw mode, visible and masked line input, signal handling and failure reporting.                        |
 | `device/`             | PC/SC reader discovery and waiting, card probing, firmware and card policy, the card session.          |

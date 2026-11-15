@@ -1,5 +1,5 @@
 import { hexBytes } from '#src/testing/hex-bytes.ts';
-import { expect, describe, test as it } from 'bun:test';
+import { expect, describe, test as it } from 'vitest';
 import { fakePin, fakeBytes } from '#src/testing/faker.ts';
 import { sendCommand } from '#src/protocol/apdu/apdu-transport.ts';
 import type { Transmit, ApduCommand } from '#src/protocol/apdu/apdu.types.ts';

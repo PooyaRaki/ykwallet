@@ -1,7 +1,7 @@
 import { faker } from '@faker-js/faker';
 import { encodeFunctionData } from 'viem';
 import { fakeAddress } from '#src/testing/faker.ts';
-import { expect, describe, test as it } from 'bun:test';
+import { expect, describe, test as it } from 'vitest';
 import { testAbi } from '#src/testing/test-abi.constants.ts';
 import { encodeTestCall } from '#src/testing/test-calldata.ts';
 

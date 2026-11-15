@@ -1,5 +1,5 @@
 import { faker } from '@faker-js/faker';
-import { expect, describe, test as it } from 'bun:test';
+import { expect, describe, test as it } from 'vitest';
 import { size, slice, concat, type Hex, maxUint256 } from 'viem';
 import { packMultiSend } from '#src/testing/multisend-fixture.ts';
 import { parseMultiSendTransactions } from '#src/features/sign/safe/multisend.ts';

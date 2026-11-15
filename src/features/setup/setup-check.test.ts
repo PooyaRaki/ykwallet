@@ -1,6 +1,6 @@
 import { hexBytes } from '#src/testing/hex-bytes.ts';
+import { expect, describe, test as it } from 'vitest';
 import { addressOf } from '#src/testing/address-of.ts';
-import { expect, describe, test as it } from 'bun:test';
 import { createKdfDo } from '#src/protocol/openpgp/kdf.ts';
 import { checkSetup } from '#src/features/setup/setup-check.ts';
 import { fakeSetupCard } from '#src/testing/fake-setup-card.ts';

@@ -1,7 +1,7 @@
 import { fakePublicKey } from '#src/testing/faker.ts';
 import { SealedSecret } from '#src/shared/secrets/sealed-secret.ts';
 import { SETUP_WRITE_HEADER } from '#src/testing/testing.constants.ts';
-import { spyOn, expect, afterAll, describe, beforeEach, test as it } from 'bun:test';
+import { vi, expect, afterAll, describe, beforeEach, test as it } from 'vitest';
 import { runSetup, errorLines, slotAddress, cardInReader, plainSetupAnswers } from '#src/testing/setup-run.ts';
 import {
   SAFE_OWNER_NOTE,
@@ -92,9 +92,13 @@ describe('runSetupCommand key write', () => {
 });
 
 describe('runSetupCommand sealed key', () => {
-  const destroy = spyOn(SealedSecret.prototype, 'destroy');
-  beforeEach(() => destroy.mockClear());
-  afterAll(() => destroy.mockRestore());
+  const destroy = vi.spyOn(SealedSecret.prototype, 'destroy');
+  beforeEach(() => {
+    destroy.mockClear();
+  });
+  afterAll(() => {
+    destroy.mockRestore();
+  });
 
   it.each([
     ['succeeds', {}, []],

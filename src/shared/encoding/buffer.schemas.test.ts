@@ -1,6 +1,6 @@
 import { faker } from '@faker-js/faker';
 import { fakeBytes } from '#src/testing/faker.ts';
-import { expect, describe, test as it } from 'bun:test';
+import { expect, describe, test as it } from 'vitest';
 import { bufferSchema, bufferOfLength } from '#src/shared/encoding/buffer.schemas.ts';
 
 describe('bufferSchema', () => {

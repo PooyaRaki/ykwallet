@@ -1,5 +1,5 @@
 import { fakeBytes } from '#src/testing/faker.ts';
-import { expect, describe, test as it } from 'bun:test';
+import { expect, describe, test as it } from 'vitest';
 import { seedKeyOf, fakeSetupPlan } from '#src/testing/fake-setup-plan.ts';
 
 describe('seedKeyOf', () => {

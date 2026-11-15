@@ -180,8 +180,8 @@ export const NEW_PIN_RULES: Readonly<Record<PinReference, NewPinRules>> = {
 /** Words per row of the seed grid. */
 export const SEED_COLUMNS = 4;
 
-/** Usage line of `bun setup`, which takes no arguments. */
-export const SETUP_USAGE = 'Usage: bun setup';
+/** Usage line of `yarn setup`, which takes no arguments. */
+export const SETUP_USAGE = 'Usage: yarn setup';
 
 /** Asked after a failed key import or generation, by where the key is made. */
 export const RETRY_KEY_QUESTION: Readonly<Record<KeyOrigin, string>> = {
@@ -208,14 +208,14 @@ export const NO_BACKUP_QUESTION = 'Generate the key on the YubiKey? It cannot be
 /** Shown on stderr after the address. */
 export const SAFE_OWNER_NOTE = 'Add this address as a Safe owner.\n';
 
-/** Starts the reminder of a `bun sign` policy item the user chose to leave off. */
-export const POLICY_REMINDER_PREFIX = 'Still off, so bun sign refuses this card until it is on: ';
+/** Starts the reminder of a `yarn sign` policy item the user chose to leave off. */
+export const POLICY_REMINDER_PREFIX = 'Still off, so yarn sign refuses this card until it is on: ';
 
 /** Follows the name of a chosen setting that does not read back as on after the write. */
 export const SETTING_NOT_ON_SUFFIX = 'is not on after writing it';
 
 /** What to do when a chosen setting reads back off. */
-export const SETTING_NOT_ON_ADVICE = 'check the card with gpg --card-status before using it with bun sign';
+export const SETTING_NOT_ON_ADVICE = 'check the card with gpg --card-status before using it with yarn sign';
 
 /** Starts the error of a write after the key import or generation that failed, or of a setting that reads back off. */
 export const KEY_ON_CARD_PREFIX = 'The key is on the card, but ';
@@ -223,7 +223,7 @@ export const KEY_ON_CARD_PREFIX = 'The key is on the card, but ';
 /** What to do after each write that follows the key import or generation fails. */
 export const FAILED_STEP_ADVICE: Readonly<Record<KeySettingStepName, string>> = {
   fingerprint:
-    'gpg and ykman may show the slot as empty or with the old fingerprint, though bun sign can use the key; ' +
+    'gpg and ykman may show the slot as empty or with the old fingerprint, though yarn sign can use the key; ' +
     'run setup again only if you accept a new key and address',
   'generation time': 'this is cosmetic',
   'touch policy': 'set it with ykman openpgp keys set-touch sig fixed',

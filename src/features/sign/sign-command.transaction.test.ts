@@ -1,6 +1,6 @@
 import type { Hex } from 'viem';
 import { fakeCard } from '#src/testing/fake-card.ts';
-import { expect, describe, test as it } from 'bun:test';
+import { expect, describe, test as it } from 'vitest';
 import { FakeReader } from '#src/testing/fake-reader.ts';
 import { parseWith } from '#src/shared/validation/validation.ts';
 import { multiSendData } from '#src/testing/multisend-fixture.ts';

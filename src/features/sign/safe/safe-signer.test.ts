@@ -1,6 +1,6 @@
 import { type Hex, recoverAddress } from 'viem';
 import { fakeCard } from '#src/testing/fake-card.ts';
-import { expect, describe, test as it } from 'bun:test';
+import { expect, describe, test as it } from 'vitest';
 import { fakePin, fakeHash } from '#src/testing/faker.ts';
 import { signSafeTxHash } from '#src/features/sign/safe/safe-signer.ts';
 

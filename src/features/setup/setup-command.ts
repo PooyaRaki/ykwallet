@@ -1,4 +1,4 @@
-// The `bun setup` command. Read `runSetupCommand` (at the bottom) first: it lists the whole flow, step by step.
+// The `yarn setup` command. Read `runSetupCommand` (at the bottom) first: it lists the whole flow, step by step.
 import { publicKeyToAddress } from 'viem/accounts';
 import { bufferToHex } from '#src/shared/encoding/hex.ts';
 import { RawTerminal } from '#src/terminal/raw-terminal.ts';
@@ -278,7 +278,7 @@ function reportResult(result: SetupResult, deps: SetupDependencies): void {
 }
 
 /**
- * The `bun setup` command. The flow:
+ * The `yarn setup` command. The flow:
  *
  * 1. Refuse any argument, put the terminal in raw mode (fails at once without a TTY) and install the signal handlers.
  * 2. Discover the connected YubiKeys, read-only (an empty signature slot is a valid choice), and let the user pick one.
@@ -296,7 +296,7 @@ function reportResult(result: SetupResult, deps: SetupDependencies): void {
  *    its fingerprint and time, settings.
  * 10. Check the key read back from the card (a mismatch is fatal: no address), read back the chosen settings, and close
  *     the session with a card reset.
- * 11. Print the address to stdout, and on stderr the Safe owner note and any `bun sign` policy item still off. If a
+ * 11. Print the address to stdout, and on stderr the Safe owner note and any `yarn sign` policy item still off. If a
  *     write after the key step failed, or a chosen setting reads back off, an `Error:` line names it instead of the
  *     note, and the exit code is 1.
  * 12. Zero every PIN and passphrase buffer and destroy a sealed key, on every path that returns or throws (a signal

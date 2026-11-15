@@ -1,7 +1,7 @@
 import type { Hex } from 'viem';
 import { asError } from '#src/testing/as-error.ts';
+import { expect, describe, test as it } from 'vitest';
 import { char, escaped } from '#src/testing/unicode.ts';
-import { expect, describe, test as it } from 'bun:test';
 import { lowerCaseHex } from '#src/shared/encoding/hex.ts';
 import { RawTerminal } from '#src/terminal/raw-terminal.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';

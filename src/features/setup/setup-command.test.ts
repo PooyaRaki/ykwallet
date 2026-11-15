@@ -1,7 +1,7 @@
 import { faker } from '@faker-js/faker';
 import { validateMnemonic } from '@scure/bip39';
+import { expect, describe, test as it } from 'vitest';
 import { addressOf } from '#src/testing/address-of.ts';
-import { expect, describe, test as it } from 'bun:test';
 import { wordlist } from '@scure/bip39/wordlists/english';
 import { allResetAndReleased } from '#src/testing/sign-run.ts';
 import { deriveSigningKey } from '#src/features/setup/seed.ts';

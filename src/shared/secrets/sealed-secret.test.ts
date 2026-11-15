@@ -1,6 +1,6 @@
 import { faker } from '@faker-js/faker';
 import { fakeBytes } from '#src/testing/faker.ts';
-import { it, mock, expect, describe } from 'bun:test';
+import { it, vi, expect, describe } from 'vitest';
 import { SealedSecret } from '#src/shared/secrets/sealed-secret.ts';
 
 describe('SealedSecret', () => {
@@ -46,7 +46,7 @@ describe('SealedSecret', () => {
   });
 
   it('draws a 32-byte key and a fresh 24-byte nonce for every seal', () => {
-    const random = mock(fakeBytes);
+    const random = vi.fn(fakeBytes);
     const bytes = fakeBytes(32);
 
     SealedSecret.seal(Buffer.from(bytes), random);

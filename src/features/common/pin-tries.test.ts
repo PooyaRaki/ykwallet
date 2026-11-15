@@ -1,7 +1,7 @@
 import { fakePin } from '#src/testing/faker.ts';
 import { asError } from '#src/testing/as-error.ts';
+import { expect, describe, test as it } from 'vitest';
 import { runPrompt } from '#src/testing/prompt-run.ts';
-import { expect, describe, test as it } from 'bun:test';
 import { confirmPinTries } from '#src/features/common/pin-tries.ts';
 import type { PinReference } from '#src/protocol/openpgp/card.types.ts';
 import { InputCancelledError } from '#src/terminal/input-cancelled-error.ts';

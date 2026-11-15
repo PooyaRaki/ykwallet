@@ -1,4 +1,4 @@
-import { expect, describe, test as it } from 'bun:test';
+import { expect, describe, test as it } from 'vitest';
 import type { CardInfo } from '#src/device/yubikey.types.ts';
 import { fakeBytes, fakeSerial } from '#src/testing/faker.ts';
 import { evaluateCardPolicy, describeCardRecommendations } from '#src/device/card-policy.ts';

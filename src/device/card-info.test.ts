@@ -1,5 +1,5 @@
 import { hexBytes } from '#src/testing/hex-bytes.ts';
-import { expect, describe, test as it } from 'bun:test';
+import { expect, describe, test as it } from 'vitest';
 import { readCardInfo } from '#src/device/card-info.ts';
 import { fakeBytes, fakeSerial } from '#src/testing/faker.ts';
 import type { Transmit } from '#src/protocol/apdu/apdu.types.ts';

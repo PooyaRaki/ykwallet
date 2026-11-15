@@ -1,5 +1,5 @@
 import { hexBytes } from '#src/testing/hex-bytes.ts';
-import { expect, describe, test as it } from 'bun:test';
+import { expect, describe, test as it } from 'vitest';
 import { fakePin, fakeBytes } from '#src/testing/faker.ts';
 import { answering } from '#src/testing/recording-transmit.ts';
 import type { KdfParameters } from '#src/protocol/openpgp/card.types.ts';

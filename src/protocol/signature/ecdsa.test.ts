@@ -1,5 +1,5 @@
 import { fakeBytes } from '#src/testing/faker.ts';
-import { expect, describe, test as it } from 'bun:test';
+import { expect, describe, test as it } from 'vitest';
 import { toLowS, parseRawSignature } from '#src/protocol/signature/ecdsa.ts';
 import { SECP256K1_N, SECP256K1_HALF_N } from '#src/protocol/signature/signature.constants.ts';
 

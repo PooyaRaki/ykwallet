@@ -7,7 +7,9 @@ Rules for any agent (or human) changing this repository. They are mandatory.
 - Use faker (`@faker-js/faker`) for all test data. Never hard-code values a generator can produce: addresses, hashes, bytes, PINs, serials, reader names, amounts, strings.
 - Fixed values are allowed only where the value itself is under test: protocol constants (APDU headers, status words, tags), published test vectors, and boundary or malformed inputs (0, -1, NaN, max length + 1).
 - Reuse the helpers in [src/testing/faker.ts](src/testing/faker.ts) and add new generators there instead of inlining them in a test. Shared test helpers live in [src/testing/](src/testing/), never copied into test files.
-- Faker is seeded once per run by [src/testing/faker-seed.ts](src/testing/faker-seed.ts). Replay a failing run with `FAKER_SEED=<seed> bun test`.
+- Faker gets one seed per run: [src/testing/faker-seed-reporter.ts](src/testing/faker-seed-reporter.ts) picks it and prints it only when the run fails, and [src/testing/faker-seed.ts](src/testing/faker-seed.ts) applies it in every test file. Replay a failing run with `FAKER_SEED=<seed> yarn test`.
+- Tests run on Vitest ([vitest.config.ts](vitest.config.ts)). Import test functions from `vitest` (`vi.fn`, `vi.spyOn`); the string matchers `toStartWith` and `toEndWith` come from [src/testing/string-matchers.ts](src/testing/string-matchers.ts). Vitest runs ES modules, whose exports cannot be spied on: observe a side effect (a `Buffer` call, a fake) instead.
+- Test files run in parallel and share worker processes (`isolate: false`): restore every spy (`mockRestore`) and undo every change to a global before the file ends, or it leaks into the next file.
 
 ## Type safety
 
@@ -70,7 +72,7 @@ Rules for any agent (or human) changing this repository. They are mandatory.
 
 ## Before finishing
 
-Run `bun run check` (Biome, `tsc --noEmit`, and tests with coverage) and make sure it passes.
+Run `yarn run check` (Biome, `tsc --noEmit`, and Vitest with coverage) and make sure it passes.
 
 ## Commits
 

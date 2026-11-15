@@ -1,5 +1,5 @@
 import { faker } from '@faker-js/faker';
-import { expect, describe, test as it } from 'bun:test';
+import { expect, describe, test as it } from 'vitest';
 import { askSettings } from '#src/features/setup/setup-choices.ts';
 import type { TouchPolicy } from '#src/protocol/openpgp/card.types.ts';
 import { fakeKdfOn, fakeCardInfo } from '#src/testing/fake-card-info.ts';

@@ -1,6 +1,7 @@
 version: 2
 updates:
-  - package-ecosystem: bun
+  # Yarn 4: Dependabot reads package.json and yarn.lock and respects .yarnrc.yml (no install scripts).
+  - package-ecosystem: npm
     directory: /
     schedule:
       interval: weekly

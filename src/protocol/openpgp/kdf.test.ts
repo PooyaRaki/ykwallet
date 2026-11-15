@@ -1,4 +1,4 @@
-import { expect, describe, test as it } from 'bun:test';
+import { expect, describe, test as it } from 'vitest';
 import { fakePin, fakeBytes } from '#src/testing/faker.ts';
 import { parseKdfDo } from '#src/protocol/openpgp/card-data.ts';
 import type { KdfParameters } from '#src/protocol/openpgp/card.types.ts';

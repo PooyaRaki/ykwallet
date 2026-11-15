@@ -1,6 +1,6 @@
 import { faker } from '@faker-js/faker';
 import { asError } from '#src/testing/as-error.ts';
-import { expect, describe, test as it } from 'bun:test';
+import { expect, describe, test as it } from 'vitest';
 import { fakeCardInfo } from '#src/testing/fake-card-info.ts';
 import { fakeNewPin, fakePassphrase } from '#src/testing/faker.ts';
 import type { SettingsPlan } from '#src/features/setup/setup.types.ts';
