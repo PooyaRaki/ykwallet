@@ -279,6 +279,9 @@ exchange is a backup: if the YubiKey is lost, the owner key can be restored.
   `yarn.lock` checksum fails the install, and every lockfile entry is checked against the registry, so a tampered
   `yarn.lock` cannot point at a different package.
 - `.yarnrc.yml` sets `enableStrictSettings: true`: a misspelled setting aborts Yarn instead of being silently ignored.
+- Dependabot waits before proposing a release: 7 days for patches, 14 for minors, 30 for majors, for both npm packages
+  and GitHub Actions. Security updates are not delayed. Every action is pinned to a commit SHA, including the
+  composite actions in `.github/actions/`.
 - `yarn sign` and `yarn setup` run `node` on the sources in `src/bin/`. Node never installs anything at run time, so
   only the locked dependencies in `node_modules` can be loaded.
 - The runtime dependencies are `@noble/curves`, `@noble/hashes`, `viem`, `zod` and `@pokusew/pcsclite`.

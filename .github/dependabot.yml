@@ -7,13 +7,33 @@ updates:
       interval: weekly
     open-pull-requests-limit: 20
     versioning-strategy: increase
+    # Wait before proposing a new release, so a compromised version can be caught and pulled first.
+    # Security updates are not delayed.
     cooldown:
       default-days: 7
+      semver-major-days: 30
+      semver-minor-days: 14
+      semver-patch-days: 7
+    commit-message:
+      prefix: "build(deps)"
+    labels:
+      - dependencies
 
+  # Workflow actions are pinned to commit SHAs; Dependabot bumps the SHA and its version comment.
+  # The composite actions under .github/actions are listed too: "/" alone only scans .github/workflows.
   - package-ecosystem: github-actions
-    directory: /
+    directories:
+      - /
+      - /.github/actions/*
     schedule:
       interval: weekly
     open-pull-requests-limit: 10
     cooldown:
       default-days: 7
+      semver-major-days: 30
+      semver-minor-days: 14
+      semver-patch-days: 7
+    commit-message:
+      prefix: "ci(deps)"
+    labels:
+      - dependencies
