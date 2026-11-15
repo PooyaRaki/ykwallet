@@ -2,7 +2,7 @@ import { describe, expect, test as it } from 'bun:test';
 import { fakeCard } from '#src/testing/fake-card.ts';
 import { FakeReader } from '#src/testing/fake-reader.ts';
 import { FakeContext } from '#src/testing/fake-context.ts';
-import { fakeReaderName, fakeReaderNames } from '#src/testing/faker.ts';
+import { fakeReaderNames } from '#src/testing/faker.ts';
 import { EMPTY_SLOT_MESSAGE } from '#src/yubikey/yubikey.constants.ts';
 import {
   discoverSetupCandidates,
@@ -34,10 +34,14 @@ describe('readKeyIdentity', () => {
 });
 
 describe('readKeyIdentity with an empty signature slot', () => {
-  it('refuses the card without reading the public key', async () => {
-    const card = fakeCard({ fingerprint: Buffer.alloc(20) });
+  it('refuses a card whose fingerprint is all zero and whose public key cannot be read (6A88)', async () => {
+    const card = fakeCard({ emptySlot: true });
     await expect(readKeyIdentity(card.transmit)).rejects.toThrow(EMPTY_SLOT_MESSAGE);
-    expect(card.headers).not.toContain('00478100');
+  });
+
+  it('accepts a key imported without a fingerprint: an all-zero fingerprint with a readable public key', async () => {
+    const card = fakeCard({ fingerprint: Buffer.alloc(20) });
+    expect(await readKeyIdentity(card.transmit)).toMatchObject({ address: card.address });
   });
 });
 
@@ -47,12 +51,31 @@ describe('readSlotIdentity', () => {
     expect(await readSlotIdentity(card.transmit)).toMatchObject({ address: card.address });
   });
 
-  it('returns an undefined address for an all-zero fingerprint, without reading the public key', async () => {
-    const card = fakeCard({ fingerprint: Buffer.alloc(20) });
+  it('returns an undefined address for an all-zero fingerprint and a public key read refused with 6A88', async () => {
+    const card = fakeCard({ emptySlot: true });
     const identity = await readSlotIdentity(card.transmit);
     expect(identity.address).toBeUndefined();
     expect(identity.info.serial).toBe(card.serial);
-    expect(card.headers).not.toContain('00478100');
+  });
+
+  it('returns the address of a key whose fingerprint is all zero', async () => {
+    const card = fakeCard({ fingerprint: Buffer.alloc(20) });
+    expect(await readSlotIdentity(card.transmit)).toMatchObject({ address: card.address });
+  });
+
+  it('fails when a fingerprint is set but the public key cannot be read', async () => {
+    const empty = fakeCard({ emptySlot: true });
+    const card = fakeCard();
+    /**
+     * Answers like `card`, but refuses READ PUBLIC KEY as `empty` does.
+     *
+     * @param {Buffer} apdu - The command APDU.
+     *
+     * @returns {Promise<Buffer>} The response.
+     */
+    const transmit = (apdu: Buffer): Promise<Buffer> =>
+      apdu.subarray(0, 4).toString('hex').toUpperCase() === '00478100' ? empty.transmit(apdu) : card.transmit(apdu);
+    await expect(readSlotIdentity(transmit)).rejects.toThrow('6A88');
   });
 });
 
@@ -89,29 +112,36 @@ describe('discoverYubiKeys', () => {
 });
 
 describe('empty cards in discovery', () => {
-  it('discoverYubiKeys lists an empty card as unavailable and never reads its public key', async () => {
+  it('discoverYubiKeys lists an empty card as unavailable, and a key without a fingerprint with its address', async () => {
     const context = new FakeContext();
-    const readerName = fakeReaderName();
-    const empty = fakeCard({ fingerprint: Buffer.alloc(20) });
+    const [emptyReader = '', keyedReader = ''] = fakeReaderNames(2);
+    const empty = fakeCard({ emptySlot: true });
+    const keyed = fakeCard({ fingerprint: Buffer.alloc(20) });
     const pending = discoverYubiKeys(() => context, timing);
-    context.attach(new FakeReader(readerName, { card: empty }));
-    expect(await pending).toEqual([{ available: false, readerName, reason: EMPTY_SLOT_MESSAGE }]);
-    expect(empty.headers).not.toContain('00478100');
+    context.attach(new FakeReader(emptyReader, { card: empty }));
+    context.attach(new FakeReader(keyedReader, { card: keyed }));
+    expect(await pending).toMatchObject([
+      { available: false, readerName: emptyReader, reason: EMPTY_SLOT_MESSAGE },
+      { available: true, readerName: keyedReader, address: keyed.address },
+    ]);
   });
 
-  it('discoverSetupCandidates lists an empty card as available with no address, and a keyed card with its address', async () => {
+  it('discoverSetupCandidates lists an empty card with no address, and keyed cards with their address', async () => {
     const context = new FakeContext();
-    const [emptyReader = '', busyReader = '', keyedReader = ''] = fakeReaderNames(3);
-    const empty = fakeCard({ fingerprint: Buffer.alloc(20) });
+    const [emptyReader = '', busyReader = '', keyedReader = '', unprintedReader = ''] = fakeReaderNames(4);
+    const empty = fakeCard({ emptySlot: true });
     const keyed = fakeCard();
+    const unprinted = fakeCard({ fingerprint: Buffer.alloc(20) });
     const pending = discoverSetupCandidates(() => context, timing);
     context.attach(new FakeReader(emptyReader, { card: empty }));
     context.attach(new FakeReader(busyReader, { connectError: new Error('Sharing violation') }));
     context.attach(new FakeReader(keyedReader, { card: keyed }));
+    context.attach(new FakeReader(unprintedReader, { card: unprinted }));
     expect(await pending).toMatchObject([
       { available: true, readerName: emptyReader, serial: empty.serial, address: undefined },
       { available: false, readerName: busyReader, reason: 'Sharing violation' },
       { available: true, readerName: keyedReader, serial: keyed.serial, address: keyed.address },
+      { available: true, readerName: unprintedReader, serial: unprinted.serial, address: unprinted.address },
     ]);
   });
 });

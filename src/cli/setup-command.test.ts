@@ -5,6 +5,7 @@ import { wordlist } from '@scure/bip39/wordlists/english';
 import { publicKeyToAddress } from 'viem/accounts';
 import {
   ADMIN_PIN_PROMPT,
+  OVERWRITE_PROMPT,
   POLICY_REMINDER_PREFIX,
   SAFE_OWNER_NOTE,
   SETTINGS_INTRO,
@@ -118,6 +119,16 @@ describe('runSetupCommand', () => {
     const { exitCode, stdout, stderr } = await runSetup([], [[reader]], ['y\r', 'n\r']);
     expect(exitCode).toBe(1);
     expect(stdout).toBe('');
+    expect(stderr).toContain(addressOf(publicKey));
+    expect(writeHeaders(card.headers)).toEqual([]);
+  });
+
+  it('asks for "overwrite" when the slot holds a key whose fingerprint is all zero', async () => {
+    const publicKey = fakePublicKey();
+    const { card, reader } = cardInReader({ publicKey, fingerprint: Buffer.alloc(20) });
+    const { exitCode, stderr } = await runSetup([], [[reader]], ['y\r', 'n\r']);
+    expect(exitCode).toBe(1);
+    expect(stderr).toContain(OVERWRITE_PROMPT);
     expect(stderr).toContain(addressOf(publicKey));
     expect(writeHeaders(card.headers)).toEqual([]);
   });

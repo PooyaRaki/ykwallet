@@ -52,6 +52,17 @@ function startingAdminPin(options: FakeSetupCardOptions): Buffer {
 }
 
 /**
+ * Gives the fingerprint a card starts with when the test does not choose one.
+ *
+ * @param {Buffer | undefined} publicKey - The key in the signature slot, or `undefined` for an empty slot.
+ *
+ * @returns {Buffer} All zero for an empty slot, else a random fingerprint.
+ */
+function startingFingerprint(publicKey: Buffer | undefined): Buffer {
+  return publicKey === undefined ? Buffer.alloc(FINGERPRINT_LENGTH) : fakeBytes(FINGERPRINT_LENGTH);
+}
+
+/**
  * Builds the starting state of the fake card.
  *
  * @param {FakeSetupCardOptions} options - The card settings.
@@ -72,7 +83,7 @@ function initialState(options: FakeSetupCardOptions, adminPin: Buffer): FakeSetu
     kdfDo: options.kdfDo ?? hexBytes('81 01 00'),
     attributes: undefined,
     publicKey: options.publicKey,
-    fingerprint: options.publicKey === undefined ? Buffer.alloc(FINGERPRINT_LENGTH) : fakeBytes(FINGERPRINT_LENGTH),
+    fingerprint: options.fingerprint ?? startingFingerprint(options.publicKey),
     generationTime: undefined,
     uif: options.uif ?? hexBytes('00 20'),
     pinValidity: options.pinOnce === true ? 0x00 : 0x01,
@@ -213,7 +224,7 @@ export function fakeSetupCard(options: FakeSetupCardOptions = {}): FakeSetupCard
    * @throws {Error} For a command the fake does not model.
    */
   function answer(header: string, data: Buffer): Buffer {
-    const publicKey = options.readBackPublicKey ?? state.publicKey;
+    const publicKey = state.publicKey === undefined ? undefined : (options.readBackPublicKey ?? state.publicKey);
     const reads: Record<string, () => Buffer> = {
       '00A40400': () => OK,
       '00CA004F': () => hexBytes(`D2 76 00 01 24 01 03 04 00 06 ${serial} 00 00 90 00`),

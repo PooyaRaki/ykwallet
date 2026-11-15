@@ -28,8 +28,10 @@ export interface FakeCardOptions {
   readonly uif?: string;
   /** PW status response, hex. */
   readonly pwStatus?: string;
-  /** The 20-byte signature key fingerprint (first part of DO C5); random by default, all zero means an empty slot. */
+  /** The 20-byte signature key fingerprint (first part of DO C5); random by default. All zero alone is not an empty slot. */
   readonly fingerprint?: Buffer;
+  /** An empty signature slot: an all-zero fingerprint, and READ PUBLIC KEY answers 6A88. `false` by default. */
+  readonly emptySlot?: boolean;
   /** Remaining admin PIN tries in the default PW status; 3 by default. */
   readonly adminPinTries?: number;
   /** VERIFY response, hex. */
@@ -102,11 +104,13 @@ export interface FakeSetupCardOptions {
   readonly firmware?: string;
   /** Public key already in the signature slot; empty slot by default. */
   readonly publicKey?: Buffer;
+  /** Signature key fingerprint on the card (DO C7); all zero without `publicKey`, random with it, by default. */
+  readonly fingerprint?: Buffer;
   /** Touch policy UIF value on the card; `00 20` (off) by default. */
   readonly uif?: Buffer;
   /** Whether the PIN is already valid for one signature only; `false` by default. */
   readonly pinOnce?: boolean;
-  /** Always answer READ PUBLIC KEY with this key instead of the one in the slot (a card that lies). */
+  /** Once the slot holds a key, answer READ PUBLIC KEY with this key instead (a card that lies). */
   readonly readBackPublicKey?: Buffer;
   /** Header (CLA INS P1 P2, upper-case hex) of the command to fail with SW 6581. */
   readonly failOn?: string;
