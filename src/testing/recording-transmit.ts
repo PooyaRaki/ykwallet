@@ -19,7 +19,7 @@ export function answering(response: string): Recorded {
    *
    * @returns {Promise<Buffer>} The fixed response.
    */
-  const transmit: Transmit = (apdu) => {
+  const transmit: Transmit = (apdu: Buffer): Promise<Buffer> => {
     live.push(apdu);
     copies.push(Buffer.from(apdu));
     return Promise.resolve(hexBytes(response));

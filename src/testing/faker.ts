@@ -93,7 +93,7 @@ export function fakeReaderName(): string {
  *
  * @returns {string} A decimal number from 1 to `max`.
  */
-export function fakeUint(max = 2n ** 64n): string {
+export function fakeUint(max: bigint = 2n ** 64n): string {
   return faker.number.bigInt({ min: 1n, max }).toString();
 }
 
@@ -117,7 +117,7 @@ export function fakeFirmwareVersion(): FirmwareVersion {
  *
  * @returns {string} Printable ASCII characters (0x20-0x7E), spaces and punctuation included.
  */
-export function fakePassphrase(length = faker.number.int({ min: 1, max: 256 })): string {
+export function fakePassphrase(length: number = faker.number.int({ min: 1, max: 256 })): string {
   return faker.string.fromCharacters(PRINTABLE_ASCII, length);
 }
 

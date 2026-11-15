@@ -51,7 +51,7 @@ export function fakeCard(options: FakeCardOptions = {}): FakeCard {
    *
    * @returns {Promise<Buffer>} The scripted response, or a signature over the digest for PSO:CDS.
    */
-  const transmit: Transmit = (apdu) => {
+  const transmit: Transmit = (apdu: Buffer): Promise<Buffer> => {
     const header = apdu.subarray(0, 4).toString('hex').toUpperCase();
     headers.push(header);
     if (header === '00200081') {

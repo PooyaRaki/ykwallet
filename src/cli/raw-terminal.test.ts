@@ -24,7 +24,11 @@ function threeWords(): [string, string, string] {
  * @returns {{ raw: RawTerminal; terminal: FakeTerminal; interrupts: number[] }} The raw terminal, its fake, and one
  * entry per interrupt reported.
  */
-function open(terminal = new FakeTerminal()): { raw: RawTerminal; terminal: FakeTerminal; interrupts: number[] } {
+function open(terminal: FakeTerminal = new FakeTerminal()): {
+  raw: RawTerminal;
+  terminal: FakeTerminal;
+  interrupts: number[];
+} {
   const interrupts: number[] = [];
   const raw = RawTerminal.open(terminal, { onInterrupt: () => interrupts.push(1), drainMs: 5 });
   return { raw, terminal, interrupts };

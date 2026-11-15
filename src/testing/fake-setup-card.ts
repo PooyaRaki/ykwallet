@@ -297,7 +297,7 @@ export function fakeSetupCard(options: FakeSetupCardOptions = {}): FakeSetupCard
    *
    * @returns {Promise<Buffer>} The response, or a rejection for an APDU off the allowlist.
    */
-  const transmit: Transmit = (apdu) => {
+  const transmit: Transmit = (apdu: Buffer): Promise<Buffer> => {
     try {
       assertAllowedApdu(apdu, SETUP_COMMANDS);
       const header = apdu.subarray(0, 4).toString('hex').toUpperCase();

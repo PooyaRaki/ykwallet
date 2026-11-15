@@ -24,7 +24,7 @@ export function fakePcsc(...readerSets: FakeReader[][]): { factory: PcscFactory;
    *
    * @returns {FakeContext} The new context.
    */
-  const factory: PcscFactory = () => {
+  const factory: PcscFactory = (): FakeContext => {
     const context = new FakeContext();
     const readers = readerSets[Math.min(contexts.length, readerSets.length - 1)] ?? [];
     contexts.push(context);

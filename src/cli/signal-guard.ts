@@ -37,7 +37,7 @@ async function closeWithin(close: () => Promise<void>, timeoutMs: number): Promi
 export function installSignalHandlers(
   signals: ProcessSignals,
   beforeExit: () => void,
-  timeoutMs = SIGNAL_CLOSE_TIMEOUT_MS,
+  timeoutMs: number = SIGNAL_CLOSE_TIMEOUT_MS,
 ): SignalHandlers {
   let closeSession: (() => Promise<void>) | undefined;
   let closing = false;
@@ -98,7 +98,7 @@ export function installSignalHandlers(
      * @returns {Promise<T>} What `work` returned; never settles when a signal is pending.
      * @throws {unknown} What `work` threw, when no signal is pending.
      */
-    deferWhile: async (work) => {
+    deferWhile: async <T>(work: () => Promise<T>): Promise<T> => {
       deferring = true;
       try {
         return await work();

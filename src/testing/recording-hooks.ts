@@ -9,7 +9,7 @@ import type { RecordingHooks, SignalHoldLog } from '#src/types/testing.types.ts'
  *
  * @returns {RecordingHooks} The hooks, the progress lines, and one entry per retry question.
  */
-export function recordingHooks(retry = false): RecordingHooks {
+export function recordingHooks(retry?: boolean): RecordingHooks {
   const lines: string[] = [];
   const retries: number[] = [];
   return {
@@ -18,7 +18,7 @@ export function recordingHooks(retry = false): RecordingHooks {
     deferWhile: (work) => work(),
     askRetry: () => {
       retries.push(retries.length);
-      return Promise.resolve(retry);
+      return Promise.resolve(retry ?? false);
     },
     progress: (line) => lines.push(line),
   };

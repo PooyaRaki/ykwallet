@@ -60,7 +60,7 @@ function nameArguments(call: KnownCall): DecodedArgument[] {
  * @returns {DecodedCall} What the calldata does, for display.
  * @throws {Error} If a canonical `multiSend` payload is malformed or has too many transactions.
  */
-export function decodeCalldata(data: Hex, nested = false): DecodedCall {
+export function decodeCalldata(data: Hex, nested?: boolean): DecodedCall {
   const calldata = lowerCaseHex(data);
   if (size(calldata) === 0) {
     return { kind: 'none' };

@@ -24,7 +24,7 @@ function scripted(responses: readonly Buffer[]): { transmit: Transmit; sent: Buf
    *
    * @returns {Promise<Buffer>} The next response; rejects once they run out.
    */
-  const transmit: Transmit = (apdu) => {
+  const transmit: Transmit = (apdu: Buffer): Promise<Buffer> => {
     sent.push(apdu);
     const next = queue.shift();
     return next === undefined ? Promise.reject(new Error('no more responses')) : Promise.resolve(next);
@@ -88,7 +88,7 @@ describe('sendCommand chaining and errors', () => {
      *
      * @returns {Promise<Buffer>} Always `61 00`.
      */
-    const transmit: Transmit = () => {
+    const transmit: Transmit = (): Promise<Buffer> => {
       calls += 1;
       return Promise.resolve(hexBytes('61 00'));
     };
@@ -103,7 +103,7 @@ describe('sendCommand chaining and errors', () => {
      *
      * @returns {Promise<Buffer>} Always `chunk`.
      */
-    const transmit: Transmit = () => Promise.resolve(chunk);
+    const transmit: Transmit = (): Promise<Buffer> => Promise.resolve(chunk);
     await expect(sendCommand(transmit, command)).rejects.toThrow(String(MAX_TOTAL_RESPONSE_BYTES));
   });
 

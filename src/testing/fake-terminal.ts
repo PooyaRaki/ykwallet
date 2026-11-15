@@ -28,9 +28,9 @@ export class FakeTerminal extends EventEmitter implements TerminalInput {
    *
    * @param {boolean} [isTty] - Whether stdin claims to be a TTY (default `true`).
    */
-  constructor(isTty = true) {
+  constructor(isTty?: boolean) {
     super();
-    this.isTTY = isTty;
+    this.isTTY = isTty ?? true;
   }
 
   /**

@@ -38,7 +38,7 @@ function fakeCard(overrides: readonly (readonly [string, string])[] = []): { tra
    *
    * @returns {Promise<Buffer>} The table's response; rejects for an APDU not in the table.
    */
-  const transmit: Transmit = (apdu) => {
+  const transmit: Transmit = (apdu: Buffer): Promise<Buffer> => {
     const key = Array.from(apdu, (byte) => byte.toString(16).padStart(2, '0').toUpperCase()).join(' ');
     sent.push(key);
     const response = responses.get(key);
