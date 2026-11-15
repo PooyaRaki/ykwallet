@@ -17,6 +17,12 @@ export const DATA_OBJECT_TAG = {
   UIF_SIGNATURE: 0xd6,
   /** KDF-DO. */
   KDF: 0xf9,
+  /** Algorithm attributes of the signature key. */
+  SIGNATURE_ATTRIBUTES: 0xc1,
+  /** Fingerprint of the signature key. */
+  SIGNATURE_FINGERPRINT: 0xc7,
+  /** Generation time of the signature key. */
+  SIGNATURE_GENERATION_TIME: 0xce,
 } as const;
 
 /** Length in bytes of the full OpenPGP card AID. */

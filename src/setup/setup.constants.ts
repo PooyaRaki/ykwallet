@@ -1,5 +1,50 @@
+import type { AdminPinAfterKdfWrite, WriteStep } from '#src/types/setup.types.ts';
+
 /** Entropy of the mnemonic in bytes: 32 bytes (256 bits) give 24 words. */
 export const MNEMONIC_ENTROPY_BYTES = 32;
 
 /** BIP-44 path of the Ethereum signing key (first account, first address). */
 export const DERIVATION_PATH = "m/44'/60'/0'/0/0";
+
+/**
+ * What the admin PIN is right after PUT DATA F9. `'default'` follows SECURITY.md (writing the KDF-DO resets both PINs
+ * to their factory values); the hardware check confirms it before real use.
+ */
+export const ADMIN_PIN_AFTER_KDF_WRITE: AdminPinAfterKdfWrite = 'default';
+
+/** Shown when the user stops retrying a failed key import. */
+export const IMPORT_ABANDONED_MESSAGE = 'No key was written. Destroy the seed phrase you wrote down; it is on no card.';
+
+/** Shown when the key read back from the card is not the generated one. */
+export const KEY_MISMATCH_MESSAGE =
+  'The key on the card does not match the generated key. Destroy the seed phrase you wrote down, and do not use ' +
+  'this card until setup is run again.';
+
+/** Added to a failure before the key import when no PIN has changed yet. */
+export const PINS_UNCHANGED_NOTE = 'The PINs on the card are unchanged, and no key was written.';
+
+/** Added to a failure before the key import once a PIN (or the KDF) has changed. */
+export const PINS_CHANGED_NOTE = 'The PINs on the card have already changed in this run, but no key was written.';
+
+/** Ends the error of a setting that does not read back as on. */
+export const SETTING_NOT_ON_SUFFIX = 'is not on after writing it';
+
+/** The steps of the card write, in order. */
+export const WRITE_STEP = {
+  verifyAdminPin: { name: 'admin PIN check', progress: 'Checking the admin PIN…' },
+  kdf: { name: 'PIN hashing (KDF)', progress: 'Turning on PIN hashing (KDF)…' },
+  userPin: { name: 'new user PIN', progress: 'Setting the new user PIN…' },
+  adminPin: { name: 'new admin PIN', progress: 'Setting the new admin PIN…' },
+  verifyNewAdminPin: { name: 'new admin PIN check', progress: 'Checking the new admin PIN…' },
+  keyImport: { name: 'key import', progress: 'Importing the key…' },
+  fingerprint: { name: 'fingerprint', progress: 'Writing the key fingerprint…' },
+  generationTime: { name: 'generation time', progress: 'Writing the key generation time…' },
+  touch: { name: 'touch policy', progress: 'Setting the touch policy to fixed…' },
+  pinOnce: { name: 'PIN once', progress: 'Making the PIN valid for one signature…' },
+} as const satisfies Record<string, WriteStep>;
+
+/** UIF value of the signature key that setup writes: touch `fixed` (02), then the button feature byte (20). */
+export const TOUCH_FIXED_UIF = Buffer.from([0x02, 0x20]);
+
+/** PW status byte that setup writes to DO C4: PW1 is valid for one PSO:CDS. */
+export const PIN_ONCE_STATUS = Buffer.from([0x00]);

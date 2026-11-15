@@ -94,3 +94,6 @@ export const FINGERPRINT_PREFIX = 0x99;
 
 /** Largest value of the unsigned 32-bit key creation time. */
 export const MAX_UINT32 = 0xff_ff_ff_ff;
+
+/** Length in bytes of an OpenPGP key creation time (big-endian Unix seconds). */
+export const CREATION_TIME_LENGTH = 4;

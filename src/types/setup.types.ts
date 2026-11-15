@@ -1,5 +1,8 @@
 import type { Address } from 'viem';
 import type { SealedSecret } from '#src/secrets/sealed-secret.ts';
+import type { KdfParameters } from '#src/types/card.types.ts';
+import type { RandomBytes } from '#src/types/random.types.ts';
+import type { SignalHandlers } from '#src/types/cli.types.ts';
 
 /** The signing key derived from a mnemonic. */
 export interface DerivedKey {
@@ -62,3 +65,69 @@ export interface SettingCopy {
   /** The line shown instead when the card already has it. */
   readonly alreadyOn: string;
 }
+
+/**
+ * What the admin PIN (PW3) is right after PUT DATA F9: reset to the factory default, or the PIN typed before.
+ */
+export type AdminPinAfterKdfWrite = 'default' | 'unchanged';
+
+/** Everything the card writer needs. The owner destroys the key and zeroes the PINs afterwards. */
+export interface SetupPlan {
+  /** The settings to switch on. */
+  readonly settings: SettingsPlan;
+  /** The admin PIN on the card and the new PINs to set. */
+  readonly pins: PinPlan;
+  /** The card's KDF parameters before this run. */
+  readonly kdf: KdfParameters;
+  /** The key to import. */
+  readonly key: DerivedKey;
+  /** Key creation time in Unix seconds (unsigned 32-bit), used for the fingerprint and the generation time. */
+  readonly createdAt: number;
+  /** Source of the fresh KDF salts. */
+  readonly random: RandomBytes;
+}
+
+/** How the card write went once the key is on the card. */
+export interface WriteOutcome {
+  /** The key is in the signature slot. */
+  readonly keyWritten: true;
+  /** Name of the first step after the import that failed, or `undefined` when every step succeeded. */
+  readonly failedStep: string | undefined;
+}
+
+/** What the card writer needs from the command around it. */
+export interface WriteHooks {
+  /** Holds termination signals back while the key slot is being rewritten. */
+  readonly deferWhile: SignalHandlers['deferWhile'];
+  /** Asks whether to try the key import again after it failed; `true` means try again. */
+  readonly askRetry: () => Promise<boolean>;
+  /** Shows a short progress line (without a trailing newline). Never given a secret. */
+  readonly progress: (line: string) => void;
+}
+
+/** One step of the card write. */
+export interface WriteStep {
+  /** Short name used in error messages, e.g. `fingerprint`. */
+  readonly name: string;
+  /** Progress line shown before the step, e.g. `Importing the key…`. */
+  readonly progress: string;
+}
+
+/** One PUT DATA that follows the key import. */
+export interface KeySettingWrite {
+  readonly step: WriteStep;
+  /** The data object tag (P2). */
+  readonly tag: number;
+  /** The new value. */
+  readonly data: Buffer;
+}
+
+/**
+ * Runs one write step that comes before the key import, and on failure throws an error that names the step and says
+ * whether the PINs have changed.
+ *
+ * @param {WriteStep} step - The step being run.
+ * @param {() => Promise<void>} work - The card commands of the step.
+ * @param {boolean} changesPins - Whether the step, once it succeeds, has changed the card's PINs.
+ */
+export type PinStep = (step: WriteStep, work: () => Promise<void>, changesPins: boolean) => Promise<void>;

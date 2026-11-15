@@ -1,5 +1,6 @@
 import { sha1 } from '@noble/hashes/legacy';
 import {
+  CREATION_TIME_LENGTH,
   FINGERPRINT_PREFIX,
   MAX_UINT32,
   PGP_ALGORITHM_ECDSA,
@@ -8,6 +9,23 @@ import {
   SECP256K1_PGP_OID,
   UNCOMPRESSED_POINT_BYTES,
 } from '#src/openpgp/openpgp.constants.ts';
+
+/**
+ * Encodes a key creation time as OpenPGP stores it, in the key packet and in DO CE.
+ *
+ * @param {number} createdAt - Key creation time in Unix seconds (unsigned 32-bit).
+ *
+ * @returns {Buffer} The 4-byte big-endian time.
+ * @throws {Error} If the time does not fit in 32 bits.
+ */
+export function encodeCreationTime(createdAt: number): Buffer {
+  if (!Number.isInteger(createdAt) || createdAt < 0 || createdAt > MAX_UINT32) {
+    throw new Error('Creation time must be an unsigned 32-bit integer');
+  }
+  const time = Buffer.alloc(CREATION_TIME_LENGTH);
+  time.writeUInt32BE(createdAt);
+  return time;
+}
 
 /**
  * Encodes the body of an OpenPGP v4 ECDSA public key packet for secp256k1.
@@ -22,14 +40,9 @@ export function encodePublicKeyPacket(publicKey: Buffer, createdAt: number): Buf
   if (publicKey.length !== UNCOMPRESSED_POINT_BYTES) {
     throw new Error(`Public key must be ${UNCOMPRESSED_POINT_BYTES} bytes`);
   }
-  if (!Number.isInteger(createdAt) || createdAt < 0 || createdAt > MAX_UINT32) {
-    throw new Error('Creation time must be an unsigned 32-bit integer');
-  }
-  const time = Buffer.alloc(4);
-  time.writeUInt32BE(createdAt);
   return Buffer.concat([
     Buffer.from([PGP_V4_VERSION]),
-    time,
+    encodeCreationTime(createdAt),
     Buffer.from([PGP_ALGORITHM_ECDSA]),
     SECP256K1_PGP_OID,
     POINT_MPI_BIT_COUNT,

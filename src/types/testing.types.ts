@@ -82,3 +82,59 @@ export interface Recorded {
   readonly live: Buffer[];
   readonly copies: Buffer[];
 }
+
+/** Settings of a fake card for setup. */
+export interface FakeSetupCardOptions {
+  /** The admin PIN on the card (KDF off); random by default. Ignored when `kdfDo` is given. */
+  readonly adminPin?: Buffer;
+  /** A KDF-DO already on the card; its initial hashes become the PINs (the factory PINs under that KDF). */
+  readonly kdfDo?: Buffer;
+  /** Remaining admin PIN tries; 3 by default. */
+  readonly adminPinTries?: number;
+  /** Public key already in the signature slot; empty slot by default. */
+  readonly publicKey?: Buffer;
+  /** Touch policy UIF value on the card; `00 20` (off) by default. */
+  readonly uif?: Buffer;
+  /** Whether the PIN is already valid for one signature only; `false` by default. */
+  readonly pinOnce?: boolean;
+  /** Always answer READ PUBLIC KEY with this key instead of the one in the slot (a card that lies). */
+  readonly readBackPublicKey?: Buffer;
+  /** Header (CLA INS P1 P2, upper-case hex) of the command to fail with SW 6581. */
+  readonly failOn?: string;
+  /** How many times `failOn` fails before it succeeds; every time by default. */
+  readonly failTimes?: number;
+}
+
+/** What a fake setup card holds; tests read it to see what was written. */
+export interface FakeSetupCardState {
+  /** What VERIFY / CHANGE REFERENCE DATA for PW3 must carry (the PIN, or its KDF hash). */
+  adminVerifier: Buffer;
+  /** What the user PIN verifier was last set to. */
+  userVerifier: Buffer;
+  adminPinTries: number;
+  /** PW3 has been verified since the last PIN or KDF change. */
+  adminVerified: boolean;
+  kdfDo: Buffer;
+  /** Algorithm attributes of the signature key (DO C1). */
+  attributes: Buffer | undefined;
+  /** Public key in the signature slot. */
+  publicKey: Buffer | undefined;
+  /** Signature key fingerprint (DO C7); all zero for an empty slot. */
+  fingerprint: Buffer;
+  /** Signature key generation time (DO CE). */
+  generationTime: Buffer | undefined;
+  /** Touch policy UIF value (DO D6). */
+  uif: Buffer;
+  /** First PW status byte: 00 valid once, 01 valid for several signatures. */
+  pinValidity: number;
+}
+
+/** A stateful fake OpenPGP card that answers the setup commands, and refuses anything off the setup allowlist. */
+export interface FakeSetupCard {
+  readonly transmit: Transmit;
+  /** APDU headers (CLA INS P1 P2, upper-case hex) received, in order. */
+  readonly headers: string[];
+  /** The admin PIN the card starts with. */
+  readonly adminPin: Buffer;
+  readonly state: FakeSetupCardState;
+}
