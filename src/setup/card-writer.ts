@@ -10,10 +10,10 @@ import {
   verifyAdminPin,
 } from '#src/openpgp/openpgp.admin-commands.ts';
 import {
-  ADMIN_PIN_AFTER_KDF_WRITE,
   IMPORT_ABANDONED_MESSAGE,
   PIN_ONCE_STATUS,
-  PINS_CHANGED_NOTE,
+  PIN_STATE_TEXT,
+  PINS_FACTORY_NOTE,
   PINS_UNCHANGED_NOTE,
   TOUCH_FIXED_UIF,
   WRITE_STEP,
@@ -22,9 +22,9 @@ import { errorMessage } from '#src/utils/text/error-message.ts';
 import type { Transmit } from '#src/types/apdu.types.ts';
 import type { KdfParameters } from '#src/types/card.types.ts';
 import type {
-  AdminPinAfterKdfWrite,
   KeySettingStepName,
   KeySettingWrite,
+  PinStates,
   PinStep,
   SetupPlan,
   WriteHooks,
@@ -32,54 +32,59 @@ import type {
 } from '#src/types/setup.types.ts';
 
 /**
- * Gives the admin PIN the card has right after PUT DATA F9.
- *
- * @param {Buffer} typedPin - The admin PIN typed for this run (not modified).
- * @param {AdminPinAfterKdfWrite} [mode] - What the card does to PW3 on a KDF write (default the configured one).
- *
- * @returns {Buffer} A new buffer with the PIN; the caller must zero it.
- */
-export function adminPinAfterKdfWrite(
-  typedPin: Buffer,
-  mode: AdminPinAfterKdfWrite = ADMIN_PIN_AFTER_KDF_WRITE,
-): Buffer {
-  return mode === 'default' ? Buffer.from(DEFAULT_ADMIN_PIN, 'utf8') : Buffer.from(typedPin);
-}
-
-/**
- * Gives the admin PIN on the card once the KDF step (if any) is done.
+ * Gives the admin PIN on the card once the KDF step (if any) is done: writing the KDF-DO resets it to the factory
+ * default, so with the KDF chosen it is `12345678` (to be hashed with the new KDF).
  *
  * @param {SetupPlan} plan - The setup plan.
  *
  * @returns {Buffer} A new buffer with the PIN; the caller must zero it.
  */
 function currentAdminPin(plan: SetupPlan): Buffer {
-  return plan.settings.enableKdf ? adminPinAfterKdfWrite(plan.pins.adminPin) : Buffer.from(plan.pins.adminPin);
+  return plan.settings.enableKdf ? Buffer.from(DEFAULT_ADMIN_PIN, 'utf8') : Buffer.from(plan.pins.adminPin);
 }
 
 /**
- * Builds the runner of the steps before the key import. It remembers whether a PIN has changed, so a failure can say so.
+ * Says what the PINs on the card are, for an error that stops setup before the key import.
+ *
+ * @param {PinStates} pins - What each PIN is now.
+ *
+ * @returns {string} One sentence that also says no key was written. It names a factory PIN (a public default), never
+ * a PIN typed in this run.
+ */
+function describePins(pins: PinStates): string {
+  if (pins.user === 'unchanged' && pins.admin === 'unchanged') {
+    return PINS_UNCHANGED_NOTE;
+  }
+  if (pins.user === 'factory' && pins.admin === 'factory') {
+    return PINS_FACTORY_NOTE;
+  }
+  return `The user PIN is ${PIN_STATE_TEXT.user[pins.user]} and the admin PIN is ${PIN_STATE_TEXT.admin[pins.admin]}; no key was written.`;
+}
+
+/**
+ * Builds the runner of the steps before the key import. It tracks what each PIN is, so a failure can say so.
  *
  * @param {WriteHooks['progress']} progress - Shows the progress line of each step.
  *
- * @returns {PinStep} Runs one step; on failure it throws an error naming the step and whether the PINs changed.
+ * @returns {PinStep} Runs one step; on failure it throws an error naming the step and what the PINs are now.
  */
 function pinStepRunner(progress: WriteHooks['progress']): PinStep {
-  let pinsChanged = false;
-  return async (step, work, changesPins) => {
+  let pins: PinStates = { user: 'unchanged', admin: 'unchanged' };
+  return async (step, work, changes = {}) => {
     progress(step.progress);
     try {
       await work();
     } catch (error) {
-      const note = pinsChanged ? PINS_CHANGED_NOTE : PINS_UNCHANGED_NOTE;
-      throw new Error(`Setup stopped at the ${step.name}: ${errorMessage(error)}. ${note}`, { cause: error });
+      throw new Error(`Setup stopped at the ${step.name}: ${errorMessage(error)}. ${describePins(pins)}`, {
+        cause: error,
+      });
     }
-    pinsChanged ||= changesPins;
+    pins = { ...pins, ...changes };
   };
 }
 
 /**
- * Turns the KDF on with fresh salts, then verifies the admin PIN the card now has, hashed with the new KDF.
+ * Turns the KDF on with fresh salts, then verifies the factory admin PIN the card now has, hashed with the new KDF.
  *
  * @param {Transmit} transmit - Sends one raw APDU to the card.
  * @param {SetupPlan} plan - The setup plan.
@@ -90,10 +95,13 @@ function pinStepRunner(progress: WriteHooks['progress']): PinStep {
  */
 async function turnOnKdf(transmit: Transmit, plan: SetupPlan, step: PinStep): Promise<KdfParameters> {
   const { kdf, encoded } = createKdfDo(plan.random);
-  await step(WRITE_STEP.kdf, () => putData(transmit, DATA_OBJECT_TAG.KDF, encoded, WRITE_STEP.kdf.name), true);
+  await step(WRITE_STEP.kdf, () => putData(transmit, DATA_OBJECT_TAG.KDF, encoded, WRITE_STEP.kdf.name), {
+    user: 'factory',
+    admin: 'factory',
+  });
   const adminPin = currentAdminPin(plan);
   try {
-    await step(WRITE_STEP.verifyAdminPin, () => verifyAdminPin(transmit, adminPin, kdf), false);
+    await step(WRITE_STEP.verifyAdminPin, () => verifyAdminPin(transmit, adminPin, kdf));
   } finally {
     adminPin.fill(0);
   }
@@ -107,23 +115,23 @@ async function turnOnKdf(transmit: Transmit, plan: SetupPlan, step: PinStep): Pr
  * @param {SetupPlan} plan - The setup plan.
  * @param {PinStep} step - Runs one step.
  *
- * @throws {Error} At the first failure, naming the step and whether the PINs changed.
+ * @throws {Error} At the first failure, naming the step and what the PINs are now.
  */
 async function preparePins(transmit: Transmit, plan: SetupPlan, step: PinStep): Promise<void> {
   const { adminPin, newAdminPin, newUserPin } = plan.pins;
-  await step(WRITE_STEP.verifyAdminPin, () => verifyAdminPin(transmit, adminPin, plan.kdf), false);
+  await step(WRITE_STEP.verifyAdminPin, () => verifyAdminPin(transmit, adminPin, plan.kdf));
   const kdf = plan.settings.enableKdf ? await turnOnKdf(transmit, plan, step) : plan.kdf;
   if (newUserPin !== undefined) {
-    await step(WRITE_STEP.userPin, () => resetUserPin(transmit, newUserPin, kdf), true);
+    await step(WRITE_STEP.userPin, () => resetUserPin(transmit, newUserPin, kdf), { user: 'new' });
   }
   if (newAdminPin !== undefined) {
     const oldPin = currentAdminPin(plan);
     try {
-      await step(WRITE_STEP.adminPin, () => changeAdminPin(transmit, oldPin, newAdminPin, kdf), true);
+      await step(WRITE_STEP.adminPin, () => changeAdminPin(transmit, oldPin, newAdminPin, kdf), { admin: 'new' });
     } finally {
       oldPin.fill(0);
     }
-    await step(WRITE_STEP.verifyNewAdminPin, () => verifyAdminPin(transmit, newAdminPin, kdf), false);
+    await step(WRITE_STEP.verifyNewAdminPin, () => verifyAdminPin(transmit, newAdminPin, kdf));
   }
 }
 
@@ -235,7 +243,7 @@ async function writeKeySettings(
  * @param {WriteHooks} hooks - Signal deferral, the retry question and progress lines.
  *
  * @returns {Promise<WriteOutcome>} The key is written; `failedStep` names the first later write that failed, if any.
- * @throws {Error} If a step before the key fails (naming it and whether the PINs changed), or the import failed and
+ * @throws {Error} If a step before the key fails (naming it and what the PINs are now), or the import failed and
  * the user declined or cancelled the retry (`IMPORT_ABANDONED_MESSAGE`).
  */
 export async function writeSetup(transmit: Transmit, plan: SetupPlan, hooks: WriteHooks): Promise<WriteOutcome> {

@@ -68,10 +68,14 @@ export interface SettingCopy {
   readonly alreadyOn: string;
 }
 
-/**
- * What the admin PIN (PW3) is right after PUT DATA F9: reset to the factory default, or the PIN typed before.
- */
-export type AdminPinAfterKdfWrite = 'default' | 'unchanged';
+/** What a PIN on the card is during the write: as before the run, reset to its factory default, or the new one. */
+export type PinState = 'unchanged' | 'factory' | 'new';
+
+/** What each PIN on the card is during the write. */
+export interface PinStates {
+  readonly user: PinState;
+  readonly admin: PinState;
+}
 
 /** Everything the card writer needs. The owner destroys the key and zeroes the PINs afterwards. */
 export interface SetupPlan {
@@ -133,13 +137,13 @@ export interface KeySettingWrite {
 
 /**
  * Runs one write step that comes before the key import, and on failure throws an error that names the step and says
- * whether the PINs have changed.
+ * what the PINs are now.
  *
  * @param {WriteStep} step - The step being run.
  * @param {() => Promise<void>} work - The card commands of the step.
- * @param {boolean} changesPins - Whether the step, once it succeeds, has changed the card's PINs.
+ * @param {Partial<PinStates>} [changes] - What the step, once it succeeds, has made of the PINs (none by default).
  */
-export type PinStep = (step: WriteStep, work: () => Promise<void>, changesPins: boolean) => Promise<void>;
+export type PinStep = (step: WriteStep, work: () => Promise<void>, changes?: Partial<PinStates>) => Promise<void>;
 
 /** Everything the setup command needs from the outside world. */
 export interface SetupDependencies extends CliDependencies {

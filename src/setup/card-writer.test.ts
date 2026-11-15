@@ -3,12 +3,12 @@ import { faker } from '@faker-js/faker';
 import { parseKdfDo } from '#src/openpgp/card-data.ts';
 import { derivePinVerifier } from '#src/openpgp/kdf.ts';
 import { computeFingerprint } from '#src/openpgp/fingerprint.ts';
-import { DEFAULT_ADMIN_PIN } from '#src/openpgp/openpgp.constants.ts';
-import { adminPinAfterKdfWrite, writeSetup } from '#src/setup/card-writer.ts';
+import { DEFAULT_ADMIN_PIN, DEFAULT_USER_PIN } from '#src/openpgp/openpgp.constants.ts';
+import { writeSetup } from '#src/setup/card-writer.ts';
 import { checkSetup } from '#src/setup/setup-check.ts';
 import {
   IMPORT_ABANDONED_MESSAGE,
-  PINS_CHANGED_NOTE,
+  PINS_FACTORY_NOTE,
   PINS_UNCHANGED_NOTE,
   WRITE_STEP,
 } from '#src/setup/setup.constants.ts';
@@ -218,12 +218,35 @@ describe('writeSetup', () => {
     expect(card.headers).toEqual([VERIFY_PW3]);
   });
 
-  it('stops before the key when a PIN step fails after the KDF write, and says the PINs changed', async () => {
+  it('says the PINs are the factory defaults when a step fails after the KDF write, before a new PIN is set', async () => {
     const card = fakeSetupCard({ failOn: RESET_PW1 });
     const error = writeSetup(card.transmit, fullPlan(card.adminPin), recordingHooks());
     await expect(error).rejects.toThrow(WRITE_STEP.userPin.name);
-    await expect(error).rejects.toThrow(PINS_CHANGED_NOTE);
+    await expect(error).rejects.toThrow(PINS_FACTORY_NOTE);
+    await expect(error).rejects.toThrow(`(user ${DEFAULT_USER_PIN}, admin ${DEFAULT_ADMIN_PIN})`);
     expect(card.headers).not.toContain(PUT_ATTRIBUTES);
+  });
+
+  it('says which PIN changed when the new admin PIN fails after the KDF write and the new user PIN', async () => {
+    const card = fakeSetupCard({ failOn: CHANGE_PW3 });
+    const error = writeSetup(card.transmit, fullPlan(card.adminPin), recordingHooks());
+    await expect(error).rejects.toThrow(WRITE_STEP.adminPin.name);
+    await expect(error).rejects.toThrow(
+      `The user PIN is the new one and the admin PIN is the factory default ${DEFAULT_ADMIN_PIN}; no key was written.`,
+    );
+  });
+
+  it('without KDF, says only the user PIN changed when the new admin PIN fails', async () => {
+    const card = fakeSetupCard({ failOn: CHANGE_PW3 });
+    const pins = {
+      adminPin: card.adminPin,
+      newAdminPin: Buffer.from(fakeNewPin('admin')),
+      newUserPin: Buffer.from(fakeNewPin('user')),
+    };
+    const error = writeSetup(card.transmit, fakeSetupPlan(card.adminPin, { pins }), recordingHooks());
+    await expect(error).rejects.toThrow(
+      'The user PIN is the new one and the admin PIN is unchanged; no key was written.',
+    );
   });
 
   it('holds signals back from PUT C1 to the end of the import, and only there', async () => {
@@ -268,19 +291,5 @@ describe('writeSetup', () => {
     const plan = fakeSetupPlan(card.adminPin, { createdAt: 2 ** 32 });
     await expect(writeSetup(card.transmit, plan, recordingHooks())).rejects.toThrow('Creation time');
     expect(card.headers).toEqual([]);
-  });
-});
-
-describe('adminPinAfterKdfWrite', () => {
-  it('is the factory admin PIN when the KDF write resets the PINs', () => {
-    expect(adminPinAfterKdfWrite(Buffer.from(fakeNewPin('admin')), 'default')).toEqual(Buffer.from(DEFAULT_ADMIN_PIN));
-  });
-
-  it('is a copy of the typed admin PIN when the KDF write keeps it', () => {
-    const typed = Buffer.from(fakeNewPin('admin'));
-    const current = adminPinAfterKdfWrite(typed, 'unchanged');
-    expect(current).toEqual(typed);
-    current.fill(0);
-    expect(typed.some((byte) => byte !== 0)).toBe(true);
   });
 });

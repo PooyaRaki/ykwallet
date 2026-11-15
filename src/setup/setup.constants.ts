@@ -1,16 +1,12 @@
-import type { AdminPinAfterKdfWrite, SettingsPlan, WriteStep } from '#src/types/setup.types.ts';
+import { DEFAULT_ADMIN_PIN, DEFAULT_USER_PIN } from '#src/openpgp/openpgp.constants.ts';
+import type { PinReference } from '#src/types/card.types.ts';
+import type { PinState, SettingsPlan, WriteStep } from '#src/types/setup.types.ts';
 
 /** Entropy of the mnemonic in bytes: 32 bytes (256 bits) give 24 words. */
 export const MNEMONIC_ENTROPY_BYTES = 32;
 
 /** BIP-44 path of the Ethereum signing key (first account, first address). */
 export const DERIVATION_PATH = "m/44'/60'/0'/0/0";
-
-/**
- * What the admin PIN is right after PUT DATA F9. `'default'` follows SECURITY.md (writing the KDF-DO resets both PINs
- * to their factory values); the hardware check confirms it before real use.
- */
-export const ADMIN_PIN_AFTER_KDF_WRITE: AdminPinAfterKdfWrite = 'default';
 
 /** Shown when the user stops retrying a failed key import. */
 export const IMPORT_ABANDONED_MESSAGE = 'No key was written. Destroy the seed phrase you wrote down; it is on no card.';
@@ -23,8 +19,19 @@ export const KEY_MISMATCH_MESSAGE =
 /** Added to a failure before the key import when no PIN has changed yet. */
 export const PINS_UNCHANGED_NOTE = 'The PINs on the card are unchanged, and no key was written.';
 
-/** Added to a failure before the key import once a PIN (or the KDF) has changed. */
-export const PINS_CHANGED_NOTE = 'The PINs on the card have already changed in this run, but no key was written.';
+/**
+ * Added to a failure after the KDF write and before a new PIN is set: writing the KDF-DO reset both PINs. The factory
+ * PINs are public protocol defaults, not secrets.
+ */
+export const PINS_FACTORY_NOTE =
+  `The PINs are now the factory defaults (user ${DEFAULT_USER_PIN}, admin ${DEFAULT_ADMIN_PIN}), ` +
+  'and no key was written.';
+
+/** Says what each PIN is now, by PIN and by state, for a failure once one PIN has changed. */
+export const PIN_STATE_TEXT = {
+  user: { unchanged: 'unchanged', factory: `the factory default ${DEFAULT_USER_PIN}`, new: 'the new one' },
+  admin: { unchanged: 'unchanged', factory: `the factory default ${DEFAULT_ADMIN_PIN}`, new: 'the new one' },
+} as const satisfies Record<PinReference, Record<PinState, string>>;
 
 /** The steps of the card write, in order. */
 export const WRITE_STEP = {
