@@ -22,6 +22,13 @@ Rules for any agent (or human) changing this repository. They are mandatory.
 - One file has one responsibility and holds one kind of object: a file of types does not also hold constants or functions, and vice versa.
 - Where they go: types and interfaces in `src/types/<domain>.types.ts`; constants in `<module>.constants.ts`; zod schemas in `<module>.schemas.ts`; functions and classes in their own module.
 
+## Imports
+
+- Order a file's imports from shortest to longest, measured on the import written as one line. Break ties alphabetically.
+- Order the names inside an import (`{ a, b }`) the same way: shortest first, ties alphabetical.
+- A `// biome-ignore` comment moves with the import below it.
+- Biome cannot sort by length, so its `organizeImports` stays off and this order is kept by hand.
+
 ## Documentation
 
 - Every function and method (exported or not, test helpers included) has a TSDoc block: a summary, then its tags.
