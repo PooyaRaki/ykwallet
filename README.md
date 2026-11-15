@@ -209,3 +209,8 @@ configuration changes, unlimited approvals, gas refunds and calldata it cannot d
 `src/sign.ts` and `src/setup.ts` only connect the real process streams and the native pcsclite binding to
 `runSignCommand` in `src/cli/sign-command.ts` and `runSetupCommand` in `src/cli/setup-command.ts`. No test imports
 them, so they are not in the coverage report. Everything else is tested with fakes.
+
+## Trademarks
+
+YubiKey is a trademark of Yubico AB. Safe is a trademark of Safe Ecosystem Foundation. This project is independent and
+is not affiliated with, endorsed by or sponsored by either.
