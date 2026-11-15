@@ -65,7 +65,7 @@ export async function runSetup(
  * @returns {string[]} One entry per prompt.
  */
 export function plainSetupAnswers(adminPin: Buffer): string[] {
-  return ['y\r', '1\r', 'n\r', 'n\r', 'n\r', `${adminPin}\r`, 'n\r', 'n\r', 'done\r'];
+  return ['y\r', '1\r', 'n\r', 'n\r', 'n\r', `${adminPin}\r`, 'n\r', 'n\r', 'n\r', 'done\r'];
 }
 
 /**
@@ -77,7 +77,7 @@ export function plainSetupAnswers(adminPin: Buffer): string[] {
  * @returns {string[]} One entry per prompt.
  */
 export function cardSetupAnswers(adminPin: Buffer): string[] {
-  return ['y\r', '2\r', 'n\r', 'n\r', 'n\r', `${adminPin}\r`, 'n\r', 'y\r'];
+  return ['y\r', '2\r', 'n\r', 'n\r', 'n\r', `${adminPin}\r`, 'n\r', 'n\r', 'y\r'];
 }
 
 /**

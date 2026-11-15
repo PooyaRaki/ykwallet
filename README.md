@@ -94,9 +94,10 @@ arguments.
    "already on". The three settings are PIN hashing (KDF), touch `fixed` for every signature (it cannot be turned off
    without deleting the key), and a PIN valid for one signature. Nothing is written yet.
 6. **Enter the PINs.** It shows how many admin PIN tries are left (with one left, type `yes` to go on) and asks for the
-   admin PIN. You must choose a new admin PIN (8 to 127 bytes, typed twice, not `12345678`) if the one you typed is
-   the default or if you turned on the KDF. It asks `Set a new user PIN? (Y/n)`; with the KDF on, a new user PIN (6 to
-   127 bytes, typed twice, not `123456`) is required and not asked. The old user PIN is not needed.
+   admin PIN. It asks `Set a new admin PIN? (Y/n)`; if the one you typed is the default or you turned on the KDF, a
+   new admin PIN (8 to 127 bytes, typed twice, not `12345678`) is required and not asked. It asks
+   `Set a new user PIN? (Y/n)`; with the KDF on, a new user PIN (6 to 127 bytes, typed twice, not `123456`) is required
+   and not asked. The old user PIN is not needed.
 7. **Add a passphrase (option 1 only).** It asks `Add a passphrase? (y/N)`. A passphrase is never stored, not even on
    the card: with it, the 24 words alone are useless, and if you forget it the backup is worthless. Keep it apart from
    the paper. It must be printable ASCII, 1 to 256 bytes, typed twice.

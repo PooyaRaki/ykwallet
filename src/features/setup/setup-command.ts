@@ -297,7 +297,7 @@ function reportResult(result: SetupResult, deps: SetupDependencies): void {
  * 5. Ask where to make the key: on this computer from a seed (`1`, it can be backed up) or on the YubiKey (`2`, it
  *    cannot). There is no default.
  * 6. Offer each setting that is not on yet (KDF, touch `fixed`, PIN valid for one signature); nothing is written yet.
- * 7. Read the admin PIN, and the new admin and user PINs where needed or wanted.
+ * 7. Read the admin PIN, then offer a new admin PIN and a new user PIN (each required, not asked, where needed).
  * 8. For a seed: offer a passphrase, make the 24-word mnemonic, derive the key (sealed in memory), and show the words
  *    until the user types `done`, then clear the screen and the scrollback. For the YubiKey: confirm once more that
  *    the key has no backup.

@@ -17,7 +17,6 @@ import {
   PASSPHRASE_TITLE,
   PASSPHRASE_REQUEST,
   PASSPHRASE_QUESTION,
-  NEW_USER_PIN_QUESTION,
   PASSPHRASE_MAX_LENGTH,
   ENTRIES_DIFFER_MESSAGE,
   PASSPHRASE_EXPLANATION,
@@ -104,7 +103,28 @@ export async function readNewPin(reference: PinReference, io: PromptIo): Promise
 }
 
 /**
- * Collects the PINs: the admin PIN on the card, a new admin PIN when needed, and a new user PIN when wanted.
+ * Asks whether to set a new PIN (default yes) and, if so, reads it. A required PIN is read without asking.
+ *
+ * @param {PinReference} reference - Which PIN is being changed.
+ * @param {boolean} required - Whether the new PIN must be set (KDF turned on, or the factory admin PIN typed).
+ * @param {PromptIo} io - The terminal to read from and the stream to print to.
+ *
+ * @returns {Promise<Buffer | undefined>} The new PIN bytes (the caller must zero them), or `undefined` if declined.
+ * @throws {Error} If the entries differ, the length is out of range or the PIN is the factory default.
+ * @throws {InputCancelledError} On Ctrl+C or Ctrl+D.
+ */
+async function offerNewPin(reference: PinReference, required: boolean, io: PromptIo): Promise<Buffer | undefined> {
+  const question = `Set a new ${NEW_PIN_RULES[reference].name}?`;
+  if (!required && !(await askYesNo(question, true, io))) {
+    return undefined;
+  }
+  return await readNewPin(reference, io);
+}
+
+/**
+ * Collects the PINs: the admin PIN on the card, then a new admin PIN and a new user PIN. Each new PIN is asked for
+ * (default yes), or required without asking when the KDF is turned on; a new admin PIN is also required when the
+ * factory admin PIN was typed.
  *
  * @param {CardInfo} info - What the card reports now (admin PIN tries left).
  * @param {SettingsPlan} settings - The chosen settings; turning on the KDF forces both new PINs.
@@ -127,11 +147,9 @@ export async function readPinPlan(info: CardInfo, settings: SettingsPlan, io: Pr
     if (!isValidAdminPinLength(adminPin.length)) {
       throw new Error(ADMIN_PIN_LENGTH_MESSAGE);
     }
-    if (settings.enableKdf || adminPin.equals(Buffer.from(DEFAULT_ADMIN_PIN))) {
-      newAdminPin = await readNewPin('admin', io);
-    }
-    const wantsNewUserPin = settings.enableKdf || (await askYesNo(NEW_USER_PIN_QUESTION, true, io));
-    const newUserPin = wantsNewUserPin ? await readNewPin('user', io) : undefined;
+    const isFactoryAdminPin = adminPin.equals(Buffer.from(DEFAULT_ADMIN_PIN));
+    newAdminPin = await offerNewPin('admin', settings.enableKdf || isFactoryAdminPin, io);
+    const newUserPin = await offerNewPin('user', settings.enableKdf, io);
     return { adminPin, newAdminPin, newUserPin };
   } catch (error) {
     adminPin.fill(0);

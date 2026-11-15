@@ -120,9 +120,6 @@ export const ADMIN_PIN_PROMPT = 'YubiKey admin PIN: ';
 /** Refusal for a typed admin PIN of the wrong length; it never shows what was typed. */
 export const ADMIN_PIN_LENGTH_MESSAGE = `The admin PIN must be ${PW3_MIN_LENGTH} to ${PW3_MAX_LENGTH} bytes`;
 
-/** Prompt that asks whether to set a new user PIN. */
-export const NEW_USER_PIN_QUESTION = 'Set a new user PIN?';
-
 /** Prompt that asks whether to add a passphrase. */
 export const PASSPHRASE_QUESTION = 'Add a passphrase?';
 

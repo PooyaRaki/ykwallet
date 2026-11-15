@@ -89,8 +89,8 @@ describe('readNewPin refusals', () => {
 });
 
 describe('readPinPlan', () => {
-  it('keeps both PINs when the admin PIN is not the default and the user declines', async () => {
-    const result = await runPrompt([`${currentAdminPin}\r`, 'n\r'], (io) =>
+  it('keeps both PINs when the admin PIN is not the default and the user declines both', async () => {
+    const result = await runPrompt([`${currentAdminPin}\r`, 'n\r', 'n\r'], (io) =>
       readPinPlan(fakeCardInfo({ adminPinTriesLeft: 3 }), noSettings, io),
     );
     const plan = successOf(result);
@@ -101,7 +101,19 @@ describe('readPinPlan', () => {
     expect(result.screen).not.toContain(currentAdminPin);
   });
 
-  it('forces a new admin PIN when the default one is typed', async () => {
+  it('asks for a new admin PIN (default yes) and reads it', async () => {
+    const admin = fakeNewPin('admin');
+    const result = await runPrompt([`${currentAdminPin}\r`, '\r', `${admin}\r`, `${admin}\r`, 'n\r'], (io) =>
+      readPinPlan(fakeCardInfo(), noSettings, io),
+    );
+    const plan = successOf(result);
+    expect(plan.newAdminPin?.toString()).toBe(admin);
+    expect(plan.newUserPin).toBeUndefined();
+    expect(result.screen).toContain('Set a new admin PIN? (Y/n): ');
+    expect(result.screen).not.toContain(admin);
+  });
+
+  it('forces a new admin PIN, without asking, when the default one is typed', async () => {
     const next = fakeNewPin('admin');
     const result = await runPrompt([`${DEFAULT_ADMIN_PIN}\r`, `${next}\r`, `${next}\r`, 'n\r'], (io) =>
       readPinPlan(fakeCardInfo(), noSettings, io),
@@ -110,17 +122,26 @@ describe('readPinPlan', () => {
     expect(plan.adminPin.toString()).toBe(DEFAULT_ADMIN_PIN);
     expect(plan.newAdminPin?.toString()).toBe(next);
     expect(plan.newUserPin).toBeUndefined();
+    expect(result.screen).not.toContain('Set a new admin PIN?');
   });
 
   it('asks for a new user PIN (default yes) and reads it', async () => {
     const user = fakeNewPin('user');
-    const result = await runPrompt([`${currentAdminPin}\r`, '\r', `${user}\r`, `${user}\r`], (io) =>
+    const result = await runPrompt([`${currentAdminPin}\r`, 'n\r', '\r', `${user}\r`, `${user}\r`], (io) =>
       readPinPlan(fakeCardInfo(), noSettings, io),
     );
     const plan = successOf(result);
     expect(plan.newUserPin?.toString()).toBe(user);
     expect(plan.newAdminPin).toBeUndefined();
     expect(result.screen).toContain('Set a new user PIN? (Y/n): ');
+  });
+
+  it('zeroes the admin PIN when the new admin PIN question is cancelled', async () => {
+    const { value: result, buffers } = await withAllocations(() =>
+      runPrompt([`${currentAdminPin}\r`, '\u0003'], (io) => readPinPlan(fakeCardInfo(), noSettings, io)),
+    );
+    expect(failureOf(result)).toBeInstanceOf(InputCancelledError);
+    expect(allZeroed(buffers)).toBe(true);
   });
 
   it('requires both new PINs, without asking, when the KDF is turned on', async () => {
@@ -133,6 +154,7 @@ describe('readPinPlan', () => {
     const plan = successOf(result);
     expect(plan.newAdminPin?.toString()).toBe(admin);
     expect(plan.newUserPin?.toString()).toBe(user);
+    expect(result.screen).not.toContain('Set a new admin PIN?');
     expect(result.screen).not.toContain('Set a new user PIN?');
   });
 });
