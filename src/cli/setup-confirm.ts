@@ -40,8 +40,7 @@ export async function askYesNo(question: string, defaultYes: boolean, io: Prompt
  * @throws {InputCancelledError} On Ctrl+C or Ctrl+D.
  */
 export async function confirmOverwrite(address: Address, io: PromptIo): Promise<void> {
-  io.stderr.write(`${OVERWRITE_WARNING_HEAD}${address}
-${OVERWRITE_WARNING_BODY}`);
+  io.stderr.write(`${OVERWRITE_WARNING_HEAD}${address}\n${OVERWRITE_WARNING_BODY}`);
   const answer = await readVisibleLine(io.terminal, io.stderr, {
     prompt: OVERWRITE_PROMPT,
     label: 'Confirmation',

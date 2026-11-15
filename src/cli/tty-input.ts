@@ -1,6 +1,7 @@
 import type { RawTerminal } from '#src/cli/raw-terminal.ts';
 import type { TextOutput, VisibleInputRequest, MaskedInputRequest, VisibleLineState } from '#src/types/cli.types.ts';
 import { InputCancelledError } from '#src/cli/input-cancelled-error.ts';
+import { InvalidAnswerError } from '#src/cli/invalid-answer-error.ts';
 import { KEY, UTF8, ERASE_CHARACTER, PRINTABLE_ASCII, OVERFLOW_ECHO } from '#src/cli/cli.constants.ts';
 
 /**
@@ -160,7 +161,7 @@ export async function readMaskedInput(
  *
  * @returns {Promise<string>} The line typed: a prefix of an accepted answer (possibly empty, or the whole answer).
  * @throws {InputCancelledError} On Ctrl+C or Ctrl+D.
- * @throws {Error} If a character left the accepted answers.
+ * @throws {InvalidAnswerError} If a character left the accepted answers.
  */
 export async function readVisibleLine(
   terminal: RawTerminal,
@@ -182,7 +183,7 @@ export async function readVisibleLine(
     return false;
   });
   if (state.overflow > 0) {
-    throw new Error(`Invalid ${label}: not an accepted answer`);
+    throw new InvalidAnswerError(`Invalid ${label}: not an accepted answer`);
   }
   return state.line;
 }

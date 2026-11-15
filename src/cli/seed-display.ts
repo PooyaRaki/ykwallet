@@ -1,4 +1,4 @@
-import { InputCancelledError } from '#src/cli/input-cancelled-error.ts';
+import { InvalidAnswerError } from '#src/cli/invalid-answer-error.ts';
 import { readVisibleLine } from '#src/cli/tty-input.ts';
 import { CLEAR_SCREEN, SEED_COLUMNS, SEED_DONE_ANSWER, SEED_DONE_PROMPT, SEED_NOTE } from '#src/cli/setup.constants.ts';
 import type { PromptIo } from '#src/types/cli.types.ts';
@@ -28,7 +28,7 @@ export function formatSeed(mnemonic: string): string {
  * @param {PromptIo} io - The terminal to read from and the stream to print to.
  *
  * @returns {Promise<string>} What was typed: a prefix of `done`, possibly empty.
- * @throws {Error} If a character is typed that cannot be part of `done`.
+ * @throws {InvalidAnswerError} If a character is typed that cannot be part of `done`.
  * @throws {InputCancelledError} On Ctrl+C or Ctrl+D.
  */
 function askDone(io: PromptIo): Promise<string> {
@@ -42,12 +42,13 @@ function askDone(io: PromptIo): Promise<string> {
 /**
  * Shows the seed words, waits until the user types `done`, then erases the screen and the scrollback. The screen is
  * erased also when the wait is cancelled, so the words never stay in the scrollback. Any answer other than `done`
- * (a prefix of it, or a typo) is asked again; only Ctrl+C or Ctrl+D aborts.
+ * (a prefix of it, or a typo) is asked again; Ctrl+C, Ctrl+D or a closed terminal abort.
  *
  * @param {string} mnemonic - The 24 words; it is printed to the terminal only.
  * @param {PromptIo} io - The terminal to read from and the stream to print to.
  *
  * @throws {InputCancelledError} On Ctrl+C or Ctrl+D.
+ * @throws {Error} If the terminal input closes.
  */
 export async function showSeed(mnemonic: string, io: PromptIo): Promise<void> {
   io.stderr.write(`\n${formatSeed(mnemonic)}\n\n${SEED_NOTE}`);
@@ -58,7 +59,7 @@ export async function showSeed(mnemonic: string, io: PromptIo): Promise<void> {
         // biome-ignore lint/performance/noAwaitInLoops: each ask must finish before the next one starts.
         confirmed = (await askDone(io)) === SEED_DONE_ANSWER;
       } catch (error) {
-        if (error instanceof InputCancelledError) {
+        if (!(error instanceof InvalidAnswerError)) {
           throw error;
         }
       }

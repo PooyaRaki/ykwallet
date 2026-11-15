@@ -1,3 +1,4 @@
+import { InvalidAnswerError } from '#src/cli/invalid-answer-error.ts';
 import { describe, expect, test as it } from 'bun:test';
 import { RawTerminal } from '#src/cli/raw-terminal.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
@@ -158,6 +159,7 @@ describe('readVisibleLine accepted answers', () => {
     const { terminal, raw } = openTerminal(`${pin}\r`);
     const result = readVisibleLine(raw, terminal.screen, signOnly);
     await expect(result).rejects.toThrow('Invalid Choice: not an accepted answer');
+    await expect(result).rejects.toBeInstanceOf(InvalidAnswerError);
     expect(terminal.screen.text).toBe(`Pick: ${'*'.repeat(pin.length)}\n`);
     expect(terminalState(terminal)).toEqual(idle);
   });

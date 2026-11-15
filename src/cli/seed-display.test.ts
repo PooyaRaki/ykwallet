@@ -1,6 +1,9 @@
 import { describe, expect, test as it } from 'bun:test';
 import { formatSeed, showSeed } from '#src/cli/seed-display.ts';
 import { InputCancelledError } from '#src/cli/input-cancelled-error.ts';
+import { RawTerminal } from '#src/cli/raw-terminal.ts';
+import { FakeTerminal } from '#src/testing/fake-terminal.ts';
+import { asError } from '#src/testing/as-error.ts';
 import { failureOf, runPrompt } from '#src/testing/prompt-run.ts';
 import { fakeMnemonic } from '#src/testing/faker.ts';
 import { CLEAR_SCREEN } from '#src/cli/setup.constants.ts';
@@ -63,5 +66,15 @@ describe('showSeed', () => {
     const result = await runPrompt(['\u0003'], (io) => showSeed(mnemonic, io));
     expect(failureOf(result)).toBeInstanceOf(InputCancelledError);
     expect(result.screen).toEndWith(CLEAR_SCREEN);
+  });
+
+  it('fails, and still clears the screen, when stdin ends at the prompt (no endless re-asking)', async () => {
+    const terminal = new FakeTerminal().willEmit('end');
+    const raw = RawTerminal.open(terminal, { onInterrupt: terminal.pause.bind(terminal), drainMs: 0 });
+    const [settled] = await Promise.allSettled([showSeed(mnemonic, { terminal: raw, stderr: terminal.screen })]);
+    raw.close();
+    expect(settled.status).toBe('rejected');
+    expect(settled.status === 'rejected' ? asError(settled.reason).message : '').toBe('Terminal input closed');
+    expect(terminal.screen.text).toEndWith(CLEAR_SCREEN);
   });
 });
