@@ -118,8 +118,6 @@ export interface WriteOutcome {
 export interface WriteHooks {
   /** Holds termination signals back while the key slot is being rewritten. */
   readonly deferWhile: SignalHandlers['deferWhile'];
-  /** Asks whether to try the key import or generation again after it failed; `true` means try again. */
-  readonly askRetry: () => Promise<boolean>;
   /** Shows a short progress line (without a trailing newline). Never given a secret. */
   readonly progress: (line: string) => void;
 }

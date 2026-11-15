@@ -12,7 +12,6 @@ import {
 import {
   SEED_NOTE,
   SAFE_OWNER_NOTE,
-  RETRY_KEY_QUESTION,
   KEY_MISMATCH_MESSAGE,
   KEY_ABANDONED_MESSAGE,
   PASSPHRASE_EXPLANATION,
@@ -90,23 +89,19 @@ describe('runSetupCommand with a key generated on the card, stopped or retried',
     expect(writeHeaders(card.headers)).toEqual([]);
   });
 
-  it('generates the key on a retry answered "yes", and prints its address', async () => {
+  it('generates the key on a retry, without asking, and prints its address', async () => {
     const { card, reader } = cardInReader({ failOn: GENERATE, failTimes: 1 });
-    const typed = [...cardSetupAnswers(card.adminPin), 'y\r'];
-    const { exitCode, stdout, stderr } = await runSetup([], [[reader]], typed);
+    const { exitCode, stdout } = await runSetup([], [[reader]], cardSetupAnswers(card.adminPin));
     expect(exitCode).toBe(0);
-    expect(stderr).toContain(RETRY_KEY_QUESTION.card);
     expect(card.headers.filter((header) => header === GENERATE)).toHaveLength(2);
     expect(stdout).toBe(`${slotAddress(card)}\n`);
   });
 
-  it('asks to retry the generation, and on "no" says it did not finish', async () => {
+  it('says the generation did not finish once every attempt fails', async () => {
     const { card, reader } = cardInReader({ failOn: GENERATE });
-    const typed = [...cardSetupAnswers(card.adminPin), 'n\r'];
-    const { exitCode, stdout, stderr } = await runSetup([], [[reader]], typed);
+    const { exitCode, stdout, stderr } = await runSetup([], [[reader]], cardSetupAnswers(card.adminPin));
     expect(exitCode).toBe(1);
     expect(stdout).toBe('');
-    expect(stderr).toContain(RETRY_KEY_QUESTION.card);
     expect(errorLines(stderr)).toEqual([`Error: ${KEY_ABANDONED_MESSAGE.card}`]);
     expect(stderr).not.toContain('seed phrase');
   });

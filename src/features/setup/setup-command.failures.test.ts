@@ -67,25 +67,20 @@ describe('runSetupCommand key write', () => {
     expect(errorLines(stderr)).toEqual([`Error: ${KEY_MISMATCH_MESSAGE.seed}`]);
   });
 
-  it('retries a failed key import when the user says yes', async () => {
+  it('tries a failed key import again without asking', async () => {
     const { card, reader } = cardInReader({ failOn: IMPORT, failTimes: 1 });
-    const typed = [...plainSetupAnswers(card.adminPin), 'y\r'];
-    const { exitCode, stdout } = await runSetup([], [[reader]], typed);
+    const { exitCode, stdout } = await runSetup([], [[reader]], plainSetupAnswers(card.adminPin));
     expect(exitCode).toBe(0);
     expect(stdout).toBe(`${slotAddress(card)}\n`);
     expect(card.headers.filter((header) => header === IMPORT)).toHaveLength(2);
   });
 
-  it.each([
-    ['declined', 'n\r', 1, `Error: ${KEY_ABANDONED_MESSAGE.seed}`],
-    ['cancelled', '\u0003', 130, KEY_ABANDONED_MESSAGE.seed],
-  ])('tells the user no key was written when the retry is %s', async (_, answer, code, line) => {
+  it('tells the user no key was written when every attempt fails', async () => {
     const { card, reader } = cardInReader({ failOn: PUT_ATTRIBUTES });
-    const typed = [...plainSetupAnswers(card.adminPin), answer];
-    const { exitCode, stdout, stderr } = await runSetup([], [[reader]], typed);
-    expect(exitCode).toBe(code);
+    const { exitCode, stdout, stderr } = await runSetup([], [[reader]], plainSetupAnswers(card.adminPin));
+    expect(exitCode).toBe(1);
     expect(stdout).toBe('');
-    expect(stderr.endsWith(`${line}\n`)).toBe(true);
+    expect(stderr.endsWith(`Error: ${KEY_ABANDONED_MESSAGE.seed}\n`)).toBe(true);
     expect(card.state.publicKey).toBeUndefined();
   });
 });
@@ -100,13 +95,13 @@ describe('runSetupCommand sealed key', () => {
   });
 
   it.each([
-    ['succeeds', {}, []],
-    ['fails at the fingerprint', { failOn: PUT_FINGERPRINT }, []],
-    ['reads back another key', { readBackPublicKey: fakePublicKey() }, []],
-    ['stops after a declined import retry', { failOn: IMPORT }, ['n\r']],
-  ])('is destroyed once when the run %s', async (_, options, more) => {
+    ['succeeds', {}],
+    ['fails at the fingerprint', { failOn: PUT_FINGERPRINT }],
+    ['reads back another key', { readBackPublicKey: fakePublicKey() }],
+    ['stops after every import attempt fails', { failOn: IMPORT }],
+  ])('is destroyed once when the run %s', async (_, options) => {
     const { card, reader } = cardInReader(options);
-    await runSetup([], [[reader]], [...plainSetupAnswers(card.adminPin), ...more]);
+    await runSetup([], [[reader]], plainSetupAnswers(card.adminPin));
     expect(destroy).toHaveBeenCalledTimes(1);
   });
 });

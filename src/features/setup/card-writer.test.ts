@@ -1,4 +1,3 @@
-import { faker } from '@faker-js/faker';
 import { fakeNewPin } from '#src/testing/faker.ts';
 import { hexBytes } from '#src/testing/hex-bytes.ts';
 import { expect, describe, test as it } from 'vitest';
@@ -10,7 +9,6 @@ import { writeSetup } from '#src/features/setup/card-writer.ts';
 import { derivePinVerifier } from '#src/protocol/openpgp/kdf.ts';
 import { SETUP_WRITE_HEADER } from '#src/testing/testing.constants.ts';
 import { computeFingerprint } from '#src/protocol/openpgp/fingerprint.ts';
-import { InputCancelledError } from '#src/terminal/input-cancelled-error.ts';
 import { signalHoldLog, recordingHooks } from '#src/testing/recording-hooks.ts';
 import { seedKeyOf, fakeSetupPlan, fullSetupPlan } from '#src/testing/fake-setup-plan.ts';
 import { DEFAULT_USER_PIN, DEFAULT_ADMIN_PIN } from '#src/protocol/openpgp/openpgp.constants.ts';
@@ -19,6 +17,7 @@ import {
   PINS_FACTORY_NOTE,
   PINS_UNCHANGED_NOTE,
   KEY_ABANDONED_MESSAGE,
+  MAX_KEY_WRITE_ATTEMPTS,
 } from '#src/features/setup/setup.constants.ts';
 
 const {
@@ -127,45 +126,38 @@ describe('writeSetup values written', () => {
 });
 
 describe('writeSetup key import', () => {
-  it.each([PUT_ATTRIBUTES, IMPORT])('retries the key import after %s fails once, when asked to', async (header) => {
-    const card = fakeSetupCard({ failOn: header, failTimes: 1 });
-    const hooks = recordingHooks(true);
-    const outcome = await writeSetup(card.transmit, fakeSetupPlan(card.adminPin), hooks);
+  it.each([PUT_ATTRIBUTES, IMPORT])(
+    'tries the key import again, without asking, after %s fails once',
+    async (header) => {
+      const card = fakeSetupCard({ failOn: header, failTimes: 1 });
+      const hooks = recordingHooks();
+      const outcome = await writeSetup(card.transmit, fakeSetupPlan(card.adminPin), hooks);
+      expect(outcome.failedStep).toBeUndefined();
+      expect(hooks.lines.filter((line) => line === WRITE_STEP.keyImport.progress)).toHaveLength(2);
+      expect(card.headers.filter((sent) => sent === IMPORT)).toHaveLength(header === IMPORT ? 2 : 1);
+      expect(card.state.publicKey).toBeDefined();
+    },
+  );
+
+  it('succeeds on the last of 3 attempts', async () => {
+    const card = fakeSetupCard({ failOn: IMPORT, failTimes: MAX_KEY_WRITE_ATTEMPTS - 1 });
+    const outcome = await writeSetup(card.transmit, fakeSetupPlan(card.adminPin), recordingHooks());
     expect(outcome.failedStep).toBeUndefined();
-    expect(hooks.retries).toHaveLength(1);
-    expect(card.headers.filter((sent) => sent === IMPORT)).toHaveLength(header === IMPORT ? 2 : 1);
-    expect(card.state.publicKey).toBeDefined();
+    expect(card.headers.filter((sent) => sent === IMPORT)).toHaveLength(MAX_KEY_WRITE_ATTEMPTS);
   });
 
-  it('gives up when the retry is declined: nothing more is written', async () => {
+  it('gives up after 3 failed attempts, keeping the last failure as the cause: nothing more is written', async () => {
     const card = fakeSetupCard({ failOn: IMPORT });
-    const hooks = recordingHooks(false);
-    await expect(writeSetup(card.transmit, fakeSetupPlan(card.adminPin), hooks)).rejects.toThrow(
-      KEY_ABANDONED_MESSAGE.seed,
-    );
-    expect(card.headers.at(-1)).toBe(IMPORT);
-    expect(card.state.publicKey).toBeUndefined();
-  });
-
-  it('gives up when the retry question is cancelled, keeping the cancellation as the cause', async () => {
-    const card = fakeSetupCard({ failOn: IMPORT });
-    const cancelled = new InputCancelledError(faker.lorem.sentence());
-    const hooks = { ...recordingHooks(), askRetry: () => Promise.reject(cancelled) };
+    const hooks = recordingHooks();
     const error = await writeSetup(card.transmit, fakeSetupPlan(card.adminPin), hooks).catch(
       (caught: unknown) => caught,
     );
     expect(error).toBeInstanceOf(Error);
     expect(error).toHaveProperty('message', KEY_ABANDONED_MESSAGE.seed);
-    expect(error).toHaveProperty('cause', cancelled);
+    expect(error).toHaveProperty('cause', expect.any(Error));
+    expect(card.headers.filter((sent) => sent === IMPORT)).toHaveLength(MAX_KEY_WRITE_ATTEMPTS);
     expect(card.headers.at(-1)).toBe(IMPORT);
-  });
-
-  it('asks again as often as the import keeps failing', async () => {
-    const failTimes = faker.number.int({ min: 2, max: 5 });
-    const card = fakeSetupCard({ failOn: IMPORT, failTimes });
-    const hooks = recordingHooks(true);
-    await writeSetup(card.transmit, fakeSetupPlan(card.adminPin), hooks);
-    expect(hooks.retries).toHaveLength(failTimes);
+    expect(card.state.publicKey).toBeUndefined();
   });
 });
 

@@ -6,7 +6,7 @@ import type { SetupPlan } from '#src/features/setup/setup.types.ts';
 import { SETUP_WRITE_HEADER } from '#src/testing/testing.constants.ts';
 import { computeFingerprint } from '#src/protocol/openpgp/fingerprint.ts';
 import { signalHoldLog, recordingHooks } from '#src/testing/recording-hooks.ts';
-import { WRITE_STEP, KEY_ABANDONED_MESSAGE } from '#src/features/setup/setup.constants.ts';
+import { WRITE_STEP, KEY_ABANDONED_MESSAGE, MAX_KEY_WRITE_ATTEMPTS } from '#src/features/setup/setup.constants.ts';
 
 const { VERIFY_PW3, PUT_ATTRIBUTES, GENERATE, PUT_FINGERPRINT, PUT_GENERATION_TIME }: typeof SETUP_WRITE_HEADER =
   SETUP_WRITE_HEADER;
@@ -35,19 +35,19 @@ describe('writeSetup with a key generated on the card', () => {
     expect(hooks.lines).not.toContain(WRITE_STEP.keyImport.progress);
   });
 
-  it('retries a failed generation when asked to', async () => {
+  it('tries a failed generation again, without asking', async () => {
     const card = fakeSetupCard({ failOn: GENERATE, failTimes: 1 });
-    const hooks = recordingHooks(true);
+    const hooks = recordingHooks();
     const outcome = await writeSetup(card.transmit, cardPlan(card.adminPin), hooks);
     expect(outcome.publicKey).toEqual(card.state.publicKey ?? Buffer.alloc(0));
-    expect(hooks.retries).toHaveLength(1);
     expect(hooks.lines.filter((line) => line === WRITE_STEP.keyGeneration.progress)).toHaveLength(2);
   });
 
-  it('gives up when the retry is declined, saying the generation did not finish', async () => {
+  it('gives up after 3 failed attempts, saying the generation did not finish', async () => {
     const card = fakeSetupCard({ failOn: GENERATE });
-    const error = writeSetup(card.transmit, cardPlan(card.adminPin), recordingHooks(false));
+    const error = writeSetup(card.transmit, cardPlan(card.adminPin), recordingHooks());
     await expect(error).rejects.toThrow(KEY_ABANDONED_MESSAGE.card);
+    expect(card.headers.filter((sent) => sent === GENERATE)).toHaveLength(MAX_KEY_WRITE_ATTEMPTS);
     expect(card.headers.at(-1)).toBe(GENERATE);
     expect(card.state.publicKey).toBeUndefined();
   });

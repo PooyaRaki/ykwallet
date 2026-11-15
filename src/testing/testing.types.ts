@@ -172,12 +172,10 @@ export interface SetupCardInReader {
   readonly reader: FakeReader;
 }
 
-/** Write hooks that record what the card writer showed and asked. */
+/** Write hooks that record what the card writer showed. */
 export interface RecordingHooks extends WriteHooks {
   /** The progress lines, in order. */
   readonly lines: string[];
-  /** One entry per retry question asked. */
-  readonly retries: number[];
 }
 
 /** Write hooks and a transmit that log card commands and signal holds in one list. */

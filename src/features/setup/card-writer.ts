@@ -15,7 +15,6 @@ import {
 } from '#src/protocol/openpgp/openpgp-admin-commands.ts';
 import type {
   PinStep,
-  KeyOrigin,
   PinStates,
   SetupPlan,
   WriteStep,
@@ -32,6 +31,7 @@ import {
   PINS_FACTORY_NOTE,
   PINS_UNCHANGED_NOTE,
   KEY_ABANDONED_MESSAGE,
+  MAX_KEY_WRITE_ATTEMPTS,
 } from '#src/features/setup/setup.constants.ts';
 
 /**
@@ -139,24 +139,6 @@ async function preparePins(transmit: Transmit, plan: SetupPlan, step: PinStep): 
 }
 
 /**
- * Asks whether to retry the failed key step. A cancelled or failed question counts as giving up.
- *
- * @param {WriteHooks['askRetry']} askRetry - Asks the user.
- * @param {KeyOrigin} origin - Where the key is made; picks the message on giving up.
- *
- * @returns {Promise<boolean>} `true` to try the key step again.
- * @throws {Error} `KEY_ABANDONED_MESSAGE[origin]`, with the question's error as `cause`, if the question fails
- * (Ctrl+C, closed terminal).
- */
-async function retryWanted(askRetry: WriteHooks['askRetry'], origin: KeyOrigin): Promise<boolean> {
-  try {
-    return await askRetry();
-  } catch (cause) {
-    throw new Error(KEY_ABANDONED_MESSAGE[origin], { cause });
-  }
-}
-
-/**
  * Writes the key attributes, then imports the derived key or has the card generate one.
  *
  * @param {Transmit} transmit - Sends one raw APDU to the card.
@@ -176,27 +158,33 @@ async function writeKey(transmit: Transmit, plan: SetupPlan): Promise<Buffer> {
 }
 
 /**
- * Puts the key on the card with signals held back, asking to retry for as long as it fails.
+ * Puts the key on the card with signals held back. On a failure it shows why and, while attempts are left, tries
+ * again at once.
  *
  * @param {Transmit} transmit - Sends one raw APDU to the card.
  * @param {SetupPlan} plan - The setup plan.
- * @param {WriteHooks} hooks - Signal deferral, the retry question and progress.
+ * @param {WriteHooks} hooks - Signal deferral and progress.
+ * @param {number} attemptsLeft - Attempts left, this one included (at least 1).
  *
  * @returns {Promise<Buffer>} The public key now in the signature slot.
- * @throws {Error} `KEY_ABANDONED_MESSAGE[origin]` if the key step failed and the user declined (or cancelled) the
- * retry.
+ * @throws {Error} `KEY_ABANDONED_MESSAGE[origin]`, with the last failure as `cause`, if the last attempt fails.
  */
-async function putKeyOnCard(transmit: Transmit, plan: SetupPlan, hooks: WriteHooks): Promise<Buffer> {
+async function attemptKeyWrite(
+  transmit: Transmit,
+  plan: SetupPlan,
+  hooks: WriteHooks,
+  attemptsLeft: number,
+): Promise<Buffer> {
   const { origin } = plan.keySource;
   hooks.progress(origin === 'card' ? WRITE_STEP.keyGeneration.progress : WRITE_STEP.keyImport.progress);
   try {
     return await hooks.deferWhile(() => writeKey(transmit, plan));
   } catch (error) {
     hooks.progress(errorMessage(error));
-    if (await retryWanted(hooks.askRetry, origin)) {
-      return putKeyOnCard(transmit, plan, hooks);
+    if (attemptsLeft <= 1) {
+      throw new Error(KEY_ABANDONED_MESSAGE[origin], { cause: error });
     }
-    throw new Error(KEY_ABANDONED_MESSAGE[origin], { cause: error });
+    return await attemptKeyWrite(transmit, plan, hooks, attemptsLeft - 1);
   }
 }
 
@@ -255,22 +243,21 @@ async function writeKeySettings(
 
 /**
  * Writes the key and settings to the card: VERIFY PW3, the KDF and the new PINs, the key (imported or generated on
- * the card, with signals held back and a retry loop), then its fingerprint and generation time, and the chosen touch
+ * the card, with signals held back, tried up to 3 times), then its fingerprint and generation time, and the chosen touch
  * and PIN policies.
  *
  * @param {Transmit} transmit - Sends one raw APDU to the card (an open setup session).
  * @param {SetupPlan} plan - What to write. The caller destroys the key and zeroes the PINs afterwards.
- * @param {WriteHooks} hooks - Signal deferral, the retry question and progress lines.
+ * @param {WriteHooks} hooks - Signal deferral and progress lines.
  *
  * @returns {Promise<WriteOutcome>} The public key now on the card, and the first later write that failed, if any.
  * @throws {Error} If the creation time does not fit in 32 bits (before anything is written), a step before the key
- * fails (naming it and what the PINs are now), or the key step failed and the user declined or cancelled the retry
- * (`KEY_ABANDONED_MESSAGE`).
+ * fails (naming it and what the PINs are now), or the key step failed 3 times (`KEY_ABANDONED_MESSAGE`).
  */
 export async function writeSetup(transmit: Transmit, plan: SetupPlan, hooks: WriteHooks): Promise<WriteOutcome> {
   const generationTime = encodeCreationTime(plan.createdAt);
   await preparePins(transmit, plan, pinStepRunner(hooks.progress));
-  const publicKey = await putKeyOnCard(transmit, plan, hooks);
+  const publicKey = await attemptKeyWrite(transmit, plan, hooks, MAX_KEY_WRITE_ATTEMPTS);
   const writes = keySettingWrites(plan, publicKey, generationTime);
   return { publicKey, failedStep: await writeKeySettings(transmit, writes, hooks.progress) };
 }

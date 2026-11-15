@@ -3,23 +3,15 @@ import type { WriteHooks } from '#src/features/setup/setup.types.ts';
 import type { SignalHoldLog, RecordingHooks } from '#src/testing/testing.types.ts';
 
 /**
- * Hooks that run the work straight away, answer every retry question the same way, and record what they saw.
+ * Hooks that run the work straight away and record the progress lines.
  *
- * @param {boolean} [retry] - The answer to every retry question (default `false`).
- *
- * @returns {RecordingHooks} The hooks, the progress lines, and one entry per retry question.
+ * @returns {RecordingHooks} The hooks and the progress lines.
  */
-export function recordingHooks(retry?: boolean): RecordingHooks {
+export function recordingHooks(): RecordingHooks {
   const lines: string[] = [];
-  const retries: number[] = [];
   return {
     lines,
-    retries,
     deferWhile: <T>(work: () => Promise<T>): Promise<T> => work(),
-    askRetry: () => {
-      retries.push(retries.length);
-      return Promise.resolve(retry ?? false);
-    },
     progress: (line: string) => lines.push(line),
   };
 }

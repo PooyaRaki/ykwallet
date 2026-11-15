@@ -23,7 +23,7 @@ export const MNEMONIC_ENTROPY_BYTES = 32;
 export const DERIVATION_PATH = "m/44'/60'/0'/0/0";
 
 /**
- * Shown when the user stops retrying a failed key import or generation, by where the key is made. A generation whose
+ * Shown when every attempt of the key import or generation failed, by where the key is made. A generation whose
  * answer was lost (card unplugged) may still have replaced the key, so the card case does not claim there is none.
  */
 export const KEY_ABANDONED_MESSAGE: Readonly<Record<KeyOrigin, string>> = {
@@ -119,6 +119,9 @@ export const ADMIN_PIN_PROMPT = 'YubiKey admin PIN: ';
 /** Refusal for a typed admin PIN of the wrong length; it never shows what was typed. */
 export const ADMIN_PIN_LENGTH_MESSAGE = `The admin PIN must be ${PW3_MIN_LENGTH} to ${PW3_MAX_LENGTH} bytes`;
 
+/** How many times the key import or generation is tried in all before setup stops. */
+export const MAX_KEY_WRITE_ATTEMPTS = 3;
+
 /** How many times a refused PIN or passphrase entry may be typed in all before setup stops. */
 export const MAX_ENTRY_ATTEMPTS = 3;
 
@@ -201,12 +204,6 @@ export const SEED_COLUMNS = 4;
 
 /** Usage line of `yarn setup`, which takes no arguments. */
 export const SETUP_USAGE = 'Usage: yarn setup';
-
-/** Asked after a failed key import or generation, by where the key is made. */
-export const RETRY_KEY_QUESTION: Readonly<Record<KeyOrigin, string>> = {
-  seed: 'Retry the import?',
-  card: 'Retry the key generation?',
-};
 
 /** Heading of the question that offers where the key is made. */
 export const KEY_ORIGIN_TITLE = 'Where should the key be created?';

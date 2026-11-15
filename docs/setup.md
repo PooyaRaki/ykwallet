@@ -43,9 +43,9 @@ Nothing is written to the card before step 9.
    - Option 1: write the 24 words on paper, in order, then type `done`. Never type them into a computer or photograph
      them. The screen and scrollback are then cleared.
    - Option 2: answer `y` to `Generate the key on the YubiKey? It cannot be backed up.`; anything else aborts.
-9. **Write the card.** Setup imports or generates the key, offering a retry if that fails, then reads the public key
-   back and checks it. If you decline the retry of an import, no key was written: destroy the paper. If you decline
-   the retry of a generation, the card may hold no key or a new one: run setup again before using it.
+9. **Write the card.** Setup imports or generates the key, trying again by itself if that fails (up to 3 attempts),
+   then reads the public key back and checks it. If every import attempt fails, no key was written: destroy the
+   paper. If every generation attempt fails, the card may hold no key or a new one: run setup again before using it.
 10. **Get the address.** ✅ Add the printed address as an owner of your Safe.
 
 With option 1, keep the paper (and the passphrase, apart from it) safe: anyone who has both can sign as this owner

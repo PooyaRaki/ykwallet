@@ -70,8 +70,8 @@ Record the result here before going on: the admin PIN is the factory default aft
 ## 5. Unplug during "Importing the key…"
 
 1. Reset the card. Run `yarn setup` and, as soon as the line `Importing the key…` appears, unplug the YubiKey.
-2. Expected: an `Error:` line, exit code `1`, no address on stdout. With a retry question, answer `N`; setup says that no
-   key was written and the seed you wrote down is on no card.
+2. Expected: setup tries the import 3 times, without asking, then an `Error:` line says that no key was written and
+   the seed you wrote down is on no card. Exit code `1`, no address on stdout.
 3. Plug the card back in and run `gpg --card-status`. Record what state the slot is in (empty, an unreadable key, or a
    key with an all-zero fingerprint), and whether `yarn sign` lists the card: a key that did land is listed with its
    address, though setup said no key was written. Then run setup again: it must succeed on that card.
@@ -89,8 +89,8 @@ Record the result here before going on: the admin PIN is the factory default aft
    `2`. Record whether the card accepts GENERATE under touch `fixed`, or whether setup fails with an `Error:` line that
    names the key generation (and, if so, whether the old key is still on the card).
 6. Reset the card. Run `yarn setup` with option `2` and, as soon as `Generating the key on the YubiKey…` appears,
-   unplug the YubiKey. Answer `N` to the retry question. Expected: setup says the generation did not finish, exit code
-   `1`, no address on stdout. Plug the card back in and record what `gpg --card-status` and `yarn sign`'s key list
+   unplug the YubiKey. Expected: setup tries the generation 3 times, without asking, then says it did not finish,
+   exit code `1`, no address on stdout. Plug the card back in and record what `gpg --card-status` and `yarn sign`'s key list
    show (no key, or a new key). Then run setup again: it must succeed on that card.
 
 ## Result

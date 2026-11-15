@@ -17,12 +17,12 @@ import { SETUP_COMMANDS } from '#src/protocol/apdu/apdu.constants.ts';
 import { installSignalHandlers } from '#src/terminal/signal-guard.ts';
 import { selectYubiKey } from '#src/features/common/key-selection.ts';
 import type { InteractivePhase } from '#src/terminal/terminal.types.ts';
+import { confirmOverwrite } from '#src/features/setup/setup-confirm.ts';
 import { PIN_TRIES_COPY } from '#src/features/common/common.constants.ts';
 import { formatFirmware, isFirmwareOlderThan } from '#src/device/firmware.ts';
 import { createMnemonic, deriveSigningKey } from '#src/features/setup/seed.ts';
 import type { CardInfo, SelectableYubiKey } from '#src/device/yubikey.types.ts';
 import { askKeyOrigin, confirmNoBackup } from '#src/features/setup/key-origin.ts';
-import { askYesNo, confirmOverwrite } from '#src/features/setup/setup-confirm.ts';
 import { readPinPlan, askPassphrase } from '#src/features/setup/setup-secrets.ts';
 import { MIN_SAFE_FIRMWARE, DEFAULT_READER_TIMING } from '#src/device/yubikey.constants.ts';
 import { readSlotIdentity, discoverSetupCandidates } from '#src/device/yubikey-discovery.ts';
@@ -45,7 +45,6 @@ import {
   SAFE_OWNER_NOTE,
   FAILED_STEP_ADVICE,
   KEY_ON_CARD_PREFIX,
-  RETRY_KEY_QUESTION,
   SETTING_NOT_ON_ADVICE,
   SETTING_NOT_ON_SUFFIX,
   POLICY_REMINDER_PREFIX,
@@ -90,19 +89,16 @@ function zeroPins(pins: PinPlan): void {
 }
 
 /**
- * Builds what the card writer needs from the command: signal deferral, the retry question and progress on stderr.
+ * Builds what the card writer needs from the command: signal deferral and progress on stderr.
  *
- * @param {SetupSessionContext} context - The terminal, stderr and signal handlers.
- * @param {KeyOrigin} origin - Where the key is made; picks the retry question.
+ * @param {SetupSessionContext} context - Stderr and the signal handlers.
  *
  * @returns {WriteHooks} The hooks.
  */
-function writeHooks(context: SetupSessionContext, origin: KeyOrigin): WriteHooks {
-  const { io } = context;
+function writeHooks(context: SetupSessionContext): WriteHooks {
   return {
     deferWhile: context.deferWhile,
-    askRetry: () => askYesNo(RETRY_KEY_QUESTION[origin], false, io),
-    progress: (line: string) => io.stderr.write(`  ${EMOJI.step} ${line}\n`),
+    progress: (line: string) => context.io.stderr.write(`  ${EMOJI.step} ${line}\n`),
   };
 }
 
@@ -181,7 +177,7 @@ async function createAndWriteKey(
     const createdAt = Math.floor(context.now() / MILLISECONDS_PER_SECOND);
     const plan = { settings, pins, kdf: info.kdf, keySource, createdAt, random: context.random };
     context.io.stderr.write(sectionHeading(`${EMOJI.write} ${WRITE_TITLE}`, painterFor(context.io.stderr)));
-    const { publicKey, failedStep } = await writeSetup(transmit, plan, writeHooks(context, origin));
+    const { publicKey, failedStep } = await writeSetup(transmit, plan, writeHooks(context));
     const address = publicKeyToAddress(bufferToHex(publicKey));
     const check = await checkSetup(transmit, address, failedStep === undefined ? settings : KEY_ONLY_CHECK, origin);
     return { address, failedStep, ...check };
@@ -301,7 +297,7 @@ function reportResult(result: SetupResult, deps: SetupDependencies): void {
  * 8. For a seed: offer a passphrase, make the 24-word mnemonic, derive the key (sealed in memory), and show the words
  *    until the user types `done`, then clear the screen and the scrollback. For the YubiKey: confirm once more that
  *    the key has no backup.
- * 9. Write the card: PINs and KDF, the key (imported, or generated on the card; signals held back, retry on failure),
+ * 9. Write the card: PINs and KDF, the key (imported, or generated on the card; signals held back, up to 3 tries),
  *    its fingerprint and time, settings.
  * 10. Check the key read back from the card (a mismatch is fatal: no address), read back the chosen settings, and close
  *     the session with a card reset.
