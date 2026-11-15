@@ -20,6 +20,7 @@ Rules for any agent (or human) changing this repository. They are mandatory.
 
 - Extract interfaces, types, enums and constants into their own files.
 - One file has one responsibility and holds one kind of object: a file of types does not also hold constants or functions, and vice versa.
+- A class gets its own exported module, named after it in kebab case (`PackedReader` → `packed-reader.ts`). Never declare a class inside another module, not even a private helper.
 - Where they go: types and interfaces in `src/types/<domain>.types.ts`; constants in `<module>.constants.ts`; zod schemas in `<module>.schemas.ts`; functions and classes in their own module.
 
 ## Imports
@@ -54,6 +55,16 @@ Rules for any agent (or human) changing this repository. They are mandatory.
 
 - Follow SOLID, KISS and DRY.
 - Follow clean code and clean architecture best practices: small focused functions, intention-revealing names, dependencies pointing inward, and side effects (card I/O, terminal, process) kept behind interfaces so they can be faked in tests.
+
+## Paradigm
+
+- Write functions by default. Logic is stateless functions; dependencies come in as parameters typed by interfaces in `src/types/`.
+- Data is plain objects: types and interfaces in `*.types.ts`, fixed tables in `*.constants.ts`.
+- Use a class only for:
+  1. error types (`extends Error`),
+  2. a resource with a lifecycle that owns private mutable state (open/close, seal/destroy, a read cursor),
+  3. test fakes that implement a side-effect interface.
+- Never use a class as a namespace for static functions, and never for something with no state of its own.
 
 ## Before finishing
 
