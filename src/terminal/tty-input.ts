@@ -1,6 +1,7 @@
 import { painterFor } from '#src/terminal/painter.ts';
 import { EMOJI } from '#src/terminal/style.constants.ts';
 import type { RawTerminal } from '#src/terminal/raw-terminal.ts';
+import { EntryRefusedError } from '#src/terminal/entry-refused-error.ts';
 import { InvalidAnswerError } from '#src/terminal/invalid-answer-error.ts';
 import { InputCancelledError } from '#src/terminal/input-cancelled-error.ts';
 import { KEY, UTF8, OVERFLOW_ECHO, ERASE_CHARACTER, PRINTABLE_ASCII } from '#src/terminal/terminal.constants.ts';
@@ -134,7 +135,7 @@ function appendVisible(
  *
  * @returns {Promise<Buffer>} A right-sized copy of the bytes typed; the caller must zero it.
  * @throws {InputCancelledError} On Ctrl+C or Ctrl+D.
- * @throws {Error} If the input exceeds `maxBytes`.
+ * @throws {EntryRefusedError} If the input exceeds `maxBytes`.
  */
 export async function readMaskedInput(
   terminal: RawTerminal,
@@ -156,7 +157,7 @@ export async function readMaskedInput(
         working[length] = byte;
         length += 1;
       } else {
-        throw new Error(`${label} is longer than ${maxBytes} bytes`);
+        throw new EntryRefusedError(`${label} is longer than ${maxBytes} bytes`);
       }
       return false;
     });

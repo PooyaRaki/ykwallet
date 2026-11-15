@@ -97,10 +97,13 @@ arguments.
    admin PIN. It asks `Set a new admin PIN? (Y/n)`; if the one you typed is the default or you turned on the KDF, a
    new admin PIN (8 to 127 bytes, typed twice, not `12345678`) is required and not asked. It asks
    `Set a new user PIN? (Y/n)`; with the KDF on, a new user PIN (6 to 127 bytes, typed twice, not `123456`) is required
-   and not asked. The old user PIN is not needed.
+   and not asked. The old user PIN is not needed. If an entry is refused (wrong length, the two entries differ, a
+   factory PIN), setup says why and asks `Try again? (Y/n)`; after 3 refused attempts it stops with an error. A wrong
+   admin PIN is only found by the card, in step 9.
 7. **Add a passphrase (option 1 only).** It asks `Add a passphrase? (y/N)`. A passphrase is never stored, not even on
    the card: with it, the 24 words alone are useless, and if you forget it the backup is worthless. Keep it apart from
-   the paper. It must be printable ASCII, 1 to 256 bytes, typed twice.
+   the paper. It must be printable ASCII, 1 to 256 bytes, typed twice. A refused passphrase can be typed again, as
+   with the PINs.
 8. **Back up or confirm.**
    - With option 1, it generates the key in memory and shows the 24 words in a grid. Write them on paper, in order.
      Never type them into a computer or photograph them. Type `done` when they are on paper (any other answer asks
