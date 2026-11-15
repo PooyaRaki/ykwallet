@@ -1,3 +1,6 @@
+import { EMOJI } from '#src/terminal/style.constants.ts';
+import { sectionHeading } from '#src/terminal/layout.ts';
+import type { Paint } from '#src/terminal/style.types.ts';
 import { toPrintable } from '#src/shared/text/printable.ts';
 import { size, type Hex, formatEther, zeroAddress, type Address, isAddressEqual } from 'viem';
 import type {
@@ -11,13 +14,17 @@ import type {
 import {
   OPERATION,
   CHAIN_NAMES,
+  FIELD_PARTS,
   NEST_INDENT,
+  NO_WARNINGS,
+  REVIEW_RAIL,
   FIELD_INDENT,
   VALUE_COLUMN,
   WARNING_PREFIX,
   FUNCTION_LABELS,
   OPERATION_NAMES,
   NATIVE_CURRENCIES,
+  TRANSACTION_TITLE,
   UNKNOWN_CHAIN_NAME,
   SAFE_CONFIG_WARNINGS,
   UNKNOWN_NATIVE_CURRENCY,
@@ -206,6 +213,20 @@ function refundWarnings({ transaction }: SigningRequest): string[] {
 }
 
 /**
+ * Paints one printable review line: its label dimmed, its value highlighted, the value text itself unchanged.
+ *
+ * @param {string} line - A `label: value` line, already made printable.
+ * @param {Paint} paint - Colours the label and the value.
+ *
+ * @returns {string} The line behind the review rail.
+ */
+function reviewLine(line: string, paint: Paint): string {
+  const { label, value } = FIELD_PARTS.exec(line)?.groups ?? {};
+  const body = label === undefined || value === undefined ? line : `${paint(label, 'muted')}${paint(value, 'value')}`;
+  return `${paint(REVIEW_RAIL, 'muted')}${body}`;
+}
+
+/**
  * Describes what is about to be signed: every transaction field, the decoded calldata (MultiSend inner transactions
  * one level deep), the locally computed safeTxHash and the signer, plus the warnings.
  *
@@ -219,7 +240,6 @@ export function describeTransaction(request: SigningRequest, signer: Address): T
   const chainName = CHAIN_NAMES.get(transaction.chainId) ?? UNKNOWN_CHAIN_NAME;
   const currency = NATIVE_CURRENCIES.get(transaction.chainId) ?? UNKNOWN_NATIVE_CURRENCY;
   const lines = [
-    'Safe transaction to sign (check every line):',
     field(FIELD_INDENT, 'Chain', `${transaction.chainId} (${chainName})`),
     field(FIELD_INDENT, 'Safe', `${transaction.safeAddress} (Safe ${transaction.safeVersion})`),
     field(FIELD_INDENT, 'Nonce', String(transaction.nonce)),
@@ -241,15 +261,20 @@ export function describeTransaction(request: SigningRequest, signer: Address): T
 }
 
 /**
- * Renders a report for the terminal: the details, then each warning on its own prominent line. Every line is made
- * printable, so nothing in the file can inject terminal escape sequences.
+ * Renders a report for the terminal: a heading, the details behind a rail, then each warning on its own prominent
+ * line. Every line is made printable before it is painted, so nothing in the file can inject terminal escape
+ * sequences.
  *
  * @param {TransactionReport} report - The detail lines and the warnings.
+ * @param {Paint} paint - Colours the heading, labels, values and warnings.
  *
  * @returns {string} The text to print, ending with a newline.
  */
-export function renderTransactionReport(report: TransactionReport): string {
+export function renderTransactionReport(report: TransactionReport, paint: Paint): string {
+  const details = report.lines.map((line) => reviewLine(toPrintable(line), paint));
   const warnings =
-    report.warnings.length === 0 ? ['Warnings: none'] : report.warnings.map((warning) => `${WARNING_PREFIX}${warning}`);
-  return `${[...report.lines, ...warnings].map(toPrintable).join('\n')}\n`;
+    report.warnings.length === 0
+      ? [paint(`${EMOJI.success} ${NO_WARNINGS}`, 'success')]
+      : report.warnings.map((warning) => paint(`${EMOJI.alert} ${WARNING_PREFIX}${toPrintable(warning)}`, 'danger'));
+  return `${sectionHeading(`${EMOJI.transaction} ${TRANSACTION_TITLE}`, paint)}${[...details, ...warnings].join('\n')}\n`;
 }

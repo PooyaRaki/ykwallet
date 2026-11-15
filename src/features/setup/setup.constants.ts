@@ -96,12 +96,17 @@ export const SEED_DONE_ANSWER = 'done';
 /** Refusal when the overwrite answer is anything else. */
 export const SETUP_ABORTED_MESSAGE = 'Setup aborted by user';
 
+/** Title of the overwrite warning box. */
+export const OVERWRITE_WARNING_TITLE = 'Key already on the card';
+
 /** Start of the overwrite warning; the address of the key in the slot follows. */
 export const OVERWRITE_WARNING_HEAD = 'The signature slot already holds a key: ';
 
-/** Rest of the overwrite warning. */
-export const OVERWRITE_WARNING_BODY =
-  'Setup destroys it for good. A Safe that has this address as an owner loses this YubiKey as a signer.\n';
+/** Rest of the overwrite warning, one entry per line. */
+export const OVERWRITE_WARNING_BODY: readonly string[] = [
+  'Setup destroys it for good.',
+  'A Safe that has this address as an owner loses this YubiKey as a signer.',
+];
 
 /** Prompt for the overwrite answer. */
 export const OVERWRITE_PROMPT = 'Type "overwrite" to destroy this key and continue (anything else aborts): ';
@@ -142,18 +147,27 @@ export const PASSPHRASE_REQUEST = {
   maxBytes: PASSPHRASE_MAX_LENGTH,
 } as const;
 
+/** Heading of the passphrase section. */
+export const PASSPHRASE_TITLE = 'Passphrase';
+
 /** The two lines shown before the passphrase question. */
 export const PASSPHRASE_EXPLANATION =
   'A passphrase is never stored, not even on the card: with it the 24 words alone are useless, and if you forget it the backup is worthless.\n' +
   'Keep it apart from the paper with the words.\n';
+
+/** Title of the box around the seed words. */
+export const SEED_TITLE = 'Recovery phrase (24 words)';
 
 /** The note shown under the seed words. */
 export const SEED_NOTE =
   'Write these 24 words down on paper, in order. Never type them into a computer or photograph them.\n' +
   'They are the only backup of the key, and the screen is cleared once you confirm.\n';
 
-/** Shown before the settings questions. */
-export const SETTINGS_INTRO = 'Card settings (nothing is written until the end):\n';
+/** Heading shown before the settings questions. */
+export const SETTINGS_TITLE = 'Card settings (nothing is written until the end)';
+
+/** Heading shown before the card is written. */
+export const WRITE_TITLE = 'Writing to the YubiKey';
 
 /** One setting that can be offered. */
 export const SETTING_COPY: Readonly<Record<'kdf' | 'touch' | 'pinOnce', SettingCopy>> = {
@@ -189,9 +203,11 @@ export const RETRY_KEY_QUESTION: Readonly<Record<KeyOrigin, string>> = {
   card: 'Retry the key generation?',
 };
 
-/** The question that offers where the key is made, shown once before the prompt. */
-export const KEY_ORIGIN_QUESTION =
-  'Where should the key be created?\n' +
+/** Heading of the question that offers where the key is made. */
+export const KEY_ORIGIN_TITLE = 'Where should the key be created?';
+
+/** The two places the key can be made, shown once before the prompt. */
+export const KEY_ORIGIN_OPTIONS =
   '  1) On this computer: you write down 24 words and can restore the key if the YubiKey is lost.\n' +
   "  2) On the YubiKey: the key never leaves the card. It can't be backed up; if the YubiKey is lost, this Safe " +
   'owner is gone.\n';
@@ -205,8 +221,11 @@ export const KEY_ORIGIN_ANSWERS: Readonly<Record<'1' | '2', KeyOrigin>> = { '1':
 /** Asked once more before the key is generated on the card. */
 export const NO_BACKUP_QUESTION = 'Generate the key on the YubiKey? It cannot be backed up.';
 
-/** Shown on stderr after the address. */
-export const SAFE_OWNER_NOTE = 'Add this address as a Safe owner.\n';
+/** Title of the box around the new address. */
+export const ADDRESS_TITLE = 'Your Safe owner address';
+
+/** Shown on stderr under the address box. */
+export const SAFE_OWNER_NOTE = 'Add this address as a Safe owner.';
 
 /** Starts the reminder of a `yarn sign` policy item the user chose to leave off. */
 export const POLICY_REMINDER_PREFIX = 'Still off, so yarn sign refuses this card until it is on: ';

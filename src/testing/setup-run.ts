@@ -1,6 +1,7 @@
 import { faker } from '@faker-js/faker';
 import { fakePcsc } from '#src/testing/sign-run.ts';
 import { addressOf } from '#src/testing/address-of.ts';
+import { EMOJI } from '#src/terminal/style.constants.ts';
 import { FakeOutput } from '#src/testing/fake-output.ts';
 import { FakeReader } from '#src/testing/fake-reader.ts';
 import { FakeSignals } from '#src/testing/fake-signals.ts';
@@ -156,12 +157,16 @@ export function slotAddress(card: FakeSetupCard): string {
 }
 
 /**
- * Picks the `Error:` lines of a run.
+ * Picks the error lines of a run, the error emoji in front of each removed.
  *
- * @param {string} stderr - Everything written to stderr.
+ * @param {string} stderr - Everything written to stderr, without colour.
  *
- * @returns {string[]} The lines that start with `Error:`, in order.
+ * @returns {string[]} The lines that start with the error emoji and `Error:`, in order, each starting with `Error:`.
  */
 export function errorLines(stderr: string): string[] {
-  return stderr.split('\n').filter((line) => line.startsWith('Error:'));
+  const prefix = `${EMOJI.error} `;
+  return stderr
+    .split('\n')
+    .filter((line) => line.startsWith(`${prefix}Error:`))
+    .map((line) => line.slice(prefix.length));
 }

@@ -1,8 +1,12 @@
+import { drawBox } from '#src/terminal/layout.ts';
 import { expect, describe, test as it } from 'vitest';
+import { plainPaint } from '#src/terminal/painter.ts';
+import { EMOJI } from '#src/terminal/style.constants.ts';
 import { FakeOutput } from '#src/testing/fake-output.ts';
 import type { CardInfo } from '#src/device/yubikey.types.ts';
 import { fakeBytes, fakeSerial } from '#src/testing/faker.ts';
 import { enforceCardPolicy } from '#src/features/sign/card-policy-gate.ts';
+import { INSECURE_CARD_WARNING } from '#src/features/sign/sign.constants.ts';
 
 const compliant: CardInfo = {
   serial: fakeSerial(),
@@ -31,7 +35,7 @@ describe('enforceCardPolicy', () => {
   it('prints the recommendations', () => {
     const stderr = new FakeOutput();
     enforceCardPolicy({ ...compliant, kdf: { kind: 'none' } }, false, stderr);
-    expect(stderr.text).toStartWith('Recommendation: KDF is off');
+    expect(stderr.text).toStartWith(`${EMOJI.hint} Recommendation: KDF is off`);
     expect(stderr.text).toEndWith('\n');
   });
 
@@ -41,18 +45,19 @@ describe('enforceCardPolicy', () => {
       'The card does not meet the signing policy; refusing to sign (override with --i-accept-insecure-card)',
     );
     expect(stderr.text).toBe(
-      'Policy violation: Signature touch policy is off: every signature must require a touch (set it to on or fixed)\n' +
-        'Policy violation: PIN stays valid for multiple signatures: make it valid for one signature only\n',
+      `${EMOJI.error} Policy violation: Signature touch policy is off: every signature must require a touch (set it to on or fixed)\n` +
+        `${EMOJI.error} Policy violation: PIN stays valid for multiple signatures: make it valid for one signature only\n`,
     );
   });
 
   it('prints the violations and a loud warning with the override, then continues', () => {
     const stderr = new FakeOutput();
     enforceCardPolicy(insecure, true, stderr);
-    expect(stderr.text).toContain('Policy violation: Signature touch policy is off');
+    expect(stderr.text).toContain(`${EMOJI.error} Policy violation: Signature touch policy is off`);
     expect(stderr.text).toEndWith(
-      '!!! WARNING: --i-accept-insecure-card given: signing with a card that violates the signing policy !!!\n',
+      drawBox([INSECURE_CARD_WARNING], { title: `${EMOJI.alert} WARNING`, role: 'danger' }, plainPaint),
     );
+    expect(stderr.text).toContain(`│ ${INSECURE_CARD_WARNING} │`);
   });
 
   it.each([false, true])('refuses a blocked PIN unconditionally (override %p), before anything else', (override) => {

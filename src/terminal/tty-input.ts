@@ -1,3 +1,5 @@
+import { painterFor } from '#src/terminal/painter.ts';
+import { EMOJI } from '#src/terminal/style.constants.ts';
 import type { RawTerminal } from '#src/terminal/raw-terminal.ts';
 import { InvalidAnswerError } from '#src/terminal/invalid-answer-error.ts';
 import { InputCancelledError } from '#src/terminal/input-cancelled-error.ts';
@@ -8,6 +10,19 @@ import type {
   MaskedInputRequest,
   VisibleInputRequest,
 } from '#src/terminal/terminal.types.ts';
+
+/**
+ * Styles a prompt for the screen: its emoji in front, the prompt colour when the output shows colour.
+ *
+ * @param {string} prompt - The prompt text, ending with `: `.
+ * @param {string} emoji - What kind of answer it asks for.
+ * @param {TextOutput} output - Where the prompt is written; decides whether it is coloured.
+ *
+ * @returns {string} The prompt to write.
+ */
+function styledPrompt(prompt: string, emoji: string, output: TextOutput): string {
+  return painterFor(output)(`${emoji} ${prompt}`, 'prompt');
+}
 
 /**
  * Checks for Enter (CR or LF).
@@ -130,7 +145,7 @@ export async function readMaskedInput(
   const working = Buffer.alloc(maxBytes);
   let length = 0;
   try {
-    await terminal.read(output, request.prompt, (byte) => {
+    await terminal.read(output, styledPrompt(request.prompt, EMOJI.secret, output), (byte) => {
       assertNotCancelled(byte, label);
       if (isEnter(byte)) {
         return true;
@@ -175,7 +190,7 @@ export async function readVisibleLine(
 ): Promise<string> {
   const { label, validAnswers } = request;
   const state: VisibleLineState = { line: '', overflow: 0 };
-  await terminal.read(output, request.prompt, (byte) => {
+  await terminal.read(output, styledPrompt(request.prompt, EMOJI.answer, output), (byte) => {
     assertNotCancelled(byte, label);
     if (isEnter(byte)) {
       return true;

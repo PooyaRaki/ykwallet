@@ -1,11 +1,12 @@
 // The `yarn sign` command. Read `runSignCommand` (at the bottom) first: it lists the whole flow, step by step.
 import { type Hex, isAddressEqual } from 'viem';
+import { painterFor } from '#src/terminal/painter.ts';
+import { EMOJI } from '#src/terminal/style.constants.ts';
 import { RawTerminal } from '#src/terminal/raw-terminal.ts';
 import { readMaskedInput } from '#src/terminal/tty-input.ts';
 import { EXIT_CODE } from '#src/terminal/terminal.constants.ts';
 import { reportFailure } from '#src/terminal/report-failure.ts';
 import type { Transmit } from '#src/protocol/apdu/apdu.types.ts';
-import { PIN_PROMPT } from '#src/features/sign/sign.constants.ts';
 import { confirmPinTries } from '#src/features/common/pin-tries.ts';
 import { parseCliArguments } from '#src/features/sign/arguments.ts';
 import { withYubiKeySession } from '#src/device/yubikey-session.ts';
@@ -19,6 +20,7 @@ import { DEFAULT_READER_TIMING } from '#src/device/yubikey.constants.ts';
 import { enforceCardPolicy } from '#src/features/sign/card-policy-gate.ts';
 import type { CliDependencies } from '#src/features/common/common.types.ts';
 import { PW1_MAX_LENGTH } from '#src/protocol/openpgp/openpgp.constants.ts';
+import { PIN_PROMPT, TOUCH_REQUEST } from '#src/features/sign/sign.constants.ts';
 import type { KeyIdentity, AvailableYubiKey } from '#src/device/yubikey.types.ts';
 import { parseSigningRequest } from '#src/features/sign/safe/safe-transaction.ts';
 import type { CliArguments, SessionContext } from '#src/features/sign/sign.types.ts';
@@ -72,7 +74,10 @@ async function signInSession(transmit: Transmit, context: SessionContext): Promi
         maxBytes: PW1_MAX_LENGTH,
       });
     },
-    observer: { onAwaitingTouch: () => deps.stderr.write('Touch your YubiKey…\n') },
+    observer: {
+      onAwaitingTouch: () =>
+        deps.stderr.write(`${painterFor(deps.stderr)(`${EMOJI.touch} ${TOUCH_REQUEST}`, 'prompt')}\n`),
+    },
   });
 }
 

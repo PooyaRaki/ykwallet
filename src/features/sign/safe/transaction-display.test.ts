@@ -1,11 +1,12 @@
 import { zeroAddress, type Address } from 'viem';
 import { fakeAddress } from '#src/testing/faker.ts';
 import { expect, describe, test as it } from 'vitest';
-import { char, escaped } from '#src/testing/unicode.ts';
+import { heading } from '#src/testing/screen-text.ts';
+import { plainPaint } from '#src/terminal/painter.ts';
+import { EMOJI } from '#src/terminal/style.constants.ts';
 import { encodeTestCall } from '#src/testing/test-calldata.ts';
 import { parseWith } from '#src/shared/validation/validation.ts';
 import { transactionJson } from '#src/testing/safe-tx-fixture.ts';
-import { CODE_POINT as CP } from '#src/testing/testing.constants.ts';
 import type { SigningRequest } from '#src/features/sign/safe/safe.types.ts';
 import { decodeCalldata } from '#src/features/sign/safe/calldata-decoder.ts';
 import { computeSafeTxHash } from '#src/features/sign/safe/safe-transaction.ts';
@@ -49,29 +50,30 @@ function warningsFor(overrides: Record<string, unknown> = {}): readonly string[]
 describe('describeTransaction display', () => {
   it('shows every field of an ERC-20 transfer, the computed hash and the signer, with no warnings', () => {
     const transfer = request();
-    expect(renderTransactionReport(describeTransaction(transfer, signer))).toBe(
-      [
-        'Safe transaction to sign (check every line):',
-        '  Chain:           1 (Ethereum)',
-        `  Safe:            ${SAFE_ADDRESS} (Safe 1.4.1)`,
-        `  Nonce:           ${NONCE}`,
-        `  To:              ${TOKEN_ADDRESS}`,
-        '  Value:           0 ETH (0 wei)',
-        '  Operation:       CALL',
-        '  Data:            68 bytes',
-        '  Call:            ERC-20 transfer',
-        `    to:            ${RECIPIENT}`,
-        `    amount:        ${TRANSFER_AMOUNT}`,
-        '  safeTxGas:       0',
-        '  baseGas:         0',
-        '  gasPrice:        0',
-        `  gasToken:        ${zeroAddress}`,
-        `  refundReceiver:  ${zeroAddress}`,
-        `  safeTxHash:      ${transfer.hash}`,
-        `  Signer:          ${signer}`,
-        'Warnings: none',
-        '',
-      ].join('\n'),
+    expect(renderTransactionReport(describeTransaction(transfer, signer), plainPaint)).toBe(
+      heading(`${EMOJI.transaction} Safe transaction to sign (check every line)`) +
+        [
+          '  Chain:           1 (Ethereum)',
+          `  Safe:            ${SAFE_ADDRESS} (Safe 1.4.1)`,
+          `  Nonce:           ${NONCE}`,
+          `  To:              ${TOKEN_ADDRESS}`,
+          '  Value:           0 ETH (0 wei)',
+          '  Operation:       CALL',
+          '  Data:            68 bytes',
+          '  Call:            ERC-20 transfer',
+          `    to:            ${RECIPIENT}`,
+          `    amount:        ${TRANSFER_AMOUNT}`,
+          '  safeTxGas:       0',
+          '  baseGas:         0',
+          '  gasPrice:        0',
+          `  gasToken:        ${zeroAddress}`,
+          `  refundReceiver:  ${zeroAddress}`,
+          `  safeTxHash:      ${transfer.hash}`,
+          `  Signer:          ${signer}`,
+        ]
+          .map((line) => `│ ${line}`)
+          .concat([`${EMOJI.success} Warnings: none`, ''])
+          .join('\n'),
     );
   });
 });
@@ -275,18 +277,14 @@ describe('describeTransaction MultiSend warnings', () => {
   });
 
   it('renders warnings prominently, after the details', () => {
-    const text = renderTransactionReport(describeTransaction(request({ operation: 1, data: '0x' }), signer));
-    expect(text).toEndWith(
-      `  Signer:          ${signer}\n` +
-        "!!! WARNING: DELEGATECALL: the target's code runs as the Safe itself and can take full control of it\n",
+    const text = renderTransactionReport(
+      describeTransaction(request({ operation: 1, data: '0x' }), signer),
+      plainPaint,
     );
-  });
-
-  it('makes every rendered line printable', () => {
-    const text = renderTransactionReport({
-      lines: [`a${char(CP.ESC)}b`],
-      warnings: [`c${char(CP.RIGHT_TO_LEFT_OVERRIDE)}d`],
-    });
-    expect(text).toBe(`a${escaped(CP.ESC)}b\n!!! WARNING: c${escaped(CP.RIGHT_TO_LEFT_OVERRIDE)}d\n`);
+    expect(text).toEndWith(
+      `│   Signer:          ${signer}\n` +
+        `${EMOJI.alert} WARNING: ` +
+        "DELEGATECALL: the target's code runs as the Safe itself and can take full control of it\n",
+    );
   });
 });

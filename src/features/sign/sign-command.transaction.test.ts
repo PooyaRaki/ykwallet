@@ -1,6 +1,8 @@
 import type { Hex } from 'viem';
 import { fakeCard } from '#src/testing/fake-card.ts';
 import { expect, describe, test as it } from 'vitest';
+import { errorLine } from '#src/testing/screen-text.ts';
+import { EMOJI } from '#src/terminal/style.constants.ts';
 import { FakeReader } from '#src/testing/fake-reader.ts';
 import { parseWith } from '#src/shared/validation/validation.ts';
 import { multiSendData } from '#src/testing/multisend-fixture.ts';
@@ -42,7 +44,7 @@ describe('runSignCommand transaction verification', () => {
     expect(stderr).toContain(`  Nonce:           ${nonce}\n`);
     expect(stderr).toContain('  Call:            ERC-20 transfer\n');
     expect(stderr).toContain(`  safeTxHash:      ${hash}\n`);
-    expect(stderr).toContain('!!! WARNING: DELEGATECALL');
+    expect(stderr).toContain(`${EMOJI.alert} WARNING: DELEGATECALL`);
   });
 
   it('aborts with exit 1 before the PIN prompt unless the user types exactly "sign"', async () => {
@@ -56,7 +58,9 @@ describe('runSignCommand transaction verification', () => {
     );
     expect(exitCode).toBe(1);
     expect(stdout).toBe('');
-    expect(stderr).toEndWith('(anything else aborts): ****\nError: Invalid Confirmation: not an accepted answer\n');
+    expect(stderr).toEndWith(
+      `(anything else aborts): ****\n${errorLine('Invalid Confirmation: not an accepted answer')}`,
+    );
     expect(stderr).not.toContain('YubiKey user PIN');
     expect(card.headers).not.toContain('00200081');
     expect(card.headers).not.toContain('002A9E9A');
@@ -70,7 +74,7 @@ describe('runSignCommand transaction JSON refusals', () => {
     const json = txJsonWith({ safeVersion: '1.2.0' });
     const { exitCode, stderr, contexts } = await runSign([json], []);
     expect(exitCode).toBe(1);
-    expect(stderr).toStartWith('Error: Invalid transaction: ');
+    expect(stderr).toStartWith(`${EMOJI.error} Error: Invalid transaction: `);
     expect(stderr).toContain('safeVersion');
     expect(contexts).toEqual([]);
   });
@@ -92,7 +96,7 @@ describe('runSignCommand transaction JSON refusals', () => {
     const reader = new FakeReader(readerName, { card });
     const { exitCode, stderr, contexts } = await runSign([json, '--signer', card.address], [[reader]]);
     expect(exitCode).toBe(1);
-    expect(stderr).toBe('Error: Malformed MultiSend payload\n');
+    expect(stderr).toBe(errorLine('Malformed MultiSend payload'));
     expect(contexts).toEqual([]);
     expect(card.headers).toEqual([]);
   });
@@ -102,7 +106,7 @@ describe('runSignCommand transaction JSON refusals', () => {
     const duplicated = json.replace('{', `{"nonce":"${fakeUint()}",`);
     const { exitCode, stderr, contexts } = await runSign([duplicated], []);
     expect(exitCode).toBe(1);
-    expect(stderr).toBe('Error: Duplicate key in transaction JSON: nonce\n');
+    expect(stderr).toBe(errorLine('Duplicate key in transaction JSON: nonce'));
     expect(contexts).toEqual([]);
   });
 });

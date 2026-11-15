@@ -1,8 +1,12 @@
+import { drawBox } from '#src/terminal/layout.ts';
+import { painterFor } from '#src/terminal/painter.ts';
+import { EMOJI } from '#src/terminal/style.constants.ts';
 import { readVisibleLine } from '#src/terminal/tty-input.ts';
 import type { PromptIo } from '#src/terminal/terminal.types.ts';
 import { InvalidAnswerError } from '#src/terminal/invalid-answer-error.ts';
 import {
   SEED_NOTE,
+  SEED_TITLE,
   CLEAR_SCREEN,
   SEED_COLUMNS,
   SEED_DONE_ANSWER,
@@ -57,7 +61,13 @@ export function formatSeed(mnemonic: string): string {
  * @throws {Error} If the terminal input closes.
  */
 export async function showSeed(mnemonic: string, io: PromptIo): Promise<void> {
-  io.stderr.write(`\n${formatSeed(mnemonic)}\n\n${SEED_NOTE}`);
+  const paint = painterFor(io.stderr);
+  const grid = drawBox(
+    formatSeed(mnemonic).split('\n'),
+    { title: `${EMOJI.seed} ${SEED_TITLE}`, role: 'warning' },
+    paint,
+  );
+  io.stderr.write(`\n${grid}\n${paint(SEED_NOTE, 'warning')}`);
   try {
     let confirmed = false;
     while (!confirmed) {

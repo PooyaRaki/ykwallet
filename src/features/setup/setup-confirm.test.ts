@@ -1,6 +1,7 @@
 import { faker } from '@faker-js/faker';
 import { asError } from '#src/testing/as-error.ts';
 import { expect, describe, test as it } from 'vitest';
+import { visiblePrompt } from '#src/testing/screen-text.ts';
 import { fakePin, fakeAddress } from '#src/testing/faker.ts';
 import { InputCancelledError } from '#src/terminal/input-cancelled-error.ts';
 import { failureOf, runPrompt, successOf } from '#src/testing/prompt-run.ts';
@@ -25,7 +26,7 @@ describe('askYesNo', () => {
   it.each([true, false])('answers an empty line with the default %p and shows it as a capital', async (defaultYes) => {
     const result = await runPrompt(['\r'], (io) => askYesNo(question, defaultYes, io));
     expect(successOf(result)).toBe(defaultYes);
-    expect(result.screen).toBe(`${question} (${defaultYes ? 'Y/n' : 'y/N'}): \n`);
+    expect(result.screen).toBe(`${visiblePrompt(`${question} (${defaultYes ? 'Y/n' : 'y/N'}): `)}\n`);
   });
 
   it('rejects anything else and echoes only *', async () => {

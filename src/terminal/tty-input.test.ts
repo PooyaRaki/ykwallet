@@ -4,6 +4,7 @@ import { asError } from '#src/testing/as-error.ts';
 import { expect, describe, test as it } from 'vitest';
 import { RawTerminal } from '#src/terminal/raw-terminal.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
+import { maskedPrompt, visiblePrompt } from '#src/testing/screen-text.ts';
 import { InvalidAnswerError } from '#src/terminal/invalid-answer-error.ts';
 import { InputCancelledError } from '#src/terminal/input-cancelled-error.ts';
 import { readMaskedInput, readVisibleLine } from '#src/terminal/tty-input.ts';
@@ -61,7 +62,7 @@ describe('readMaskedInput', () => {
     const { terminal, result } = typeMasked('12', '34\r');
     const pin = await result;
     expect(pin).toEqual(Buffer.from('1234'));
-    expect(terminal.screen.text).toBe('PIN: \n');
+    expect(terminal.screen.text).toBe(`${maskedPrompt(masked.prompt)}\n`);
     expect(terminalState(terminal)).toEqual(idle);
   });
 
@@ -121,7 +122,7 @@ describe('readMaskedInput limits', () => {
     const error = await result.catch((caught: unknown) => caught);
     expect(error).toBeInstanceOf(InputCancelledError);
     expect(asError(error).message).toBe('PIN entry cancelled');
-    expect(terminal.screen.text).toBe('PIN: \n');
+    expect(terminal.screen.text).toBe(`${maskedPrompt(masked.prompt)}\n`);
     expect(terminalState(terminal)).toEqual(idle);
   });
 
@@ -136,14 +137,14 @@ describe('readVisibleLine', () => {
   it('echoes printable ASCII and returns the line', async () => {
     const { terminal, raw } = openTerminal('1', '2\r');
     expect(await readVisibleLine(raw, terminal.screen, visible)).toBe('12');
-    expect(terminal.screen.text).toBe('Pick: 12\n');
+    expect(terminal.screen.text).toBe(`${visiblePrompt(visible.prompt)}12\n`);
     expect(terminalState(terminal)).toEqual(idle);
   });
 
   it('erases on backspace and ignores control and non-ASCII bytes', async () => {
     const { terminal, raw } = openTerminal(`ab${DEL}`, `${BS}c`, '\u001bé\t', DEL, `${DEL}y\n`);
     expect(await readVisibleLine(raw, terminal.screen, visible)).toBe('y');
-    expect(terminal.screen.text).toBe('Pick: ab\b \b\b \bc\b \by\n');
+    expect(terminal.screen.text).toBe(`${visiblePrompt(visible.prompt)}ab\b \b\b \bc\b \by\n`);
   });
 });
 
@@ -151,7 +152,7 @@ describe('readVisibleLine accepted answers', () => {
   it('echoes a prefix of an accepted answer in clear and returns it', async () => {
     const { terminal, raw } = openTerminal('si\r');
     expect(await readVisibleLine(raw, terminal.screen, signOnly)).toBe('si');
-    expect(terminal.screen.text).toBe('Pick: si\n');
+    expect(terminal.screen.text).toBe(`${visiblePrompt(visible.prompt)}si\n`);
   });
 
   it('echoes a PIN typed at the prompt as * only, and rejects it', async () => {
@@ -160,7 +161,7 @@ describe('readVisibleLine accepted answers', () => {
     const result = readVisibleLine(raw, terminal.screen, signOnly);
     await expect(result).rejects.toThrow('Invalid Choice: not an accepted answer');
     await expect(result).rejects.toBeInstanceOf(InvalidAnswerError);
-    expect(terminal.screen.text).toBe(`Pick: ${'*'.repeat(pin.length)}\n`);
+    expect(terminal.screen.text).toBe(`${visiblePrompt(visible.prompt)}${'*'.repeat(pin.length)}\n`);
     expect(terminalState(terminal)).toEqual(idle);
   });
 
@@ -168,17 +169,17 @@ describe('readVisibleLine accepted answers', () => {
     const pin = fakePin();
     const { terminal, raw } = openTerminal('sign', pin, '\r');
     await expect(readVisibleLine(raw, terminal.screen, signOnly)).rejects.toThrow('Invalid Choice');
-    expect(terminal.screen.text).toBe(`Pick: sign${'*'.repeat(pin.length)}\n`);
+    expect(terminal.screen.text).toBe(`${visiblePrompt(visible.prompt)}sign${'*'.repeat(pin.length)}\n`);
 
     const second = openTerminal('xsign\r');
     await expect(readVisibleLine(second.raw, second.terminal.screen, signOnly)).rejects.toThrow('Invalid Choice');
-    expect(second.terminal.screen.text).toBe('Pick: *****\n');
+    expect(second.terminal.screen.text).toBe(`${visiblePrompt(visible.prompt)}*****\n`);
   });
 
   it('erases the * of masked characters on backspace, so the answer can be corrected', async () => {
     const { terminal, raw } = openTerminal('sig', 'n12', `${DEL}${DEL}`, '\r');
     expect(await readVisibleLine(raw, terminal.screen, signOnly)).toBe('sign');
-    expect(terminal.screen.text).toBe('Pick: sign**\b \b\b \b\n');
+    expect(terminal.screen.text).toBe(`${visiblePrompt(visible.prompt)}sign**\b \b\b \b\n`);
   });
 
   it('cancels on Ctrl+C after masked characters', async () => {
@@ -198,7 +199,7 @@ describe('readVisibleLine accepted answers', () => {
     const { terminal, raw } = openTerminal('ok\r');
     terminal.type('sign\r');
     expect(await readVisibleLine(raw, terminal.screen, visible)).toBe('ok');
-    expect(terminal.screen.text).toBe('Pick: ok\n');
+    expect(terminal.screen.text).toBe(`${visiblePrompt(visible.prompt)}ok\n`);
   });
 });
 

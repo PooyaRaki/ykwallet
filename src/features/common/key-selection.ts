@@ -1,5 +1,9 @@
 import { type Hex, isAddressEqual } from 'viem';
+import { painterFor } from '#src/terminal/painter.ts';
+import { EMOJI } from '#src/terminal/style.constants.ts';
 import { formatFirmware } from '#src/device/firmware.ts';
+import { sectionHeading } from '#src/terminal/layout.ts';
+import type { Paint } from '#src/terminal/style.types.ts';
 import { toPrintable } from '#src/shared/text/printable.ts';
 import { readVisibleLine } from '#src/terminal/tty-input.ts';
 import { parseWith } from '#src/shared/validation/validation.ts';
@@ -12,17 +16,21 @@ import type { DiscoveredYubiKey, SelectableYubiKey } from '#src/device/yubikey.t
 
 /**
  * Formats one line of the key list. The reader name and failure reason come from PC/SC and the card, so they are
- * made printable.
+ * made printable before they are painted.
  *
  * @param {DiscoveredYubiKey<SelectableYubiKey>} key - The key to describe.
  * @param {string} marker - The list number, or `*` for the key chosen by `--signer`.
+ * @param {Paint} paint - Colours the address, and the whole line of an unavailable key.
  *
  * @returns {string} One indented line, without a trailing newline.
  */
-function formatKey(key: DiscoveredYubiKey<SelectableYubiKey>, marker: string): string {
-  return key.available
-    ? `  ${marker}) serial ${key.serial}  firmware ${formatFirmware(key.firmwareVersion)}  ${key.address ?? 'empty signature slot'}  (${toPrintable(key.readerName)})`
-    : `  -) unavailable: ${toPrintable(key.reason)}  (${toPrintable(key.readerName)})`;
+function formatKey(key: DiscoveredYubiKey<SelectableYubiKey>, marker: string, paint: Paint): string {
+  const reader = toPrintable(key.readerName);
+  if (!key.available) {
+    return paint(`  -) ${EMOJI.unavailable} unavailable: ${toPrintable(key.reason)}  (${reader})`, 'muted');
+  }
+  const slot = key.address === undefined ? 'empty signature slot' : paint(key.address, 'value');
+  return `  ${marker}) ${EMOJI.card} serial ${key.serial}  firmware ${formatFirmware(key.firmwareVersion)}  ${slot}  (${reader})`;
 }
 
 /**
@@ -32,14 +40,15 @@ function formatKey(key: DiscoveredYubiKey<SelectableYubiKey>, marker: string): s
  * @param {TextOutput} stderr - Where the list is printed.
  */
 function printKeyList(keys: readonly DiscoveredYubiKey<SelectableYubiKey>[], stderr: TextOutput): void {
+  const paint = painterFor(stderr);
   let number = 0;
   const lines = keys.map((key) => {
     if (key.available) {
       number += 1;
     }
-    return formatKey(key, String(number));
+    return formatKey(key, String(number), paint);
   });
-  stderr.write(`Discovered YubiKeys:\n${lines.join('\n')}\n`);
+  stderr.write(`${sectionHeading(`${EMOJI.search} Discovered YubiKeys`, paint)}${lines.join('\n')}\n`);
 }
 
 /**
@@ -64,7 +73,8 @@ function pickBySigner<K extends SelectableYubiKey>(
     printKeyList(keys, stderr);
     throw new Error(`No discovered YubiKey has the signer address ${signer}`);
   }
-  stderr.write(`Using YubiKey:\n${formatKey(match, '*')}\n`);
+  const paint = painterFor(stderr);
+  stderr.write(`${sectionHeading(`${EMOJI.card} Using YubiKey`, paint)}${formatKey(match, '*', paint)}\n`);
   return match;
 }
 

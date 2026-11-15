@@ -2,6 +2,8 @@ import { faker } from '@faker-js/faker';
 import { validateMnemonic } from '@scure/bip39';
 import { expect, describe, test as it } from 'vitest';
 import { addressOf } from '#src/testing/address-of.ts';
+import { errorLine } from '#src/testing/screen-text.ts';
+import { EMOJI } from '#src/terminal/style.constants.ts';
 import { wordlist } from '@scure/bip39/wordlists/english';
 import { allResetAndReleased } from '#src/testing/sign-run.ts';
 import { deriveSigningKey } from '#src/features/setup/seed.ts';
@@ -21,7 +23,8 @@ import {
 import {
   WRITE_STEP,
   SETUP_USAGE,
-  SETTINGS_INTRO,
+  ADDRESS_TITLE,
+  SETTINGS_TITLE,
   SAFE_OWNER_NOTE,
   ADMIN_PIN_PROMPT,
   OVERWRITE_PROMPT,
@@ -49,7 +52,9 @@ describe('runSetupCommand', () => {
     const backup = deriveSigningKey(seedOnScreen(stderr), Buffer.from(passphrase), fakeBytes);
     expect(address).toBe(addressOf(backup.publicKey));
     backup.key.destroy();
-    expect(afterClear(stderr)).toContain(SAFE_OWNER_NOTE);
+    expect(afterClear(stderr)).toContain(`${EMOJI.party} ${ADDRESS_TITLE}`);
+    expect(afterClear(stderr)).toContain(`│   ${address}   │`);
+    expect(afterClear(stderr)).toContain(`${EMOJI.safe} ${SAFE_OWNER_NOTE}`);
     expect(stderr).not.toContain(POLICY_REMINDER_PREFIX);
     for (const secret of [card.adminPin.toString(), newAdminPin, newUserPin, passphrase]) {
       expect(stderr).not.toContain(secret);
@@ -113,7 +118,7 @@ describe('runSetupCommand refusals before any write', () => {
     const { exitCode, stdout, stderr, contexts } = await runSetup([faker.lorem.word()], [[reader]]);
     expect(exitCode).toBe(1);
     expect(stdout).toBe('');
-    expect(stderr).toBe(`Error: ${SETUP_USAGE}\n`);
+    expect(stderr).toBe(errorLine(`${SETUP_USAGE}`));
     expect(contexts).toEqual([]);
   });
 
@@ -121,7 +126,7 @@ describe('runSetupCommand refusals before any write', () => {
     const { card, reader } = cardInReader({ adminPinTries: 0 });
     const { exitCode, stderr } = await runSetup([], [[reader]], plainSetupAnswers(card.adminPin));
     expect(exitCode).toBe(1);
-    expect(stderr).not.toContain(SETTINGS_INTRO);
+    expect(stderr).not.toContain(SETTINGS_TITLE);
     expect(stderr).not.toContain(ADMIN_PIN_PROMPT);
     expect(errorLines(stderr)).toEqual([
       'Error: The admin PIN is blocked; the card can only be reset (outside this tool)',
@@ -133,7 +138,7 @@ describe('runSetupCommand refusals before any write', () => {
     const { card, reader } = cardInReader({ firmware: '05 04 03' });
     const { exitCode, stderr } = await runSetup([], [[reader]], plainSetupAnswers(card.adminPin));
     expect(exitCode).toBe(1);
-    expect(stderr).not.toContain(SETTINGS_INTRO);
+    expect(stderr).not.toContain(SETTINGS_TITLE);
     const [line] = errorLines(stderr);
     expect(line).toContain('5.4.3');
     expect(line).toContain('5.7.0');

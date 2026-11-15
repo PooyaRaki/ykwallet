@@ -1,9 +1,16 @@
 import { asError } from '#src/testing/as-error.ts';
 import { expect, describe, test as it } from 'vitest';
+import { heading } from '#src/testing/screen-text.ts';
+import { EMOJI } from '#src/terminal/style.constants.ts';
 import { InputCancelledError } from '#src/terminal/input-cancelled-error.ts';
 import { failureOf, runPrompt, successOf } from '#src/testing/prompt-run.ts';
 import { askKeyOrigin, confirmNoBackup } from '#src/features/setup/key-origin.ts';
-import { KEY_ORIGIN_PROMPT, NO_BACKUP_QUESTION, KEY_ORIGIN_QUESTION } from '#src/features/setup/setup.constants.ts';
+import {
+  KEY_ORIGIN_TITLE,
+  KEY_ORIGIN_PROMPT,
+  KEY_ORIGIN_OPTIONS,
+  NO_BACKUP_QUESTION,
+} from '#src/features/setup/setup.constants.ts';
 
 describe('askKeyOrigin', () => {
   it.each([
@@ -12,7 +19,8 @@ describe('askKeyOrigin', () => {
   ] as const)('answers %p with %p, after showing both options once', async (typed, origin) => {
     const result = await runPrompt([`${typed}\r`], (io) => askKeyOrigin(io));
     expect(successOf(result)).toBe(origin);
-    expect(result.screen.split(KEY_ORIGIN_QUESTION)).toHaveLength(2);
+    expect(result.screen.split(KEY_ORIGIN_OPTIONS)).toHaveLength(2);
+    expect(result.screen).toStartWith(`${heading(`${EMOJI.key} ${KEY_ORIGIN_TITLE}`)}${KEY_ORIGIN_OPTIONS}`);
   });
 
   it.each([

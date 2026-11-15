@@ -1,13 +1,17 @@
+import { painterFor } from '#src/terminal/painter.ts';
+import { EMOJI } from '#src/terminal/style.constants.ts';
+import { sectionHeading } from '#src/terminal/layout.ts';
 import { readVisibleLine } from '#src/terminal/tty-input.ts';
 import type { PromptIo } from '#src/terminal/terminal.types.ts';
 import { askYesNo } from '#src/features/setup/setup-confirm.ts';
 import type { KeyOrigin } from '#src/features/setup/setup.types.ts';
 import { InvalidAnswerError } from '#src/terminal/invalid-answer-error.ts';
 import {
+  KEY_ORIGIN_TITLE,
   KEY_ORIGIN_PROMPT,
   KEY_ORIGIN_ANSWERS,
+  KEY_ORIGIN_OPTIONS,
   NO_BACKUP_QUESTION,
-  KEY_ORIGIN_QUESTION,
   SETUP_ABORTED_MESSAGE,
 } from '#src/features/setup/setup.constants.ts';
 
@@ -40,7 +44,7 @@ async function askOnce(io: PromptIo): Promise<KeyOrigin | undefined> {
  * @throws {Error} If the terminal input closes.
  */
 export async function askKeyOrigin(io: PromptIo): Promise<KeyOrigin> {
-  io.stderr.write(KEY_ORIGIN_QUESTION);
+  io.stderr.write(`${sectionHeading(`${EMOJI.key} ${KEY_ORIGIN_TITLE}`, painterFor(io.stderr))}${KEY_ORIGIN_OPTIONS}`);
   let origin: KeyOrigin | undefined;
   while (origin === undefined) {
     try {

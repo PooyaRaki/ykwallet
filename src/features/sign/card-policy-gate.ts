@@ -1,5 +1,9 @@
+import { drawBox } from '#src/terminal/layout.ts';
+import { painterFor } from '#src/terminal/painter.ts';
+import { EMOJI } from '#src/terminal/style.constants.ts';
 import type { CardInfo } from '#src/device/yubikey.types.ts';
 import type { TextOutput } from '#src/terminal/terminal.types.ts';
+import { INSECURE_CARD_WARNING } from '#src/features/sign/sign.constants.ts';
 import { PIN_BLOCKED_MESSAGE } from '#src/features/common/common.constants.ts';
 import { evaluateCardPolicy, describeCardRecommendations } from '#src/device/card-policy.ts';
 
@@ -18,9 +22,10 @@ export function enforceCardPolicy(info: CardInfo, acceptInsecureCard: boolean, s
   if (info.pinTriesLeft === 0) {
     throw new Error(PIN_BLOCKED_MESSAGE);
   }
+  const paint = painterFor(stderr);
   const violations = evaluateCardPolicy(info);
   for (const violation of violations) {
-    stderr.write(`Policy violation: ${violation}\n`);
+    stderr.write(`${paint(`${EMOJI.error} Policy violation: ${violation}`, 'danger')}\n`);
   }
   if (violations.length > 0) {
     if (!acceptInsecureCard) {
@@ -28,11 +33,9 @@ export function enforceCardPolicy(info: CardInfo, acceptInsecureCard: boolean, s
         'The card does not meet the signing policy; refusing to sign (override with --i-accept-insecure-card)',
       );
     }
-    stderr.write(
-      '!!! WARNING: --i-accept-insecure-card given: signing with a card that violates the signing policy !!!\n',
-    );
+    stderr.write(drawBox([INSECURE_CARD_WARNING], { title: `${EMOJI.alert} WARNING`, role: 'danger' }, paint));
   }
   for (const recommendation of describeCardRecommendations(info)) {
-    stderr.write(`Recommendation: ${recommendation}\n`);
+    stderr.write(`${paint(`${EMOJI.hint} Recommendation: ${recommendation}`, 'warning')}\n`);
   }
 }

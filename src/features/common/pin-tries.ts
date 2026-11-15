@@ -1,3 +1,5 @@
+import { painterFor } from '#src/terminal/painter.ts';
+import { EMOJI } from '#src/terminal/style.constants.ts';
 import { readVisibleLine } from '#src/terminal/tty-input.ts';
 import type { PromptIo } from '#src/terminal/terminal.types.ts';
 import type { PinReference } from '#src/protocol/openpgp/card.types.ts';
@@ -21,7 +23,8 @@ export async function confirmPinTries(
   reference: PinReference = 'user',
 ): Promise<void> {
   const copy = PIN_TRIES_COPY[reference];
-  io.stderr.write(`${copy.triesLabel}: ${triesLeft}\n`);
+  const line = `${EMOJI.tries} ${copy.triesLabel}: ${triesLeft}`;
+  io.stderr.write(`${triesLeft > 1 ? line : painterFor(io.stderr)(line, 'danger')}\n`);
   if (triesLeft === 0) {
     throw new Error(copy.blockedMessage);
   }

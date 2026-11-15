@@ -2,10 +2,12 @@ import type { Hex } from 'viem';
 import { asError } from '#src/testing/as-error.ts';
 import { expect, describe, test as it } from 'vitest';
 import { char, escaped } from '#src/testing/unicode.ts';
+import { EMOJI } from '#src/terminal/style.constants.ts';
 import { lowerCaseHex } from '#src/shared/encoding/hex.ts';
 import { RawTerminal } from '#src/terminal/raw-terminal.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import { CODE_POINT as CP } from '#src/testing/testing.constants.ts';
+import { heading, visiblePrompt } from '#src/testing/screen-text.ts';
 import { selectYubiKey } from '#src/features/common/key-selection.ts';
 import { DUPLICATE_IDENTITY_MESSAGE } from '#src/features/common/common.constants.ts';
 import type { DiscoveredYubiKey, SelectableYubiKey } from '#src/device/yubikey.types.ts';
@@ -31,9 +33,10 @@ const keyB: DiscoveredYubiKey = {
 };
 const busy: DiscoveredYubiKey = { available: false, readerName: readerBusy, reason: 'Sharing violation' };
 
-const listA = `  1) serial ${keyA.serial}  firmware 5.7.2  ${addressA}  (${readerA})`;
-const listBusy = `  -) unavailable: Sharing violation  (${readerBusy})`;
-const listB = `  2) serial ${keyB.serial}  firmware 5.4.3  ${addressB}  (${readerB})`;
+const listA = `  1) ${EMOJI.card} serial ${keyA.serial}  firmware 5.7.2  ${addressA}  (${readerA})`;
+const listBusy = `  -) ${EMOJI.unavailable} unavailable: Sharing violation  (${readerBusy})`;
+const listB = `  2) ${EMOJI.card} serial ${keyB.serial}  firmware 5.4.3  ${addressB}  (${readerB})`;
+const discovered = heading(`${EMOJI.search} Discovered YubiKeys`);
 
 /**
  * Runs the selection with scripted keystrokes.
@@ -65,14 +68,16 @@ describe('selectYubiKey with --signer', () => {
   it('picks the one key whose address matches, case-insensitively, without prompting', async () => {
     const { outcome, stderr } = await select([keyA, busy, keyB], lowerCaseHex(addressB));
     expect(outcome).toBe(keyB);
-    expect(stderr).toBe(`Using YubiKey:\n  *) serial ${keyB.serial}  firmware 5.4.3  ${addressB}  (${readerB})\n`);
+    expect(stderr).toBe(
+      `${heading(`${EMOJI.card} Using YubiKey`)}  *) ${EMOJI.card} serial ${keyB.serial}  firmware 5.4.3  ${addressB}  (${readerB})\n`,
+    );
   });
 
   it('aborts with the discovered list when no key matches', async () => {
     const other: Hex = fakeAddress();
     const { outcome, stderr } = await select([keyA, busy], other);
     expect(asError(outcome).message).toBe(`No discovered YubiKey has the signer address ${other}`);
-    expect(stderr).toBe(`Discovered YubiKeys:\n${listA}\n${listBusy}\n`);
+    expect(stderr).toBe(`${discovered}${listA}\n${listBusy}\n`);
   });
 });
 
@@ -102,7 +107,9 @@ describe('selectYubiKey without --signer', () => {
   it('lists the keys and takes the number typed', async () => {
     const { outcome, stderr } = await select([keyA, busy, keyB], undefined, '2\r');
     expect(outcome).toBe(keyB);
-    expect(stderr).toBe(`Discovered YubiKeys:\n${listA}\n${listBusy}\n${listB}\nSelect a YubiKey [1-2]: 2\n`);
+    expect(stderr).toBe(
+      `${discovered}${listA}\n${listBusy}\n${listB}\n${visiblePrompt('Select a YubiKey [1-2]: ')}2\n`,
+    );
   });
 
   it.each(['0', '3', '1x', '01', ''])('rejects the choice %p', async (typed) => {
@@ -113,7 +120,7 @@ describe('selectYubiKey without --signer', () => {
   it.each(['y', 'Y'])('asks to confirm a single key and accepts %p', async (typed) => {
     const { outcome, stderr } = await select([keyA, busy], undefined, `${typed}\r`);
     expect(outcome).toBe(keyA);
-    expect(stderr).toBe(`Discovered YubiKeys:\n${listA}\n${listBusy}\nUse this YubiKey? [y/N]: ${typed}\n`);
+    expect(stderr).toBe(`${discovered}${listA}\n${listBusy}\n${visiblePrompt('Use this YubiKey? [y/N]: ')}${typed}\n`);
   });
 
   it.each(['n', 'N', ''])('aborts when a single key is not confirmed (%p)', async (typed) => {
@@ -140,7 +147,7 @@ describe('selectYubiKey without --signer', () => {
   it('fails with a hint when no key is usable', async () => {
     const { outcome, stderr } = await select([busy], undefined);
     expect(asError(outcome).message).toBe('No usable YubiKey found. If gpg is running, run: gpgconf --kill scdaemon');
-    expect(stderr).toBe(`Discovered YubiKeys:\n${listBusy}\n`);
+    expect(stderr).toBe(`${discovered}${listBusy}\n`);
   });
 });
 
@@ -157,9 +164,9 @@ describe('selectYubiKey display safety', () => {
     };
     const { stderr } = await select([hostile, failing], undefined, 'y\r');
     const escapedName = `Yubico YubiKey${escaped(CP.ESC)}[2J${escaped(CP.RIGHT_TO_LEFT_OVERRIDE)}0`;
-    expect(stderr).toContain(`  1) serial ${keyA.serial}  firmware 5.7.2  ${addressA}  (${escapedName})`);
+    expect(stderr).toContain(`  1) ${EMOJI.card} serial ${keyA.serial}  firmware 5.7.2  ${addressA}  (${escapedName})`);
     expect(stderr).toContain(
-      `  -) unavailable: card says ${escaped(CP.ESC)}]0;pwned${escaped(CP.BEL)}  (Yubico${escaped(CP.CR)}YubiKey 1)`,
+      `  -) ${EMOJI.unavailable} unavailable: card says ${escaped(CP.ESC)}]0;pwned${escaped(CP.BEL)}  (Yubico${escaped(CP.CR)}YubiKey 1)`,
     );
     expect(stderr).not.toContain(char(CP.ESC));
   });
@@ -172,7 +179,9 @@ describe('selectYubiKey with empty candidates', () => {
   it('prints an empty candidate as an empty signature slot', async () => {
     const { outcome, stderr } = await select([emptyA], undefined, 'y\r');
     expect(outcome).toBe(emptyA);
-    expect(stderr).toContain(`  1) serial ${keyA.serial}  firmware 5.7.2  empty signature slot  (${readerA})`);
+    expect(stderr).toContain(
+      `  1) ${EMOJI.card} serial ${keyA.serial}  firmware 5.7.2  empty signature slot  (${readerA})`,
+    );
   });
 
   it('does not call two empty candidates with different serials duplicates', async () => {

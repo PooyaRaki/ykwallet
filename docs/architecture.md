@@ -38,7 +38,7 @@ never does.
 | `features/sign/safe/` | The Safe transaction: schema, EIP-712 hash, calldata and MultiSend decoding, display, owner signature. |
 | `features/setup/`     | `yarn setup`: prompts, seed phrase, key origin, the card writer and the check after writing.           |
 | `features/common/`    | The key list prompt and the PIN tries check, used by both commands.                                    |
-| `terminal/`           | Raw mode, visible and masked line input, signal handling and failure reporting.                        |
+| `terminal/`           | Raw mode, line input, signals, failure reporting, and the styling (colours, headings, boxes, emojis).  |
 | `device/`             | PC/SC reader discovery and waiting, card probing, firmware and card policy, the card session.          |
 | `protocol/apdu/`      | APDU framing, chained responses, status words, the command allowlist and BER-TLV.                      |
 | `protocol/openpgp/`   | OpenPGP card commands, data objects, KDF, fingerprints and key import.                                 |

@@ -1,6 +1,7 @@
 import { faker } from '@faker-js/faker';
 import { asError } from '#src/testing/as-error.ts';
 import { expect, describe, test as it } from 'vitest';
+import { EMOJI } from '#src/terminal/style.constants.ts';
 import { fakeCardInfo } from '#src/testing/fake-card-info.ts';
 import { fakeNewPin, fakePassphrase } from '#src/testing/faker.ts';
 import type { SettingsPlan } from '#src/features/setup/setup.types.ts';
@@ -96,7 +97,7 @@ describe('readPinPlan', () => {
     expect(plan.adminPin.toString()).toBe(currentAdminPin);
     expect(plan.newAdminPin).toBeUndefined();
     expect(plan.newUserPin).toBeUndefined();
-    expect(result.screen).toStartWith('Admin PIN tries left: 3\n');
+    expect(result.screen).toStartWith(`${EMOJI.tries} Admin PIN tries left: 3\n`);
     expect(result.screen).not.toContain(currentAdminPin);
   });
 
@@ -142,7 +143,7 @@ describe('readPinPlan admin PIN checks', () => {
     expect(asError(failureOf(result)).message).toBe(
       'The admin PIN is blocked; the card can only be reset (outside this tool)',
     );
-    expect(result.screen).toBe('Admin PIN tries left: 0\n');
+    expect(result.screen).toBe(`${EMOJI.tries} Admin PIN tries left: 0\n`);
   });
 
   it('asks for "yes" on the last admin PIN try and aborts on anything else', async () => {

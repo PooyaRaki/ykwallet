@@ -1,6 +1,7 @@
 import { asError } from '#src/testing/as-error.ts';
 import { fakeMnemonic } from '#src/testing/faker.ts';
 import { expect, describe, test as it } from 'vitest';
+import { EMOJI } from '#src/terminal/style.constants.ts';
 import { RawTerminal } from '#src/terminal/raw-terminal.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import { failureOf, runPrompt } from '#src/testing/prompt-run.ts';
@@ -44,7 +45,10 @@ describe('showSeed', () => {
   it('prints the grid and the paper note, then clears the screen after "done"', async () => {
     const result = await runPrompt(['done\r'], (io) => showSeed(mnemonic, io));
     expect(result.settled.status).toBe('fulfilled');
-    expect(result.screen).toContain(formatSeed(mnemonic));
+    for (const row of formatSeed(mnemonic).split('\n')) {
+      expect(result.screen).toContain(`│ ${row}`);
+    }
+    expect(result.screen).toContain(`${EMOJI.seed} Recovery phrase (24 words)`);
     expect(result.screen).toContain('Write these 24 words down on paper');
     expect(result.screen).toContain('Never type them into a computer or photograph them');
     expect(result.screen).toEndWith(`done\n${CLEAR_SCREEN}`);

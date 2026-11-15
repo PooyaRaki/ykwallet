@@ -1,9 +1,12 @@
+import { painterFor } from '#src/terminal/painter.ts';
+import { EMOJI } from '#src/terminal/style.constants.ts';
+import { sectionHeading } from '#src/terminal/layout.ts';
 import type { CardInfo } from '#src/device/yubikey.types.ts';
 import type { PromptIo } from '#src/terminal/terminal.types.ts';
 import { askYesNo } from '#src/features/setup/setup-confirm.ts';
 import { REQUIRED_TOUCH_POLICIES } from '#src/device/yubikey.constants.ts';
 import type { SettingCopy, SettingsPlan } from '#src/features/setup/setup.types.ts';
-import { SETTING_COPY, SETTINGS_INTRO } from '#src/features/setup/setup.constants.ts';
+import { SETTING_COPY, SETTINGS_TITLE } from '#src/features/setup/setup.constants.ts';
 
 /**
  * Offers one setting: says it is already on, or asks whether to switch it on (default no).
@@ -16,7 +19,7 @@ import { SETTING_COPY, SETTINGS_INTRO } from '#src/features/setup/setup.constant
  */
 async function offer(isOn: boolean, copy: SettingCopy, io: PromptIo): Promise<boolean> {
   if (isOn) {
-    io.stderr.write(`${copy.alreadyOn}\n`);
+    io.stderr.write(`${painterFor(io.stderr)(`${EMOJI.success} ${copy.alreadyOn}`, 'success')}\n`);
     return false;
   }
   return await askYesNo(copy.question, false, io);
@@ -32,7 +35,7 @@ async function offer(isOn: boolean, copy: SettingCopy, io: PromptIo): Promise<bo
  * @throws {InputCancelledError} On Ctrl+C or Ctrl+D.
  */
 export async function askSettings(info: CardInfo, io: PromptIo): Promise<SettingsPlan> {
-  io.stderr.write(SETTINGS_INTRO);
+  io.stderr.write(sectionHeading(`${EMOJI.settings} ${SETTINGS_TITLE}`, painterFor(io.stderr)));
   const enableKdf = await offer(info.kdf.kind !== 'none', SETTING_COPY.kdf, io);
   const setTouchFixed = await offer(
     REQUIRED_TOUCH_POLICIES.includes(info.signatureTouchPolicy),

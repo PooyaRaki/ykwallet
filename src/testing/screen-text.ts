@@ -1,0 +1,47 @@
+import { plainPaint } from '#src/terminal/painter.ts';
+import { EMOJI } from '#src/terminal/style.constants.ts';
+import { sectionHeading } from '#src/terminal/layout.ts';
+
+/**
+ * What a visible prompt looks like on a screen without colour.
+ *
+ * @param {string} prompt - The prompt text as the code passes it.
+ *
+ * @returns {string} The prompt with its emoji.
+ */
+export function visiblePrompt(prompt: string): string {
+  return `${EMOJI.answer} ${prompt}`;
+}
+
+/**
+ * What a masked (secret) prompt looks like on a screen without colour.
+ *
+ * @param {string} prompt - The prompt text as the code passes it.
+ *
+ * @returns {string} The prompt with its emoji.
+ */
+export function maskedPrompt(prompt: string): string {
+  return `${EMOJI.secret} ${prompt}`;
+}
+
+/**
+ * The failure line `reportFailure` prints on a screen without colour.
+ *
+ * @param {string} message - The error message.
+ *
+ * @returns {string} The line, with its newline.
+ */
+export function errorLine(message: string): string {
+  return `${EMOJI.error} Error: ${message}\n`;
+}
+
+/**
+ * A section heading as printed on a screen without colour.
+ *
+ * @param {string} title - The title, its emoji included.
+ *
+ * @returns {string} The heading, starting and ending with a newline.
+ */
+export function heading(title: string): string {
+  return sectionHeading(title, plainPaint);
+}

@@ -1,3 +1,5 @@
+import { painterFor } from '#src/terminal/painter.ts';
+import { EMOJI } from '#src/terminal/style.constants.ts';
 import { toPrintable } from '#src/shared/text/printable.ts';
 import { EXIT_CODE } from '#src/terminal/terminal.constants.ts';
 import { errorMessage } from '#src/shared/text/error-message.ts';
@@ -17,7 +19,7 @@ function isCancellation(error: unknown): boolean {
 
 /**
  * Prints a failure as one printable line (messages may carry card, PC/SC or transaction text) and picks the exit code.
- * A cancellation is printed without the `Error:` prefix.
+ * A cancellation is printed dimmed, without the `Error:` prefix.
  *
  * @param {unknown} error - Whatever was thrown.
  * @param {TextOutput} stderr - Where the line is printed.
@@ -26,10 +28,11 @@ function isCancellation(error: unknown): boolean {
  */
 export function reportFailure(error: unknown, stderr: TextOutput): number {
   const message = toPrintable(errorMessage(error).replaceAll(/\s*\n\s*/gu, ' '));
+  const paint = painterFor(stderr);
   if (isCancellation(error)) {
-    stderr.write(`${message}\n`);
+    stderr.write(`${paint(message, 'muted')}\n`);
     return EXIT_CODE.CANCELLED;
   }
-  stderr.write(`Error: ${message}\n`);
+  stderr.write(`${paint(`${EMOJI.error} Error: ${message}`, 'danger')}\n`);
   return EXIT_CODE.FAILURE;
 }

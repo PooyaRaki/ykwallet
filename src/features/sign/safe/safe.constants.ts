@@ -160,5 +160,17 @@ export const FIELD_INDENT = 2;
 /** Extra indentation per nesting level. */
 export const NEST_INDENT = 2;
 
-/** Prefix of each rendered warning. */
-export const WARNING_PREFIX = '!!! WARNING: ';
+/** Prefix of each rendered warning, after its emoji. */
+export const WARNING_PREFIX = 'WARNING: ';
+
+/** Title of the transaction review. */
+export const TRANSACTION_TITLE = 'Safe transaction to sign (check every line)';
+
+/** Shown instead of the warnings when there are none. */
+export const NO_WARNINGS = 'Warnings: none';
+
+/** Starts each line of the transaction review, so the review reads as one block. */
+export const REVIEW_RAIL = '│ ';
+
+/** Splits a review line into its label (with the colon and the padding after it) and its value. */
+export const FIELD_PARTS = /^(?<label>\s*[^:]+:\s+)(?<value>.*)$/su;

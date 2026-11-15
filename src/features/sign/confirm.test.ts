@@ -1,5 +1,7 @@
 import { asError } from '#src/testing/as-error.ts';
 import { expect, describe, test as it } from 'vitest';
+import { heading } from '#src/testing/screen-text.ts';
+import { EMOJI } from '#src/terminal/style.constants.ts';
 import { RawTerminal } from '#src/terminal/raw-terminal.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import { parseWith } from '#src/shared/validation/validation.ts';
@@ -56,10 +58,10 @@ describe('confirmSigningRequest', () => {
   it('shows the decoded transaction, hash, signer and warnings, then proceeds on exactly "sign"', async () => {
     const { outcome, screen } = await confirm('sign\r');
     expect(outcome).toBe('confirmed');
-    expect(screen).toStartWith('Safe transaction to sign (check every line):\n');
+    expect(screen).toStartWith(heading(`${EMOJI.transaction} Safe transaction to sign (check every line)`));
     expect(screen).toContain(`  safeTxHash:      ${request.hash}\n`);
     expect(screen).toContain(`  Signer:          ${key.address}\n`);
-    expect(screen).toContain('!!! WARNING: DELEGATECALL');
+    expect(screen).toContain(`${EMOJI.alert} WARNING: DELEGATECALL`);
     expect(screen).toEndWith(`${prompt}sign\n`);
   });
 

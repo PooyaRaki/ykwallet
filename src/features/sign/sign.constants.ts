@@ -9,3 +9,10 @@ export const CONFIRM_PROMPT = 'Type "sign" to sign this transaction with the Yub
 
 /** The only confirmation that proceeds to the PIN prompt. */
 export const CONFIRM_ANSWER = 'sign';
+
+/** Shown in a danger box when `--i-accept-insecure-card` lets a card that violates the policy sign. */
+export const INSECURE_CARD_WARNING =
+  '--i-accept-insecure-card given: signing with a card that violates the signing policy';
+
+/** Shown when the card waits for the touch that approves the signature. */
+export const TOUCH_REQUEST = 'Touch your YubiKey…';

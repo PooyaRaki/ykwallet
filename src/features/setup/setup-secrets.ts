@@ -1,3 +1,6 @@
+import { painterFor } from '#src/terminal/painter.ts';
+import { EMOJI } from '#src/terminal/style.constants.ts';
+import { sectionHeading } from '#src/terminal/layout.ts';
 import type { CardInfo } from '#src/device/yubikey.types.ts';
 import { readMaskedInput } from '#src/terminal/tty-input.ts';
 import type { PromptIo } from '#src/terminal/terminal.types.ts';
@@ -11,6 +14,7 @@ import type { PinPlan, SettingsPlan, ConfirmedEntryRequest } from '#src/features
 import {
   NEW_PIN_RULES,
   ADMIN_PIN_PROMPT,
+  PASSPHRASE_TITLE,
   PASSPHRASE_REQUEST,
   PASSPHRASE_QUESTION,
   NEW_USER_PIN_QUESTION,
@@ -146,7 +150,10 @@ export async function readPinPlan(info: CardInfo, settings: SettingsPlan, io: Pr
  * @throws {InputCancelledError} On Ctrl+C or Ctrl+D.
  */
 export async function askPassphrase(io: PromptIo): Promise<Buffer | undefined> {
-  io.stderr.write(PASSPHRASE_EXPLANATION);
+  const paint = painterFor(io.stderr);
+  io.stderr.write(
+    `${sectionHeading(`${EMOJI.passphrase} ${PASSPHRASE_TITLE}`, paint)}${paint(PASSPHRASE_EXPLANATION, 'muted')}`,
+  );
   if (!(await askYesNo(PASSPHRASE_QUESTION, false, io))) {
     return undefined;
   }

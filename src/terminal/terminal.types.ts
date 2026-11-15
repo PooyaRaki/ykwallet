@@ -29,6 +29,8 @@ export interface TerminalInput {
 /** A text sink (process.stderr / process.stdout in production). */
 export interface TextOutput {
   readonly write: (text: string) => unknown;
+  /** Whether the stream shows colour; only Node's TTY streams have it, and it honours `NO_COLOR` and `FORCE_COLOR`. */
+  readonly hasColors?: (() => boolean) | undefined;
 }
 
 /** Termination signals the sign command handles (interactive phase and card session). */

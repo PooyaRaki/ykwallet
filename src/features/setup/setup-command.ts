@@ -1,5 +1,7 @@
 // The `yarn setup` command. Read `runSetupCommand` (at the bottom) first: it lists the whole flow, step by step.
 import { publicKeyToAddress } from 'viem/accounts';
+import { painterFor } from '#src/terminal/painter.ts';
+import { EMOJI } from '#src/terminal/style.constants.ts';
 import { bufferToHex } from '#src/shared/encoding/hex.ts';
 import { RawTerminal } from '#src/terminal/raw-terminal.ts';
 import { showSeed } from '#src/features/setup/seed-display.ts';
@@ -8,6 +10,7 @@ import { checkSetup } from '#src/features/setup/setup-check.ts';
 import { reportFailure } from '#src/terminal/report-failure.ts';
 import { writeSetup } from '#src/features/setup/card-writer.ts';
 import type { Transmit } from '#src/protocol/apdu/apdu.types.ts';
+import { drawBox, sectionHeading } from '#src/terminal/layout.ts';
 import { askSettings } from '#src/features/setup/setup-choices.ts';
 import { withYubiKeySession } from '#src/device/yubikey-session.ts';
 import { SETUP_COMMANDS } from '#src/protocol/apdu/apdu.constants.ts';
@@ -36,6 +39,8 @@ import type {
 } from '#src/features/setup/setup.types.ts';
 import {
   SETUP_USAGE,
+  WRITE_TITLE,
+  ADDRESS_TITLE,
   KEY_ONLY_CHECK,
   SAFE_OWNER_NOTE,
   FAILED_STEP_ADVICE,
@@ -97,7 +102,7 @@ function writeHooks(context: SetupSessionContext, origin: KeyOrigin): WriteHooks
   return {
     deferWhile: context.deferWhile,
     askRetry: () => askYesNo(RETRY_KEY_QUESTION[origin], false, io),
-    progress: (line: string) => io.stderr.write(`${line}\n`),
+    progress: (line: string) => io.stderr.write(`  ${EMOJI.step} ${line}\n`),
   };
 }
 
@@ -175,6 +180,7 @@ async function createAndWriteKey(
     keySource = await prepareKey(origin, context);
     const createdAt = Math.floor(context.now() / MILLISECONDS_PER_SECOND);
     const plan = { settings, pins, kdf: info.kdf, keySource, createdAt, random: context.random };
+    context.io.stderr.write(sectionHeading(`${EMOJI.write} ${WRITE_TITLE}`, painterFor(context.io.stderr)));
     const { publicKey, failedStep } = await writeSetup(transmit, plan, writeHooks(context, origin));
     const address = publicKeyToAddress(bufferToHex(publicKey));
     const check = await checkSetup(transmit, address, failedStep === undefined ? settings : KEY_ONLY_CHECK, origin);
@@ -255,7 +261,7 @@ function problemAfterKey(result: SetupResult): string | undefined {
 }
 
 /**
- * Prints the address to stdout, then on stderr the Safe owner note (only when nothing went wrong) and the policy items
+ * Prints the address in a box on stderr and bare on stdout, then on stderr the Safe owner note (only when nothing went wrong) and the policy items
  * the card still misses.
  *
  * @param {SetupResult} result - How the run ended.
@@ -264,13 +270,16 @@ function problemAfterKey(result: SetupResult): string | undefined {
  * @throws {Error} Naming the failed step or the setting that reads back off, if there is one.
  */
 function reportResult(result: SetupResult, deps: SetupDependencies): void {
+  const paint = painterFor(deps.stderr);
+  const lines = ['', `  ${paint(result.address, 'value')}  `, ''];
+  deps.stderr.write(`\n${drawBox(lines, { title: `${EMOJI.party} ${ADDRESS_TITLE}`, role: 'success' }, paint)}`);
   deps.stdout.write(`${result.address}\n`);
   const problem = problemAfterKey(result);
   if (problem === undefined) {
-    deps.stderr.write(SAFE_OWNER_NOTE);
+    deps.stderr.write(`${paint(`${EMOJI.safe} ${SAFE_OWNER_NOTE}`, 'success')}\n`);
   }
   for (const gap of result.policyGaps) {
-    deps.stderr.write(`${POLICY_REMINDER_PREFIX}${gap}\n`);
+    deps.stderr.write(`${paint(`${EMOJI.alert} ${POLICY_REMINDER_PREFIX}${gap}`, 'warning')}\n`);
   }
   if (problem !== undefined) {
     throw new Error(problem);

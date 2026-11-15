@@ -1,4 +1,7 @@
 import type { Address } from 'viem';
+import { drawBox } from '#src/terminal/layout.ts';
+import { painterFor } from '#src/terminal/painter.ts';
+import { EMOJI } from '#src/terminal/style.constants.ts';
 import { readVisibleLine } from '#src/terminal/tty-input.ts';
 import type { PromptIo } from '#src/terminal/terminal.types.ts';
 import { YES_NO_ANSWERS } from '#src/terminal/terminal.constants.ts';
@@ -8,6 +11,7 @@ import {
   SETUP_ABORTED_MESSAGE,
   OVERWRITE_WARNING_BODY,
   OVERWRITE_WARNING_HEAD,
+  OVERWRITE_WARNING_TITLE,
 } from '#src/features/setup/setup.constants.ts';
 
 /**
@@ -40,7 +44,9 @@ export async function askYesNo(question: string, defaultYes: boolean, io: Prompt
  * @throws {InputCancelledError} On Ctrl+C or Ctrl+D.
  */
 export async function confirmOverwrite(address: Address, io: PromptIo): Promise<void> {
-  io.stderr.write(`${OVERWRITE_WARNING_HEAD}${address}\n${OVERWRITE_WARNING_BODY}`);
+  const paint = painterFor(io.stderr);
+  const lines = [`${OVERWRITE_WARNING_HEAD}${paint(address, 'value')}`, ...OVERWRITE_WARNING_BODY];
+  io.stderr.write(`\n${drawBox(lines, { title: `${EMOJI.alert} ${OVERWRITE_WARNING_TITLE}`, role: 'danger' }, paint)}`);
   const answer = await readVisibleLine(io.terminal, io.stderr, {
     prompt: OVERWRITE_PROMPT,
     label: 'Confirmation',

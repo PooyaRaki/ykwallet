@@ -2,6 +2,7 @@ import type { Hex } from 'viem';
 import { fakeCard } from '#src/testing/fake-card.ts';
 import { expect, describe, test as it } from 'vitest';
 import { char, escaped } from '#src/testing/unicode.ts';
+import { EMOJI } from '#src/terminal/style.constants.ts';
 import { FakeOutput } from '#src/testing/fake-output.ts';
 import { FakeReader } from '#src/testing/fake-reader.ts';
 import { FakeSignals } from '#src/testing/fake-signals.ts';
@@ -11,6 +12,7 @@ import { runSignCommand } from '#src/features/sign/sign-command.ts';
 import { CODE_POINT as CP } from '#src/testing/testing.constants.ts';
 import { parseSigningRequest } from '#src/features/sign/safe/safe-transaction.ts';
 import { runSign, signerOf, allResetAndReleased } from '#src/testing/sign-run.ts';
+import { errorLine, maskedPrompt, visiblePrompt } from '#src/testing/screen-text.ts';
 import { fakePin, fakeBytes, fakeSerial, fakeReaderName, fakeReaderNames } from '#src/testing/faker.ts';
 
 const txJson = JSON.stringify(transactionJson());
@@ -54,9 +56,13 @@ describe('runSignCommand', () => {
     expect(signals.handlerCount()).toBe(0);
     expect(signals.exitCodes).toEqual([]);
     expect(await signerOfHash(stdout)).toBe(card.address);
-    expect(stderr).toContain('Use this YubiKey? [y/N]: y\n');
-    expect(stderr).toContain(`  safeTxHash:      ${hash}\n  Signer:          ${card.address}\nWarnings: none\n`);
-    expect(stderr.indexOf('Type "sign"')).toBeLessThan(stderr.indexOf('PIN tries left: 3\nYubiKey user PIN: \n'));
+    expect(stderr).toContain(`${visiblePrompt('Use this YubiKey? [y/N]: ')}y\n`);
+    expect(stderr).toContain(
+      `│   safeTxHash:      ${hash}\n│   Signer:          ${card.address}\n${EMOJI.success} Warnings: none\n`,
+    );
+    expect(stderr.indexOf('Type "sign"')).toBeLessThan(
+      stderr.indexOf(`PIN tries left: 3\n${maskedPrompt('YubiKey user PIN: ')}\n`),
+    );
     expect(stderr).toContain('Touch your YubiKey');
     expect(stderr).not.toContain(pin);
     expect(card.verifiedPins).toEqual([Buffer.from(pin)]);
@@ -114,7 +120,7 @@ describe('runSignCommand card policy', () => {
     const { exitCode, stdout, stderr } = await runSign(args, [[reader]], ['sign\r', `${pin}\r`]);
     expect(exitCode).toBe(0);
     expect(await signerOfHash(stdout)).toBe(card.address);
-    expect(stderr).toContain('!!! WARNING: --i-accept-insecure-card given');
+    expect(stderr).toContain(`${EMOJI.alert} WARNING`);
   });
 });
 
@@ -171,7 +177,7 @@ describe('runSignCommand failures', () => {
   it('rejects bad arguments before touching PC/SC or the terminal, on a single line', async () => {
     const { exitCode, stderr, contexts, terminal } = await runSign([txJson, txJson], []);
     expect(exitCode).toBe(1);
-    expect(stderr).toStartWith('Error: Expected exactly one transaction JSON argument. Usage: ');
+    expect(stderr).toStartWith(`${EMOJI.error} Error: Expected exactly one transaction JSON argument. Usage: `);
     expect(stderr.split('\n')).toEqual([expect.any(String), '']);
     expect(contexts).toEqual([]);
     expect(terminal.rawModes).toEqual([]);
@@ -180,7 +186,7 @@ describe('runSignCommand failures', () => {
   it('fails fast on a non-TTY stdin, before discovery', async () => {
     const { exitCode, stderr, contexts } = await runSign([txJson], [], [], { terminal: new FakeTerminal(false) });
     expect(exitCode).toBe(1);
-    expect(stderr).toBe('Error: This command must be run on an interactive terminal (stdin is not a TTY)\n');
+    expect(stderr).toBe(errorLine('This command must be run on an interactive terminal (stdin is not a TTY)'));
     expect(contexts).toEqual([]);
   });
 });
@@ -211,11 +217,11 @@ describe('runSignCommand reset failures', () => {
   });
 
   it.each([
-    ['non-Error', 'PC/SC unavailable', 'Error: PC/SC unavailable\n'],
+    ['non-Error', 'PC/SC unavailable', errorLine('PC/SC unavailable')],
     [
       'hostile',
       new Error(`PC/SC${char(CP.ESC)}[2J down\n${char(CP.RIGHT_TO_LEFT_OVERRIDE)}now`),
-      `Error: PC/SC${escaped(CP.ESC)}[2J down ${escaped(CP.RIGHT_TO_LEFT_OVERRIDE)}now\n`,
+      errorLine(`PC/SC${escaped(CP.ESC)}[2J down ${escaped(CP.RIGHT_TO_LEFT_OVERRIDE)}now`),
     ],
   ])('describes %s failures on one printable line', async (_name, thrown, printed) => {
     const terminal = new FakeTerminal();
@@ -245,7 +251,7 @@ describe('runSignCommand PIN tries', () => {
       expect(exitCode).toBe(1);
       expect(stderr).toEndWith(
         'Use this YubiKey? [y/N]: y\n' +
-          'Error: The user PIN is blocked; unblock it with the reset code or admin PIN (outside this tool)\n',
+          errorLine('The user PIN is blocked; unblock it with the reset code or admin PIN (outside this tool)'),
       );
       expect(stderr).not.toContain('Safe transaction to sign');
       expect(stderr).not.toContain('Type "sign"');
@@ -261,7 +267,7 @@ describe('runSignCommand PIN tries', () => {
     const { exitCode, stdout, stderr } = await runSign([txJson], [[reader]], ['y\r', 'sign\r', 'yes\r', `${pin}\r`]);
     expect(exitCode).toBe(0);
     expect(await signerOfHash(stdout)).toBe(card.address);
-    expect(stderr).toContain('PIN tries left: 1\nOnly 1 PIN try left');
+    expect(stderr).toContain(`PIN tries left: 1\n${visiblePrompt('Only 1 PIN try left')}`);
     expect(card.verifiedPins).toEqual([Buffer.from(pin)]);
   });
 
