@@ -2,7 +2,8 @@ import { faker } from '@faker-js/faker';
 import { secp256k1 } from '@noble/curves/secp256k1';
 import { type Address, type Hex, getAddress } from 'viem';
 import type { FirmwareVersion } from '#src/types/yubikey.types.ts';
-import { DEFAULT_ADMIN_PIN } from '#src/openpgp/openpgp.constants.ts';
+import { NEW_PIN_RULES } from '#src/cli/setup.constants.ts';
+import type { PinReference } from '#src/types/card.types.ts';
 import { LOWER_CASE_HEX_LETTER, PRINTABLE_ASCII, UPPER_CASE_HEX_LETTER } from '#src/testing/testing.constants.ts';
 
 /**
@@ -139,11 +140,25 @@ export function fakeTimestamp(): number {
 }
 
 /**
- * A random new admin PIN, valid for the card and never the factory default.
+ * A random new PIN, valid for the card and never its factory default.
  *
- * @returns {string} 8 to 127 printable ASCII characters.
+ * @param {PinReference} reference - Which PIN: user (6 to 127 characters) or admin (8 to 127).
+ *
+ * @returns {string} Printable ASCII characters.
  */
-export function fakeAdminPin(): string {
-  const pin = fakePassphrase(faker.number.int({ min: 8, max: 127 }));
-  return pin === DEFAULT_ADMIN_PIN ? fakeAdminPin() : pin;
+export function fakeNewPin(reference: PinReference): string {
+  const { minLength, maxLength, defaultPin } = NEW_PIN_RULES[reference];
+  const pin = fakePassphrase(faker.number.int({ min: minLength, max: maxLength }));
+  return pin === defaultPin ? fakeNewPin(reference) : pin;
+}
+
+/**
+ * A random 24-word mnemonic shape: lower-case words of 3 to 8 letters (not a valid BIP-39 phrase).
+ *
+ * @returns {string} 24 words separated by single spaces.
+ */
+export function fakeMnemonic(): string {
+  return faker.helpers
+    .multiple(() => faker.string.alpha({ casing: 'lower', length: { min: 3, max: 8 } }), { count: 24 })
+    .join(' ');
 }

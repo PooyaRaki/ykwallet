@@ -7,9 +7,10 @@ import {
   PW3_MIN_LENGTH,
 } from '#src/openpgp/openpgp.constants.ts';
 import type { PinReference } from '#src/types/card.types.ts';
-import type { NewPinRules } from '#src/types/setup.types.ts';
+import type { NewPinRules, SettingCopy } from '#src/types/setup.types.ts';
 
 /** Erases the screen and the scrollback, and homes the cursor. */
+// biome-ignore lint/security/noSecrets: terminal escape sequences, not a secret.
 export const CLEAR_SCREEN = '\x1b[2J\x1b[3J\x1b[H';
 
 /** The answer that lets setup destroy the key in the slot. */
@@ -20,6 +21,13 @@ export const SEED_DONE_ANSWER = 'done';
 
 /** Refusal when the overwrite answer is anything else. */
 export const SETUP_ABORTED_MESSAGE = 'Setup aborted by user';
+
+/** Start of the overwrite warning; the address of the key in the slot follows. */
+export const OVERWRITE_WARNING_HEAD = 'The signature slot already holds a key: ';
+
+/** Rest of the overwrite warning. */
+export const OVERWRITE_WARNING_BODY =
+  'Setup destroys it for good. A Safe that has this address as an owner loses this YubiKey as a signer.\n';
 
 /** Prompt for the overwrite answer. */
 export const OVERWRITE_PROMPT = 'Type "overwrite" to destroy this key and continue (anything else aborts): ';
@@ -84,7 +92,7 @@ export const SETTING_COPY = {
     question: 'Make the PIN valid for one signature only?',
     alreadyOn: 'PIN valid for one signature: already on',
   },
-} as const;
+} as const satisfies Record<'kdf' | 'touch' | 'pinOnce', SettingCopy>;
 
 /** Rules for a new PIN, by which PIN it is. */
 export const NEW_PIN_RULES: Readonly<Record<PinReference, NewPinRules>> = {

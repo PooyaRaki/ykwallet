@@ -31,16 +31,6 @@ export interface PinPlan {
   readonly newUserPin: Buffer | undefined;
 }
 
-/** The wording of the PIN tries check for one PIN. */
-export interface PinTriesCopy {
-  /** Label of the line that prints the tries left (a colon and the number follow). */
-  readonly triesLabel: string;
-  /** Refusal when no tries are left. */
-  readonly blockedMessage: string;
-  /** Prompt that asks for `yes` when one try is left. */
-  readonly lastTryPrompt: string;
-}
-
 /** What a new PIN of one kind must satisfy, and how it is prompted. */
 export interface NewPinRules {
   /** Name used in prompts and errors, e.g. `admin PIN`. */
@@ -63,4 +53,12 @@ export interface ConfirmedEntryRequest {
   readonly label: string;
   /** Longest input in bytes. */
   readonly maxBytes: number;
+}
+
+/** The wording of one optional card setting. */
+export interface SettingCopy {
+  /** The question that offers the setting. */
+  readonly question: string;
+  /** The line shown instead when the card already has it. */
+  readonly alreadyOn: string;
 }

@@ -16,6 +16,7 @@ describe('askYesNo', () => {
     ['N', false],
   ])('answers %p as %p whatever the default', async (typed, expected) => {
     for (const defaultYes of [true, false]) {
+      // biome-ignore lint/performance/noAwaitInLoops: two runs, one after the other.
       const result = await runPrompt([`${typed}\r`], (io) => askYesNo(question, defaultYes, io));
       expect(successOf(result)).toBe(expected);
     }

@@ -9,32 +9,28 @@ export interface PromptRun<T> {
   readonly settled: PromiseSettledResult<T>;
   /** Everything the prompts wrote to stderr. */
   readonly screen: string;
-  /** The terminal, to check the keystrokes it emitted. */
-  readonly terminal: FakeTerminal;
 }
 
 /**
  * Runs an interactive step against a fake user who types one answer per prompt.
  *
  * @param {readonly (string | Buffer)[]} answers - The keystrokes for each prompt, in order (end each with `\r`).
- * @param {(io: PromptIo, terminal: FakeTerminal) => Promise<T>} run - The step under test; the fake terminal lets it
- * type keystrokes of its own.
+ * @param {(io: PromptIo) => Promise<T>} run - The step under test.
  *
- * @returns {Promise<PromptRun<T>>} The settled result, the screen text and the terminal.
+ * @returns {Promise<PromptRun<T>>} The settled result and the screen text.
  */
 export async function runPrompt<T>(
   answers: readonly (string | Buffer)[],
-  run: (io: PromptIo, terminal: FakeTerminal) => Promise<T>,
+  run: (io: PromptIo) => Promise<T>,
 ): Promise<PromptRun<T>> {
   const terminal = new FakeTerminal();
   for (const answer of answers) {
     terminal.willType(answer);
   }
-  const interrupts: string[] = [];
-  const raw = RawTerminal.open(terminal, { onInterrupt: () => interrupts.push('SIGINT'), drainMs: 0 });
-  const [settled] = await Promise.allSettled([run({ terminal: raw, stderr: terminal.screen }, terminal)]);
+  const raw = RawTerminal.open(terminal, { onInterrupt: terminal.pause.bind(terminal), drainMs: 0 });
+  const [settled] = await Promise.allSettled([run({ terminal: raw, stderr: terminal.screen })]);
   raw.close();
-  return { settled, screen: terminal.screen.text, terminal };
+  return { settled, screen: terminal.screen.text };
 }
 
 /**
@@ -89,4 +85,15 @@ export async function withAllocations<T>(run: () => Promise<T>): Promise<{ value
   } finally {
     spy.mockRestore();
   }
+}
+
+/**
+ * Checks that at least one buffer was allocated and that every one of them is now all zeroes.
+ *
+ * @param {readonly Buffer[]} buffers - The buffers recorded by {@link withAllocations}.
+ *
+ * @returns {boolean} `false` for an empty list (the test observed nothing) or if any byte is non-zero.
+ */
+export function allZeroed(buffers: readonly Buffer[]): boolean {
+  return buffers.length > 0 && buffers.every((buffer) => buffer.every((byte) => byte === 0));
 }

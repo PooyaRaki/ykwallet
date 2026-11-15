@@ -1,11 +1,10 @@
 import { describe, expect, test as it } from 'bun:test';
 import { confirmPinTries } from '#src/cli/pin-tries.ts';
-import { RawTerminal } from '#src/cli/raw-terminal.ts';
-import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import { InputCancelledError } from '#src/cli/input-cancelled-error.ts';
 import { fakePin } from '#src/testing/faker.ts';
 import { asError } from '#src/testing/as-error.ts';
-import { failureOf, runPrompt } from '#src/testing/prompt-run.ts';
+import { runPrompt } from '#src/testing/prompt-run.ts';
+import type { PinReference } from '#src/types/card.types.ts';
 
 const lastTryPrompt =
   'Only 1 PIN try left: a wrong PIN blocks the PIN. Type "yes" to enter the PIN (anything else aborts): ';
@@ -15,21 +14,19 @@ const lastTryPrompt =
  *
  * @param {number} triesLeft - PIN tries the card reports.
  * @param {string} [answer] - What the user types at the last-try prompt.
+ * @param {PinReference} [reference] - Which PIN the tries belong to (default `user`).
  *
  * @returns {Promise<{ outcome: unknown; screen: string }>} `proceed` or the error, and everything shown.
  */
-async function check(triesLeft: number, answer?: string): Promise<{ outcome: unknown; screen: string }> {
-  const terminal = new FakeTerminal();
-  if (answer !== undefined) {
-    terminal.willType(answer);
-  }
-  const raw = RawTerminal.open(terminal, { onInterrupt: () => undefined, drainMs: 0 });
-  const outcome = await confirmPinTries(triesLeft, { terminal: raw, stderr: terminal.screen }).then(
-    () => 'proceed',
-    (error: unknown) => error,
+async function check(
+  triesLeft: number,
+  answer?: string,
+  reference?: PinReference,
+): Promise<{ outcome: unknown; screen: string }> {
+  const { settled, screen } = await runPrompt(answer === undefined ? [] : [answer], (io) =>
+    confirmPinTries(triesLeft, io, reference),
   );
-  raw.close();
-  return { outcome, screen: terminal.screen.text };
+  return { outcome: settled.status === 'fulfilled' ? 'proceed' : settled.reason, screen };
 }
 
 describe('confirmPinTries', () => {
@@ -75,13 +72,14 @@ describe('confirmPinTries', () => {
   });
 
   it('words the admin PIN check for the admin PIN', async () => {
-    const proceed = await runPrompt([], (io) => confirmPinTries(2, io, 'admin'));
+    const proceed = await check(2, undefined, 'admin');
     expect(proceed.screen).toBe('Admin PIN tries left: 2\n');
-    const blocked = await runPrompt([], (io) => confirmPinTries(0, io, 'admin'));
-    expect(asError(failureOf(blocked)).message).toBe(
+    const blocked = await check(0, undefined, 'admin');
+    expect(asError(blocked.outcome).message).toBe(
       'The admin PIN is blocked; the card can only be reset (outside this tool)',
     );
-    const last = await runPrompt(['yes\r'], (io) => confirmPinTries(1, io, 'admin'));
+    const last = await check(1, 'yes\r', 'admin');
+    expect(last.outcome).toBe('proceed');
     expect(last.screen).toContain('Only 1 admin PIN try left: a wrong PIN blocks the admin PIN.');
   });
 });

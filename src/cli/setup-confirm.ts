@@ -1,7 +1,13 @@
 import type { Address } from 'viem';
 import { readVisibleLine } from '#src/cli/tty-input.ts';
 import { YES_NO_ANSWERS } from '#src/cli/cli.constants.ts';
-import { OVERWRITE_ANSWER, OVERWRITE_PROMPT, SETUP_ABORTED_MESSAGE } from '#src/cli/setup.constants.ts';
+import {
+  OVERWRITE_ANSWER,
+  OVERWRITE_PROMPT,
+  OVERWRITE_WARNING_BODY,
+  OVERWRITE_WARNING_HEAD,
+  SETUP_ABORTED_MESSAGE,
+} from '#src/cli/setup.constants.ts';
 import type { PromptIo } from '#src/types/cli.types.ts';
 
 /**
@@ -34,10 +40,8 @@ export async function askYesNo(question: string, defaultYes: boolean, io: Prompt
  * @throws {InputCancelledError} On Ctrl+C or Ctrl+D.
  */
 export async function confirmOverwrite(address: Address, io: PromptIo): Promise<void> {
-  io.stderr.write(
-    `The signature slot already holds a key: ${address}\n` +
-      'Setup destroys it for good. A Safe that has this address as an owner loses this YubiKey as a signer.\n',
-  );
+  io.stderr.write(`${OVERWRITE_WARNING_HEAD}${address}
+${OVERWRITE_WARNING_BODY}`);
   const answer = await readVisibleLine(io.terminal, io.stderr, {
     prompt: OVERWRITE_PROMPT,
     label: 'Confirmation',

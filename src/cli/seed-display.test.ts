@@ -2,12 +2,10 @@ import { describe, expect, test as it } from 'bun:test';
 import { formatSeed, showSeed } from '#src/cli/seed-display.ts';
 import { InputCancelledError } from '#src/cli/input-cancelled-error.ts';
 import { failureOf, runPrompt } from '#src/testing/prompt-run.ts';
-import { faker } from '@faker-js/faker';
+import { fakeMnemonic } from '#src/testing/faker.ts';
+import { CLEAR_SCREEN } from '#src/cli/setup.constants.ts';
 
-const CLEAR_SCREEN = '\x1b[2J\x1b[3J\x1b[H';
-const mnemonic = faker.helpers
-  .multiple(() => faker.string.alpha({ casing: 'lower', length: { min: 3, max: 8 } }), { count: 24 })
-  .join(' ');
+const mnemonic = fakeMnemonic();
 
 const CELL_PATTERN = /(\d+\.)\s+([a-z]+)/gu;
 
@@ -52,6 +50,13 @@ describe('showSeed', () => {
     expect(result.screen.match(/Type "done"/gu)).toHaveLength(2);
     expect(result.screen.split(CLEAR_SCREEN)).toHaveLength(2);
     expect(result.screen).toEndWith(CLEAR_SCREEN);
+  });
+
+  it.each(['yes', 'ok', 'Done', 'donee'])('asks again after the non-answer %p, then accepts "done"', async (typed) => {
+    const result = await runPrompt([`${typed}\r`, 'done\r'], (io) => showSeed(mnemonic, io));
+    expect(result.settled.status).toBe('fulfilled');
+    expect(result.screen.match(/Type "done"/gu)).toHaveLength(2);
+    expect(result.screen).toEndWith(`done\n${CLEAR_SCREEN}`);
   });
 
   it('clears the screen when cancelled, so the words leave the scrollback', async () => {
