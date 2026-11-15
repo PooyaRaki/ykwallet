@@ -98,7 +98,7 @@ export function mnemonicRuns(text: string, mnemonic: string, runLength: number):
  */
 export function seedOnScreen(stderr: string): string {
   const beforeClear = stderr.split(CLEAR_SCREEN)[0] ?? '';
-  return Array.from(beforeClear.matchAll(/\d+\. +([a-z]+)/gu), ([, word]) => word ?? '').join(' ');
+  return Array.from(beforeClear.matchAll(/(?<=\d+\. +)[a-z]+/gu), ([word]) => word).join(' ');
 }
 
 /**

@@ -10,7 +10,8 @@ import { CLEAR_SCREEN } from '#src/cli/setup.constants.ts';
 
 const mnemonic = fakeMnemonic();
 
-const CELL_PATTERN = /(\d+\.)\s+([a-z]+)/gu;
+const CELL_PATTERN = /\d+\.\s+[a-z]+/gu;
+const CELL_PADDING = /\s+/u;
 
 describe('formatSeed', () => {
   const rows = formatSeed(mnemonic).split('\n');
@@ -18,7 +19,9 @@ describe('formatSeed', () => {
 
   it('prints 6 rows of 4 numbered words, 1. to 24., row by row', () => {
     expect(rows).toHaveLength(6);
-    const cells = rows.flatMap((row) => [...row.matchAll(CELL_PATTERN)].map((match) => `${match[1]} ${match[2]}`));
+    const cells = rows.flatMap((row) =>
+      [...row.matchAll(CELL_PATTERN)].map(([cell]) => cell.replace(CELL_PADDING, ' ')),
+    );
     expect(cells).toEqual(words.map((word, index) => `${index + 1}. ${word}`));
   });
 
