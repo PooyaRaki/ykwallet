@@ -1,13 +1,13 @@
-import type { PromptIo } from '#src/types/cli.types.ts';
-import type { CardInfo } from '#src/types/yubikey.types.ts';
-import type { PinReference } from '#src/types/card.types.ts';
+import type { CardInfo } from '#src/device/yubikey.types.ts';
 import { readMaskedInput } from '#src/terminal/tty-input.ts';
+import type { PromptIo } from '#src/terminal/terminal.types.ts';
 import { askYesNo } from '#src/features/setup/setup-confirm.ts';
 import { confirmPinTries } from '#src/features/common/pin-tries.ts';
 import { PRINTABLE_ASCII } from '#src/terminal/terminal.constants.ts';
+import type { PinReference } from '#src/protocol/openpgp/card.types.ts';
 import { isValidAdminPinLength } from '#src/protocol/openpgp/openpgp-validators.ts';
-import type { PinPlan, SettingsPlan, ConfirmedEntryRequest } from '#src/types/setup.types.ts';
 import { PW3_MAX_LENGTH, DEFAULT_ADMIN_PIN } from '#src/protocol/openpgp/openpgp.constants.ts';
+import type { PinPlan, SettingsPlan, ConfirmedEntryRequest } from '#src/features/setup/setup.types.ts';
 import {
   NEW_PIN_RULES,
   ADMIN_PIN_PROMPT,

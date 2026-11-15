@@ -2,11 +2,11 @@ import { hexBytes } from '#src/testing/hex-bytes.ts';
 import { addressOf } from '#src/testing/address-of.ts';
 import { expect, describe, test as it } from 'bun:test';
 import { createKdfDo } from '#src/protocol/openpgp/kdf.ts';
-import type { SettingsPlan } from '#src/types/setup.types.ts';
 import { checkSetup } from '#src/features/setup/setup-check.ts';
 import { fakeSetupCard } from '#src/testing/fake-setup-card.ts';
 import { fakeDerivedKey } from '#src/testing/fake-setup-plan.ts';
-import type { FakeSetupCardOptions } from '#src/types/testing.types.ts';
+import type { SettingsPlan } from '#src/features/setup/setup.types.ts';
+import type { FakeSetupCardOptions } from '#src/testing/testing.types.ts';
 import { fakeBytes, fakeAddress, fakePublicKey } from '#src/testing/faker.ts';
 import { WRITE_STEP, KEY_ONLY_CHECK, KEY_MISMATCH_MESSAGE } from '#src/features/setup/setup.constants.ts';
 

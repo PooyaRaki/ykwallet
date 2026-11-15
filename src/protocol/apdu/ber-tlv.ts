@@ -1,7 +1,7 @@
 import { readByte } from '#src/shared/encoding/bytes.ts';
 import { BER } from '#src/protocol/apdu/ber-tlv.constants.ts';
 import { BITS_PER_BYTE } from '#src/shared/encoding/encoding.constants.ts';
-import type { BerTag, BerLength, TlvElement } from '#src/types/ber-tlv.types.ts';
+import type { BerTag, BerLength, TlvElement } from '#src/protocol/apdu/ber-tlv.types.ts';
 
 /**
  * Reads a big-endian unsigned integer of `byteCount` bytes.

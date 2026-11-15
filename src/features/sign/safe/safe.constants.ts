@@ -1,5 +1,5 @@
-import type { SafeOperation } from '#src/types/safe.types.ts';
 import { parseAbi, type Hex, toFunctionSelector } from 'viem';
+import type { SafeOperation } from '#src/features/sign/safe/safe.types.ts';
 
 /** Safe versions whose EIP-712 domain is `{ chainId, verifyingContract }`; older ones use another domain. */
 export const SUPPORTED_SAFE_VERSIONS = ['1.3.0', '1.4.1', '1.5.0'] as const;

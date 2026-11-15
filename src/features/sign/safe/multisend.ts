@@ -1,6 +1,6 @@
 import { PackedReader } from '#src/features/sign/safe/packed-reader.ts';
 import { type Hex, bytesToHex, getAddress, hexToBytes, bytesToBigInt } from 'viem';
-import type { SafeOperation, MultiSendTransaction } from '#src/types/safe.types.ts';
+import type { SafeOperation, MultiSendTransaction } from '#src/features/sign/safe/safe.types.ts';
 import {
   MALFORMED,
   OPERATION,

@@ -1,4 +1,4 @@
-import type { TextOutput } from '#src/types/cli.types.ts';
+import type { TextOutput } from '#src/terminal/terminal.types.ts';
 
 /** A text sink that records what was written. */
 export class FakeOutput implements TextOutput {

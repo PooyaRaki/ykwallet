@@ -1,8 +1,8 @@
 import { expect, describe, test as it } from 'bun:test';
-import type { SetupPlan } from '#src/types/setup.types.ts';
 import { fakeSetupCard } from '#src/testing/fake-setup-card.ts';
 import { fakeSetupPlan } from '#src/testing/fake-setup-plan.ts';
 import { writeSetup } from '#src/features/setup/card-writer.ts';
+import type { SetupPlan } from '#src/features/setup/setup.types.ts';
 import { SETUP_WRITE_HEADER } from '#src/testing/testing.constants.ts';
 import { computeFingerprint } from '#src/protocol/openpgp/fingerprint.ts';
 import { signalHoldLog, recordingHooks } from '#src/testing/recording-hooks.ts';

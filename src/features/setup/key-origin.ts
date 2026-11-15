@@ -1,7 +1,7 @@
-import type { PromptIo } from '#src/types/cli.types.ts';
-import type { KeyOrigin } from '#src/types/setup.types.ts';
 import { readVisibleLine } from '#src/terminal/tty-input.ts';
+import type { PromptIo } from '#src/terminal/terminal.types.ts';
 import { askYesNo } from '#src/features/setup/setup-confirm.ts';
+import type { KeyOrigin } from '#src/features/setup/setup.types.ts';
 import { InvalidAnswerError } from '#src/terminal/invalid-answer-error.ts';
 import {
   KEY_ORIGIN_PROMPT,

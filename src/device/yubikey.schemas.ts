@@ -1,4 +1,4 @@
-import type { FirmwareVersion } from '#src/types/yubikey.types.ts';
+import type { FirmwareVersion } from '#src/device/yubikey.types.ts';
 import { bufferOfLength } from '#src/shared/encoding/buffer.schemas.ts';
 import { FIRMWARE_VERSION_LENGTH } from '#src/device/yubikey.constants.ts';
 

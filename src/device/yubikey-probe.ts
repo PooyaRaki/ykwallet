@@ -1,11 +1,11 @@
-import type { Transmit } from '#src/types/apdu.types.ts';
 import { toPrintable } from '#src/shared/text/printable.ts';
 import { waitForReaders } from '#src/device/reader-wait.ts';
+import type { Transmit } from '#src/protocol/apdu/apdu.types.ts';
 import { errorMessage } from '#src/shared/text/error-message.ts';
 import { READ_COMMANDS } from '#src/protocol/apdu/apdu.constants.ts';
 import { NOT_FOUND_MESSAGE, READER_NAME_PATTERN } from '#src/device/yubikey.constants.ts';
 import { createTransmit, connectExclusive, disconnectWithReset } from '#src/device/card-channel.ts';
-import type { PcscReader, PcscFactory, ReaderTiming, ReaderProbeResult } from '#src/types/yubikey.types.ts';
+import type { PcscReader, PcscFactory, ReaderTiming, ReaderProbeResult } from '#src/device/yubikey.types.ts';
 
 /**
  * Checks whether a PC/SC reader belongs to a YubiKey.

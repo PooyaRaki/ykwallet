@@ -1,7 +1,7 @@
 import { faker } from '@faker-js/faker';
 import { fakeBytes } from '#src/testing/faker.ts';
 import { expect, describe, test as it } from 'bun:test';
-import type { ApduCommand } from '#src/types/apdu.types.ts';
+import type { ApduCommand } from '#src/protocol/apdu/apdu.types.ts';
 import { byteSchema, apduCommandSchema, rawApduResponseSchema } from '#src/protocol/apdu/apdu.schemas.ts';
 
 const valid: ApduCommand = {

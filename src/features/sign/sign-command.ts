@@ -1,10 +1,10 @@
 // The `bun sign` command. Read `runSignCommand` (at the bottom) first: it lists the whole flow, step by step.
 import { type Hex, isAddressEqual } from 'viem';
-import type { Transmit } from '#src/types/apdu.types.ts';
 import { RawTerminal } from '#src/terminal/raw-terminal.ts';
 import { readMaskedInput } from '#src/terminal/tty-input.ts';
 import { EXIT_CODE } from '#src/terminal/terminal.constants.ts';
 import { reportFailure } from '#src/terminal/report-failure.ts';
+import type { Transmit } from '#src/protocol/apdu/apdu.types.ts';
 import { PIN_PROMPT } from '#src/features/sign/sign.constants.ts';
 import { confirmPinTries } from '#src/features/common/pin-tries.ts';
 import { parseCliArguments } from '#src/features/sign/arguments.ts';
@@ -13,14 +13,16 @@ import { SIGN_COMMANDS } from '#src/protocol/apdu/apdu.constants.ts';
 import { confirmSigningRequest } from '#src/features/sign/confirm.ts';
 import { installSignalHandlers } from '#src/terminal/signal-guard.ts';
 import { selectYubiKey } from '#src/features/common/key-selection.ts';
+import type { InteractivePhase } from '#src/terminal/terminal.types.ts';
 import { signSafeTxHash } from '#src/features/sign/safe/safe-signer.ts';
 import { DEFAULT_READER_TIMING } from '#src/device/yubikey.constants.ts';
 import { enforceCardPolicy } from '#src/features/sign/card-policy-gate.ts';
+import type { CliDependencies } from '#src/features/common/common.types.ts';
 import { PW1_MAX_LENGTH } from '#src/protocol/openpgp/openpgp.constants.ts';
-import type { KeyIdentity, AvailableYubiKey } from '#src/types/yubikey.types.ts';
+import type { KeyIdentity, AvailableYubiKey } from '#src/device/yubikey.types.ts';
 import { parseSigningRequest } from '#src/features/sign/safe/safe-transaction.ts';
+import type { CliArguments, SessionContext } from '#src/features/sign/sign.types.ts';
 import { readKeyIdentity, discoverYubiKeys } from '#src/device/yubikey-discovery.ts';
-import type { CliArguments, SessionContext, CliDependencies, InteractivePhase } from '#src/types/cli.types.ts';
 
 /**
  * Checks that the card in the session is the one the user selected during discovery (it could have been swapped in

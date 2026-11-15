@@ -1,8 +1,8 @@
-import type { PromptIo } from '#src/types/cli.types.ts';
-import type { CardInfo } from '#src/types/yubikey.types.ts';
+import type { CardInfo } from '#src/device/yubikey.types.ts';
+import type { PromptIo } from '#src/terminal/terminal.types.ts';
 import { askYesNo } from '#src/features/setup/setup-confirm.ts';
-import type { SettingCopy, SettingsPlan } from '#src/types/setup.types.ts';
 import { REQUIRED_TOUCH_POLICIES } from '#src/device/yubikey.constants.ts';
+import type { SettingCopy, SettingsPlan } from '#src/features/setup/setup.types.ts';
 import { SETTING_COPY, SETTINGS_INTRO } from '#src/features/setup/setup.constants.ts';
 
 /**

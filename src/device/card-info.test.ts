@@ -1,8 +1,8 @@
 import { hexBytes } from '#src/testing/hex-bytes.ts';
 import { expect, describe, test as it } from 'bun:test';
 import { readCardInfo } from '#src/device/card-info.ts';
-import type { Transmit } from '#src/types/apdu.types.ts';
 import { fakeBytes, fakeSerial } from '#src/testing/faker.ts';
+import type { Transmit } from '#src/protocol/apdu/apdu.types.ts';
 
 const aid = '00 CA 00 4F 00';
 const version = '00 F1 00 00 00';

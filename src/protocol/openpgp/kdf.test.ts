@@ -1,7 +1,7 @@
 import { expect, describe, test as it } from 'bun:test';
 import { fakePin, fakeBytes } from '#src/testing/faker.ts';
-import type { KdfParameters } from '#src/types/card.types.ts';
 import { parseKdfDo } from '#src/protocol/openpgp/card-data.ts';
+import type { KdfParameters } from '#src/protocol/openpgp/card.types.ts';
 import { createKdfDo, derivePinVerifier } from '#src/protocol/openpgp/kdf.ts';
 import { MAX_KDF_ITERATION_OCTETS } from '#src/protocol/openpgp/card.constants.ts';
 import { DEFAULT_USER_PIN, DEFAULT_ADMIN_PIN } from '#src/protocol/openpgp/openpgp.constants.ts';

@@ -1,6 +1,6 @@
 import { type Hex, encodeFunctionData } from 'viem';
 import { testAbi } from '#src/testing/test-abi.constants.ts';
-import type { PackableTransaction } from '#src/types/testing.types.ts';
+import type { PackableTransaction } from '#src/testing/testing.types.ts';
 
 /**
  * Packs MultiSend transactions (operation uint8, to, value uint256, data length uint256, data).

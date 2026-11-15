@@ -1,9 +1,9 @@
 import { HDKey } from '@scure/bip32';
 import { secp256k1 } from '@noble/curves/secp256k1';
 import { wordlist } from '@scure/bip39/wordlists/english';
-import type { DerivedKey } from '#src/types/setup.types.ts';
-import type { RandomBytes } from '#src/types/random.types.ts';
 import { SealedSecret } from '#src/shared/secrets/sealed-secret.ts';
+import type { DerivedKey } from '#src/features/setup/setup.types.ts';
+import type { RandomBytes } from '#src/shared/secrets/random.types.ts';
 import { validateMnemonic, entropyToMnemonic, mnemonicToSeedSync } from '@scure/bip39';
 import { DERIVATION_PATH, MNEMONIC_ENTROPY_BYTES } from '#src/features/setup/setup.constants.ts';
 

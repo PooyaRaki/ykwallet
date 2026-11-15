@@ -2,7 +2,12 @@ import type { RawTerminal } from '#src/terminal/raw-terminal.ts';
 import { InvalidAnswerError } from '#src/terminal/invalid-answer-error.ts';
 import { InputCancelledError } from '#src/terminal/input-cancelled-error.ts';
 import { KEY, UTF8, OVERFLOW_ECHO, ERASE_CHARACTER, PRINTABLE_ASCII } from '#src/terminal/terminal.constants.ts';
-import type { TextOutput, VisibleLineState, MaskedInputRequest, VisibleInputRequest } from '#src/types/cli.types.ts';
+import type {
+  TextOutput,
+  VisibleLineState,
+  MaskedInputRequest,
+  VisibleInputRequest,
+} from '#src/terminal/terminal.types.ts';
 
 /**
  * Checks for Enter (CR or LF).

@@ -1,4 +1,4 @@
-import type { TerminationSignal } from '#src/types/cli.types.ts';
+import type { TerminationSignal } from '#src/terminal/terminal.types.ts';
 /** Keystroke bytes the raw terminal readers act on. */
 export const KEY = {
   CARRIAGE_RETURN: 0x0d,

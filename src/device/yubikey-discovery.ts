@@ -1,7 +1,7 @@
 import { publicKeyToAddress } from 'viem/accounts';
 import { readCardInfo } from '#src/device/card-info.ts';
-import type { Transmit } from '#src/types/apdu.types.ts';
 import { bufferToHex } from '#src/shared/encoding/hex.ts';
+import type { Transmit } from '#src/protocol/apdu/apdu.types.ts';
 import { probeYubiKeyReaders } from '#src/device/yubikey-probe.ts';
 import { ApduStatusError } from '#src/protocol/apdu/apdu-response.ts';
 import { EMPTY_SLOT_MESSAGE } from '#src/device/yubikey.constants.ts';
@@ -16,7 +16,7 @@ import type {
   DiscoveredYubiKey,
   ReaderProbeResult,
   SelectableYubiKey,
-} from '#src/types/yubikey.types.ts';
+} from '#src/device/yubikey.types.ts';
 
 /**
  * Turns one probe result into a discovered key.

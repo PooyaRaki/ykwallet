@@ -1,6 +1,6 @@
 import { EventEmitter } from 'node:events';
 import type { FakeReader } from '#src/testing/fake-reader.ts';
-import type { PcscContext } from '#src/types/yubikey.types.ts';
+import type { PcscContext } from '#src/device/yubikey.types.ts';
 
 /** A fake PC/SC context. */
 export class FakeContext extends EventEmitter implements PcscContext {

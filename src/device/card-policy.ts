@@ -1,4 +1,4 @@
-import type { CardInfo } from '#src/types/yubikey.types.ts';
+import type { CardInfo } from '#src/device/yubikey.types.ts';
 import { formatFirmware, isFirmwareOlderThan } from '#src/device/firmware.ts';
 import { MIN_SAFE_FIRMWARE, REQUIRED_TOUCH_POLICIES } from '#src/device/yubikey.constants.ts';
 

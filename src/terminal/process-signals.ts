@@ -1,5 +1,5 @@
 import process from 'node:process';
-import type { ProcessSignals, TerminationSignal } from '#src/types/cli.types.ts';
+import type { ProcessSignals, TerminationSignal } from '#src/terminal/terminal.types.ts';
 
 /**
  * Adapts the real `process` to {@link ProcessSignals}, the only process API the commands use. Shared by the entry

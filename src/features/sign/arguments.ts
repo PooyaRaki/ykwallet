@@ -1,8 +1,8 @@
 import { parseArgs } from 'node:util';
-import type { CliArguments } from '#src/types/cli.types.ts';
 import { USAGE } from '#src/features/sign/sign.constants.ts';
 import { errorMessage } from '#src/shared/text/error-message.ts';
 import { parseWith } from '#src/shared/validation/validation.ts';
+import type { CliArguments } from '#src/features/sign/sign.types.ts';
 import { addressSchema } from '#src/shared/validation/address.schemas.ts';
 
 /**

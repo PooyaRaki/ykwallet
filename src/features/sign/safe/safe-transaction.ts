@@ -3,8 +3,8 @@ import { toPrintable } from '#src/shared/text/printable.ts';
 import { parseWith } from '#src/shared/validation/validation.ts';
 import { findDuplicateKey } from '#src/shared/validation/json-keys.ts';
 import { decodeCalldata } from '#src/features/sign/safe/calldata-decoder.ts';
-import type { SigningRequest, SafeTransaction } from '#src/types/safe.types.ts';
 import { safeTransactionSchema } from '#src/features/sign/safe/safe.schemas.ts';
+import type { SigningRequest, SafeTransaction } from '#src/features/sign/safe/safe.types.ts';
 import { SAFE_TX_TYPES, MAX_TRANSACTION_JSON_BYTES } from '#src/features/sign/safe/safe.constants.ts';
 
 /**

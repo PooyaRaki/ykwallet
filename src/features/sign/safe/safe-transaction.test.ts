@@ -1,9 +1,9 @@
 import { fakeHash } from '#src/testing/faker.ts';
 import { expect, describe, test as it } from 'bun:test';
-import type { SafeTransaction } from '#src/types/safe.types.ts';
 import { parseWith } from '#src/shared/validation/validation.ts';
 import { multiSendData } from '#src/testing/multisend-fixture.ts';
 import { transactionJson } from '#src/testing/safe-tx-fixture.ts';
+import type { SafeTransaction } from '#src/features/sign/safe/safe.types.ts';
 import { safeTransactionSchema } from '#src/features/sign/safe/safe.schemas.ts';
 import { concat, toBytes, type Hex, keccak256, encodeAbiParameters } from 'viem';
 import { computeSafeTxHash, parseSigningRequest } from '#src/features/sign/safe/safe-transaction.ts';

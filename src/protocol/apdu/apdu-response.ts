@@ -1,6 +1,6 @@
 import { readByte } from '#src/shared/encoding/bytes.ts';
 import { toPaddedHex } from '#src/shared/encoding/hex.ts';
-import type { ApduResponse } from '#src/types/apdu.types.ts';
+import type { ApduResponse } from '#src/protocol/apdu/apdu.types.ts';
 import { BITS_PER_BYTE } from '#src/shared/encoding/encoding.constants.ts';
 import { SW, STATUS_WORD_LENGTH } from '#src/protocol/apdu/apdu.constants.ts';
 

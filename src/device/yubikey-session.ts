@@ -1,5 +1,5 @@
 import { waitForReaders } from '#src/device/reader-wait.ts';
-import type { AllowedCommand } from '#src/types/apdu.types.ts';
+import type { AllowedCommand } from '#src/protocol/apdu/apdu.types.ts';
 import { createTransmit, connectExclusive, disconnectWithReset } from '#src/device/card-channel.ts';
 import type {
   PcscReader,
@@ -7,7 +7,7 @@ import type {
   ReaderTiming,
   SessionOptions,
   YubiKeyConnection,
-} from '#src/types/yubikey.types.ts';
+} from '#src/device/yubikey.types.ts';
 
 /**
  * Opens one exclusive session to the card in the named reader, for the whole signing flow.

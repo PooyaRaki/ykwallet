@@ -1,5 +1,5 @@
-import type { PinReference } from '#src/types/card.types.ts';
-import type { PinTriesCopy } from '#src/types/cli.types.ts';
+import type { PinReference } from '#src/protocol/openpgp/card.types.ts';
+import type { PinTriesCopy } from '#src/features/common/common.types.ts';
 
 /** Refusal when two usable keys report the same serial or address. */
 export const DUPLICATE_IDENTITY_MESSAGE =

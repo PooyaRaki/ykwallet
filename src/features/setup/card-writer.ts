@@ -1,7 +1,7 @@
-import type { Transmit } from '#src/types/apdu.types.ts';
 import { createKdfDo } from '#src/protocol/openpgp/kdf.ts';
-import type { KdfParameters } from '#src/types/card.types.ts';
+import type { Transmit } from '#src/protocol/apdu/apdu.types.ts';
 import { errorMessage } from '#src/shared/text/error-message.ts';
+import type { KdfParameters } from '#src/protocol/openpgp/card.types.ts';
 import { DATA_OBJECT_TAG } from '#src/protocol/openpgp/card.constants.ts';
 import { computeFingerprint, encodeCreationTime } from '#src/protocol/openpgp/fingerprint.ts';
 import { DEFAULT_ADMIN_PIN, SECP256K1_ATTRIBUTES } from '#src/protocol/openpgp/openpgp.constants.ts';
@@ -23,7 +23,7 @@ import type {
   WriteOutcome,
   KeySettingWrite,
   KeySettingStepName,
-} from '#src/types/setup.types.ts';
+} from '#src/features/setup/setup.types.ts';
 import {
   WRITE_STEP,
   PIN_STATE_TEXT,

@@ -2,7 +2,7 @@ import { formatTag } from '#src/shared/encoding/hex.ts';
 import { parseWith } from '#src/shared/validation/validation.ts';
 import { assertKdfWithinCap } from '#src/protocol/openpgp/kdf.ts';
 import { findTlvValue, readTlvSequence } from '#src/protocol/apdu/ber-tlv.ts';
-import type { PwStatus, TouchPolicy, KdfParameters } from '#src/types/card.types.ts';
+import type { PwStatus, TouchPolicy, KdfParameters } from '#src/protocol/openpgp/card.types.ts';
 import { pwStatusSchema, aidSerialSchema, iteratedSaltedS2kSchema } from '#src/protocol/openpgp/openpgp.schemas.ts';
 import {
   KDF_TAG,

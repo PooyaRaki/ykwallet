@@ -1,5 +1,5 @@
 import { EventEmitter } from 'node:events';
-import type { ProcessSignals, TerminationSignal } from '#src/types/cli.types.ts';
+import type { ProcessSignals, TerminationSignal } from '#src/terminal/terminal.types.ts';
 
 /** A fake process that records exit codes instead of exiting. */
 export class FakeSignals extends EventEmitter implements ProcessSignals {

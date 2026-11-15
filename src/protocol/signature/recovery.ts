@@ -1,6 +1,6 @@
 import { type Hex, isAddressEqual, recoverAddress } from 'viem';
-import type { SignatureScalars } from '#src/types/signature.types.ts';
 import { RECOVERY_IDS } from '#src/protocol/signature/signature.constants.ts';
+import type { SignatureScalars } from '#src/protocol/signature/signature.types.ts';
 
 /**
  * Builds the 65-byte r‖s‖v signatures for every possible recovery id.

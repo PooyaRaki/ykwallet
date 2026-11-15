@@ -1,5 +1,5 @@
 import { parseWith } from '#src/shared/validation/validation.ts';
-import type { FirmwareVersion } from '#src/types/yubikey.types.ts';
+import type { FirmwareVersion } from '#src/device/yubikey.types.ts';
 import { firmwareVersionSchema } from '#src/device/yubikey.schemas.ts';
 
 /**

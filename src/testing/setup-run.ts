@@ -16,7 +16,7 @@ import type {
   SetupRunFakes,
   SetupCardInReader,
   FakeSetupCardOptions,
-} from '#src/types/testing.types.ts';
+} from '#src/testing/testing.types.ts';
 
 /**
  * Runs the setup command with fakes; the terminal's screen is stderr, and the clock is a random moment.

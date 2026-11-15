@@ -1,6 +1,6 @@
-import type { RandomBytes } from '#src/types/random.types.ts';
-import type { KdfDoSetup, PinReference, KdfParameters } from '#src/types/card.types.ts';
+import type { RandomBytes } from '#src/shared/secrets/random.types.ts';
 import { DEFAULT_USER_PIN, DEFAULT_ADMIN_PIN } from '#src/protocol/openpgp/openpgp.constants.ts';
+import type { KdfDoSetup, PinReference, KdfParameters } from '#src/protocol/openpgp/card.types.ts';
 import {
   HASHES,
   KDF_TAG,

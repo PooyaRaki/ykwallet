@@ -1,23 +1,23 @@
 // The `bun setup` command. Read `runSetupCommand` (at the bottom) first: it lists the whole flow, step by step.
 import { publicKeyToAddress } from 'viem/accounts';
-import type { Transmit } from '#src/types/apdu.types.ts';
 import { bufferToHex } from '#src/shared/encoding/hex.ts';
 import { RawTerminal } from '#src/terminal/raw-terminal.ts';
 import { showSeed } from '#src/features/setup/seed-display.ts';
-import type { InteractivePhase } from '#src/types/cli.types.ts';
 import { EXIT_CODE } from '#src/terminal/terminal.constants.ts';
 import { checkSetup } from '#src/features/setup/setup-check.ts';
 import { reportFailure } from '#src/terminal/report-failure.ts';
 import { writeSetup } from '#src/features/setup/card-writer.ts';
+import type { Transmit } from '#src/protocol/apdu/apdu.types.ts';
 import { askSettings } from '#src/features/setup/setup-choices.ts';
 import { withYubiKeySession } from '#src/device/yubikey-session.ts';
 import { SETUP_COMMANDS } from '#src/protocol/apdu/apdu.constants.ts';
 import { installSignalHandlers } from '#src/terminal/signal-guard.ts';
 import { selectYubiKey } from '#src/features/common/key-selection.ts';
+import type { InteractivePhase } from '#src/terminal/terminal.types.ts';
 import { PIN_TRIES_COPY } from '#src/features/common/common.constants.ts';
 import { formatFirmware, isFirmwareOlderThan } from '#src/device/firmware.ts';
-import type { CardInfo, SelectableYubiKey } from '#src/types/yubikey.types.ts';
 import { createMnemonic, deriveSigningKey } from '#src/features/setup/seed.ts';
+import type { CardInfo, SelectableYubiKey } from '#src/device/yubikey.types.ts';
 import { askKeyOrigin, confirmNoBackup } from '#src/features/setup/key-origin.ts';
 import { askYesNo, confirmOverwrite } from '#src/features/setup/setup-confirm.ts';
 import { readPinPlan, askPassphrase } from '#src/features/setup/setup-secrets.ts';
@@ -33,7 +33,7 @@ import type {
   SetupChoices,
   SetupDependencies,
   SetupSessionContext,
-} from '#src/types/setup.types.ts';
+} from '#src/features/setup/setup.types.ts';
 import {
   SETUP_USAGE,
   KEY_ONLY_CHECK,

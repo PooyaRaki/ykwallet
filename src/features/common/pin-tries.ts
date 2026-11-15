@@ -1,6 +1,6 @@
-import type { PromptIo } from '#src/types/cli.types.ts';
-import type { PinReference } from '#src/types/card.types.ts';
 import { readVisibleLine } from '#src/terminal/tty-input.ts';
+import type { PromptIo } from '#src/terminal/terminal.types.ts';
+import type { PinReference } from '#src/protocol/openpgp/card.types.ts';
 import { PIN_TRIES_COPY, LAST_PIN_TRY_ANSWER } from '#src/features/common/common.constants.ts';
 
 /**

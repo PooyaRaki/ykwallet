@@ -1,9 +1,9 @@
 import { faker } from '@faker-js/faker';
 import { secp256k1 } from '@noble/curves/secp256k1';
 import { type Hex, getAddress, type Address } from 'viem';
-import type { PinReference } from '#src/types/card.types.ts';
-import type { FirmwareVersion } from '#src/types/yubikey.types.ts';
+import type { FirmwareVersion } from '#src/device/yubikey.types.ts';
 import { NEW_PIN_RULES } from '#src/features/setup/setup.constants.ts';
+import type { PinReference } from '#src/protocol/openpgp/card.types.ts';
 import { PRINTABLE_ASCII, LOWER_CASE_HEX_LETTER, UPPER_CASE_HEX_LETTER } from '#src/testing/testing.constants.ts';
 
 /**

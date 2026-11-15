@@ -2,7 +2,7 @@ import { hexBytes } from '#src/testing/hex-bytes.ts';
 import { expect, describe, test as it } from 'bun:test';
 import { fakePin, fakeBytes } from '#src/testing/faker.ts';
 import { sendCommand } from '#src/protocol/apdu/apdu-transport.ts';
-import type { Transmit, ApduCommand } from '#src/types/apdu.types.ts';
+import type { Transmit, ApduCommand } from '#src/protocol/apdu/apdu.types.ts';
 import { MAX_CHAINED_RESPONSES, MAX_TOTAL_RESPONSE_BYTES } from '#src/protocol/apdu/apdu.constants.ts';
 
 const command: ApduCommand = { ins: 0xca, params: [0x00, 0x4f], data: Buffer.alloc(0), description: 'TEST' };

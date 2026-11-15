@@ -1,5 +1,5 @@
 import { KEY, TYPE_AHEAD_DRAIN_MS, INPUT_CLOSED_MESSAGE } from '#src/terminal/terminal.constants.ts';
-import type { TextOutput, ByteHandler, TerminalInput, RawTerminalOptions } from '#src/types/cli.types.ts';
+import type { TextOutput, ByteHandler, TerminalInput, RawTerminalOptions } from '#src/terminal/terminal.types.ts';
 
 /**
  * Holds the terminal in raw mode for the whole interactive phase of the command. Input flows the whole time: while no

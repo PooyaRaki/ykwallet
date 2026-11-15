@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import type { PwStatus, KdfHashAlgorithm } from '#src/types/card.types.ts';
 import { SCALAR_BYTES } from '#src/protocol/signature/signature.constants.ts';
+import type { PwStatus, KdfHashAlgorithm } from '#src/protocol/openpgp/card.types.ts';
 import { bufferSchema, bufferOfLength } from '#src/shared/encoding/buffer.schemas.ts';
 import { isOnSecp256k1, isValidPinLength, isValidAdminPinLength } from '#src/protocol/openpgp/openpgp-validators.ts';
 import {

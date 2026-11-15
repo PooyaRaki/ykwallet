@@ -3,12 +3,12 @@ import { formatFirmware } from '#src/device/firmware.ts';
 import { toPrintable } from '#src/shared/text/printable.ts';
 import { readVisibleLine } from '#src/terminal/tty-input.ts';
 import { parseWith } from '#src/shared/validation/validation.ts';
-import type { PromptIo, TextOutput } from '#src/types/cli.types.ts';
 import { NO_USABLE_MESSAGE } from '#src/device/yubikey.constants.ts';
 import { YES_NO_ANSWERS } from '#src/terminal/terminal.constants.ts';
 import { listChoiceSchema } from '#src/terminal/terminal.schemas.ts';
+import type { PromptIo, TextOutput } from '#src/terminal/terminal.types.ts';
 import { DUPLICATE_IDENTITY_MESSAGE } from '#src/features/common/common.constants.ts';
-import type { DiscoveredYubiKey, SelectableYubiKey } from '#src/types/yubikey.types.ts';
+import type { DiscoveredYubiKey, SelectableYubiKey } from '#src/device/yubikey.types.ts';
 
 /**
  * Formats one line of the key list. The reader name and failure reason come from PC/SC and the card, so they are

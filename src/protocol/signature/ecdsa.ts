@@ -1,5 +1,5 @@
-import type { SignatureScalars } from '#src/types/signature.types.ts';
 import { toPaddedHex, bufferToBigInt } from '#src/shared/encoding/hex.ts';
+import type { SignatureScalars } from '#src/protocol/signature/signature.types.ts';
 import {
   SECP256K1_N,
   SCALAR_BYTES,

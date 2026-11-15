@@ -1,4 +1,4 @@
-import type { AllowedCommand } from '#src/types/apdu.types.ts';
+import type { AllowedCommand } from '#src/protocol/apdu/apdu.types.ts';
 
 /** APDU class byte (ISO 7816 interindustry, no secure messaging). */
 export const CLA = 0x00;

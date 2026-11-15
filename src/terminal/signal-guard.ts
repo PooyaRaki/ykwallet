@@ -1,4 +1,4 @@
-import type { ProcessSignals, SignalHandlers } from '#src/types/cli.types.ts';
+import type { ProcessSignals, SignalHandlers } from '#src/terminal/terminal.types.ts';
 import { EXIT_CODE_BY_SIGNAL, SIGNAL_CLOSE_TIMEOUT_MS } from '#src/terminal/terminal.constants.ts';
 
 /**

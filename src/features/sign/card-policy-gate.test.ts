@@ -1,6 +1,6 @@
 import { expect, describe, test as it } from 'bun:test';
 import { FakeOutput } from '#src/testing/fake-output.ts';
-import type { CardInfo } from '#src/types/yubikey.types.ts';
+import type { CardInfo } from '#src/device/yubikey.types.ts';
 import { fakeBytes, fakeSerial } from '#src/testing/faker.ts';
 import { enforceCardPolicy } from '#src/features/sign/card-policy-gate.ts';
 

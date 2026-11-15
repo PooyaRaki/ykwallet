@@ -1,5 +1,5 @@
 import { zeroAddress } from 'viem';
-import type { TransactionJson } from '#src/types/testing.types.ts';
+import type { TransactionJson } from '#src/testing/testing.types.ts';
 import { NONCE, SAFE_ADDRESS, TOKEN_ADDRESS, TRANSFER_DATA } from '#src/testing/safe-tx-fixture.constants.ts';
 
 /**

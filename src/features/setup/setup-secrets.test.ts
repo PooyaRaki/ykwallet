@@ -1,9 +1,9 @@
 import { faker } from '@faker-js/faker';
 import { asError } from '#src/testing/as-error.ts';
 import { expect, describe, test as it } from 'bun:test';
-import type { SettingsPlan } from '#src/types/setup.types.ts';
 import { fakeCardInfo } from '#src/testing/fake-card-info.ts';
 import { fakeNewPin, fakePassphrase } from '#src/testing/faker.ts';
+import type { SettingsPlan } from '#src/features/setup/setup.types.ts';
 import { InputCancelledError } from '#src/terminal/input-cancelled-error.ts';
 import { ADMIN_PIN_LENGTH_MESSAGE } from '#src/features/setup/setup.constants.ts';
 import { readNewPin, readPinPlan, askPassphrase } from '#src/features/setup/setup-secrets.ts';

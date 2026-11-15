@@ -7,7 +7,7 @@ import type {
   SigningRequest,
   TransactionReport,
   MultiSendTransaction,
-} from '#src/types/safe.types.ts';
+} from '#src/features/sign/safe/safe.types.ts';
 import {
   OPERATION,
   CHAIN_NAMES,

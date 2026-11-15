@@ -1,6 +1,6 @@
 import { lowerCaseHex } from '#src/shared/encoding/hex.ts';
 import { parseMultiSendTransactions } from '#src/features/sign/safe/multisend.ts';
-import type { KnownCall, DecodedCall, DecodedArgument } from '#src/types/safe.types.ts';
+import type { KnownCall, DecodedCall, DecodedArgument } from '#src/features/sign/safe/safe.types.ts';
 import { SELECTOR_BYTES, KNOWN_SELECTORS, KNOWN_FUNCTIONS_ABI } from '#src/features/sign/safe/safe.constants.ts';
 import { size, slice, concat, type Hex, type AbiParameter, decodeFunctionData, encodeAbiParameters } from 'viem';
 

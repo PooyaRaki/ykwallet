@@ -1,7 +1,7 @@
-import type { PromptIo } from '#src/types/cli.types.ts';
 import { readVisibleLine } from '#src/terminal/tty-input.ts';
-import type { SigningRequest } from '#src/types/safe.types.ts';
-import type { AvailableYubiKey } from '#src/types/yubikey.types.ts';
+import type { PromptIo } from '#src/terminal/terminal.types.ts';
+import type { AvailableYubiKey } from '#src/device/yubikey.types.ts';
+import type { SigningRequest } from '#src/features/sign/safe/safe.types.ts';
 import { CONFIRM_ANSWER, CONFIRM_PROMPT } from '#src/features/sign/sign.constants.ts';
 import { describeTransaction, renderTransactionReport } from '#src/features/sign/safe/transaction-display.ts';
 

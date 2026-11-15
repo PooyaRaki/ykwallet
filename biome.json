@@ -96,7 +96,7 @@
       }
     },
     {
-      "includes": ["src/types/vendor/*.d.ts"],
+      "includes": ["src/device/pcsclite.d.ts"],
       "linter": {
         "rules": {
           "style": {

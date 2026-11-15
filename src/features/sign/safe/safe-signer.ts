@@ -1,8 +1,8 @@
 import type { Hex } from 'viem';
 import { hexToBuffer } from '#src/shared/encoding/hex.ts';
 import { parseRawSignature } from '#src/protocol/signature/ecdsa.ts';
-import type { SignSafeTxHashRequest } from '#src/types/safe.types.ts';
 import { toRecoverableSignature } from '#src/protocol/signature/recovery.ts';
+import type { SignSafeTxHashRequest } from '#src/features/sign/safe/safe.types.ts';
 import { verifySigningPin, computeDigitalSignature } from '#src/protocol/openpgp/openpgp-commands.ts';
 
 /**

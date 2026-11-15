@@ -1,5 +1,5 @@
-import type { TextOutput } from '#src/types/cli.types.ts';
-import type { CardInfo } from '#src/types/yubikey.types.ts';
+import type { CardInfo } from '#src/device/yubikey.types.ts';
+import type { TextOutput } from '#src/terminal/terminal.types.ts';
 import { PIN_BLOCKED_MESSAGE } from '#src/features/common/common.constants.ts';
 import { evaluateCardPolicy, describeCardRecommendations } from '#src/device/card-policy.ts';
 

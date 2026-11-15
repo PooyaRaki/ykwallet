@@ -2,7 +2,6 @@ import { fakeBytes } from '#src/testing/faker.ts';
 import { hexBytes } from '#src/testing/hex-bytes.ts';
 // biome-ignore lint/performance/noNamespaceImport: spyOn needs the module object.
 import * as kdfModule from '#src/protocol/openpgp/kdf.ts';
-import type { KdfParameters } from '#src/types/card.types.ts';
 import { answering } from '#src/testing/recording-transmit.ts';
 import { spyOn, expect, describe, test as it } from 'bun:test';
 import { fakeSetupCard } from '#src/testing/fake-setup-card.ts';
@@ -11,6 +10,7 @@ import { SealedSecret } from '#src/shared/secrets/sealed-secret.ts';
 import { ApduStatusError } from '#src/protocol/apdu/apdu-response.ts';
 // biome-ignore lint/performance/noNamespaceImport: spyOn needs the module object.
 import * as keyImportModule from '#src/protocol/openpgp/key-import.ts';
+import type { KdfParameters } from '#src/protocol/openpgp/card.types.ts';
 import { DATA_OBJECT_TAG } from '#src/protocol/openpgp/card.constants.ts';
 import { SECP256K1_ATTRIBUTES } from '#src/protocol/openpgp/openpgp.constants.ts';
 import {

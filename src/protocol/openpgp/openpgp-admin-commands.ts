@@ -1,9 +1,9 @@
 import { formatTag } from '#src/shared/encoding/hex.ts';
-import type { Transmit } from '#src/types/apdu.types.ts';
-import type { KdfParameters } from '#src/types/card.types.ts';
+import type { Transmit } from '#src/protocol/apdu/apdu.types.ts';
 import { derivePinVerifier } from '#src/protocol/openpgp/kdf.ts';
 import { parseWith } from '#src/shared/validation/validation.ts';
 import { sendCommand } from '#src/protocol/apdu/apdu-transport.ts';
+import type { KdfParameters } from '#src/protocol/openpgp/card.types.ts';
 import type { SealedSecret } from '#src/shared/secrets/sealed-secret.ts';
 import { buildKeyImportData } from '#src/protocol/openpgp/key-import.ts';
 import { parseSignaturePublicKey } from '#src/protocol/openpgp/public-key.ts';

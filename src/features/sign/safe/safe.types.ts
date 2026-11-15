@@ -1,6 +1,6 @@
-import type { Transmit } from '#src/types/apdu.types.ts';
-import type { KdfParameters } from '#src/types/card.types.ts';
+import type { Transmit } from '#src/protocol/apdu/apdu.types.ts';
 import type { Hex, Address, DecodeFunctionDataReturnType } from 'viem';
+import type { KdfParameters } from '#src/protocol/openpgp/card.types.ts';
 import type { KNOWN_FUNCTIONS_ABI, SUPPORTED_SAFE_VERSIONS } from '#src/features/sign/safe/safe.constants.ts';
 
 /**

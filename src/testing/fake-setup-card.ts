@@ -1,7 +1,7 @@
 import { secp256k1 } from '@noble/curves/secp256k1';
 import { hexBytes } from '#src/testing/hex-bytes.ts';
-import type { Transmit } from '#src/types/apdu.types.ts';
 import { readTlvSequence } from '#src/protocol/apdu/ber-tlv.ts';
+import type { Transmit } from '#src/protocol/apdu/apdu.types.ts';
 import { SETUP_COMMANDS } from '#src/protocol/apdu/apdu.constants.ts';
 import { assertAllowedApdu } from '#src/protocol/apdu/apdu-allowlist.ts';
 import { fakeBytes, fakeNewPin, fakeSerial } from '#src/testing/faker.ts';
@@ -17,7 +17,7 @@ import type {
   FakeSetupCardModel,
   FakeSetupCardState,
   FakeSetupCardOptions,
-} from '#src/types/testing.types.ts';
+} from '#src/testing/testing.types.ts';
 
 const OK = hexBytes('90 00');
 const SECURITY_NOT_SATISFIED = hexBytes('69 82');

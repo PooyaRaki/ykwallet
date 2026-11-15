@@ -1,4 +1,4 @@
-import type { PinReference } from '#src/types/card.types.ts';
+import type { PinReference } from '#src/protocol/openpgp/card.types.ts';
 import type {
   PinState,
   KeyOrigin,
@@ -6,7 +6,7 @@ import type {
   SettingCopy,
   SettingsPlan,
   KeySettingStepName,
-} from '#src/types/setup.types.ts';
+} from '#src/features/setup/setup.types.ts';
 import {
   PW1_MAX_LENGTH,
   PW1_MIN_LENGTH,

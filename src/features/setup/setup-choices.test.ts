@@ -1,7 +1,7 @@
 import { faker } from '@faker-js/faker';
 import { expect, describe, test as it } from 'bun:test';
-import type { TouchPolicy } from '#src/types/card.types.ts';
 import { askSettings } from '#src/features/setup/setup-choices.ts';
+import type { TouchPolicy } from '#src/protocol/openpgp/card.types.ts';
 import { fakeKdfOn, fakeCardInfo } from '#src/testing/fake-card-info.ts';
 import { InputCancelledError } from '#src/terminal/input-cancelled-error.ts';
 import { failureOf, runPrompt, successOf } from '#src/testing/prompt-run.ts';

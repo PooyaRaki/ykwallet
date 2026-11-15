@@ -8,7 +8,7 @@ import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import { CODE_POINT as CP } from '#src/testing/testing.constants.ts';
 import { selectYubiKey } from '#src/features/common/key-selection.ts';
 import { DUPLICATE_IDENTITY_MESSAGE } from '#src/features/common/common.constants.ts';
-import type { DiscoveredYubiKey, SelectableYubiKey } from '#src/types/yubikey.types.ts';
+import type { DiscoveredYubiKey, SelectableYubiKey } from '#src/device/yubikey.types.ts';
 import { fakePin, fakeSerial, fakeAddress, fakeReaderNames } from '#src/testing/faker.ts';
 
 const addressA: Hex = fakeAddress();

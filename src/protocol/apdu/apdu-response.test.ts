@@ -1,7 +1,7 @@
 import { faker } from '@faker-js/faker';
 import { expect, describe, test as it } from 'bun:test';
 import { fakeByte, fakeBytes } from '#src/testing/faker.ts';
-import type { ApduResponse } from '#src/types/apdu.types.ts';
+import type { ApduResponse } from '#src/protocol/apdu/apdu.types.ts';
 import {
   isSuccess,
   hasMoreData,

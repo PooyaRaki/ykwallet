@@ -1,6 +1,6 @@
 import { readByte } from '#src/shared/encoding/bytes.ts';
 import { toPaddedHex } from '#src/shared/encoding/hex.ts';
-import type { AllowedCommand } from '#src/types/apdu.types.ts';
+import type { AllowedCommand } from '#src/protocol/apdu/apdu.types.ts';
 import { CLA, LE_LENGTH, DATA_OFFSET, HEADER_OFFSET } from '#src/protocol/apdu/apdu.constants.ts';
 
 /**
