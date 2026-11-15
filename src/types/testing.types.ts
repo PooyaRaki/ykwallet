@@ -2,6 +2,7 @@ import type { Transmit } from '#src/types/apdu.types.ts';
 import type { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import type { FakeContext } from '#src/testing/fake-context.ts';
 import type { FakeSignals } from '#src/testing/fake-signals.ts';
+import type { FakeReader } from '#src/testing/fake-reader.ts';
 import type { Address, Hex } from 'viem';
 import type { RandomBytes } from '#src/types/random.types.ts';
 
@@ -152,4 +153,10 @@ export interface FakeSetupCard {
   /** The admin PIN the card starts with (the factory PIN when `kdfDo` is given). */
   readonly adminPin: Buffer;
   readonly state: FakeSetupCardState;
+}
+
+/** A fake setup card behind one reader, used for both discovery and the session. */
+export interface SetupCardInReader {
+  readonly card: FakeSetupCard;
+  readonly reader: FakeReader;
 }

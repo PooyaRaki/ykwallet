@@ -4,11 +4,19 @@ import { CLEAR_SCREEN } from '#src/cli/setup.constants.ts';
 import { FakeOutput } from '#src/testing/fake-output.ts';
 import { FakeSignals } from '#src/testing/fake-signals.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
-import { fakeBytes } from '#src/testing/faker.ts';
+import { addressOf } from '#src/testing/address-of.ts';
+import { FakeReader } from '#src/testing/fake-reader.ts';
+import { fakeSetupCard } from '#src/testing/fake-setup-card.ts';
+import { fakeBytes, fakeReaderName } from '#src/testing/faker.ts';
 import { fakePcsc } from '#src/testing/sign-run.ts';
 import { SETUP_READ_HEADERS, timing } from '#src/testing/testing.constants.ts';
-import type { FakeReader } from '#src/testing/fake-reader.ts';
-import type { Run, SetupRunFakes } from '#src/types/testing.types.ts';
+import type {
+  FakeSetupCard,
+  FakeSetupCardOptions,
+  Run,
+  SetupCardInReader,
+  SetupRunFakes,
+} from '#src/types/testing.types.ts';
 
 /**
  * Runs the setup command with fakes; the terminal's screen is stderr, and the clock is a random moment.
@@ -122,4 +130,38 @@ export function afterClear(stderr: string): string {
  */
 export function writeHeaders(headers: readonly string[]): string[] {
   return headers.filter((header) => !SETUP_READ_HEADERS.includes(header));
+}
+
+/**
+ * Puts a fake setup card behind one reader, used for both discovery and the session.
+ *
+ * @param {FakeSetupCardOptions} [options] - The card settings.
+ *
+ * @returns {SetupCardInReader} The card and its reader.
+ */
+export function cardInReader(options: FakeSetupCardOptions = {}): SetupCardInReader {
+  const card = fakeSetupCard(options);
+  return { card, reader: new FakeReader(fakeReaderName(), { card }) };
+}
+
+/**
+ * Gives the address setup prints for the key now in the card's signature slot.
+ *
+ * @param {FakeSetupCard} card - The fake card after the run.
+ *
+ * @returns {string} The checksummed address, or an empty string when the slot is empty.
+ */
+export function slotAddress(card: FakeSetupCard): string {
+  return card.state.publicKey === undefined ? '' : addressOf(card.state.publicKey);
+}
+
+/**
+ * Picks the `Error:` lines of a run.
+ *
+ * @param {string} stderr - Everything written to stderr.
+ *
+ * @returns {string[]} The lines that start with `Error:`, in order.
+ */
+export function errorLines(stderr: string): string[] {
+  return stderr.split('\n').filter((line) => line.startsWith('Error:'));
 }
