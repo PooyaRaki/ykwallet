@@ -122,9 +122,6 @@ export const ADMIN_PIN_LENGTH_MESSAGE = `The admin PIN must be ${PW3_MIN_LENGTH}
 /** How many times a refused PIN or passphrase entry may be typed in all before setup stops. */
 export const MAX_ENTRY_ATTEMPTS = 3;
 
-/** Asked after a refused PIN or passphrase entry, while attempts are left. */
-export const RETRY_ENTRY_QUESTION = 'Try again?';
-
 /** Starts the error once the last attempt of an entry is refused; the reason follows. */
 export const TOO_MANY_ATTEMPTS_PREFIX = `Gave up after ${MAX_ENTRY_ATTEMPTS} failed attempts: `;
 

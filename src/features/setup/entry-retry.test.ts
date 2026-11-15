@@ -2,7 +2,6 @@ import { faker } from '@faker-js/faker';
 import { asError } from '#src/testing/as-error.ts';
 import { expect, describe, test as it } from 'vitest';
 import { EMOJI } from '#src/terminal/style.constants.ts';
-import { visiblePrompt } from '#src/testing/screen-text.ts';
 import { retryEntry } from '#src/features/setup/entry-retry.ts';
 import { EntryRefusedError } from '#src/terminal/entry-refused-error.ts';
 import { InputCancelledError } from '#src/terminal/input-cancelled-error.ts';
@@ -38,34 +37,26 @@ describe('retryEntry', () => {
     expect(result.screen).toBe('');
   });
 
-  it('shows the refusal and reads again when the user accepts the default', async () => {
+  it('shows the refusal and reads again without asking', async () => {
     const value = faker.string.alphanumeric(8);
     const message = faker.lorem.sentence();
     const { read, calls } = scriptedRead([new EntryRefusedError(message)], value);
-    const result = await runPrompt(['\r'], (io) => retryEntry(read, io));
+    const result = await runPrompt([], (io) => retryEntry(read, io));
     expect(successOf(result)).toBe(value);
     expect(calls()).toBe(2);
-    expect(result.screen).toContain(`${EMOJI.unavailable} ${message}\n${visiblePrompt('Try again? (Y/n): ')}`);
-  });
-
-  it('stops with the refusal when the user declines to try again', async () => {
-    const refusal = new EntryRefusedError(faker.lorem.sentence());
-    const { read, calls } = scriptedRead([refusal], faker.string.alphanumeric(8));
-    const result = await runPrompt(['n\r'], (io) => retryEntry(read, io));
-    expect(failureOf(result)).toBe(refusal);
-    expect(calls()).toBe(1);
+    expect(result.screen).toBe(`${EMOJI.unavailable} ${message}\n`);
   });
 
   it('gives up after the third refused attempt', async () => {
     const messages = [faker.lorem.sentence(), faker.lorem.sentence(), faker.lorem.sentence()];
     const failures = messages.map((message) => new EntryRefusedError(message));
     const { read, calls } = scriptedRead(failures, faker.string.alphanumeric(8));
-    const result = await runPrompt(['y\r', '\r'], (io) => retryEntry(read, io));
+    const result = await runPrompt([], (io) => retryEntry(read, io));
     const error = asError(failureOf(result));
     expect(error.message).toBe(`Gave up after 3 failed attempts: ${messages[2]}`);
     expect(error.cause).toBe(failures[2]);
     expect(calls()).toBe(3);
-    expect(result.screen.split('Try again?').length - 1).toBe(2);
+    expect(result.screen).toBe(`${EMOJI.unavailable} ${messages[0]}\n${EMOJI.unavailable} ${messages[1]}\n`);
   });
 
   it.each([

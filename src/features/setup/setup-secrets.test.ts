@@ -6,9 +6,9 @@ import { fakeCardInfo } from '#src/testing/fake-card-info.ts';
 import { fakeNewPin, fakePassphrase } from '#src/testing/faker.ts';
 import type { SettingsPlan } from '#src/features/setup/setup.types.ts';
 import { InputCancelledError } from '#src/terminal/input-cancelled-error.ts';
-import { ADMIN_PIN_LENGTH_MESSAGE } from '#src/features/setup/setup.constants.ts';
 import { readNewPin, readPinPlan, askPassphrase } from '#src/features/setup/setup-secrets.ts';
 import { DEFAULT_USER_PIN, DEFAULT_ADMIN_PIN } from '#src/protocol/openpgp/openpgp.constants.ts';
+import { ADMIN_PIN_PROMPT, ADMIN_PIN_LENGTH_MESSAGE } from '#src/features/setup/setup.constants.ts';
 import { allZeroed, failureOf, runPrompt, successOf, withAllocations } from '#src/testing/prompt-run.ts';
 
 const noSettings: SettingsPlan = { enableKdf: false, setTouchFixed: false, setPinOnce: false };
@@ -169,15 +169,15 @@ describe('readPinPlan admin PIN checks', () => {
   });
 
   it.each([0, 7])(
-    'refuses a typed admin PIN of %d bytes, without showing it, zeroes it, and stops when no retry is wanted',
+    'refuses a typed admin PIN of %d bytes, without showing it, zeroes it, and asks for it again',
     async (length) => {
       const short = fakePassphrase(length);
       const { value: result, buffers } = await withAllocations(() =>
-        runPrompt([`${short}\r`, 'n\r'], (io) => readPinPlan(fakeCardInfo(), noSettings, io)),
+        runPrompt([`${short}\r`, '\u0003'], (io) => readPinPlan(fakeCardInfo(), noSettings, io)),
       );
-      const error = asError(failureOf(result));
-      expect(error.message).toBe(ADMIN_PIN_LENGTH_MESSAGE);
-      expect(result.screen).toContain('Try again? (Y/n): ');
+      expect(failureOf(result)).toBeInstanceOf(InputCancelledError);
+      expect(result.screen).toContain(`${EMOJI.unavailable} ${ADMIN_PIN_LENGTH_MESSAGE}\n`);
+      expect(result.screen.split(ADMIN_PIN_PROMPT).length - 1).toBe(2);
       expect(result.screen).not.toContain('Set a new user PIN?');
       expect(allZeroed(buffers)).toBe(true);
     },
@@ -200,11 +200,12 @@ describe('readPinPlan zeroing on failure', () => {
 
   it('zeroes the admin PIN when a new PIN is refused', async () => {
     const { value: result, buffers } = await withAllocations(() =>
-      runPrompt([`${DEFAULT_ADMIN_PIN}\r`, `${DEFAULT_ADMIN_PIN}\r`, `${DEFAULT_ADMIN_PIN}\r`, 'n\r'], (io) =>
+      runPrompt([`${DEFAULT_ADMIN_PIN}\r`, `${DEFAULT_ADMIN_PIN}\r`, `${DEFAULT_ADMIN_PIN}\r`, '\u0003'], (io) =>
         readPinPlan(fakeCardInfo(), noSettings, io),
       ),
     );
-    expect(asError(failureOf(result)).message).toBe('The new admin PIN must not be the factory default');
+    expect(failureOf(result)).toBeInstanceOf(InputCancelledError);
+    expect(result.screen).toContain('The new admin PIN must not be the factory default');
     expect(allZeroed(buffers)).toBe(true);
   });
 
@@ -243,32 +244,36 @@ describe('askPassphrase', () => {
   it('rejects a mismatch and zeroes everything', async () => {
     const passphrase = fakePassphrase(faker.number.int({ min: 1, max: 255 }));
     const { value: result, buffers } = await withAllocations(() =>
-      runPrompt(['y\r', `${passphrase}\r`, `${passphrase}x\r`, 'n\r'], (io) => askPassphrase(io)),
+      runPrompt(['y\r', `${passphrase}\r`, `${passphrase}x\r`, '\u0003'], (io) => askPassphrase(io)),
     );
-    expect(asError(failureOf(result)).message).toBe('The two entries do not match');
+    expect(failureOf(result)).toBeInstanceOf(InputCancelledError);
+    expect(result.screen).toContain('The two entries do not match');
     expect(allZeroed(buffers)).toBe(true);
   });
 
   it('refuses a byte outside printable ASCII (0x80) and zeroes everything', async () => {
     const bad = Buffer.from([...Buffer.from(fakePassphrase(3)), 0x80, 0x0d]);
     const { value: result, buffers } = await withAllocations(() =>
-      runPrompt(['y\r', bad, bad, 'n\r'], (io) => askPassphrase(io)),
+      runPrompt(['y\r', bad, bad, '\u0003'], (io) => askPassphrase(io)),
     );
-    expect(asError(failureOf(result)).message).toContain('printable ASCII');
+    expect(failureOf(result)).toBeInstanceOf(InputCancelledError);
+    expect(result.screen).toContain('printable ASCII');
     expect(allZeroed(buffers)).toBe(true);
   });
 
   it('refuses an empty passphrase', async () => {
-    const result = await runPrompt(['y\r', '\r', '\r', 'n\r'], (io) => askPassphrase(io));
-    expect(asError(failureOf(result)).message).toBe('The passphrase must be 1 to 256 bytes');
+    const result = await runPrompt(['y\r', '\r', '\r', '\u0003'], (io) => askPassphrase(io));
+    expect(failureOf(result)).toBeInstanceOf(InputCancelledError);
+    expect(result.screen).toContain('The passphrase must be 1 to 256 bytes');
   });
 
   it('accepts 256 bytes and refuses 257', async () => {
     const longest = fakePassphrase(256);
     const accepted = await runPrompt(['y\r', `${longest}\r`, `${longest}\r`], (io) => askPassphrase(io));
     expect(successOf(accepted)?.length).toBe(256);
-    const refused = await runPrompt(['y\r', `${fakePassphrase(257)}\r`, 'n\r'], (io) => askPassphrase(io));
-    expect(asError(failureOf(refused)).message).toBe('Passphrase is longer than 256 bytes');
+    const refused = await runPrompt(['y\r', `${fakePassphrase(257)}\r`, '\u0003'], (io) => askPassphrase(io));
+    expect(failureOf(refused)).toBeInstanceOf(InputCancelledError);
+    expect(refused.screen).toContain('Passphrase is longer than 256 bytes');
   });
 
   it('cancels on Ctrl+C at the passphrase prompt', async () => {

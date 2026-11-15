@@ -34,7 +34,7 @@ Nothing is written to the card before step 9.
 6. **Enter the PINs.** Type the admin PIN (with one try left, type `yes` first). Setup then offers to set a new admin
    PIN and a new user PIN. A new admin PIN (8 to 127 bytes, not `12345678`) is required if yours is the default or you
    turned on the KDF; a new user PIN (6 to 127 bytes, not `123456`) is required with the KDF. The old user PIN is not
-   needed. A refused entry (wrong length, a mismatch, a factory PIN) can be retried, up to 3 attempts. A wrong admin
+   needed. A refused entry (wrong length, a mismatch, a factory PIN) is asked again at once, up to 3 attempts. A wrong admin
    PIN is only caught by the card, in step 9.
 7. **Add a passphrase (option 1, optional).** It is never stored, not even on the card: without it the 24 words are
    useless, and if you forget it the backup is worthless. Keep it apart from the paper. Printable ASCII, 1 to 256

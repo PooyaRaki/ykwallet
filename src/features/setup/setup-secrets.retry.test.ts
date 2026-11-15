@@ -1,7 +1,6 @@
 import { asError } from '#src/testing/as-error.ts';
 import { expect, describe, test as it } from 'vitest';
 import { EMOJI } from '#src/terminal/style.constants.ts';
-import { visiblePrompt } from '#src/testing/screen-text.ts';
 import { fakeCardInfo } from '#src/testing/fake-card-info.ts';
 import { fakeNewPin, fakePassphrase } from '#src/testing/faker.ts';
 import type { SettingsPlan } from '#src/features/setup/setup.types.ts';
@@ -14,19 +13,17 @@ const noSettings: SettingsPlan = { enableKdf: false, setTouchFixed: false, setPi
 describe('readPinPlan retries', () => {
   it('reads the admin PIN again after one of the wrong length', async () => {
     const adminPin = fakeNewPin('admin');
-    const result = await runPrompt([`${fakePassphrase(7)}\r`, '\r', `${adminPin}\r`, 'n\r', 'n\r'], (io) =>
+    const result = await runPrompt([`${fakePassphrase(7)}\r`, `${adminPin}\r`, 'n\r', 'n\r'], (io) =>
       readPinPlan(fakeCardInfo(), noSettings, io),
     );
     expect(successOf(result).adminPin.toString()).toBe(adminPin);
-    expect(result.screen).toContain(
-      `${EMOJI.unavailable} ${ADMIN_PIN_LENGTH_MESSAGE}\n${visiblePrompt('Try again? (Y/n): ')}`,
-    );
+    expect(result.screen).toContain(`${EMOJI.unavailable} ${ADMIN_PIN_LENGTH_MESSAGE}\n`);
   });
 
   it('gives up after three admin PINs of the wrong length, and zeroes them all', async () => {
     const short = [fakePassphrase(7), fakePassphrase(7), fakePassphrase(7)];
     const { value: result, buffers } = await withAllocations(() =>
-      runPrompt([`${short[0]}\r`, '\r', `${short[1]}\r`, '\r', `${short[2]}\r`], (io) =>
+      runPrompt([`${short[0]}\r`, `${short[1]}\r`, `${short[2]}\r`], (io) =>
         readPinPlan(fakeCardInfo(), noSettings, io),
       ),
     );
@@ -37,12 +34,10 @@ describe('readPinPlan retries', () => {
   it('reads both new admin PIN entries again after a mismatch', async () => {
     const adminPin = fakeNewPin('admin');
     const next = fakeNewPin('admin');
-    const answers = [`${adminPin}\r`, '\r', `${next}\r`, `${next}x\r`, '\r', `${next}\r`, `${next}\r`, 'n\r'];
+    const answers = [`${adminPin}\r`, '\r', `${next}\r`, `${next}x\r`, `${next}\r`, `${next}\r`, 'n\r'];
     const result = await runPrompt(answers, (io) => readPinPlan(fakeCardInfo(), noSettings, io));
     expect(successOf(result).newAdminPin?.toString()).toBe(next);
-    expect(result.screen).toContain(
-      `${EMOJI.unavailable} The two entries do not match\n${visiblePrompt('Try again? (Y/n): ')}`,
-    );
+    expect(result.screen).toContain(`${EMOJI.unavailable} The two entries do not match\n`);
     expect(result.screen).not.toContain(next);
   });
 });
@@ -50,7 +45,7 @@ describe('readPinPlan retries', () => {
 describe('askPassphrase retries', () => {
   it('reads the passphrase again after a mismatch', async () => {
     const passphrase = fakePassphrase(32);
-    const answers = ['y\r', `${passphrase}\r`, `${passphrase}x\r`, 'y\r', `${passphrase}\r`, `${passphrase}\r`];
+    const answers = ['y\r', `${passphrase}\r`, `${passphrase}x\r`, `${passphrase}\r`, `${passphrase}\r`];
     const result = await runPrompt(answers, (io) => askPassphrase(io));
     expect(successOf(result)?.toString()).toBe(passphrase);
   });
