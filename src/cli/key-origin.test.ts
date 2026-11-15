@@ -1,0 +1,51 @@
+import { describe, expect, test as it } from 'bun:test';
+import { askKeyOrigin, confirmNoBackup } from '#src/cli/key-origin.ts';
+import { InputCancelledError } from '#src/cli/input-cancelled-error.ts';
+import { KEY_ORIGIN_PROMPT, KEY_ORIGIN_QUESTION, NO_BACKUP_QUESTION } from '#src/cli/setup.constants.ts';
+import { asError } from '#src/testing/as-error.ts';
+import { failureOf, runPrompt, successOf } from '#src/testing/prompt-run.ts';
+
+describe('askKeyOrigin', () => {
+  it.each([
+    ['1', 'seed'],
+    ['2', 'card'],
+  ] as const)('answers %p with %p, after showing both options once', async (typed, origin) => {
+    const result = await runPrompt([`${typed}\r`], (io) => askKeyOrigin(io));
+    expect(successOf(result)).toBe(origin);
+    expect(result.screen.split(KEY_ORIGIN_QUESTION)).toHaveLength(2);
+  });
+
+  it.each([
+    ['an empty line', '\r'],
+    ['two digits', '12\r'],
+    ['another digit', '3\r'],
+    ['a word', 'card\r'],
+  ])('asks again after %s', async (_name, typed) => {
+    const result = await runPrompt([typed, '2\r'], (io) => askKeyOrigin(io));
+    expect(successOf(result)).toBe('card');
+    expect(result.screen.split(KEY_ORIGIN_PROMPT)).toHaveLength(3);
+  });
+
+  it('cancels on Ctrl+C', async () => {
+    const result = await runPrompt(['\u0003'], (io) => askKeyOrigin(io));
+    expect(failureOf(result)).toBeInstanceOf(InputCancelledError);
+  });
+});
+
+describe('confirmNoBackup', () => {
+  it('goes on after "y", and says there is no backup', async () => {
+    const result = await runPrompt(['y\r'], (io) => confirmNoBackup(io));
+    expect(result.settled.status).toBe('fulfilled');
+    expect(result.screen).toContain(NO_BACKUP_QUESTION);
+  });
+
+  it.each(['n\r', '\r'])('aborts on %p', async (typed) => {
+    const result = await runPrompt([typed], (io) => confirmNoBackup(io));
+    expect(asError(failureOf(result)).message).toBe('Setup aborted by user');
+  });
+
+  it('cancels on Ctrl+D', async () => {
+    const result = await runPrompt(['\u0004'], (io) => confirmNoBackup(io));
+    expect(failureOf(result)).toBeInstanceOf(InputCancelledError);
+  });
+});

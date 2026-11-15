@@ -2,6 +2,7 @@
 import { publicKeyToAddress } from 'viem/accounts';
 import { SETUP_COMMANDS } from '#src/apdu/apdu.constants.ts';
 import { EXIT_CODE, PIN_TRIES_COPY } from '#src/cli/cli.constants.ts';
+import { askKeyOrigin, confirmNoBackup } from '#src/cli/key-origin.ts';
 import { selectYubiKey } from '#src/cli/key-selection.ts';
 import { RawTerminal } from '#src/cli/raw-terminal.ts';
 import { reportFailure } from '#src/cli/report-failure.ts';
@@ -14,7 +15,7 @@ import {
   KEY_ON_CARD_PREFIX,
   MILLISECONDS_PER_SECOND,
   POLICY_REMINDER_PREFIX,
-  RETRY_IMPORT_QUESTION,
+  RETRY_KEY_QUESTION,
   SAFE_OWNER_NOTE,
   SETTING_NOT_ON_ADVICE,
   SETTING_NOT_ON_SUFFIX,
@@ -35,9 +36,10 @@ import type { InteractivePhase } from '#src/types/cli.types.ts';
 import type { CardInfo, SelectableYubiKey } from '#src/types/yubikey.types.ts';
 import type {
   DerivedKey,
+  KeyOrigin,
   KeySource,
   PinPlan,
-  SettingsPlan,
+  SetupChoices,
   SetupDependencies,
   SetupResult,
   SetupSessionContext,
@@ -85,40 +87,30 @@ function zeroPins(pins: PinPlan): void {
  * Builds what the card writer needs from the command: signal deferral, the retry question and progress on stderr.
  *
  * @param {SetupSessionContext} context - The terminal, stderr and signal handlers.
+ * @param {KeyOrigin} origin - Where the key is made; picks the retry question.
  *
  * @returns {WriteHooks} The hooks.
  */
-function writeHooks(context: SetupSessionContext): WriteHooks {
+function writeHooks(context: SetupSessionContext, origin: KeyOrigin): WriteHooks {
   const { io } = context;
   return {
     deferWhile: context.deferWhile,
-    askRetry: () => askYesNo(RETRY_IMPORT_QUESTION, false, io),
+    askRetry: () => askYesNo(RETRY_KEY_QUESTION[origin], false, io),
     progress: (line) => io.stderr.write(`${line}\n`),
   };
 }
 
 /**
- * Steps 6 to 10 of {@link runSetupCommand}: the PINs, the passphrase, the new key and its backup, the write and the
- * check. Every PIN and passphrase buffer is zeroed and the sealed key destroyed when this returns or throws.
+ * Offers a passphrase, makes the 24-word mnemonic, derives the key from it (sealed in memory) and shows the words
+ * until the user has them on paper. The passphrase buffer is zeroed on every path.
  *
- * @param {Transmit} transmit - Sends one raw APDU to the card in the session.
- * @param {SetupSessionContext} context - Random source, clock, terminal and signal handlers.
- * @param {CardInfo} info - What the card reported at the start of the session.
- * @param {SettingsPlan} settings - The settings to switch on.
+ * @param {SetupSessionContext} context - Random source and terminal.
  *
- * @returns {Promise<SetupResult>} The new key's address, the step that failed after the import or the chosen setting
- * that reads back off (if any), and the policy items the card still misses.
- * @throws {Error} If a prompt is refused or cancelled, a write fails before the key is on the card, the key read back
- * is not the generated one, or a read fails.
+ * @returns {Promise<DerivedKey>} The derived key; the caller destroys it.
+ * @throws {Error} If a prompt is refused or cancelled; the derived key is then already destroyed.
  */
-async function createAndWriteKey(
-  transmit: Transmit,
-  context: SetupSessionContext,
-  info: CardInfo,
-  settings: SettingsPlan,
-): Promise<SetupResult> {
+async function prepareSeedKey(context: SetupSessionContext): Promise<DerivedKey> {
   const { io, random } = context;
-  const pins = await readPinPlan(info, settings, io);
   let passphrase: Buffer | undefined;
   let derived: DerivedKey | undefined;
   try {
@@ -127,17 +119,70 @@ async function createAndWriteKey(
     derived = deriveSigningKey(mnemonic, passphrase, random);
     passphrase?.fill(0);
     await showSeed(mnemonic, io);
+    return derived;
+  } catch (error) {
+    derived?.key.destroy();
+    throw error;
+  } finally {
+    passphrase?.fill(0);
+  }
+}
+
+/**
+ * Step 8 of {@link runSetupCommand}: a seed-backed key and its paper backup, or the confirmation that a key
+ * generated on the card has no backup. Nothing is written to the card here.
+ *
+ * @param {KeyOrigin} origin - Where the user chose to make the key.
+ * @param {SetupSessionContext} context - Random source and terminal.
+ *
+ * @returns {Promise<KeySource>} The key to put on the card; a `seed` key must be destroyed by the caller.
+ * @throws {Error} If a prompt is refused or cancelled.
+ */
+async function prepareKey(origin: KeyOrigin, context: SetupSessionContext): Promise<KeySource> {
+  if (origin === 'card') {
+    await confirmNoBackup(context.io);
+    return { origin: 'card' };
+  }
+  return { origin: 'seed', key: await prepareSeedKey(context) };
+}
+
+/**
+ * Steps 7 to 10 of {@link runSetupCommand}: the PINs, the key (a seed and its backup, or the no-backup confirmation),
+ * the write and the check. Every PIN and passphrase buffer is zeroed and a sealed key destroyed when this returns or
+ * throws.
+ *
+ * @param {Transmit} transmit - Sends one raw APDU to the card in the session.
+ * @param {SetupSessionContext} context - Random source, clock, terminal and signal handlers.
+ * @param {CardInfo} info - What the card reported at the start of the session.
+ * @param {SetupChoices} choices - Where to make the key, and the settings to switch on.
+ *
+ * @returns {Promise<SetupResult>} The new key's address, the step that failed after the key or the chosen setting
+ * that reads back off (if any), and the policy items the card still misses.
+ * @throws {Error} If a prompt is refused or cancelled, a write fails before the key is on the card, the key read back
+ * is not the one setup put there, or a read fails.
+ */
+async function createAndWriteKey(
+  transmit: Transmit,
+  context: SetupSessionContext,
+  info: CardInfo,
+  choices: SetupChoices,
+): Promise<SetupResult> {
+  const { origin, settings } = choices;
+  const pins = await readPinPlan(info, settings, context.io);
+  let keySource: KeySource | undefined;
+  try {
+    keySource = await prepareKey(origin, context);
     const createdAt = Math.floor(context.now() / MILLISECONDS_PER_SECOND);
-    const keySource: KeySource = { origin: 'seed', key: derived };
-    const plan = { settings, pins, kdf: info.kdf, keySource, createdAt, random };
-    const { publicKey, failedStep } = await writeSetup(transmit, plan, writeHooks(context));
+    const plan = { settings, pins, kdf: info.kdf, keySource, createdAt, random: context.random };
+    const { publicKey, failedStep } = await writeSetup(transmit, plan, writeHooks(context, origin));
     const address = publicKeyToAddress(bufferToHex(publicKey));
-    const check = await checkSetup(transmit, address, failedStep === undefined ? settings : KEY_ONLY_CHECK, 'seed');
+    const check = await checkSetup(transmit, address, failedStep === undefined ? settings : KEY_ONLY_CHECK, origin);
     return { address, failedStep, ...check };
   } finally {
     zeroPins(pins);
-    passphrase?.fill(0);
-    derived?.key.destroy();
+    if (keySource?.origin === 'seed') {
+      keySource.key.key.destroy();
+    }
   }
 }
 
@@ -157,8 +202,9 @@ async function setUpInSession(transmit: Transmit, context: SetupSessionContext):
   if (address !== undefined) {
     await confirmOverwrite(address, io);
   }
+  const origin = await askKeyOrigin(io);
   const settings = await askSettings(info, io);
-  return await createAndWriteKey(transmit, context, info, settings);
+  return await createAndWriteKey(transmit, context, info, { origin, settings });
 }
 
 /**
@@ -238,17 +284,21 @@ function reportResult(result: SetupResult, deps: SetupDependencies): void {
  * 3. Open one exclusive session to it (setup allowlist), check it is still the same card, and refuse firmware older
  *    than 5.7.0 or a blocked admin PIN.
  * 4. If the slot holds a key, show its address and require the user to type `overwrite`.
- * 5. Offer each setting that is not on yet (KDF, touch `fixed`, PIN valid for one signature); nothing is written yet.
- * 6. Read the admin PIN, and the new admin and user PINs where needed or wanted.
- * 7. Offer a passphrase, generate the 24-word mnemonic and derive the key, sealed in memory.
- * 8. Show the words until the user types `done`, then clear the screen and the scrollback.
- * 9. Write the card: PINs and KDF, the key (signals held back, retry on failure), its fingerprint and time, settings.
+ * 5. Ask where to make the key: on this computer from a seed (`1`, it can be backed up) or on the YubiKey (`2`, it
+ *    cannot). There is no default.
+ * 6. Offer each setting that is not on yet (KDF, touch `fixed`, PIN valid for one signature); nothing is written yet.
+ * 7. Read the admin PIN, and the new admin and user PINs where needed or wanted.
+ * 8. For a seed: offer a passphrase, make the 24-word mnemonic, derive the key (sealed in memory), and show the words
+ *    until the user types `done`, then clear the screen and the scrollback. For the YubiKey: confirm once more that
+ *    the key has no backup.
+ * 9. Write the card: PINs and KDF, the key (imported, or generated on the card; signals held back, retry on failure),
+ *    its fingerprint and time, settings.
  * 10. Check the key read back from the card (a mismatch is fatal: no address), read back the chosen settings, and close
  *     the session with a card reset.
  * 11. Print the address to stdout, and on stderr the Safe owner note and any `bun sign` policy item still off. If a
  *     write after the import failed, or a chosen setting reads back off, an `Error:` line names it instead of the
  *     note, and the exit code is 1.
- * 12. Zero every PIN and passphrase buffer and destroy the sealed key, on every path that returns or throws (a signal
+ * 12. Zero every PIN and passphrase buffer and destroy a sealed key, on every path that returns or throws (a signal
  *     exit skips this).
  *
  * Nothing is written to the card before step 9, so a refusal or Ctrl+C until then leaves it as it was. SIGINT,

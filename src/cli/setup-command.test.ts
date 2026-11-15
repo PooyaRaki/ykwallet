@@ -7,8 +7,11 @@ import {
   ADMIN_PIN_PROMPT,
   FAILED_STEP_ADVICE,
   OVERWRITE_PROMPT,
+  PASSPHRASE_EXPLANATION,
   POLICY_REMINDER_PREFIX,
+  RETRY_KEY_QUESTION,
   SAFE_OWNER_NOTE,
+  SEED_NOTE,
   SETTINGS_INTRO,
   SETTING_NOT_ON_SUFFIX,
   SETUP_USAGE,
@@ -27,6 +30,7 @@ import { fakeBytes, fakeNewPin, fakePassphrase, fakePublicKey, fakeReaderName } 
 import { allResetAndReleased } from '#src/testing/sign-run.ts';
 import {
   afterClear,
+  cardSetupAnswers,
   mnemonicRuns,
   plainSetupAnswers,
   runSetup,
@@ -37,7 +41,8 @@ import { SEED_GRID_LINE, SETUP_WRITE_HEADER } from '#src/testing/testing.constan
 import { bufferToHex } from '#src/utils/encoding/hex.ts';
 import type { FakeSetupCard, FakeSetupCardOptions } from '#src/types/testing.types.ts';
 
-const { VERIFY_PW3, PUT_ATTRIBUTES, IMPORT, PUT_FINGERPRINT, PUT_GENERATION_TIME, PUT_UIF } = SETUP_WRITE_HEADER;
+const { VERIFY_PW3, PUT_ATTRIBUTES, IMPORT, GENERATE, PUT_FINGERPRINT, PUT_GENERATION_TIME, PUT_UIF } =
+  SETUP_WRITE_HEADER;
 
 /**
  * A setup card behind one reader, used for both discovery and the session.
@@ -79,7 +84,7 @@ describe('runSetupCommand', () => {
     const newAdminPin = fakeNewPin('admin');
     const newUserPin = fakeNewPin('user');
     const passphrase = fakePassphrase(faker.number.int({ min: 12, max: 64 }));
-    const typed = ['y\r', 'y\r', 'y\r', 'y\r', `${card.adminPin}\r`];
+    const typed = ['y\r', '1\r', 'y\r', 'y\r', 'y\r', `${card.adminPin}\r`];
     typed.push(`${newAdminPin}\r`, `${newAdminPin}\r`, `${newUserPin}\r`, `${newUserPin}\r`);
     typed.push('y\r', `${passphrase}\r`, `${passphrase}\r`, 'done\r');
     const { exitCode, stdout, stderr, terminal, contexts, signals } = await runSetup([], [[reader]], typed);
@@ -229,7 +234,7 @@ describe('runSetupCommand', () => {
 
   it('after a failed fingerprint, reminds of the chosen touch and PIN settings it never wrote', async () => {
     const { card, reader } = cardInReader({ failOn: PUT_FINGERPRINT });
-    const typed = plainSetupAnswers(card.adminPin).with(2, 'y\r').with(3, 'y\r');
+    const typed = plainSetupAnswers(card.adminPin).with(3, 'y\r').with(4, 'y\r');
     const { exitCode, stdout, stderr } = await runSetup([], [[reader]], typed);
     expect(exitCode).toBe(1);
     expect(stdout).toBe(`${addressOf(card.state.publicKey)}\n`);
@@ -241,7 +246,7 @@ describe('runSetupCommand', () => {
 
   it('prints the address, then one error line naming the setting, when a chosen setting reads back off', async () => {
     const { card, reader } = cardInReader({ ignoreWrite: PUT_UIF });
-    const typed = plainSetupAnswers(card.adminPin).with(2, 'y\r');
+    const typed = plainSetupAnswers(card.adminPin).with(3, 'y\r');
     const { exitCode, stdout, stderr } = await runSetup([], [[reader]], typed);
     expect(exitCode).toBe(1);
     expect(stdout).toBe(`${addressOf(card.state.publicKey)}\n`);
@@ -305,5 +310,77 @@ describe('runSetupCommand', () => {
     expect(stdout).toBe('');
     expect(stderr).toBe(`Error: ${SETUP_USAGE}\n`);
     expect(contexts).toEqual([]);
+  });
+});
+
+describe('runSetupCommand with a key generated on the card', () => {
+  it('generates the key on the card and prints only its address, with no seed and no passphrase', async () => {
+    const { card, reader } = cardInReader();
+    const { exitCode, stdout, stderr } = await runSetup([], [[reader]], cardSetupAnswers(card.adminPin));
+    expect(exitCode).toBe(0);
+    expect(card.state.publicKey).toBeDefined();
+    expect(stdout).toBe(`${addressOf(card.state.publicKey)}\n`);
+    expect(writeHeaders(card.headers)).toEqual([
+      VERIFY_PW3,
+      PUT_ATTRIBUTES,
+      GENERATE,
+      PUT_FINGERPRINT,
+      PUT_GENERATION_TIME,
+    ]);
+    expect(stderr).not.toContain(PASSPHRASE_EXPLANATION);
+    expect(stderr).not.toContain(SEED_NOTE);
+    expect(stderr).not.toMatch(SEED_GRID_LINE);
+    expect(stderr).toContain(SAFE_OWNER_NOTE);
+  });
+
+  it('stops with nothing written when the no-backup question is declined', async () => {
+    const { card, reader } = cardInReader();
+    const typed = cardSetupAnswers(card.adminPin).with(-1, 'n\r');
+    const { exitCode, stdout, stderr } = await runSetup([], [[reader]], typed);
+    expect(exitCode).toBe(1);
+    expect(stdout).toBe('');
+    expect(errorLines(stderr)).toEqual(['Error: Setup aborted by user']);
+    expect(writeHeaders(card.headers)).toEqual([]);
+  });
+
+  it.each([
+    ['the origin question', 1],
+    ['the no-backup question', 7],
+  ])('exits 130 with nothing written on Ctrl+C at %s', async (_name, index) => {
+    const { card, reader } = cardInReader();
+    const typed = cardSetupAnswers(card.adminPin).with(index, '\u0003');
+    const { exitCode, stdout } = await runSetup([], [[reader]], typed);
+    expect(exitCode).toBe(130);
+    expect(stdout).toBe('');
+    expect(writeHeaders(card.headers)).toEqual([]);
+  });
+
+  it('asks to retry the generation, and on "no" says no key was generated', async () => {
+    const { card, reader } = cardInReader({ failOn: GENERATE });
+    const typed = [...cardSetupAnswers(card.adminPin), 'n\r'];
+    const { exitCode, stdout, stderr } = await runSetup([], [[reader]], typed);
+    expect(exitCode).toBe(1);
+    expect(stdout).toBe('');
+    expect(stderr).toContain(RETRY_KEY_QUESTION.card);
+    expect(errorLines(stderr)).toEqual([`Error: ${KEY_ABANDONED_MESSAGE.card}`]);
+    expect(stderr).not.toContain('seed phrase');
+  });
+
+  it('replaces the key in the slot once the user types "overwrite"', async () => {
+    const publicKey = fakePublicKey();
+    const { card, reader } = cardInReader({ publicKey });
+    const [select = '', ...rest] = cardSetupAnswers(card.adminPin);
+    const { exitCode, stdout } = await runSetup([], [[reader]], [select, 'overwrite\r', ...rest]);
+    expect(exitCode).toBe(0);
+    expect(card.state.publicKey).not.toEqual(publicKey);
+    expect(stdout).toBe(`${addressOf(card.state.publicKey)}\n`);
+  });
+
+  it('prints no address when the key read back is not the one the card generated', async () => {
+    const { card, reader } = cardInReader({ readBackPublicKey: fakePublicKey() });
+    const { exitCode, stdout, stderr } = await runSetup([], [[reader]], cardSetupAnswers(card.adminPin));
+    expect(exitCode).toBe(1);
+    expect(stdout).toBe('');
+    expect(errorLines(stderr)).toEqual([`Error: ${KEY_MISMATCH_MESSAGE.card}`]);
   });
 });

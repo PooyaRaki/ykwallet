@@ -7,7 +7,7 @@ import {
   PW3_MIN_LENGTH,
 } from '#src/openpgp/openpgp.constants.ts';
 import type { PinReference } from '#src/types/card.types.ts';
-import type { KeySettingStepName, NewPinRules, SettingCopy } from '#src/types/setup.types.ts';
+import type { KeyOrigin, KeySettingStepName, NewPinRules, SettingCopy } from '#src/types/setup.types.ts';
 
 /** Erases the screen and the scrollback, and homes the cursor. */
 // biome-ignore lint/security/noSecrets: terminal escape sequences, not a secret.
@@ -109,8 +109,27 @@ export const SEED_COLUMNS = 4;
 /** Usage line of `bun setup`, which takes no arguments. */
 export const SETUP_USAGE = 'Usage: bun setup';
 
-/** Asked after a failed key import. */
-export const RETRY_IMPORT_QUESTION = 'Retry the import?';
+/** Asked after a failed key import or generation, by where the key is made. */
+export const RETRY_KEY_QUESTION: Readonly<Record<KeyOrigin, string>> = {
+  seed: 'Retry the import?',
+  card: 'Retry the key generation?',
+};
+
+/** The question that offers where the key is made, shown once before the prompt. */
+export const KEY_ORIGIN_QUESTION =
+  'Where should the key be created?\n' +
+  '  1) On this computer: you write down 24 words and can restore the key if the YubiKey is lost.\n' +
+  "  2) On the YubiKey: the key never leaves the card. It can't be backed up; if the YubiKey is lost, this Safe " +
+  'owner is gone.\n';
+
+/** Prompt for the key origin answer. */
+export const KEY_ORIGIN_PROMPT = 'Choose 1 or 2: ';
+
+/** The key origin of each accepted answer. */
+export const KEY_ORIGIN_ANSWERS = { '1': 'seed', '2': 'card' } as const satisfies Record<string, KeyOrigin>;
+
+/** Asked once more before the key is generated on the card. */
+export const NO_BACKUP_QUESTION = 'Generate the key on the YubiKey? It cannot be backed up.';
 
 /** Shown on stderr after the address. */
 export const SAFE_OWNER_NOTE = 'Add this address as a Safe owner.\n';

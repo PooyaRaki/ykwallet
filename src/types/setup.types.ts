@@ -32,6 +32,14 @@ export interface SettingsPlan {
   readonly setPinOnce: boolean;
 }
 
+/** What the user chose before anything is written: where the key is made, and which settings to switch on. */
+export interface SetupChoices {
+  /** Where the key is made. */
+  readonly origin: KeyOrigin;
+  /** The settings to switch on. */
+  readonly settings: SettingsPlan;
+}
+
 /** The PINs typed for this run. The owner must zero every buffer. */
 export interface PinPlan {
   /** The admin PIN (PW3) now on the card, used to authorise the writes. */
