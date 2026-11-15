@@ -7,4 +7,4 @@ description: Use when the user invokes $cop or uses cop as an instruction to com
 
 Invoking `cop` authorizes committing and pushing the current task changes without additional confirmation. It does not authorize future automatic commits or pushes.
 
-Read repository instructions and [agents/COMMIT.md](../../../agents/COMMIT.md) in full, then follow that playbook for the commit and push workflow. Resolve the playbook from the repository root. If it cannot be read, stop and report the blocker.
+Read repository instructions and [.agents/COMMIT.md](../../COMMIT.md) in full, then follow that playbook for the commit and push workflow. Resolve the playbook from the repository root. If it cannot be read, stop and report the blocker.
