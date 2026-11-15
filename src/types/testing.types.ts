@@ -146,6 +146,16 @@ export interface FakeSetupCardState {
   pinValidity: number;
 }
 
+/** What the command handlers of a fake setup card work on: its settings, its state and its fixed identity. */
+export interface FakeSetupCardModel {
+  readonly options: FakeSetupCardOptions;
+  readonly state: FakeSetupCardState;
+  /** The serial number, as 8 upper-case hex digits. */
+  readonly serial: string;
+  /** The decryption and authentication key fingerprints, which setup never changes. */
+  readonly otherFingerprints: Buffer;
+}
+
 /** A stateful fake OpenPGP card that answers the setup commands, and refuses anything off the setup allowlist. */
 export interface FakeSetupCard {
   readonly transmit: Transmit;
