@@ -38,6 +38,9 @@
       "correctness": {
         "noNodejsModules": "off"
       },
+      "nursery": {
+        "useExplicitType": "error"
+      },
       "suspicious": {
         "noConsole": "off",
         "noBitwiseOperators": "off"
