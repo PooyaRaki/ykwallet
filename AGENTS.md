@@ -50,3 +50,8 @@ Rules for any agent (or human) changing this repository. They are mandatory.
 ## Before finishing
 
 Run `bun run check` (Biome, `tsc --noEmit`, and tests with coverage) and make sure it passes.
+
+## Commits
+
+- Every commit is signed with the owner's configured key and uses the owner's configured Git identity. No `Co-authored-by:` trailers or agent attribution.
+- A commit or push request means invoking the `cop` skill ([.agents/skills/cop/SKILL.md](.agents/skills/cop/SKILL.md)), which follows [agents/COMMIT.md](agents/COMMIT.md).

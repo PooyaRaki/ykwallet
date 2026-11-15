@@ -5,7 +5,7 @@
   },
   "files": {
     "ignoreUnknown": false,
-    "includes": ["**", "!node_modules", "!bun.lock", "!coverage", "!.superpowers", "!LICENSE.md"]
+    "includes": ["**", "!node_modules", "!bun.lock", "!coverage", "!.superpowers", "!.agents", "!LICENSE.md"]
   },
   "formatter": {
     "enabled": true,
