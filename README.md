@@ -205,10 +205,15 @@ configuration changes, unlimited approvals, gas refunds and calldata it cannot d
 | `bun test`      | Unit tests (no hardware needed).                                                                                                    |
 | `bun run check` | Biome (`all` preset, warnings are errors), `tsc` strict, and the tests with coverage (at least 99% of lines and 100% of functions). |
 | `bun run fix`   | Applies Biome's safe fixes.                                                                                                         |
+| `bun run audit` | Fails on a known high or critical vulnerability in a dependency.                                                                    |
 
 `src/sign.ts` and `src/setup.ts` only connect the real process streams and the native pcsclite binding to
 `runSignCommand` in `src/cli/sign-command.ts` and `runSetupCommand` in `src/cli/setup-command.ts`. No test imports
 them, so they are not in the coverage report. Everything else is tested with fakes.
+
+CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs on every push: typecheck, Biome,
+`bun audit`, the tests with coverage (uploaded to Codecov) and a Trivy scan. Dependabot proposes dependency and
+GitHub Actions updates weekly.
 
 ## License
 

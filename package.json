@@ -11,6 +11,8 @@
     "setup": "bun --no-install src/setup.ts",
     "typecheck": "tsc --noEmit",
     "lint": "biome lint --error-on-warnings .",
+    "ci:biome": "biome ci --error-on-warnings .",
+    "audit": "bun audit --audit-level=high",
     "format": "biome format --write .",
     "check": "biome check --error-on-warnings . && tsc --noEmit && bun test --coverage",
     "fix": "biome check --write .",
