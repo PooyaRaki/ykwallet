@@ -1,6 +1,7 @@
 // Entry point: wires the process streams, signals and PC/SC binding into runSignCommand.
 import process from 'node:process';
 import pcsclite from '@pokusew/pcsclite';
+import { createProcessSignals } from '#src/cli/process-signals.ts';
 import { runSignCommand } from '#src/cli/sign-command.ts';
 
 process.exitCode = await runSignCommand({
@@ -8,11 +9,6 @@ process.exitCode = await runSignCommand({
   terminal: process.stdin,
   stdout: process.stdout,
   stderr: process.stderr,
-  signals: {
-    on: (signal, listener) => process.on(signal, listener),
-    removeListener: (signal, listener) => process.removeListener(signal, listener),
-    exit: (code) => process.exit(code),
-    raise: (signal) => process.kill(process.pid, signal),
-  },
+  signals: createProcessSignals(),
   createPcscContext: pcsclite,
 });

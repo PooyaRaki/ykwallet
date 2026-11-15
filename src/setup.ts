@@ -2,6 +2,7 @@
 import { randomBytes } from 'node:crypto';
 import process from 'node:process';
 import pcsclite from '@pokusew/pcsclite';
+import { createProcessSignals } from '#src/cli/process-signals.ts';
 import { runSetupCommand } from '#src/cli/setup-command.ts';
 
 process.exitCode = await runSetupCommand({
@@ -9,12 +10,7 @@ process.exitCode = await runSetupCommand({
   terminal: process.stdin,
   stdout: process.stdout,
   stderr: process.stderr,
-  signals: {
-    on: (signal, listener) => process.on(signal, listener),
-    removeListener: (signal, listener) => process.removeListener(signal, listener),
-    exit: (code) => process.exit(code),
-    raise: (signal) => process.kill(process.pid, signal),
-  },
+  signals: createProcessSignals(),
   createPcscContext: pcsclite,
   random: randomBytes,
   now: Date.now,
