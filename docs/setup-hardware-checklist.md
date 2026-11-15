@@ -12,8 +12,8 @@ spare). Item 3 is the exception: it starts, without a reset, from the state item
 
 ## 1. The admin PIN after the KDF is turned on
 
-The tool assumes that after PUT DATA `F9` (KDF-DO) the admin PIN is the factory default, `12345678`
-(`ADMIN_PIN_AFTER_KDF_WRITE = 'default'` in `src/setup/setup.constants.ts`). Nothing has confirmed this on hardware.
+The tool assumes that after PUT DATA `F9` (KDF-DO) both PINs are the factory defaults, so the admin PIN is `12345678`;
+right after the write it checks that PIN, hashed with the new KDF. Nothing has confirmed this on hardware.
 
 1. Reset the card. Set a **non-default** admin PIN with gpg (`gpg --card-edit`, `admin`, `passwd`, option 3). Write
    it down.
@@ -21,11 +21,11 @@ The tool assumes that after PUT DATA `F9` (KDF-DO) the admin PIN is the factory 
    when asked. Choose new PINs.
 3. Expected if the assumption is right: setup completes, prints the address, exits `0`. `gpg --card-status` shows
    `KDF setting ......: on`, and the new admin and user PINs both work (for example, change one with `gpg`).
-4. If setup fails at "Setting the new user PIN" or "Setting the new admin PIN", the card kept the old admin PIN (or did
-   something else). Note exactly which step failed and what the card accepts, then set `ADMIN_PIN_AFTER_KDF_WRITE` to
-   `'unchanged'` (the PIN you typed) if that is what happened, and run the item again.
+4. If the admin PIN check right after the "Turning on PIN hashing (KDF)…" line fails, the assumption is wrong. Stop:
+   do not retry, since each try uses up one admin PIN try. Note the error line, reset the spare card, and report it.
+   Do not use `bun setup` with the KDF on this firmware.
 
-Record the result here before going on: `ADMIN_PIN_AFTER_KDF_WRITE` is correct for this firmware: yes / no.
+Record the result here before going on: the admin PIN is the factory default after the KDF write: yes / no.
 
 ## 2. An empty card, every setting off
 
@@ -67,8 +67,9 @@ Record the result here before going on: `ADMIN_PIN_AFTER_KDF_WRITE` is correct f
 1. Reset the card. Run `bun setup` and, as soon as the line `Importing the key…` appears, unplug the YubiKey.
 2. Expected: an `Error:` line, exit code `1`, no address on stdout. With a retry question, answer `N`; setup says that no
    key was written and the seed you wrote down is on no card.
-3. Plug the card back in and run `gpg --card-status`. Record what state the slot is in (empty, or an unreadable
-   key), and that `bun sign` refuses the card or does not list it. Then run setup again: it must succeed on that card.
+3. Plug the card back in and run `gpg --card-status`. Record what state the slot is in (empty, an unreadable key, or a
+   key with an all-zero fingerprint), and whether `bun sign` lists the card: a key that did land is listed with its
+   address, though setup said no key was written. Then run setup again: it must succeed on that card.
 
 ## Result
 

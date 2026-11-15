@@ -70,11 +70,14 @@ the card until you turn it on (see [Card policy](SECURITY.md#card-policy)).
 
 Only the address goes to stdout; prompts and errors go to stderr, so `bun setup > address.txt` works. The exit codes
 are the same as for `bun sign` (see below): `0` on success, `1` on any error, `129`, `130` and `143` for SIGHUP,
-Ctrl+C/Ctrl+D or SIGINT, and SIGTERM. If the key is on the card but a later step (the fingerprint, the touch policy or
-the PIN setting) failed, the address is still printed, then one `Error:` line names the step and the exit code is `1`.
-A failed touch or PIN setting is caught by the card policy, so `bun sign` refuses the card until you fix it with `gpg`
-or `ykman`. A failed fingerprint makes the slot read as empty, so `bun sign` refuses the card until the fingerprint is
-written (with `gpg` or `ykman`, or by running `bun setup` again). Only a failed generation time is cosmetic.
+Ctrl+C/Ctrl+D or SIGINT, and SIGTERM. If the key is on the card but a later step (the fingerprint, the generation time,
+the touch policy or the PIN setting) failed, or a setting you chose reads back off, the address is still printed, then
+the reminders of what `bun sign` still refuses, then one `Error:` line naming the step, and the exit code is `1`. After
+a failed fingerprint or generation time, the touch and PIN-once writes were not attempted. A touch or PIN setting that
+is off is caught by the card policy, so `bun sign` refuses the card until you fix it with `gpg` or `ykman`. A failed
+fingerprint does not stop `bun sign`, which reads the key itself, but `gpg` and `ykman` show the slot as empty (or, if
+setup replaced a key, with that key's old fingerprint). Running `bun setup` again makes a new key and a new address.
+A failed generation time is cosmetic.
 
 ## Usage
 

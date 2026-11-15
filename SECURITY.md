@@ -170,7 +170,9 @@ the list below, and has no way to ask for the `bun setup` list.
 So `bun sign` cannot generate or import keys, change PINs or settings, write any data object, or select another
 application. The only commands that change card state are VERIFY PW1 (which sets the PIN verification state, cleared
 by the reset at the end) and PSO:CDS (which increments the signature counter). GET DATA `6E` (application related
-data) is read to find out whether the signature slot is empty; `bun sign` does not select an empty card.
+data) and READ PUBLIC KEY are read to find out whether the signature slot is empty: it is empty only when the
+signature fingerprint is all zero and the card refuses to return the public key. `bun sign` does not select an empty
+card.
 
 ## `bun setup` writes to the card
 
@@ -230,17 +232,22 @@ exchange is a backup: if the YubiKey is lost, the owner key can be restored.
 - **Run `bun setup` on a clean, offline machine**, ideally a dedicated one booted from trusted media, with nothing
   else running. A compromised host can read the seed as it is shown.
 - **Admin PIN after the KDF write (unconfirmed).** When setup turns on the KDF, it assumes writing the KDF-DO resets
-  both PINs to their factory values, so it uses the default admin PIN (`12345678`) to set the new PINs
-  (`ADMIN_PIN_AFTER_KDF_WRITE = 'default'` in `src/setup/setup.constants.ts`). This follows the earlier note on the KDF
-  and has **not been confirmed on hardware**. If the card behaves differently, that step fails, and setup stops before
-  the key is touched and says whether the PINs changed. Do not use `bun setup` for a real key until item 1 of the
-  [hardware checklist](docs/setup-hardware-checklist.md) has passed.
+  both PINs to their factory values, so right after the write it verifies the default admin PIN (`12345678`), hashed
+  with the new KDF, and uses it to set the new PINs. This follows the earlier note on the KDF and has **not been
+  confirmed on hardware**. If the card behaves differently, that check fails, and setup stops before the key is touched.
+  When a step fails after the KDF write and before a new PIN is set, setup says the PINs are now the factory defaults
+  (user `123456`, admin `12345678`, public protocol defaults); after that, it names which PIN is new. Do not use
+  `bun setup` for a real key until item 1 of the [hardware checklist](docs/setup-hardware-checklist.md) has passed.
 - **Partial failures.** If the key is on the card but a later step fails (fingerprint, generation time, touch
-  policy, PIN once), the address is still printed, one `Error:` line names the step, and the exit code is `1`. A failed
-  touch policy or PIN-once step is caught by the card policy: `bun sign` refuses the card until it is fixed with `gpg`
-  or `ykman`. A failed fingerprint leaves it all zero, so the slot reads as empty and `bun sign` does not select the
-  card until the fingerprint is written (with `gpg` or `ykman`, or by running `bun setup` again). Only a failed
-  generation time is cosmetic.
+  policy, PIN once), or a chosen setting reads back off, the address is still printed, one `Error:` line names the
+  step, and the exit code is `1`. After a failed fingerprint or generation time, the touch and PIN-once writes were not
+  attempted; setup reminds you of every `bun sign` policy item still off. A touch policy or PIN-once setting that is off
+  is caught by the card policy: `bun sign` refuses the card until it is fixed with `gpg` or `ykman`. A failed
+  fingerprint does not stop `bun sign`, which reads the public key itself, but the slot then shows in `gpg` and `ykman`
+  as empty (all-zero fingerprint) or, if setup replaced a key whose fingerprint was set, with that old fingerprint.
+  Running `bun setup` again does not repair this: it makes a new key and a new address. A failed generation time is
+  cosmetic. A key whose read-back address differs from the derived one is the only fatal case: no address is
+  printed.
 
 ## Supply chain
 
