@@ -30,6 +30,9 @@ export const OPENPGP_PARAMS = {
 /** P1 of GET DATA for a simple data object (P2 carries the tag). */
 export const GET_DATA_P1 = 0x00;
 
+/** P1 of PUT DATA for a simple data object (P2 carries the tag). */
+export const PUT_DATA_P1 = 0x00;
+
 /** Control reference template for the signature key slot. */
 export const SIGNATURE_KEY_CRT = Buffer.from([0xb6, 0x00]);
 
@@ -76,7 +79,7 @@ export const SECP256K1_KEY_BYTES = 32;
  * signature slot (`B6 00`), `7F48` private key template with one 32-byte entry (`92 20`), then `5F48 20`, the tag and
  * length of the key bytes.
  */
-export const KEY_IMPORT_HEADER = Buffer.from('4D2AB6007F480292205F4820', 'hex');
+export const KEY_IMPORT_HEADER = Buffer.from([0x4d, 0x2a, 0xb6, 0x00, 0x7f, 0x48, 0x02, 0x92, 0x20, 0x5f, 0x48, 0x20]);
 
 /** Version byte of an OpenPGP v4 public key packet. */
 export const PGP_V4_VERSION = 0x04;

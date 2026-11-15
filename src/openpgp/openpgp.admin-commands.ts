@@ -8,7 +8,7 @@ import type { Transmit } from '#src/types/apdu.types.ts';
 import type { KdfParameters } from '#src/types/card.types.ts';
 import type { SealedSecret } from '#src/secrets/sealed-secret.ts';
 import { adminPinBytesSchema, pinBytesSchema } from '#src/openpgp/openpgp.schemas.ts';
-import { OPENPGP_INS, OPENPGP_PARAMS, SIGNATURE_KEY_CRT } from '#src/openpgp/openpgp.constants.ts';
+import { OPENPGP_INS, OPENPGP_PARAMS, PUT_DATA_P1, SIGNATURE_KEY_CRT } from '#src/openpgp/openpgp.constants.ts';
 
 /**
  * Verifies the admin PIN (PW3), applying the card's KDF first. The derived verifier and the encoded APDU are zeroed
@@ -48,7 +48,7 @@ export async function verifyAdminPin(transmit: Transmit, pin: Buffer, kdf: KdfPa
 export async function putData(transmit: Transmit, tag: number, data: Buffer, description: string): Promise<void> {
   await sendCommand(transmit, {
     ins: OPENPGP_INS.PUT_DATA,
-    params: [0x00, tag],
+    params: [PUT_DATA_P1, tag],
     data,
     description: `${description} (PUT DATA ${formatTag(tag)})`,
   });
