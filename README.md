@@ -210,6 +210,12 @@ configuration changes, unlimited approvals, gas refunds and calldata it cannot d
 `runSignCommand` in `src/cli/sign-command.ts` and `runSetupCommand` in `src/cli/setup-command.ts`. No test imports
 them, so they are not in the coverage report. Everything else is tested with fakes.
 
+## License
+
+[PolyForm Noncommercial 1.0.0](LICENSE.md). You may use, study, change and share this tool, and fork it, for any
+noncommercial purpose. Selling it or using it commercially is not allowed. This is a source-available license, not an
+OSI-approved open source license.
+
 ## Trademarks
 
 YubiKey is a trademark of Yubico AB. Safe is a trademark of Safe Ecosystem Foundation. This project is independent and
