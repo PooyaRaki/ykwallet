@@ -8,7 +8,7 @@ import {
   ApduStatusError,
   createStatusError,
   parseApduResponse,
-} from '#src/protocol/apdu/apdu.response.ts';
+} from '#src/protocol/apdu/apdu-response.ts';
 
 /**
  * Builds a response with random data and the given status word.

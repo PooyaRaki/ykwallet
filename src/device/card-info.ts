@@ -1,9 +1,9 @@
 import type { Transmit } from '#src/types/apdu.types.ts';
 import { isFirmwareOlderThan } from '#src/device/firmware.ts';
 import { MIN_KDF_FIRMWARE } from '#src/device/yubikey.constants.ts';
-import { getData } from '#src/protocol/openpgp/openpgp.commands.ts';
-import { ApduStatusError } from '#src/protocol/apdu/apdu.response.ts';
-import { readFirmwareVersion } from '#src/device/yubikey.commands.ts';
+import { getData } from '#src/protocol/openpgp/openpgp-commands.ts';
+import { ApduStatusError } from '#src/protocol/apdu/apdu-response.ts';
+import { readFirmwareVersion } from '#src/device/yubikey-commands.ts';
 import type { CardInfo, FirmwareVersion } from '#src/types/yubikey.types.ts';
 import { DATA_OBJECT_TAG, ABSENT_STATUS_WORDS } from '#src/protocol/openpgp/card.constants.ts';
 import { parseKdfDo, parseSerial, parsePwStatus, parseTouchPolicy } from '#src/protocol/openpgp/card-data.ts';

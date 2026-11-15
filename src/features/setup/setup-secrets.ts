@@ -5,7 +5,7 @@ import { readMaskedInput } from '#src/terminal/tty-input.ts';
 import { askYesNo } from '#src/features/setup/setup-confirm.ts';
 import { confirmPinTries } from '#src/features/common/pin-tries.ts';
 import { PRINTABLE_ASCII } from '#src/terminal/terminal.constants.ts';
-import { isValidAdminPinLength } from '#src/protocol/openpgp/openpgp.validators.ts';
+import { isValidAdminPinLength } from '#src/protocol/openpgp/openpgp-validators.ts';
 import type { PinPlan, SettingsPlan, ConfirmedEntryRequest } from '#src/types/setup.types.ts';
 import { PW3_MAX_LENGTH, DEFAULT_ADMIN_PIN } from '#src/protocol/openpgp/openpgp.constants.ts';
 import {

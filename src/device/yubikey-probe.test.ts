@@ -4,7 +4,7 @@ import { expect, describe, test as it } from 'bun:test';
 import { fakeReaderNames } from '#src/testing/faker.ts';
 import { FakeReader } from '#src/testing/fake-reader.ts';
 import { FakeContext } from '#src/testing/fake-context.ts';
-import { probeYubiKeyReaders } from '#src/device/yubikey.probe.ts';
+import { probeYubiKeyReaders } from '#src/device/yubikey-probe.ts';
 import { CODE_POINT as CP } from '#src/testing/testing.constants.ts';
 import { delay, select, remainingListeners } from '#src/testing/pcsc-test-helpers.ts';
 

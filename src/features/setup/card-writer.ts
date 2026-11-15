@@ -12,7 +12,7 @@ import {
   verifyAdminPin,
   importSignatureKey,
   generateSignatureKey,
-} from '#src/protocol/openpgp/openpgp.admin-commands.ts';
+} from '#src/protocol/openpgp/openpgp-admin-commands.ts';
 import type {
   PinStep,
   KeyOrigin,

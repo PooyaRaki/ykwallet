@@ -10,7 +10,7 @@ import { checkSetup } from '#src/features/setup/setup-check.ts';
 import { reportFailure } from '#src/terminal/report-failure.ts';
 import { writeSetup } from '#src/features/setup/card-writer.ts';
 import { askSettings } from '#src/features/setup/setup-choices.ts';
-import { withYubiKeySession } from '#src/device/yubikey.session.ts';
+import { withYubiKeySession } from '#src/device/yubikey-session.ts';
 import { SETUP_COMMANDS } from '#src/protocol/apdu/apdu.constants.ts';
 import { installSignalHandlers } from '#src/terminal/signal-guard.ts';
 import { selectYubiKey } from '#src/features/common/key-selection.ts';
@@ -22,7 +22,7 @@ import { askKeyOrigin, confirmNoBackup } from '#src/features/setup/key-origin.ts
 import { askYesNo, confirmOverwrite } from '#src/features/setup/setup-confirm.ts';
 import { readPinPlan, askPassphrase } from '#src/features/setup/setup-secrets.ts';
 import { MIN_SAFE_FIRMWARE, DEFAULT_READER_TIMING } from '#src/device/yubikey.constants.ts';
-import { readSlotIdentity, discoverSetupCandidates } from '#src/device/yubikey.discovery.ts';
+import { readSlotIdentity, discoverSetupCandidates } from '#src/device/yubikey-discovery.ts';
 import type {
   PinPlan,
   KeyOrigin,

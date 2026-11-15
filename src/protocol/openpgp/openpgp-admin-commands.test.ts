@@ -8,7 +8,7 @@ import { spyOn, expect, describe, test as it } from 'bun:test';
 import { fakeSetupCard } from '#src/testing/fake-setup-card.ts';
 import { derivePinVerifier } from '#src/protocol/openpgp/kdf.ts';
 import { SealedSecret } from '#src/shared/secrets/sealed-secret.ts';
-import { ApduStatusError } from '#src/protocol/apdu/apdu.response.ts';
+import { ApduStatusError } from '#src/protocol/apdu/apdu-response.ts';
 // biome-ignore lint/performance/noNamespaceImport: spyOn needs the module object.
 import * as keyImportModule from '#src/protocol/openpgp/key-import.ts';
 import { DATA_OBJECT_TAG } from '#src/protocol/openpgp/card.constants.ts';
@@ -20,7 +20,7 @@ import {
   verifyAdminPin,
   importSignatureKey,
   generateSignatureKey,
-} from '#src/protocol/openpgp/openpgp.admin-commands.ts';
+} from '#src/protocol/openpgp/openpgp-admin-commands.ts';
 
 const none: KdfParameters = { kind: 'none' };
 

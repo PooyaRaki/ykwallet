@@ -3,7 +3,7 @@ import { fakeBytes } from '#src/testing/faker.ts';
 import { hexBytes } from '#src/testing/hex-bytes.ts';
 import { expect, describe, test as it } from 'bun:test';
 import type { AllowedCommand } from '#src/types/apdu.types.ts';
-import { assertAllowedApdu } from '#src/protocol/apdu/apdu.allowlist.ts';
+import { assertAllowedApdu } from '#src/protocol/apdu/apdu-allowlist.ts';
 import { READ_COMMANDS, SIGN_COMMANDS, SETUP_COMMANDS } from '#src/protocol/apdu/apdu.constants.ts';
 
 describe('assertAllowedApdu', () => {

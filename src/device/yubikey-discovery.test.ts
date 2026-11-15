@@ -9,7 +9,7 @@ import {
   discoverYubiKeys,
   readSlotIdentity,
   discoverSetupCandidates,
-} from '#src/device/yubikey.discovery.ts';
+} from '#src/device/yubikey-discovery.ts';
 
 const timing = { timeoutMs: 60, settleMs: 5 } as const;
 

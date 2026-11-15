@@ -8,7 +8,7 @@ import { reportFailure } from '#src/terminal/report-failure.ts';
 import { PIN_PROMPT } from '#src/features/sign/sign.constants.ts';
 import { confirmPinTries } from '#src/features/common/pin-tries.ts';
 import { parseCliArguments } from '#src/features/sign/arguments.ts';
-import { withYubiKeySession } from '#src/device/yubikey.session.ts';
+import { withYubiKeySession } from '#src/device/yubikey-session.ts';
 import { SIGN_COMMANDS } from '#src/protocol/apdu/apdu.constants.ts';
 import { confirmSigningRequest } from '#src/features/sign/confirm.ts';
 import { installSignalHandlers } from '#src/terminal/signal-guard.ts';
@@ -19,7 +19,7 @@ import { enforceCardPolicy } from '#src/features/sign/card-policy-gate.ts';
 import { PW1_MAX_LENGTH } from '#src/protocol/openpgp/openpgp.constants.ts';
 import type { KeyIdentity, AvailableYubiKey } from '#src/types/yubikey.types.ts';
 import { parseSigningRequest } from '#src/features/sign/safe/safe-transaction.ts';
-import { readKeyIdentity, discoverYubiKeys } from '#src/device/yubikey.discovery.ts';
+import { readKeyIdentity, discoverYubiKeys } from '#src/device/yubikey-discovery.ts';
 import type { CliArguments, SessionContext, CliDependencies, InteractivePhase } from '#src/types/cli.types.ts';
 
 /**

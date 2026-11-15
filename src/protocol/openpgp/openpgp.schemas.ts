@@ -2,7 +2,7 @@ import { z } from 'zod';
 import type { PwStatus, KdfHashAlgorithm } from '#src/types/card.types.ts';
 import { SCALAR_BYTES } from '#src/protocol/signature/signature.constants.ts';
 import { bufferSchema, bufferOfLength } from '#src/shared/encoding/buffer.schemas.ts';
-import { isOnSecp256k1, isValidPinLength, isValidAdminPinLength } from '#src/protocol/openpgp/openpgp.validators.ts';
+import { isOnSecp256k1, isValidPinLength, isValidAdminPinLength } from '#src/protocol/openpgp/openpgp-validators.ts';
 import {
   OPENPGP_AID,
   PW1_MAX_LENGTH,

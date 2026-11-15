@@ -2,7 +2,7 @@ import { concatBytes } from '#src/shared/encoding/bytes.ts';
 import { parseWith } from '#src/shared/validation/validation.ts';
 import type { Transmit, ApduCommand, ApduResponse } from '#src/types/apdu.types.ts';
 import { byteSchema, apduCommandSchema, rawApduResponseSchema } from '#src/protocol/apdu/apdu.schemas.ts';
-import { isSuccess, hasMoreData, createStatusError, parseApduResponse } from '#src/protocol/apdu/apdu.response.ts';
+import { isSuccess, hasMoreData, createStatusError, parseApduResponse } from '#src/protocol/apdu/apdu-response.ts';
 import {
   CLA,
   LE_MAX,

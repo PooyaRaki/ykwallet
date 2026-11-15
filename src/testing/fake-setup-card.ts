@@ -3,7 +3,7 @@ import { hexBytes } from '#src/testing/hex-bytes.ts';
 import type { Transmit } from '#src/types/apdu.types.ts';
 import { readTlvSequence } from '#src/protocol/apdu/ber-tlv.ts';
 import { SETUP_COMMANDS } from '#src/protocol/apdu/apdu.constants.ts';
-import { assertAllowedApdu } from '#src/protocol/apdu/apdu.allowlist.ts';
+import { assertAllowedApdu } from '#src/protocol/apdu/apdu-allowlist.ts';
 import { fakeBytes, fakeNewPin, fakeSerial } from '#src/testing/faker.ts';
 import { applicationRelatedData } from '#src/testing/application-related-data.ts';
 import { KDF_TAG, FINGERPRINT_LENGTH } from '#src/protocol/openpgp/card.constants.ts';

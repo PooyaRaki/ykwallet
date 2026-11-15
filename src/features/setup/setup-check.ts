@@ -5,7 +5,7 @@ import type { Transmit } from '#src/types/apdu.types.ts';
 import { bufferToHex } from '#src/shared/encoding/hex.ts';
 import type { CardInfo } from '#src/types/yubikey.types.ts';
 import { evaluateCardPolicy } from '#src/device/card-policy.ts';
-import { readSignaturePublicKey } from '#src/protocol/openpgp/openpgp.commands.ts';
+import { readSignaturePublicKey } from '#src/protocol/openpgp/openpgp-commands.ts';
 import type { KeyOrigin, SetupCheck, SettingsPlan } from '#src/types/setup.types.ts';
 import { WRITE_STEP, KEY_MISMATCH_MESSAGE } from '#src/features/setup/setup.constants.ts';
 

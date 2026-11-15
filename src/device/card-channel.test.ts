@@ -3,7 +3,7 @@ import { hexBytes } from '#src/testing/hex-bytes.ts';
 import { FakeReader } from '#src/testing/fake-reader.ts';
 import type { ApduCommand } from '#src/types/apdu.types.ts';
 import { spyOn, expect, describe, test as it } from 'bun:test';
-import { sendCommand } from '#src/protocol/apdu/apdu.transport.ts';
+import { sendCommand } from '#src/protocol/apdu/apdu-transport.ts';
 import { READ_COMMANDS } from '#src/protocol/apdu/apdu.constants.ts';
 import { fakePin, fakeBytes, fakeReaderNames } from '#src/testing/faker.ts';
 import { createTransmit, connectExclusive } from '#src/device/card-channel.ts';

@@ -4,7 +4,7 @@ import { expect, describe, test as it } from 'bun:test';
 import { fakeReaderNames } from '#src/testing/faker.ts';
 import { FakeReader } from '#src/testing/fake-reader.ts';
 import { FakeContext } from '#src/testing/fake-context.ts';
-import { openYubiKeySession } from '#src/device/yubikey.session.ts';
+import { openYubiKeySession } from '#src/device/yubikey-session.ts';
 import { SIGN_COMMANDS } from '#src/protocol/apdu/apdu.constants.ts';
 import { select, remainingListeners } from '#src/testing/pcsc-test-helpers.ts';
 

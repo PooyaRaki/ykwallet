@@ -9,7 +9,7 @@ import {
   verifySigningPin,
   readSignaturePublicKey,
   computeDigitalSignature,
-} from '#src/protocol/openpgp/openpgp.commands.ts';
+} from '#src/protocol/openpgp/openpgp-commands.ts';
 
 const point =
   '04 0832944c 5e70446e e843315f 523239a4 26c80f61 c2866da8 2d8c6269 eb537453 ' +
