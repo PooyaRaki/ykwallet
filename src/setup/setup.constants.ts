@@ -1,6 +1,6 @@
 import { DEFAULT_ADMIN_PIN, DEFAULT_USER_PIN } from '#src/openpgp/openpgp.constants.ts';
 import type { PinReference } from '#src/types/card.types.ts';
-import type { PinState, SettingsPlan, WriteStep } from '#src/types/setup.types.ts';
+import type { KeyOrigin, PinState, SettingsPlan, WriteStep } from '#src/types/setup.types.ts';
 
 /** Entropy of the mnemonic in bytes: 32 bytes (256 bits) give 24 words. */
 export const MNEMONIC_ENTROPY_BYTES = 32;
@@ -8,13 +8,19 @@ export const MNEMONIC_ENTROPY_BYTES = 32;
 /** BIP-44 path of the Ethereum signing key (first account, first address). */
 export const DERIVATION_PATH = "m/44'/60'/0'/0/0";
 
-/** Shown when the user stops retrying a failed key import. */
-export const IMPORT_ABANDONED_MESSAGE = 'No key was written. Destroy the seed phrase you wrote down; it is on no card.';
+/** Shown when the user stops retrying a failed key import or generation, by where the key is made. */
+export const KEY_ABANDONED_MESSAGE: Readonly<Record<KeyOrigin, string>> = {
+  seed: 'No key was written. Destroy the seed phrase you wrote down; it is on no card.',
+  card: 'No key was generated on the card.',
+};
 
-/** Shown when the key read back from the card is not the generated one. */
-export const KEY_MISMATCH_MESSAGE =
-  'The key on the card does not match the generated key. Destroy the seed phrase you wrote down, and do not use ' +
-  'this card until setup is run again.';
+/** Shown when the key read back from the card is not the one setup put there, by where the key is made. */
+export const KEY_MISMATCH_MESSAGE: Readonly<Record<KeyOrigin, string>> = {
+  seed:
+    'The key on the card does not match the generated key. Destroy the seed phrase you wrote down, and do not use ' +
+    'this card until setup is run again.',
+  card: 'The key on the card does not match the key it generated. Do not use this card until setup is run again.',
+};
 
 /** Added to a failure before the key import when no PIN has changed yet. */
 export const PINS_UNCHANGED_NOTE = 'The PINs on the card are unchanged, and no key was written.';
@@ -42,6 +48,7 @@ export const WRITE_STEP = {
   verifyNewAdminPin: { name: 'new admin PIN check', progress: 'Checking the new admin PIN…' },
   attributes: { name: 'key attributes', progress: 'Writing the key attributes…' },
   keyImport: { name: 'key import', progress: 'Importing the key…' },
+  keyGeneration: { name: 'key generation', progress: 'Generating the key on the YubiKey…' },
   fingerprint: { name: 'fingerprint', progress: 'Writing the key fingerprint…' },
   generationTime: { name: 'generation time', progress: 'Writing the key generation time…' },
   touch: { name: 'touch policy', progress: 'Setting the touch policy to fixed…' },

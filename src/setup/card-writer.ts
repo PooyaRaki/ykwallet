@@ -4,13 +4,14 @@ import { DATA_OBJECT_TAG } from '#src/openpgp/card.constants.ts';
 import { DEFAULT_ADMIN_PIN, SECP256K1_ATTRIBUTES } from '#src/openpgp/openpgp.constants.ts';
 import {
   changeAdminPin,
+  generateSignatureKey,
   importSignatureKey,
   putData,
   resetUserPin,
   verifyAdminPin,
 } from '#src/openpgp/openpgp.admin-commands.ts';
 import {
-  IMPORT_ABANDONED_MESSAGE,
+  KEY_ABANDONED_MESSAGE,
   PIN_ONCE_STATUS,
   PIN_STATE_TEXT,
   PINS_FACTORY_NOTE,
@@ -22,6 +23,7 @@ import { errorMessage } from '#src/utils/text/error-message.ts';
 import type { Transmit } from '#src/types/apdu.types.ts';
 import type { KdfParameters } from '#src/types/card.types.ts';
 import type {
+  KeyOrigin,
   KeySettingStepName,
   KeySettingWrite,
   PinStates,
@@ -136,67 +138,84 @@ async function preparePins(transmit: Transmit, plan: SetupPlan, step: PinStep): 
 }
 
 /**
- * Asks whether to retry the failed key import. A cancelled or failed question counts as giving up.
+ * Asks whether to retry the failed key step. A cancelled or failed question counts as giving up.
  *
  * @param {WriteHooks['askRetry']} askRetry - Asks the user.
+ * @param {KeyOrigin} origin - Where the key is made; picks the message on giving up.
  *
- * @returns {Promise<boolean>} `true` to try the import again.
- * @throws {Error} `IMPORT_ABANDONED_MESSAGE`, with the question's error as `cause`, if the question fails (Ctrl+C,
- * closed terminal).
+ * @returns {Promise<boolean>} `true` to try the key step again.
+ * @throws {Error} `KEY_ABANDONED_MESSAGE[origin]`, with the question's error as `cause`, if the question fails
+ * (Ctrl+C, closed terminal).
  */
-async function retryWanted(askRetry: WriteHooks['askRetry']): Promise<boolean> {
+async function retryWanted(askRetry: WriteHooks['askRetry'], origin: KeyOrigin): Promise<boolean> {
   try {
     return await askRetry();
   } catch (cause) {
-    throw new Error(IMPORT_ABANDONED_MESSAGE, { cause });
+    throw new Error(KEY_ABANDONED_MESSAGE[origin], { cause });
   }
 }
 
 /**
- * Writes the key attributes and imports the key, with signals held back, asking to retry for as long as it fails.
+ * Writes the key attributes, then imports the derived key or has the card generate one.
+ *
+ * @param {Transmit} transmit - Sends one raw APDU to the card.
+ * @param {SetupPlan} plan - The setup plan.
+ *
+ * @returns {Promise<Buffer>} The public key now in the signature slot.
+ * @throws {Error} If a command fails.
+ */
+async function writeKey(transmit: Transmit, plan: SetupPlan): Promise<Buffer> {
+  const source = plan.keySource;
+  await putData(transmit, DATA_OBJECT_TAG.SIGNATURE_ATTRIBUTES, SECP256K1_ATTRIBUTES, WRITE_STEP.attributes.name);
+  if (source.origin === 'card') {
+    return await generateSignatureKey(transmit);
+  }
+  await importSignatureKey(transmit, source.key.key);
+  return source.key.publicKey;
+}
+
+/**
+ * Puts the key on the card with signals held back, asking to retry for as long as it fails.
  *
  * @param {Transmit} transmit - Sends one raw APDU to the card.
  * @param {SetupPlan} plan - The setup plan.
  * @param {WriteHooks} hooks - Signal deferral, the retry question and progress.
  *
- * @throws {Error} `IMPORT_ABANDONED_MESSAGE` if the import failed and the user declined (or cancelled) the retry.
+ * @returns {Promise<Buffer>} The public key now in the signature slot.
+ * @throws {Error} `KEY_ABANDONED_MESSAGE[origin]` if the key step failed and the user declined (or cancelled) the
+ * retry.
  */
-async function importKey(transmit: Transmit, plan: SetupPlan, hooks: WriteHooks): Promise<void> {
-  hooks.progress(WRITE_STEP.keyImport.progress);
+async function putKeyOnCard(transmit: Transmit, plan: SetupPlan, hooks: WriteHooks): Promise<Buffer> {
+  const { origin } = plan.keySource;
+  hooks.progress(origin === 'card' ? WRITE_STEP.keyGeneration.progress : WRITE_STEP.keyImport.progress);
   try {
-    await hooks.deferWhile(async () => {
-      await putData(transmit, DATA_OBJECT_TAG.SIGNATURE_ATTRIBUTES, SECP256K1_ATTRIBUTES, WRITE_STEP.attributes.name);
-      await importSignatureKey(transmit, plan.signingKey.key);
-    });
+    return await hooks.deferWhile(() => writeKey(transmit, plan));
   } catch (error) {
     hooks.progress(errorMessage(error));
-    if (await retryWanted(hooks.askRetry)) {
-      return importKey(transmit, plan, hooks);
+    if (await retryWanted(hooks.askRetry, origin)) {
+      return putKeyOnCard(transmit, plan, hooks);
     }
-    throw new Error(IMPORT_ABANDONED_MESSAGE, { cause: error });
+    throw new Error(KEY_ABANDONED_MESSAGE[origin], { cause: error });
   }
 }
 
 /**
- * Lists the PUT DATA writes that follow the import: fingerprint and generation time, then the chosen settings.
+ * Lists the PUT DATA writes that follow the key: fingerprint and generation time, then the chosen settings.
  *
  * @param {SetupPlan} plan - The setup plan.
+ * @param {Buffer} publicKey - The public key now in the signature slot.
+ * @param {Buffer} generationTime - The encoded creation time (4 bytes, big-endian).
  *
  * @returns {KeySettingWrite[]} The writes, in order.
- * @throws {Error} If the creation time does not fit in 32 bits.
  */
-function keySettingWrites(plan: SetupPlan): KeySettingWrite[] {
+function keySettingWrites(plan: SetupPlan, publicKey: Buffer, generationTime: Buffer): KeySettingWrite[] {
   const writes: KeySettingWrite[] = [
     {
       step: WRITE_STEP.fingerprint,
       tag: DATA_OBJECT_TAG.SIGNATURE_FINGERPRINT,
-      data: computeFingerprint(plan.signingKey.publicKey, plan.createdAt),
+      data: computeFingerprint(publicKey, plan.createdAt),
     },
-    {
-      step: WRITE_STEP.generationTime,
-      tag: DATA_OBJECT_TAG.SIGNATURE_GENERATION_TIME,
-      data: encodeCreationTime(plan.createdAt),
-    },
+    { step: WRITE_STEP.generationTime, tag: DATA_OBJECT_TAG.SIGNATURE_GENERATION_TIME, data: generationTime },
   ];
   if (plan.settings.setTouchFixed) {
     writes.push({ step: WRITE_STEP.touch, tag: DATA_OBJECT_TAG.UIF_SIGNATURE, data: TOUCH_FIXED_UIF });
@@ -235,20 +254,23 @@ async function writeKeySettings(
 }
 
 /**
- * Writes the prepared key and settings to the card: VERIFY PW3, the KDF and the new PINs, the key (with signals held
- * back and a retry loop), then its fingerprint and generation time, and the chosen touch and PIN policies.
+ * Writes the key and settings to the card: VERIFY PW3, the KDF and the new PINs, the key (imported or generated on
+ * the card, with signals held back and a retry loop), then its fingerprint and generation time, and the chosen touch
+ * and PIN policies.
  *
  * @param {Transmit} transmit - Sends one raw APDU to the card (an open setup session).
  * @param {SetupPlan} plan - What to write. The caller destroys the key and zeroes the PINs afterwards.
  * @param {WriteHooks} hooks - Signal deferral, the retry question and progress lines.
  *
- * @returns {Promise<WriteOutcome>} The key is written; `failedStep` names the first later write that failed, if any.
- * @throws {Error} If a step before the key fails (naming it and what the PINs are now), or the import failed and
- * the user declined or cancelled the retry (`IMPORT_ABANDONED_MESSAGE`).
+ * @returns {Promise<WriteOutcome>} The public key now on the card, and the first later write that failed, if any.
+ * @throws {Error} If the creation time does not fit in 32 bits (before anything is written), a step before the key
+ * fails (naming it and what the PINs are now), or the key step failed and the user declined or cancelled the retry
+ * (`KEY_ABANDONED_MESSAGE`).
  */
 export async function writeSetup(transmit: Transmit, plan: SetupPlan, hooks: WriteHooks): Promise<WriteOutcome> {
-  const writes = keySettingWrites(plan);
+  const generationTime = encodeCreationTime(plan.createdAt);
   await preparePins(transmit, plan, pinStepRunner(hooks.progress));
-  await importKey(transmit, plan, hooks);
-  return { failedStep: await writeKeySettings(transmit, writes, hooks.progress) };
+  const publicKey = await putKeyOnCard(transmit, plan, hooks);
+  const writes = keySettingWrites(plan, publicKey, generationTime);
+  return { publicKey, failedStep: await writeKeySettings(transmit, writes, hooks.progress) };
 }

@@ -24,18 +24,18 @@ describe('checkSetup', () => {
   it('accepts a card whose key and settings match the plan, with no policy gap', async () => {
     const { publicKey, address } = fakeDerivedKey();
     const card = fakeSetupCard({ ...allOn(), publicKey });
-    expect(await checkSetup(card.transmit, address, ALL_ON)).toEqual({ settingOff: undefined, policyGaps: [] });
+    expect(await checkSetup(card.transmit, address, ALL_ON, 'seed')).toEqual({ settingOff: undefined, policyGaps: [] });
   });
 
   it('refuses a key on the card with another address', async () => {
     const card = fakeSetupCard({ ...allOn(), publicKey: fakePublicKey() });
-    await expect(checkSetup(card.transmit, fakeAddress(), ALL_ON)).rejects.toThrow(KEY_MISMATCH_MESSAGE);
+    await expect(checkSetup(card.transmit, fakeAddress(), ALL_ON, 'seed')).rejects.toThrow(KEY_MISMATCH_MESSAGE.seed);
   });
 
   it('refuses a card that reads back another key than the one in its slot', async () => {
     const { publicKey, address } = fakeDerivedKey();
     const card = fakeSetupCard({ ...allOn(), publicKey, readBackPublicKey: fakePublicKey() });
-    await expect(checkSetup(card.transmit, address, ALL_ON)).rejects.toThrow(KEY_MISMATCH_MESSAGE);
+    await expect(checkSetup(card.transmit, address, ALL_ON, 'seed')).rejects.toThrow(KEY_MISMATCH_MESSAGE.seed);
   });
 
   it.each([
@@ -45,14 +45,19 @@ describe('checkSetup', () => {
   ])('names a chosen setting that is not on (%s), without throwing', async (name, options) => {
     const { publicKey, address } = fakeDerivedKey();
     const card = fakeSetupCard({ ...options, publicKey });
-    expect(await checkSetup(card.transmit, address, ALL_ON)).toMatchObject({ settingOff: name });
+    expect(await checkSetup(card.transmit, address, ALL_ON, 'seed')).toMatchObject({ settingOff: name });
   });
 
   it('does not require a setting that was not chosen, and lists the sign policy gaps the card has', async () => {
     const { publicKey, address } = fakeDerivedKey();
     const card = fakeSetupCard({ publicKey });
-    const result = await checkSetup(card.transmit, address, KEY_ONLY_CHECK);
+    const result = await checkSetup(card.transmit, address, KEY_ONLY_CHECK, 'seed');
     expect(result.settingOff).toBeUndefined();
     expect(result.policyGaps).toHaveLength(2);
+  });
+
+  it('names the card case when a key generated on the card reads back as another one', async () => {
+    const card = fakeSetupCard({ ...allOn(), publicKey: fakePublicKey() });
+    await expect(checkSetup(card.transmit, fakeAddress(), ALL_ON, 'card')).rejects.toThrow(KEY_MISMATCH_MESSAGE.card);
   });
 });

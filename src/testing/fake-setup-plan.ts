@@ -34,9 +34,24 @@ export function fakeSetupPlan(adminPin: Buffer, overrides: Partial<SetupPlan> = 
     settings: { enableKdf: false, setTouchFixed: false, setPinOnce: false },
     pins: { adminPin, newAdminPin: undefined, newUserPin: undefined },
     kdf: KDF_NONE,
-    signingKey: fakeDerivedKey(),
+    keySource: { origin: 'seed', key: fakeDerivedKey() },
     createdAt: fakeTimestamp(),
     random: fakeBytes,
     ...overrides,
   };
+}
+
+/**
+ * Gives the host-made key of a plan whose key comes from a seed.
+ *
+ * @param {SetupPlan} plan - A plan with a `seed` key source.
+ *
+ * @returns {DerivedKey} The key the plan imports.
+ * @throws {Error} If the plan generates its key on the card.
+ */
+export function seedKeyOf(plan: SetupPlan): DerivedKey {
+  if (plan.keySource.origin !== 'seed') {
+    throw new Error('The plan generates its key on the card');
+  }
+  return plan.keySource.key;
 }

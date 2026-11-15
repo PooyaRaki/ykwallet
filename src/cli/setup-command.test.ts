@@ -14,7 +14,7 @@ import {
   SETUP_USAGE,
 } from '#src/cli/setup.constants.ts';
 import {
-  IMPORT_ABANDONED_MESSAGE,
+  KEY_ABANDONED_MESSAGE,
   KEY_MISMATCH_MESSAGE,
   PINS_UNCHANGED_NOTE,
   WRITE_STEP,
@@ -256,7 +256,7 @@ describe('runSetupCommand', () => {
     const { exitCode, stdout, stderr } = await runSetup([], [[reader]], plainSetupAnswers(card.adminPin));
     expect(exitCode).toBe(1);
     expect(stdout).toBe('');
-    expect(errorLines(stderr)).toEqual([`Error: ${KEY_MISMATCH_MESSAGE}`]);
+    expect(errorLines(stderr)).toEqual([`Error: ${KEY_MISMATCH_MESSAGE.seed}`]);
   });
 
   it('retries a failed key import when the user says yes', async () => {
@@ -269,8 +269,8 @@ describe('runSetupCommand', () => {
   });
 
   it.each([
-    ['declined', 'n\r', 1, `Error: ${IMPORT_ABANDONED_MESSAGE}`],
-    ['cancelled', '\u0003', 130, IMPORT_ABANDONED_MESSAGE],
+    ['declined', 'n\r', 1, `Error: ${KEY_ABANDONED_MESSAGE.seed}`],
+    ['cancelled', '\u0003', 130, KEY_ABANDONED_MESSAGE.seed],
   ])('tells the user no key was written when the retry is %s', async (_, answer, code, line) => {
     const { card, reader } = cardInReader({ failOn: PUT_ATTRIBUTES });
     const typed = [...plainSetupAnswers(card.adminPin), answer];

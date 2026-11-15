@@ -6,7 +6,7 @@ import { bufferToHex } from '#src/utils/encoding/hex.ts';
 import { readCardInfo } from '#src/yubikey/card-info.ts';
 import { evaluateCardPolicy } from '#src/yubikey/card-policy.ts';
 import type { Transmit } from '#src/types/apdu.types.ts';
-import type { SettingsPlan, SetupCheck } from '#src/types/setup.types.ts';
+import type { KeyOrigin, SettingsPlan, SetupCheck } from '#src/types/setup.types.ts';
 import type { CardInfo } from '#src/types/yubikey.types.ts';
 
 /**
@@ -35,17 +35,23 @@ function firstSettingOff(info: CardInfo, settings: SettingsPlan): string | undef
  * info back to name a chosen setting that is not on, and to list what `bun sign` will still refuse. Read-only.
  *
  * @param {Transmit} transmit - Sends one raw APDU to the card (an open session, OpenPGP selected).
- * @param {Address} expected - The address of the generated key.
+ * @param {Address} expected - The address of the key setup put on the card.
  * @param {SettingsPlan} settings - The settings this run switched on.
+ * @param {KeyOrigin} origin - Where the key was made; picks the mismatch message.
  *
  * @returns {Promise<SetupCheck>} The first chosen setting that reads back off (if any), and the `bun sign` policy
  * violations the card has now.
- * @throws {Error} `KEY_MISMATCH_MESSAGE` if the card's key has another address; any read failure.
+ * @throws {Error} `KEY_MISMATCH_MESSAGE[origin]` if the card's key has another address; any read failure.
  */
-export async function checkSetup(transmit: Transmit, expected: Address, settings: SettingsPlan): Promise<SetupCheck> {
+export async function checkSetup(
+  transmit: Transmit,
+  expected: Address,
+  settings: SettingsPlan,
+  origin: KeyOrigin,
+): Promise<SetupCheck> {
   const publicKey = await readSignaturePublicKey(transmit);
   if (!isAddressEqual(publicKeyToAddress(bufferToHex(publicKey)), expected)) {
-    throw new Error(KEY_MISMATCH_MESSAGE);
+    throw new Error(KEY_MISMATCH_MESSAGE[origin]);
   }
   const info = await readCardInfo(transmit);
   return { settingOff: firstSettingOff(info, settings), policyGaps: evaluateCardPolicy(info) };

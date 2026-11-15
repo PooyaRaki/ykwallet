@@ -16,6 +16,12 @@ export interface DerivedKey {
   address: Address;
 }
 
+/** Where the new key is made: on the host from a seed (it can be backed up), or on the card (it cannot). */
+export type KeyOrigin = 'seed' | 'card';
+
+/** The key setup puts on the card: one derived from a seed, to import, or one the card generates itself. */
+export type KeySource = { readonly origin: 'seed'; readonly key: DerivedKey } | { readonly origin: 'card' };
+
 /** What the user chose to switch on in this run (settings already on are never asked, so they are `false`). */
 export interface SettingsPlan {
   /** Turn on the PIN key derivation (iterated-salted S2K, SHA-256). */
@@ -85,8 +91,8 @@ export interface SetupPlan {
   readonly pins: PinPlan;
   /** The card's KDF parameters before this run. */
   readonly kdf: KdfParameters;
-  /** The signing key to import. */
-  readonly signingKey: DerivedKey;
+  /** The key to put on the card: a derived key to import, or one the card generates. */
+  readonly keySource: KeySource;
   /** Key creation time in Unix seconds (unsigned 32-bit), used for the fingerprint and the generation time. */
   readonly createdAt: number;
   /** Source of the fresh KDF salts. */
@@ -95,7 +101,9 @@ export interface SetupPlan {
 
 /** How the card write went once the key is on the card. */
 export interface WriteOutcome {
-  /** Name of the first step after the import that failed, or `undefined` when every step succeeded. */
+  /** The 65-byte uncompressed public key now in the signature slot (0x04 prefix). */
+  readonly publicKey: Buffer;
+  /** Name of the first step after the key that failed, or `undefined` when every step succeeded. */
   readonly failedStep: KeySettingStepName | undefined;
 }
 
@@ -103,7 +111,7 @@ export interface WriteOutcome {
 export interface WriteHooks {
   /** Holds termination signals back while the key slot is being rewritten. */
   readonly deferWhile: SignalHandlers['deferWhile'];
-  /** Asks whether to try the key import again after it failed; `true` means try again. */
+  /** Asks whether to try the key import or generation again after it failed; `true` means try again. */
   readonly askRetry: () => Promise<boolean>;
   /** Shows a short progress line (without a trailing newline). Never given a secret. */
   readonly progress: (line: string) => void;

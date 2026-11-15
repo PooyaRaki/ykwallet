@@ -1,4 +1,5 @@
 // The `bun setup` command. Read `runSetupCommand` (at the bottom) first: it lists the whole flow, step by step.
+import { publicKeyToAddress } from 'viem/accounts';
 import { SETUP_COMMANDS } from '#src/apdu/apdu.constants.ts';
 import { EXIT_CODE, PIN_TRIES_COPY } from '#src/cli/cli.constants.ts';
 import { selectYubiKey } from '#src/cli/key-selection.ts';
@@ -28,11 +29,13 @@ import { formatFirmware, isFirmwareOlderThan } from '#src/yubikey/firmware.ts';
 import { discoverSetupCandidates, readSlotIdentity } from '#src/yubikey/yubikey.discovery.ts';
 import { DEFAULT_READER_TIMING, MIN_SAFE_FIRMWARE } from '#src/yubikey/yubikey.constants.ts';
 import { withYubiKeySession } from '#src/yubikey/yubikey.session.ts';
+import { bufferToHex } from '#src/utils/encoding/hex.ts';
 import type { Transmit } from '#src/types/apdu.types.ts';
 import type { InteractivePhase } from '#src/types/cli.types.ts';
 import type { CardInfo, SelectableYubiKey } from '#src/types/yubikey.types.ts';
 import type {
   DerivedKey,
+  KeySource,
   PinPlan,
   SettingsPlan,
   SetupDependencies,
@@ -125,10 +128,12 @@ async function createAndWriteKey(
     passphrase?.fill(0);
     await showSeed(mnemonic, io);
     const createdAt = Math.floor(context.now() / MILLISECONDS_PER_SECOND);
-    const plan = { settings, pins, kdf: info.kdf, signingKey: derived, createdAt, random };
-    const { failedStep } = await writeSetup(transmit, plan, writeHooks(context));
-    const check = await checkSetup(transmit, derived.address, failedStep === undefined ? settings : KEY_ONLY_CHECK);
-    return { address: derived.address, failedStep, ...check };
+    const keySource: KeySource = { origin: 'seed', key: derived };
+    const plan = { settings, pins, kdf: info.kdf, keySource, createdAt, random };
+    const { publicKey, failedStep } = await writeSetup(transmit, plan, writeHooks(context));
+    const address = publicKeyToAddress(bufferToHex(publicKey));
+    const check = await checkSetup(transmit, address, failedStep === undefined ? settings : KEY_ONLY_CHECK, 'seed');
+    return { address, failedStep, ...check };
   } finally {
     zeroPins(pins);
     passphrase?.fill(0);
