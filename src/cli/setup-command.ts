@@ -10,10 +10,14 @@ import { askSettings } from '#src/cli/setup-choices.ts';
 import { askYesNo, confirmOverwrite } from '#src/cli/setup-confirm.ts';
 import { askPassphrase, readPinPlan } from '#src/cli/setup-secrets.ts';
 import {
+  FAILED_STEP_ADVICE,
+  KEY_ON_CARD_PREFIX,
   MILLISECONDS_PER_SECOND,
   POLICY_REMINDER_PREFIX,
   RETRY_IMPORT_QUESTION,
   SAFE_OWNER_NOTE,
+  SETTING_NOT_ON_ADVICE,
+  SETTING_NOT_ON_SUFFIX,
   SETUP_USAGE,
 } from '#src/cli/setup.constants.ts';
 import { installSignalHandlers } from '#src/cli/signal-guard.ts';
@@ -21,7 +25,6 @@ import { writeSetup } from '#src/setup/card-writer.ts';
 import { createMnemonic, deriveSigningKey } from '#src/setup/seed.ts';
 import { checkSetup } from '#src/setup/setup-check.ts';
 import { KEY_ONLY_CHECK } from '#src/setup/setup.constants.ts';
-import { evaluateCardPolicy } from '#src/yubikey/card-policy.ts';
 import { formatFirmware, isFirmwareOlderThan } from '#src/yubikey/firmware.ts';
 import { discoverSetupCandidates, readSlotIdentity } from '#src/yubikey/yubikey.discovery.ts';
 import { DEFAULT_READER_TIMING, MIN_SAFE_FIRMWARE } from '#src/yubikey/yubikey.constants.ts';
@@ -66,22 +69,6 @@ function assertCardCanBeSetUp(key: SelectableYubiKey, info: CardInfo): void {
 }
 
 /**
- * Lists the `bun sign` policy items the card will still miss after this run: the settings the user left off.
- *
- * @param {CardInfo} info - What the card reported before the write.
- * @param {SettingsPlan} settings - The settings this run switched on.
- *
- * @returns {readonly string[]} One message per item still off; empty when `bun sign` will accept the card.
- */
-function remainingPolicyGaps(info: CardInfo, settings: SettingsPlan): readonly string[] {
-  return evaluateCardPolicy({
-    ...info,
-    signatureTouchPolicy: settings.setTouchFixed ? 'fixed' : info.signatureTouchPolicy,
-    pinValidForMultipleSignatures: info.pinValidForMultipleSignatures && !settings.setPinOnce,
-  });
-}
-
-/**
  * Zeroes every PIN buffer of the plan.
  *
  * @param {PinPlan} pins - The PINs typed for this run.
@@ -117,9 +104,10 @@ function writeHooks(context: SetupSessionContext): WriteHooks {
  * @param {CardInfo} info - What the card reported at the start of the session.
  * @param {SettingsPlan} settings - The settings to switch on.
  *
- * @returns {Promise<SetupResult>} The new key's address, the step that failed after the import (if any), and the
- * policy items still off.
- * @throws {Error} If a prompt is refused or cancelled, a write fails before the key is on the card, or the check fails.
+ * @returns {Promise<SetupResult>} The new key's address, the step that failed after the import or the chosen setting
+ * that reads back off (if any), and the policy items the card still misses.
+ * @throws {Error} If a prompt is refused or cancelled, a write fails before the key is on the card, the key read back
+ * is not the generated one, or a read fails.
  */
 async function createAndWriteKey(
   transmit: Transmit,
@@ -140,8 +128,8 @@ async function createAndWriteKey(
     const createdAt = Math.floor(context.now() / MILLISECONDS_PER_SECOND);
     const plan = { settings, pins, kdf: info.kdf, key: derived, createdAt, random };
     const { failedStep } = await writeSetup(transmit, plan, writeHooks(context));
-    await checkSetup(transmit, derived.address, failedStep === undefined ? settings : KEY_ONLY_CHECK);
-    return { address: derived.address, failedStep, policyGaps: remainingPolicyGaps(info, settings) };
+    const check = await checkSetup(transmit, derived.address, failedStep === undefined ? settings : KEY_ONLY_CHECK);
+    return { address: derived.address, failedStep, ...check };
   } finally {
     zeroPins(pins);
     passphrase?.fill(0);
@@ -204,25 +192,43 @@ async function setUpInteractively(deps: SetupDependencies, phase: InteractivePha
 }
 
 /**
- * Prints the address to stdout, then on stderr either the failed step (as an error) or the Safe owner note and the
- * policy items still off.
+ * Describes what went wrong after the key reached the card: a write that failed, or a chosen setting that reads back
+ * off.
+ *
+ * @param {SetupResult} result - How the run ended.
+ *
+ * @returns {string | undefined} The message, with what to do about it, or `undefined` when nothing went wrong.
+ */
+function problemAfterImport(result: SetupResult): string | undefined {
+  if (result.failedStep !== undefined) {
+    return `${KEY_ON_CARD_PREFIX}setup stopped at the ${result.failedStep}; ${FAILED_STEP_ADVICE[result.failedStep]}`;
+  }
+  if (result.settingOff !== undefined) {
+    return `${KEY_ON_CARD_PREFIX}the ${result.settingOff} ${SETTING_NOT_ON_SUFFIX}; ${SETTING_NOT_ON_ADVICE}`;
+  }
+  return undefined;
+}
+
+/**
+ * Prints the address to stdout, then on stderr the Safe owner note (only when nothing went wrong) and the policy items
+ * the card still misses.
  *
  * @param {SetupResult} result - How the run ended.
  * @param {SetupDependencies} deps - Provides stdout and stderr.
  *
- * @throws {Error} Naming the failed step, if a write after the import failed.
+ * @throws {Error} Naming the failed step or the setting that reads back off, if there is one.
  */
 function reportResult(result: SetupResult, deps: SetupDependencies): void {
   deps.stdout.write(`${result.address}\n`);
-  if (result.failedStep !== undefined) {
-    throw new Error(
-      `The key is on the card, but setup stopped at the ${result.failedStep}; ` +
-        'set it with gpg or ykman before using this card with bun sign',
-    );
+  const problem = problemAfterImport(result);
+  if (problem === undefined) {
+    deps.stderr.write(SAFE_OWNER_NOTE);
   }
-  deps.stderr.write(SAFE_OWNER_NOTE);
   for (const gap of result.policyGaps) {
     deps.stderr.write(`${POLICY_REMINDER_PREFIX}${gap}\n`);
+  }
+  if (problem !== undefined) {
+    throw new Error(problem);
   }
 }
 
@@ -239,9 +245,11 @@ function reportResult(result: SetupResult, deps: SetupDependencies): void {
  * 7. Offer a passphrase, generate the 24-word mnemonic and derive the key, sealed in memory.
  * 8. Show the words until the user types `done`, then clear the screen and the scrollback.
  * 9. Write the card: PINs and KDF, the key (signals held back, retry on failure), its fingerprint and time, settings.
- * 10. Check the key read back from the card (and the chosen settings), and close the session with a card reset.
+ * 10. Check the key read back from the card (a mismatch is fatal: no address), read back the chosen settings, and close
+ *     the session with a card reset.
  * 11. Print the address to stdout, and on stderr the Safe owner note and any `bun sign` policy item still off. If a
- *     write after the import failed, an `Error:` line names it instead and the exit code is 1.
+ *     write after the import failed, or a chosen setting reads back off, an `Error:` line names it instead of the
+ *     note, and the exit code is 1.
  * 12. Zero every PIN and passphrase buffer and destroy the sealed key, on every path.
  *
  * Nothing is written to the card before step 9, so a refusal or Ctrl+C until then leaves it as it was. SIGINT,

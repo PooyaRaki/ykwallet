@@ -26,9 +26,6 @@ export const PINS_UNCHANGED_NOTE = 'The PINs on the card are unchanged, and no k
 /** Added to a failure before the key import once a PIN (or the KDF) has changed. */
 export const PINS_CHANGED_NOTE = 'The PINs on the card have already changed in this run, but no key was written.';
 
-/** Ends the error of a setting that does not read back as on. */
-export const SETTING_NOT_ON_SUFFIX = 'is not on after writing it';
-
 /** The steps of the card write, in order. */
 export const WRITE_STEP = {
   verifyAdminPin: { name: 'admin PIN check', progress: 'Checking the admin PIN…' },

@@ -209,6 +209,9 @@ export function fakeSetupCard(options: FakeSetupCardOptions = {}): FakeSetupCard
     if (header === '00DB3FFF') {
       return importKey(data);
     }
+    if (header === options.ignoreWrite) {
+      return OK;
+    }
     const write = writes[header];
     write?.();
     return write === undefined ? undefined : OK;

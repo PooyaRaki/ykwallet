@@ -116,6 +116,8 @@ export interface FakeSetupCardOptions {
   readonly failOn?: string;
   /** How many times `failOn` fails before it succeeds; every time by default. */
   readonly failTimes?: number;
+  /** Header of a PUT DATA the card answers with 9000 but does not apply (a setting that reads back off). */
+  readonly ignoreWrite?: string;
 }
 
 /** What a fake setup card holds; tests read it to see what was written. */

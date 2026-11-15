@@ -163,12 +163,18 @@ export interface SetupSessionContext {
   readonly deferWhile: SignalHandlers['deferWhile'];
 }
 
+/** What the check after the write found, once the key read back is the generated one. */
+export interface SetupCheck {
+  /** Name of the first chosen setting that reads back off (e.g. `touch policy`), or `undefined` when all are on. */
+  readonly settingOff: string | undefined;
+  /** The `bun sign` policy violations the card has now (settings left off, or not written). */
+  readonly policyGaps: readonly string[];
+}
+
 /** How a setup run ended, once the key is on the card and checked. */
-export interface SetupResult {
+export interface SetupResult extends SetupCheck {
   /** The EIP-55 checksummed address of the new key. */
   readonly address: Address;
   /** The first step after the import that failed, or `undefined` when all succeeded. */
   readonly failedStep: KeySettingStepName | undefined;
-  /** The `bun sign` policy violations the card still has (settings the user chose to leave off). */
-  readonly policyGaps: readonly string[];
 }

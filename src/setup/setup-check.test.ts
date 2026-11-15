@@ -1,7 +1,7 @@
 import { describe, expect, test as it } from 'bun:test';
 import { createKdfDo } from '#src/openpgp/kdf.ts';
 import { checkSetup } from '#src/setup/setup-check.ts';
-import { KEY_MISMATCH_MESSAGE, WRITE_STEP } from '#src/setup/setup.constants.ts';
+import { KEY_MISMATCH_MESSAGE, KEY_ONLY_CHECK, WRITE_STEP } from '#src/setup/setup.constants.ts';
 import { fakeSetupCard } from '#src/testing/fake-setup-card.ts';
 import { fakeAddress, fakeBytes, fakePublicKey } from '#src/testing/faker.ts';
 import { fakeDerivedKey } from '#src/testing/fake-setup-plan.ts';
@@ -21,10 +21,10 @@ function allOn(): FakeSetupCardOptions {
 }
 
 describe('checkSetup', () => {
-  it('accepts a card whose key and settings match the plan', async () => {
+  it('accepts a card whose key and settings match the plan, with no policy gap', async () => {
     const { publicKey, address } = fakeDerivedKey();
     const card = fakeSetupCard({ ...allOn(), publicKey });
-    await expect(checkSetup(card.transmit, address, ALL_ON)).resolves.toBeUndefined();
+    expect(await checkSetup(card.transmit, address, ALL_ON)).toEqual({ settingOff: undefined, policyGaps: [] });
   });
 
   it('refuses a key on the card with another address', async () => {
@@ -42,16 +42,17 @@ describe('checkSetup', () => {
     [WRITE_STEP.kdf.name, { uif: hexBytes('02 20'), pinOnce: true }],
     [WRITE_STEP.touch.name, { kdfDo: createKdfDo(fakeBytes).encoded, uif: hexBytes('01 20'), pinOnce: true }],
     [WRITE_STEP.pinOnce.name, { kdfDo: createKdfDo(fakeBytes).encoded, uif: hexBytes('02 20') }],
-  ])('refuses a chosen setting that is not on (%s)', async (name, options) => {
+  ])('names a chosen setting that is not on (%s), without throwing', async (name, options) => {
     const { publicKey, address } = fakeDerivedKey();
     const card = fakeSetupCard({ ...options, publicKey });
-    await expect(checkSetup(card.transmit, address, ALL_ON)).rejects.toThrow(name);
+    expect(await checkSetup(card.transmit, address, ALL_ON)).toMatchObject({ settingOff: name });
   });
 
-  it('does not require a setting that was not chosen', async () => {
+  it('does not require a setting that was not chosen, and lists the sign policy gaps the card has', async () => {
     const { publicKey, address } = fakeDerivedKey();
     const card = fakeSetupCard({ publicKey });
-    const nothing = { enableKdf: false, setTouchFixed: false, setPinOnce: false };
-    await expect(checkSetup(card.transmit, address, nothing)).resolves.toBeUndefined();
+    const result = await checkSetup(card.transmit, address, KEY_ONLY_CHECK);
+    expect(result.settingOff).toBeUndefined();
+    expect(result.policyGaps).toHaveLength(2);
   });
 });

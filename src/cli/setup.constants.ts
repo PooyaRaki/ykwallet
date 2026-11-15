@@ -7,7 +7,7 @@ import {
   PW3_MIN_LENGTH,
 } from '#src/openpgp/openpgp.constants.ts';
 import type { PinReference } from '#src/types/card.types.ts';
-import type { NewPinRules, SettingCopy } from '#src/types/setup.types.ts';
+import type { KeySettingStepName, NewPinRules, SettingCopy } from '#src/types/setup.types.ts';
 
 /** Erases the screen and the scrollback, and homes the cursor. */
 // biome-ignore lint/security/noSecrets: terminal escape sequences, not a secret.
@@ -114,6 +114,25 @@ export const SAFE_OWNER_NOTE = 'Add this address as a Safe owner.\n';
 
 /** Starts the reminder of a `bun sign` policy item the user chose to leave off. */
 export const POLICY_REMINDER_PREFIX = 'Still off, so bun sign refuses this card until it is on: ';
+
+/** Follows the name of a chosen setting that does not read back as on after the write. */
+export const SETTING_NOT_ON_SUFFIX = 'is not on after writing it';
+
+/** What to do when a chosen setting reads back off. */
+export const SETTING_NOT_ON_ADVICE = 'check the card with gpg --card-status before using it with bun sign';
+
+/** Starts the error of a write after the key import that failed, or of a setting that reads back off. */
+export const KEY_ON_CARD_PREFIX = 'The key is on the card, but ';
+
+/** What to do after each write that follows the key import fails. */
+export const FAILED_STEP_ADVICE: Readonly<Record<KeySettingStepName, string>> = {
+  fingerprint:
+    'gpg and ykman may show the slot as empty or with the old fingerprint, though bun sign can use the key; ' +
+    'run setup again only if you accept a new key and address',
+  'generation time': 'this is cosmetic',
+  'touch policy': 'set it with ykman openpgp keys set-touch sig fixed',
+  'PIN once': 'set it with gpg --card-edit, then admin and forcesig',
+};
 
 /** Converts the clock's milliseconds to the key creation time's seconds. */
 export const MILLISECONDS_PER_SECOND = 1000;

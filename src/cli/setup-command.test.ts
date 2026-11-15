@@ -5,10 +5,12 @@ import { wordlist } from '@scure/bip39/wordlists/english';
 import { publicKeyToAddress } from 'viem/accounts';
 import {
   ADMIN_PIN_PROMPT,
+  FAILED_STEP_ADVICE,
   OVERWRITE_PROMPT,
   POLICY_REMINDER_PREFIX,
   SAFE_OWNER_NOTE,
   SETTINGS_INTRO,
+  SETTING_NOT_ON_SUFFIX,
   SETUP_USAGE,
 } from '#src/cli/setup.constants.ts';
 import { IMPORT_ABANDONED_MESSAGE, KEY_MISMATCH_MESSAGE } from '#src/setup/setup.constants.ts';
@@ -34,6 +36,7 @@ const PUT_ATTRIBUTES = '00DA00C1';
 const IMPORT = '00DB3FFF';
 const PUT_FINGERPRINT = '00DA00C7';
 const PUT_GENERATION_TIME = '00DA00CE';
+const PUT_UIF = '00DA00D6';
 
 /**
  * A setup card behind one reader, used for both discovery and the session.
@@ -205,8 +208,8 @@ describe('runSetupCommand', () => {
   it.each([
     [PUT_FINGERPRINT, 'fingerprint'],
     [PUT_GENERATION_TIME, 'generation time'],
-  ])(
-    'prints the address, then one error line naming the step, when %s fails after the import',
+  ] as const)(
+    'prints the address, then one error line naming the step and what to do, when %s fails after the import',
     async (header, name) => {
       const { card, reader } = cardInReader({ failOn: header });
       const { exitCode, stdout, stderr } = await runSetup([], [[reader]], plainSetupAnswers(card.adminPin));
@@ -215,9 +218,34 @@ describe('runSetupCommand', () => {
       const [line, ...others] = errorLines(stderr);
       expect(others).toEqual([]);
       expect(line).toContain(name);
+      expect(line).toContain(FAILED_STEP_ADVICE[name]);
       expect(stderr).not.toContain(SAFE_OWNER_NOTE);
     },
   );
+
+  it('after a failed fingerprint, reminds of the chosen touch and PIN settings it never wrote', async () => {
+    const { card, reader } = cardInReader({ failOn: PUT_FINGERPRINT });
+    const typed = plainSetupAnswers(card.adminPin).with(2, 'y\r').with(3, 'y\r');
+    const { exitCode, stdout, stderr } = await runSetup([], [[reader]], typed);
+    expect(exitCode).toBe(1);
+    expect(stdout).toBe(`${addressOf(card.state.publicKey)}\n`);
+    expect(stderr.split(POLICY_REMINDER_PREFIX)).toHaveLength(3);
+    const [line, ...others] = errorLines(stderr);
+    expect(others).toEqual([]);
+    expect(stderr.endsWith(`${line}\n`)).toBe(true);
+  });
+
+  it('prints the address, then one error line naming the setting, when a chosen setting reads back off', async () => {
+    const { card, reader } = cardInReader({ ignoreWrite: PUT_UIF });
+    const typed = plainSetupAnswers(card.adminPin).with(2, 'y\r');
+    const { exitCode, stdout, stderr } = await runSetup([], [[reader]], typed);
+    expect(exitCode).toBe(1);
+    expect(stdout).toBe(`${addressOf(card.state.publicKey)}\n`);
+    const [line, ...others] = errorLines(stderr);
+    expect(others).toEqual([]);
+    expect(line).toContain(`touch policy ${SETTING_NOT_ON_SUFFIX}`);
+    expect(stderr).not.toContain(SAFE_OWNER_NOTE);
+  });
 
   it('prints no address when the key read back is not the generated one', async () => {
     const { card, reader } = cardInReader({ readBackPublicKey: fakePublicKey() });

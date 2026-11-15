@@ -1,44 +1,52 @@
 import { isAddressEqual, type Address } from 'viem';
 import { publicKeyToAddress } from 'viem/accounts';
 import { readSignaturePublicKey } from '#src/openpgp/openpgp.commands.ts';
-import { KEY_MISMATCH_MESSAGE, SETTING_NOT_ON_SUFFIX, WRITE_STEP } from '#src/setup/setup.constants.ts';
+import { KEY_MISMATCH_MESSAGE, WRITE_STEP } from '#src/setup/setup.constants.ts';
 import { bufferToHex } from '#src/utils/encoding/hex.ts';
 import { readCardInfo } from '#src/yubikey/card-info.ts';
+import { evaluateCardPolicy } from '#src/yubikey/card-policy.ts';
 import type { Transmit } from '#src/types/apdu.types.ts';
-import type { SettingsPlan } from '#src/types/setup.types.ts';
+import type { SettingsPlan, SetupCheck } from '#src/types/setup.types.ts';
+import type { CardInfo } from '#src/types/yubikey.types.ts';
 
 /**
- * Refuses a chosen setting that does not read back as on.
+ * Finds the first chosen setting that does not read back as on.
  *
- * @param {boolean} isOk - `true` when the setting was not chosen, or reads back as on.
- * @param {string} name - The setting's name, for the error.
+ * @param {CardInfo} info - What the card reports after the write.
+ * @param {SettingsPlan} settings - The settings this run switched on.
  *
- * @throws {Error} "<name> is not on after writing it" when `isOk` is `false`.
+ * @returns {string | undefined} The setting's step name (e.g. `touch policy`), or `undefined` when all are on.
  */
-function assertSettingOn(isOk: boolean, name: string): void {
-  if (!isOk) {
-    throw new Error(`The ${name} ${SETTING_NOT_ON_SUFFIX}`);
+function firstSettingOff(info: CardInfo, settings: SettingsPlan): string | undefined {
+  if (settings.enableKdf && info.kdf.kind === 'none') {
+    return WRITE_STEP.kdf.name;
   }
+  if (settings.setTouchFixed && info.signatureTouchPolicy !== 'fixed') {
+    return WRITE_STEP.touch.name;
+  }
+  if (settings.setPinOnce && info.pinValidForMultipleSignatures) {
+    return WRITE_STEP.pinOnce.name;
+  }
+  return undefined;
 }
 
 /**
- * Checks the card after the write: the key in the signature slot must be the generated one, and every chosen setting
- * must read back as on. Read-only.
+ * Checks the card after the write: the key in the signature slot must be the generated one. Then it reads the card
+ * info back to name a chosen setting that is not on, and to list what `bun sign` will still refuse. Read-only.
  *
  * @param {Transmit} transmit - Sends one raw APDU to the card (an open session, OpenPGP selected).
  * @param {Address} expected - The address of the generated key.
  * @param {SettingsPlan} settings - The settings this run switched on.
  *
- * @throws {Error} `KEY_MISMATCH_MESSAGE` if the card's key has another address; an error naming the setting if a
- * chosen one is off; any read failure.
+ * @returns {Promise<SetupCheck>} The first chosen setting that reads back off (if any), and the `bun sign` policy
+ * violations the card has now.
+ * @throws {Error} `KEY_MISMATCH_MESSAGE` if the card's key has another address; any read failure.
  */
-export async function checkSetup(transmit: Transmit, expected: Address, settings: SettingsPlan): Promise<void> {
+export async function checkSetup(transmit: Transmit, expected: Address, settings: SettingsPlan): Promise<SetupCheck> {
   const publicKey = await readSignaturePublicKey(transmit);
   if (!isAddressEqual(publicKeyToAddress(bufferToHex(publicKey)), expected)) {
     throw new Error(KEY_MISMATCH_MESSAGE);
   }
   const info = await readCardInfo(transmit);
-  assertSettingOn(!settings.enableKdf || info.kdf.kind !== 'none', WRITE_STEP.kdf.name);
-  assertSettingOn(!settings.setTouchFixed || info.signatureTouchPolicy === 'fixed', WRITE_STEP.touch.name);
-  assertSettingOn(!settings.setPinOnce || !info.pinValidForMultipleSignatures, WRITE_STEP.pinOnce.name);
+  return { settingOff: firstSettingOff(info, settings), policyGaps: evaluateCardPolicy(info) };
 }
