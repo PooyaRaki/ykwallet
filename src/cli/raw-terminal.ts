@@ -84,7 +84,7 @@ export class RawTerminal {
       }
       this.assertInputOpen();
       const { promise: done, resolve, reject } = Promise.withResolvers<void>();
-      this.handler = (chunk): void => {
+      this.handler = (chunk: Buffer): void => {
         try {
           if (chunk.some((byte) => onByte(byte))) {
             this.handler = undefined;

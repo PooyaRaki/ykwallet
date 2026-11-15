@@ -82,7 +82,7 @@ export function installSignalHandlers(
   });
 
   return {
-    guardSession: (close) => {
+    guardSession: (close: () => Promise<void>) => {
       closeSession = close;
       return () => {
         closeSession = undefined;

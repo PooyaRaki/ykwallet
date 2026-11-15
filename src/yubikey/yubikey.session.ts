@@ -1,5 +1,11 @@
 import type { AllowedCommand } from '#src/types/apdu.types.ts';
-import type { PcscFactory, ReaderTiming, SessionOptions, YubiKeyConnection } from '#src/types/yubikey.types.ts';
+import type {
+  PcscFactory,
+  PcscReader,
+  ReaderTiming,
+  SessionOptions,
+  YubiKeyConnection,
+} from '#src/types/yubikey.types.ts';
 import { waitForReaders } from '#src/yubikey/reader-wait.ts';
 import { connectExclusive, createTransmit, disconnectWithReset } from '#src/yubikey/card-channel.ts';
 
@@ -24,7 +30,7 @@ export async function openYubiKeySession(
   const pcsc = createContext();
   try {
     const [reader] = await waitForReaders(pcsc, {
-      accept: (candidate) => candidate.name === readerName,
+      accept: (candidate: PcscReader) => candidate.name === readerName,
       timing: { timeoutMs: timing.timeoutMs, settleMs: 0 },
       notFoundMessage: goneMessage,
     });

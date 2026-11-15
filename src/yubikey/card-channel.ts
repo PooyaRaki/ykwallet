@@ -54,7 +54,7 @@ export function disconnectWithReset(reader: PcscReader): Promise<void> {
  * @returns {Transmit} Sends one raw APDU and resolves with the raw response; rejects on a PC/SC error or when the APDU is not on the allowlist (nothing is transmitted).
  */
 export function createTransmit(reader: PcscReader, protocol: number, allowlist: readonly AllowedCommand[]): Transmit {
-  return (apdu) =>
+  return (apdu: Buffer): Promise<Buffer> =>
     new Promise((resolve, reject) => {
       assertAllowedApdu(apdu, allowlist);
       reader.transmit(apdu, MAX_RESPONSE_LENGTH, protocol, (error, response) => {

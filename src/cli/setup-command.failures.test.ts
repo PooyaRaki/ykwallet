@@ -11,7 +11,8 @@ import { fakePublicKey } from '#src/testing/faker.ts';
 import { cardInReader, errorLines, plainSetupAnswers, runSetup, slotAddress } from '#src/testing/setup-run.ts';
 import { SETUP_WRITE_HEADER } from '#src/testing/testing.constants.ts';
 
-const { PUT_ATTRIBUTES, IMPORT, PUT_FINGERPRINT, PUT_GENERATION_TIME, PUT_UIF } = SETUP_WRITE_HEADER;
+const { PUT_ATTRIBUTES, IMPORT, PUT_FINGERPRINT, PUT_GENERATION_TIME, PUT_UIF }: typeof SETUP_WRITE_HEADER =
+  SETUP_WRITE_HEADER;
 
 describe('runSetupCommand when a write after the import fails', () => {
   it.each([

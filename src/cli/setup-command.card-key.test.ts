@@ -12,7 +12,8 @@ import {
 } from '#src/testing/setup-run.ts';
 import { SEED_GRID_LINE, SETUP_WRITE_HEADER } from '#src/testing/testing.constants.ts';
 
-const { VERIFY_PW3, PUT_ATTRIBUTES, GENERATE, PUT_FINGERPRINT, PUT_GENERATION_TIME } = SETUP_WRITE_HEADER;
+const { VERIFY_PW3, PUT_ATTRIBUTES, GENERATE, PUT_FINGERPRINT, PUT_GENERATION_TIME }: typeof SETUP_WRITE_HEADER =
+  SETUP_WRITE_HEADER;
 
 describe('runSetupCommand with a key generated on the card', () => {
   it('generates the key on the card and prints only its address, with no seed and no passphrase', async () => {

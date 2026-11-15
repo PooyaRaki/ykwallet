@@ -82,7 +82,7 @@ export const SEED_NOTE =
 export const SETTINGS_INTRO = 'Card settings (nothing is written until the end):\n';
 
 /** One setting that can be offered. */
-export const SETTING_COPY = {
+export const SETTING_COPY: Readonly<Record<'kdf' | 'touch' | 'pinOnce', SettingCopy>> = {
   kdf: {
     question: 'Hash the PIN on the computer before it crosses USB (KDF, iterated-salted S2K with SHA-256)?',
     alreadyOn: 'PIN hashing (KDF): already on',
@@ -95,7 +95,7 @@ export const SETTING_COPY = {
     question: 'Make the PIN valid for one signature only?',
     alreadyOn: 'PIN valid for one signature: already on',
   },
-} as const satisfies Record<'kdf' | 'touch' | 'pinOnce', SettingCopy>;
+};
 
 /** Rules for a new PIN, by which PIN it is. */
 export const NEW_PIN_RULES: Readonly<Record<PinReference, NewPinRules>> = {
@@ -126,7 +126,7 @@ export const KEY_ORIGIN_QUESTION =
 export const KEY_ORIGIN_PROMPT = 'Choose 1 or 2: ';
 
 /** The key origin of each accepted answer. */
-export const KEY_ORIGIN_ANSWERS = { '1': 'seed', '2': 'card' } as const satisfies Record<string, KeyOrigin>;
+export const KEY_ORIGIN_ANSWERS: Readonly<Record<'1' | '2', KeyOrigin>> = { '1': 'seed', '2': 'card' };
 
 /** Asked once more before the key is generated on the card. */
 export const NO_BACKUP_QUESTION = 'Generate the key on the YubiKey? It cannot be backed up.';

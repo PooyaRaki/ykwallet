@@ -8,7 +8,8 @@ import { recordingHooks, signalHoldLog } from '#src/testing/recording-hooks.ts';
 import { SETUP_WRITE_HEADER } from '#src/testing/testing.constants.ts';
 import type { SetupPlan } from '#src/types/setup.types.ts';
 
-const { VERIFY_PW3, PUT_ATTRIBUTES, GENERATE, PUT_FINGERPRINT, PUT_GENERATION_TIME } = SETUP_WRITE_HEADER;
+const { VERIFY_PW3, PUT_ATTRIBUTES, GENERATE, PUT_FINGERPRINT, PUT_GENERATION_TIME }: typeof SETUP_WRITE_HEADER =
+  SETUP_WRITE_HEADER;
 
 /**
  * A plan for a card without KDF that generates the key on the card and switches nothing on.

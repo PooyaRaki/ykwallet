@@ -28,7 +28,8 @@ import {
 } from '#src/testing/setup-run.ts';
 import { SEED_GRID_LINE, SETUP_WRITE_HEADER } from '#src/testing/testing.constants.ts';
 
-const { VERIFY_PW3, PUT_ATTRIBUTES, IMPORT, PUT_FINGERPRINT, PUT_GENERATION_TIME } = SETUP_WRITE_HEADER;
+const { VERIFY_PW3, PUT_ATTRIBUTES, IMPORT, PUT_FINGERPRINT, PUT_GENERATION_TIME }: typeof SETUP_WRITE_HEADER =
+  SETUP_WRITE_HEADER;
 
 describe('runSetupCommand', () => {
   it('sets up an empty card with every setting, new PINs and a passphrase, and prints only the address', async () => {

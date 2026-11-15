@@ -96,7 +96,7 @@ function writeHooks(context: SetupSessionContext, origin: KeyOrigin): WriteHooks
   return {
     deferWhile: context.deferWhile,
     askRetry: () => askYesNo(RETRY_KEY_QUESTION[origin], false, io),
-    progress: (line) => io.stderr.write(`${line}\n`),
+    progress: (line: string) => io.stderr.write(`${line}\n`),
   };
 }
 

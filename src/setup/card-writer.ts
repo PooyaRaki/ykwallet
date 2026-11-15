@@ -31,6 +31,7 @@ import type {
   SetupPlan,
   WriteHooks,
   WriteOutcome,
+  WriteStep,
 } from '#src/types/setup.types.ts';
 
 /**
@@ -72,7 +73,7 @@ function describePins(pins: PinStates): string {
  */
 function pinStepRunner(progress: WriteHooks['progress']): PinStep {
   let pins: PinStates = { user: 'unchanged', admin: 'unchanged' };
-  return async (step, work, changes = {}) => {
+  return async (step: WriteStep, work: () => Promise<void>, changes: Partial<PinStates> = {}) => {
     progress(step.progress);
     try {
       await work();

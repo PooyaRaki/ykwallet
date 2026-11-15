@@ -1,5 +1,5 @@
 import process from 'node:process';
-import type { ProcessSignals } from '#src/types/cli.types.ts';
+import type { ProcessSignals, TerminationSignal } from '#src/types/cli.types.ts';
 
 /**
  * Adapts the real `process` to {@link ProcessSignals}, the only process API the commands use. Shared by the entry
@@ -9,9 +9,9 @@ import type { ProcessSignals } from '#src/types/cli.types.ts';
  */
 export function createProcessSignals(): ProcessSignals {
   return {
-    on: (signal, listener) => process.on(signal, listener),
-    removeListener: (signal, listener) => process.removeListener(signal, listener),
-    exit: (code) => process.exit(code),
-    raise: (signal) => process.kill(process.pid, signal),
+    on: (signal: TerminationSignal, listener: () => void) => process.on(signal, listener),
+    removeListener: (signal: TerminationSignal, listener: () => void) => process.removeListener(signal, listener),
+    exit: (code: number) => process.exit(code),
+    raise: (signal: TerminationSignal) => process.kill(process.pid, signal),
   };
 }

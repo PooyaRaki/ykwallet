@@ -15,12 +15,12 @@ export function recordingHooks(retry?: boolean): RecordingHooks {
   return {
     lines,
     retries,
-    deferWhile: (work) => work(),
+    deferWhile: <T>(work: () => Promise<T>): Promise<T> => work(),
     askRetry: () => {
       retries.push(retries.length);
       return Promise.resolve(retry ?? false);
     },
-    progress: (line) => lines.push(line),
+    progress: (line: string) => lines.push(line),
   };
 }
 
@@ -35,7 +35,7 @@ export function signalHoldLog(cardTransmit: Transmit): SignalHoldLog {
   const events: string[] = [];
   const hooks: WriteHooks = {
     ...recordingHooks(),
-    deferWhile: async (work) => {
+    deferWhile: async <T>(work: () => Promise<T>): Promise<T> => {
       events.push('signals held');
       try {
         return await work();

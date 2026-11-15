@@ -117,7 +117,7 @@ export const SETUP_COMMANDS: readonly AllowedCommand[] = [
 export const HEADER_OFFSET = { CLA: 0, INS: 1, P1: 2, P2: 3, LC: 4 } as const;
 
 /** Bytes before the command data of a short APDU with data: header and Lc. */
-export const DATA_OFFSET = HEADER_OFFSET.LC + 1;
+export const DATA_OFFSET: number = HEADER_OFFSET.LC + 1;
 
 /** Length of the Le byte that may follow the command data. */
 export const LE_LENGTH = 1;

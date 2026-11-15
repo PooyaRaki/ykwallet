@@ -1,5 +1,5 @@
 import { describe, expect, test as it } from 'bun:test';
-import { type Hex, size, slice } from 'viem';
+import { type Address, type Hex, size, slice } from 'viem';
 import { decodeCalldata } from '#src/safe/calldata-decoder.ts';
 import { fakeAddress, fakeUint } from '#src/testing/faker.ts';
 import {
@@ -12,7 +12,7 @@ import {
 import { multiSendData, packMultiSend } from '#src/testing/multisend-fixture.ts';
 import { encodeTestCall } from '#src/testing/test-calldata.ts';
 
-const owner = RECIPIENT;
+const owner: Address = RECIPIENT;
 const sentinel = fakeAddress();
 const transferFromAmount = BigInt(fakeUint());
 

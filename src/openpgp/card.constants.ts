@@ -101,7 +101,7 @@ export const MAX_KDF_ITERATION_OCTETS = 2 ** 28;
 export const FINGERPRINT_LENGTH = 20;
 
 /** Length in bytes of the fingerprints data object (signature, decryption, authentication). */
-export const FINGERPRINTS_LENGTH = 3 * FINGERPRINT_LENGTH;
+export const FINGERPRINTS_LENGTH: number = 3 * FINGERPRINT_LENGTH;
 
 /** Length in bytes of the KDF salt. */
 export const KDF_SALT_LENGTH = 8;

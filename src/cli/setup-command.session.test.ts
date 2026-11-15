@@ -8,7 +8,7 @@ import { allResetAndReleased } from '#src/testing/sign-run.ts';
 import { plainSetupAnswers, runSetup, writeHeaders } from '#src/testing/setup-run.ts';
 import { SETUP_WRITE_HEADER } from '#src/testing/testing.constants.ts';
 
-const { PUT_ATTRIBUTES, IMPORT } = SETUP_WRITE_HEADER;
+const { PUT_ATTRIBUTES, IMPORT }: typeof SETUP_WRITE_HEADER = SETUP_WRITE_HEADER;
 
 describe('runSetupCommand session', () => {
   it('refuses a card swapped between discovery and the session, before writing anything', async () => {

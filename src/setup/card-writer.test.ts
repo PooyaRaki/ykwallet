@@ -32,7 +32,7 @@ const {
   PUT_GENERATION_TIME,
   PUT_UIF,
   PUT_PW_STATUS,
-} = SETUP_WRITE_HEADER;
+}: typeof SETUP_WRITE_HEADER = SETUP_WRITE_HEADER;
 
 describe('writeSetup', () => {
   it('writes a full plan in order, and the card then passes the check', async () => {

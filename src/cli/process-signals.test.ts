@@ -3,8 +3,9 @@ import process from 'node:process';
 import { EXIT_CODE_BY_SIGNAL } from '#src/cli/cli.constants.ts';
 import { createProcessSignals } from '#src/cli/process-signals.ts';
 import { fakeByte } from '#src/testing/faker.ts';
+import type { TerminationSignal } from '#src/types/cli.types.ts';
 
-const handledSignals = [...EXIT_CODE_BY_SIGNAL.keys()];
+const handledSignals: TerminationSignal[] = [...EXIT_CODE_BY_SIGNAL.keys()];
 
 describe('createProcessSignals', () => {
   it.each(handledSignals)('installs and removes a %s listener on the real process', (signal) => {

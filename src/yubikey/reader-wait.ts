@@ -105,7 +105,9 @@ export function waitForReaders(pcsc: PcscContext, wait: ReaderWait): Promise<Pcs
         reader.on('error', ignoreError);
         return;
       }
-      cleanups.push(watchReader(reader, { onStatus, onEnd: (gone) => present.delete(gone.name), onError: finish }));
+      cleanups.push(
+        watchReader(reader, { onStatus, onEnd: (gone: PcscReader) => present.delete(gone.name), onError: finish }),
+      );
     }
 
     pcsc.on('error', (error) => finish(error));

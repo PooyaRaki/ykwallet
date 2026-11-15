@@ -1,6 +1,6 @@
 import { DEFAULT_ADMIN_PIN, DEFAULT_USER_PIN } from '#src/openpgp/openpgp.constants.ts';
 import type { PinReference } from '#src/types/card.types.ts';
-import type { KeyOrigin, PinState, SettingsPlan, WriteStep } from '#src/types/setup.types.ts';
+import type { KeyOrigin, PinState, SettingsPlan } from '#src/types/setup.types.ts';
 
 /** Entropy of the mnemonic in bytes: 32 bytes (256 bits) give 24 words. */
 export const MNEMONIC_ENTROPY_BYTES = 32;
@@ -39,10 +39,10 @@ export const PINS_FACTORY_NOTE =
   'and no key was written.';
 
 /** Says what each PIN is now, by PIN and by state, for a failure once one PIN has changed. */
-export const PIN_STATE_TEXT = {
+export const PIN_STATE_TEXT: Readonly<Record<PinReference, Readonly<Record<PinState, string>>>> = {
   user: { unchanged: 'unchanged', factory: `the factory default ${DEFAULT_USER_PIN}`, new: 'the new one' },
   admin: { unchanged: 'unchanged', factory: `the factory default ${DEFAULT_ADMIN_PIN}`, new: 'the new one' },
-} as const satisfies Record<PinReference, Record<PinState, string>>;
+};
 
 /** The steps of the card write, in order. */
 export const WRITE_STEP = {
@@ -58,7 +58,7 @@ export const WRITE_STEP = {
   generationTime: { name: 'generation time', progress: 'Writing the key generation time…' },
   touch: { name: 'touch policy', progress: 'Setting the touch policy to fixed…' },
   pinOnce: { name: 'PIN once', progress: 'Making the PIN valid for one signature…' },
-} as const satisfies Record<string, WriteStep>;
+} as const;
 
 /** The settings check after a write that stopped early: only the key is checked, no setting is required. */
 export const KEY_ONLY_CHECK: SettingsPlan = { enableKdf: false, setTouchFixed: false, setPinOnce: false };
