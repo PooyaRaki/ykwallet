@@ -13,6 +13,7 @@ Rules for any agent (or human) changing this repository. They are mandatory.
 
 ## Type safety
 
+- Never suppress a lint rule in code (`// biome-ignore`, `// @ts-expect-error`, `// @ts-ignore`). Fix the code, or, when a rule must not apply, change it in [biome.json](biome.json).
 - Never cast. No `as` type assertions (including `as unknown as`, `as any`, `as Error`), no `<T>value` assertions, and no non-null `!` assertions.
 - Narrow types instead: type guards, `instanceof`, discriminated unions, `satisfies`, and zod schemas for untrusted input.
 - `as const` is allowed: it narrows a literal, it does not override the type checker.
@@ -30,7 +31,6 @@ Rules for any agent (or human) changing this repository. They are mandatory.
 
 - Order a file's imports from shortest to longest, measured on the import written as one line. Break ties alphabetically.
 - Order the names inside an import (`{ a, b }`) the same way: shortest first, ties alphabetical.
-- A `// biome-ignore` comment moves with the import below it.
 - Biome cannot sort by length, so its `organizeImports` stays off and this order is kept by hand.
 
 ## Documentation
