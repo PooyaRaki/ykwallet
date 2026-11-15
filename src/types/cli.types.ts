@@ -118,6 +118,12 @@ export interface InteractivePhase {
 export interface SignalHandlers {
   /** Tells the handlers a card session is open, so a signal resets the card before exiting. */
   readonly guardSession: SessionGuard;
+  /**
+   * Runs `work` with signals held back: the first signal that arrives is remembered (later ones are ignored) and
+   * handled as usual once `work` settles. Without a signal it returns, or rethrows, what `work` did. With a signal
+   * pending the process exits instead, so the returned promise may never settle.
+   */
+  readonly deferWhile: <T>(work: () => Promise<T>) => Promise<T>;
   /** Removes the handlers. */
   readonly remove: () => void;
 }

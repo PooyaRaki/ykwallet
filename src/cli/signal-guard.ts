@@ -26,6 +26,8 @@ async function closeWithin(close: () => Promise<void>, timeoutMs: number): Promi
  * While a card session is open (see {@link SignalHandlers.guardSession}), the first signal resets the card and
  * releases PC/SC before exiting, waiting at most `timeoutMs`; a second signal while that runs exits at once.
  *
+ * {@link SignalHandlers.deferWhile} holds the first signal back until a critical write settles, then handles it.
+ *
  * @param {ProcessSignals} signals - The process signal API (faked in tests).
  * @param {() => void} beforeExit - Runs right before exiting, e.g. to restore the terminal.
  * @param {number} [timeoutMs] - The longest wait for the session to close, in milliseconds.
@@ -39,6 +41,8 @@ export function installSignalHandlers(
 ): SignalHandlers {
   let closeSession: (() => Promise<void>) | undefined;
   let closing = false;
+  let deferring = false;
+  let pendingCode: number | undefined;
 
   /**
    * Restores the terminal, then exits.
@@ -50,15 +54,28 @@ export function installSignalHandlers(
     signals.exit(code);
   }
 
+  /**
+   * Exits at once, or first closes the open card session (once).
+   *
+   * @param {number} code - The exit code of the signal being handled.
+   */
+  function handleSignal(code: number): void {
+    if (closeSession === undefined || closing) {
+      exit(code);
+      return;
+    }
+    closing = true;
+    closeWithin(closeSession, timeoutMs).then(() => exit(code));
+  }
+
   const handlers = [...EXIT_CODE_BY_SIGNAL].map(([signal, code]) => {
-    /** Exits at once, or first closes the open card session (once). */
+    /** Handles the signal now, or remembers it (first one wins) while a critical write is deferring signals. */
     function onSignal(): void {
-      if (closeSession === undefined || closing) {
-        exit(code);
-        return;
+      if (!deferring) {
+        handleSignal(code);
+      } else if (pendingCode === undefined) {
+        pendingCode = code;
       }
-      closing = true;
-      closeWithin(closeSession, timeoutMs).then(() => exit(code));
     }
     signals.on(signal, onSignal);
     return [signal, onSignal] as const;
@@ -70,6 +87,20 @@ export function installSignalHandlers(
       return () => {
         closeSession = undefined;
       };
+    },
+    deferWhile: async (work) => {
+      deferring = true;
+      try {
+        return await work();
+      } finally {
+        deferring = false;
+        if (pendingCode !== undefined) {
+          handleSignal(pendingCode);
+          pendingCode = undefined;
+          // The process is exiting: never hand the result (or the error) back to the caller.
+          await new Promise<never>(() => undefined);
+        }
+      }
     },
     remove: () => {
       for (const [signal, onSignal] of handlers) {

@@ -95,3 +95,66 @@ describe('installSignalHandlers inside a card session', () => {
     expect(calls).toEqual([]);
   });
 });
+
+describe('installSignalHandlers deferWhile', () => {
+  it('holds a signal until the work resolves, then closes the session and exits', async () => {
+    const signals = new FakeSignals();
+    const { close, calls } = recordingClose();
+    const handlers = installSignalHandlers(signals, () => calls.push('beforeExit'), 1000);
+    handlers.guardSession(close);
+    const { promise, resolve } = Promise.withResolvers<void>();
+    handlers.deferWhile(() => promise.then(() => calls.push('work done')));
+    signals.raise('SIGTERM');
+    await Promise.resolve();
+    expect(signals.exitCodes).toEqual([]);
+    expect(calls).toEqual([]);
+    resolve();
+    expect(await signals.exited).toBe(143);
+    expect(calls).toEqual(['work done', 'close', 'beforeExit']);
+  });
+
+  it('remembers only the first signal', async () => {
+    const signals = new FakeSignals();
+    const handlers = installSignalHandlers(signals, () => undefined, 1000);
+    const { promise, resolve } = Promise.withResolvers<void>();
+    handlers.deferWhile(() => promise);
+    signals.raise('SIGHUP');
+    signals.raise('SIGINT');
+    resolve();
+    expect(await signals.exited).toBe(129);
+    expect(signals.exitCodes).toEqual([129]);
+  });
+
+  it('returns the value of the work and does not exit when no signal arrives', async () => {
+    const signals = new FakeSignals();
+    const handlers = installSignalHandlers(signals, () => undefined, 1000);
+    const value = faker.string.alphanumeric(8);
+    expect(await handlers.deferWhile(() => Promise.resolve(value))).toBe(value);
+    expect(signals.exitCodes).toEqual([]);
+  });
+
+  it('rethrows the error of the work when no signal arrives', async () => {
+    const signals = new FakeSignals();
+    const handlers = installSignalHandlers(signals, () => undefined, 1000);
+    const message = faker.lorem.sentence();
+    await expect(handlers.deferWhile(() => Promise.reject(new Error(message)))).rejects.toThrow(message);
+  });
+
+  it('still exits with the signal code when the work rejects', async () => {
+    const signals = new FakeSignals();
+    const handlers = installSignalHandlers(signals, () => undefined, 1000);
+    const { promise, reject } = Promise.withResolvers<void>();
+    handlers.deferWhile(() => promise);
+    signals.raise('SIGINT');
+    reject(new Error(faker.lorem.sentence()));
+    expect(await signals.exited).toBe(130);
+  });
+
+  it('handles signals immediately again after the work settles', async () => {
+    const signals = new FakeSignals();
+    const handlers = installSignalHandlers(signals, () => undefined, 1000);
+    await handlers.deferWhile(() => Promise.resolve());
+    signals.raise('SIGHUP');
+    expect(await signals.exited).toBe(129);
+  });
+});
