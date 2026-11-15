@@ -1,50 +1,50 @@
 // The `bun setup` command. Read `runSetupCommand` (at the bottom) first: it lists the whole flow, step by step.
 import { publicKeyToAddress } from 'viem/accounts';
-import { SETUP_COMMANDS } from '#src/apdu/apdu.constants.ts';
-import { EXIT_CODE, PIN_TRIES_COPY } from '#src/cli/cli.constants.ts';
-import { askKeyOrigin, confirmNoBackup } from '#src/cli/key-origin.ts';
-import { selectYubiKey } from '#src/cli/key-selection.ts';
-import { RawTerminal } from '#src/cli/raw-terminal.ts';
-import { reportFailure } from '#src/cli/report-failure.ts';
 import { showSeed } from '#src/cli/seed-display.ts';
-import { askSettings } from '#src/cli/setup-choices.ts';
-import { askYesNo, confirmOverwrite } from '#src/cli/setup-confirm.ts';
-import { askPassphrase, readPinPlan } from '#src/cli/setup-secrets.ts';
-import {
-  FAILED_STEP_ADVICE,
-  KEY_ON_CARD_PREFIX,
-  MILLISECONDS_PER_SECOND,
-  POLICY_REMINDER_PREFIX,
-  RETRY_KEY_QUESTION,
-  SAFE_OWNER_NOTE,
-  SETTING_NOT_ON_ADVICE,
-  SETTING_NOT_ON_SUFFIX,
-  SETUP_USAGE,
-} from '#src/cli/setup.constants.ts';
-import { installSignalHandlers } from '#src/cli/signal-guard.ts';
-import { writeSetup } from '#src/setup/card-writer.ts';
-import { createMnemonic, deriveSigningKey } from '#src/setup/seed.ts';
+import { RawTerminal } from '#src/cli/raw-terminal.ts';
 import { checkSetup } from '#src/setup/setup-check.ts';
-import { KEY_ONLY_CHECK } from '#src/setup/setup.constants.ts';
-import { formatFirmware, isFirmwareOlderThan } from '#src/yubikey/firmware.ts';
-import { discoverSetupCandidates, readSlotIdentity } from '#src/yubikey/yubikey.discovery.ts';
-import { DEFAULT_READER_TIMING, MIN_SAFE_FIRMWARE } from '#src/yubikey/yubikey.constants.ts';
-import { withYubiKeySession } from '#src/yubikey/yubikey.session.ts';
-import { bufferToHex } from '#src/utils/encoding/hex.ts';
+import { writeSetup } from '#src/setup/card-writer.ts';
+import { askSettings } from '#src/cli/setup-choices.ts';
 import type { Transmit } from '#src/types/apdu.types.ts';
+import { bufferToHex } from '#src/utils/encoding/hex.ts';
+import { selectYubiKey } from '#src/cli/key-selection.ts';
+import { reportFailure } from '#src/cli/report-failure.ts';
+import { SETUP_COMMANDS } from '#src/apdu/apdu.constants.ts';
+import { KEY_ONLY_CHECK } from '#src/setup/setup.constants.ts';
 import type { InteractivePhase } from '#src/types/cli.types.ts';
+import { installSignalHandlers } from '#src/cli/signal-guard.ts';
+import { withYubiKeySession } from '#src/yubikey/yubikey.session.ts';
+import { EXIT_CODE, PIN_TRIES_COPY } from '#src/cli/cli.constants.ts';
+import { createMnemonic, deriveSigningKey } from '#src/setup/seed.ts';
+import { askKeyOrigin, confirmNoBackup } from '#src/cli/key-origin.ts';
+import { askYesNo, confirmOverwrite } from '#src/cli/setup-confirm.ts';
+import { readPinPlan, askPassphrase } from '#src/cli/setup-secrets.ts';
 import type { CardInfo, SelectableYubiKey } from '#src/types/yubikey.types.ts';
+import { formatFirmware, isFirmwareOlderThan } from '#src/yubikey/firmware.ts';
+import { MIN_SAFE_FIRMWARE, DEFAULT_READER_TIMING } from '#src/yubikey/yubikey.constants.ts';
+import { readSlotIdentity, discoverSetupCandidates } from '#src/yubikey/yubikey.discovery.ts';
 import type {
-  DerivedKey,
+  PinPlan,
   KeyOrigin,
   KeySource,
-  PinPlan,
+  DerivedKey,
+  WriteHooks,
+  SetupResult,
   SetupChoices,
   SetupDependencies,
-  SetupResult,
   SetupSessionContext,
-  WriteHooks,
 } from '#src/types/setup.types.ts';
+import {
+  SETUP_USAGE,
+  SAFE_OWNER_NOTE,
+  FAILED_STEP_ADVICE,
+  KEY_ON_CARD_PREFIX,
+  RETRY_KEY_QUESTION,
+  SETTING_NOT_ON_ADVICE,
+  SETTING_NOT_ON_SUFFIX,
+  POLICY_REMINDER_PREFIX,
+  MILLISECONDS_PER_SECOND,
+} from '#src/cli/setup.constants.ts';
 
 /**
  * Refuses a card that setup must not write: another card than the one selected, firmware older than 5.7.0

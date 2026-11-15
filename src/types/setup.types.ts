@@ -1,10 +1,10 @@
 import type { Address } from 'viem';
-import type { SealedSecret } from '#src/secrets/sealed-secret.ts';
 import type { KdfParameters } from '#src/types/card.types.ts';
 import type { RandomBytes } from '#src/types/random.types.ts';
-import type { CliDependencies, PromptIo, SignalHandlers } from '#src/types/cli.types.ts';
-import type { SelectableYubiKey } from '#src/types/yubikey.types.ts';
 import type { WRITE_STEP } from '#src/setup/setup.constants.ts';
+import type { SealedSecret } from '#src/secrets/sealed-secret.ts';
+import type { SelectableYubiKey } from '#src/types/yubikey.types.ts';
+import type { PromptIo, SignalHandlers, CliDependencies } from '#src/types/cli.types.ts';
 
 /** The signing key derived from a mnemonic. */
 export interface DerivedKey {

@@ -1,6 +1,6 @@
-import { describe, expect, test as it } from 'bun:test';
-import { RawTerminal } from '#src/cli/raw-terminal.ts';
 import { faker } from '@faker-js/faker';
+import { RawTerminal } from '#src/cli/raw-terminal.ts';
+import { expect, describe, test as it } from 'bun:test';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 
 /** The prompt used by {@link readLine} (random per run). */

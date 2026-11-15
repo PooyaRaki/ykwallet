@@ -1,12 +1,12 @@
-import { describe, expect, test as it } from 'bun:test';
-import { formatSeed, showSeed } from '#src/cli/seed-display.ts';
-import { InputCancelledError } from '#src/cli/input-cancelled-error.ts';
-import { RawTerminal } from '#src/cli/raw-terminal.ts';
-import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import { asError } from '#src/testing/as-error.ts';
-import { failureOf, runPrompt } from '#src/testing/prompt-run.ts';
 import { fakeMnemonic } from '#src/testing/faker.ts';
+import { RawTerminal } from '#src/cli/raw-terminal.ts';
+import { expect, describe, test as it } from 'bun:test';
 import { CLEAR_SCREEN } from '#src/cli/setup.constants.ts';
+import { FakeTerminal } from '#src/testing/fake-terminal.ts';
+import { showSeed, formatSeed } from '#src/cli/seed-display.ts';
+import { failureOf, runPrompt } from '#src/testing/prompt-run.ts';
+import { InputCancelledError } from '#src/cli/input-cancelled-error.ts';
 
 const mnemonic = fakeMnemonic();
 

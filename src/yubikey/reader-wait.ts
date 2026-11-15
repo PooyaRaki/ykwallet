@@ -1,4 +1,4 @@
-import type { PcscContext, PcscReader, PcscReaderStatus, ReaderEvents, ReaderWait } from '#src/types/yubikey.types.ts';
+import type { PcscReader, ReaderWait, PcscContext, ReaderEvents, PcscReaderStatus } from '#src/types/yubikey.types.ts';
 
 /** Error listener for readers this tool does not use: an `error` event without a listener would crash the process. */
 function ignoreError(): void {

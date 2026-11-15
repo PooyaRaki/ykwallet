@@ -1,6 +1,6 @@
-import { describe, expect, test as it } from 'bun:test';
-import { fakeSetupPlan, seedKeyOf } from '#src/testing/fake-setup-plan.ts';
 import { fakeBytes } from '#src/testing/faker.ts';
+import { expect, describe, test as it } from 'bun:test';
+import { seedKeyOf, fakeSetupPlan } from '#src/testing/fake-setup-plan.ts';
 
 describe('seedKeyOf', () => {
   it('gives the key of a seed plan', () => {

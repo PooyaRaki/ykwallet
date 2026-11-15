@@ -1,12 +1,12 @@
-import { describe, expect, test as it } from 'bun:test';
-import { computeFingerprint } from '#src/openpgp/fingerprint.ts';
 import { writeSetup } from '#src/setup/card-writer.ts';
-import { KEY_ABANDONED_MESSAGE, WRITE_STEP } from '#src/setup/setup.constants.ts';
+import { expect, describe, test as it } from 'bun:test';
+import type { SetupPlan } from '#src/types/setup.types.ts';
 import { fakeSetupCard } from '#src/testing/fake-setup-card.ts';
 import { fakeSetupPlan } from '#src/testing/fake-setup-plan.ts';
-import { recordingHooks, signalHoldLog } from '#src/testing/recording-hooks.ts';
+import { computeFingerprint } from '#src/openpgp/fingerprint.ts';
 import { SETUP_WRITE_HEADER } from '#src/testing/testing.constants.ts';
-import type { SetupPlan } from '#src/types/setup.types.ts';
+import { signalHoldLog, recordingHooks } from '#src/testing/recording-hooks.ts';
+import { WRITE_STEP, KEY_ABANDONED_MESSAGE } from '#src/setup/setup.constants.ts';
 
 const { VERIFY_PW3, PUT_ATTRIBUTES, GENERATE, PUT_FINGERPRINT, PUT_GENERATION_TIME }: typeof SETUP_WRITE_HEADER =
   SETUP_WRITE_HEADER;

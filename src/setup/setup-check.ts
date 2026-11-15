@@ -1,13 +1,13 @@
-import { isAddressEqual, type Address } from 'viem';
 import { publicKeyToAddress } from 'viem/accounts';
-import { readSignaturePublicKey } from '#src/openpgp/openpgp.commands.ts';
-import { KEY_MISMATCH_MESSAGE, WRITE_STEP } from '#src/setup/setup.constants.ts';
+import { type Address, isAddressEqual } from 'viem';
+import type { Transmit } from '#src/types/apdu.types.ts';
 import { bufferToHex } from '#src/utils/encoding/hex.ts';
 import { readCardInfo } from '#src/yubikey/card-info.ts';
-import { evaluateCardPolicy } from '#src/yubikey/card-policy.ts';
-import type { Transmit } from '#src/types/apdu.types.ts';
-import type { KeyOrigin, SettingsPlan, SetupCheck } from '#src/types/setup.types.ts';
 import type { CardInfo } from '#src/types/yubikey.types.ts';
+import { evaluateCardPolicy } from '#src/yubikey/card-policy.ts';
+import { readSignaturePublicKey } from '#src/openpgp/openpgp.commands.ts';
+import { WRITE_STEP, KEY_MISMATCH_MESSAGE } from '#src/setup/setup.constants.ts';
+import type { KeyOrigin, SetupCheck, SettingsPlan } from '#src/types/setup.types.ts';
 
 /**
  * Finds the first chosen setting that does not read back as on.

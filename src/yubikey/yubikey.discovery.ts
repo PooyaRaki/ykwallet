@@ -1,21 +1,21 @@
 import { publicKeyToAddress } from 'viem/accounts';
-import { ApduStatusError } from '#src/apdu/apdu.response.ts';
-import { bufferToHex } from '#src/utils/encoding/hex.ts';
 import type { Transmit } from '#src/types/apdu.types.ts';
+import { bufferToHex } from '#src/utils/encoding/hex.ts';
 import { readCardInfo } from '#src/yubikey/card-info.ts';
-import { probeYubiKeyReaders } from '#src/yubikey/yubikey.probe.ts';
+import { ApduStatusError } from '#src/apdu/apdu.response.ts';
 import { DATA_OBJECT_TAG } from '#src/openpgp/card.constants.ts';
-import { EMPTY_SLOT_MESSAGE } from '#src/yubikey/yubikey.constants.ts';
+import { probeYubiKeyReaders } from '#src/yubikey/yubikey.probe.ts';
 import { parseSignatureFingerprint } from '#src/openpgp/card-data.ts';
-import { getData, readSignaturePublicKey, selectOpenPgp } from '#src/openpgp/openpgp.commands.ts';
+import { EMPTY_SLOT_MESSAGE } from '#src/yubikey/yubikey.constants.ts';
+import { getData, selectOpenPgp, readSignaturePublicKey } from '#src/openpgp/openpgp.commands.ts';
 import type {
   KeyIdentity,
-  SlotIdentity,
   PcscFactory,
   ReaderTiming,
+  SlotIdentity,
   DiscoveredYubiKey,
-  SelectableYubiKey,
   ReaderProbeResult,
+  SelectableYubiKey,
 } from '#src/types/yubikey.types.ts';
 
 /**

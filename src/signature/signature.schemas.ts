@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { lowerCaseHex } from '#src/utils/encoding/hex.ts';
 import { isValidScalar } from '#src/signature/scalar.ts';
+import { lowerCaseHex } from '#src/utils/encoding/hex.ts';
 import { bufferOfLength } from '#src/utils/encoding/buffer.schemas.ts';
 import { SCALAR_BYTES, RAW_SIGNATURE_BYTES, HASH32_DIGITS_PATTERN } from '#src/signature/signature.constants.ts';
 

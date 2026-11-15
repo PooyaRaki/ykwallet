@@ -1,5 +1,5 @@
-import { HEX_RADIX } from '#src/utils/encoding/encoding.constants.ts';
 import { UNPRINTABLE } from '#src/utils/text/printable.constants.ts';
+import { HEX_RADIX } from '#src/utils/encoding/encoding.constants.ts';
 /**
  * Makes untrusted text safe to print on a terminal: every unprintable code point is replaced by a visible
  * `\u{…}` escape, so it can neither run terminal escape sequences nor hide or reorder what is shown.

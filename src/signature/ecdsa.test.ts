@@ -1,7 +1,7 @@
-import { describe, expect, test as it } from 'bun:test';
-import { parseRawSignature, toLowS } from '#src/signature/ecdsa.ts';
-import { SECP256K1_HALF_N, SECP256K1_N } from '#src/signature/signature.constants.ts';
 import { fakeBytes } from '#src/testing/faker.ts';
+import { expect, describe, test as it } from 'bun:test';
+import { toLowS, parseRawSignature } from '#src/signature/ecdsa.ts';
+import { SECP256K1_N, SECP256K1_HALF_N } from '#src/signature/signature.constants.ts';
 
 describe('toLowS', () => {
   it('keeps a low s and flips a high s', () => {

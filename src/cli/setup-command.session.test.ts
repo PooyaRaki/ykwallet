@@ -1,12 +1,12 @@
-import { describe, expect, test as it } from 'bun:test';
+import { fakeReaderName } from '#src/testing/faker.ts';
+import { expect, describe, test as it } from 'bun:test';
 import { FakeReader } from '#src/testing/fake-reader.ts';
 import { FakeSignals } from '#src/testing/fake-signals.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
-import { fakeSetupCard } from '#src/testing/fake-setup-card.ts';
-import { fakeReaderName } from '#src/testing/faker.ts';
 import { allResetAndReleased } from '#src/testing/sign-run.ts';
-import { plainSetupAnswers, runSetup, writeHeaders } from '#src/testing/setup-run.ts';
+import { fakeSetupCard } from '#src/testing/fake-setup-card.ts';
 import { SETUP_WRITE_HEADER } from '#src/testing/testing.constants.ts';
+import { runSetup, writeHeaders, plainSetupAnswers } from '#src/testing/setup-run.ts';
 
 const { PUT_ATTRIBUTES, IMPORT }: typeof SETUP_WRITE_HEADER = SETUP_WRITE_HEADER;
 

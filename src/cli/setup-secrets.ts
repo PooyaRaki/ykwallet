@@ -1,26 +1,26 @@
-import { confirmPinTries } from '#src/cli/pin-tries.ts';
 import { askYesNo } from '#src/cli/setup-confirm.ts';
-import { readMaskedInput } from '#src/cli/tty-input.ts';
-import { PRINTABLE_ASCII } from '#src/cli/cli.constants.ts';
-import {
-  ADMIN_PIN_LENGTH_MESSAGE,
-  ADMIN_PIN_PROMPT,
-  ENTRIES_DIFFER_MESSAGE,
-  NEW_PIN_RULES,
-  NEW_USER_PIN_QUESTION,
-  PASSPHRASE_EXPLANATION,
-  PASSPHRASE_LENGTH_MESSAGE,
-  PASSPHRASE_MAX_LENGTH,
-  PASSPHRASE_NOT_ASCII_MESSAGE,
-  PASSPHRASE_QUESTION,
-  PASSPHRASE_REQUEST,
-} from '#src/cli/setup.constants.ts';
-import { DEFAULT_ADMIN_PIN, PW3_MAX_LENGTH } from '#src/openpgp/openpgp.constants.ts';
-import { isValidAdminPinLength } from '#src/openpgp/openpgp.validators.ts';
 import type { PromptIo } from '#src/types/cli.types.ts';
-import type { PinReference } from '#src/types/card.types.ts';
+import { confirmPinTries } from '#src/cli/pin-tries.ts';
+import { readMaskedInput } from '#src/cli/tty-input.ts';
 import type { CardInfo } from '#src/types/yubikey.types.ts';
-import type { ConfirmedEntryRequest, PinPlan, SettingsPlan } from '#src/types/setup.types.ts';
+import { PRINTABLE_ASCII } from '#src/cli/cli.constants.ts';
+import type { PinReference } from '#src/types/card.types.ts';
+import { isValidAdminPinLength } from '#src/openpgp/openpgp.validators.ts';
+import { PW3_MAX_LENGTH, DEFAULT_ADMIN_PIN } from '#src/openpgp/openpgp.constants.ts';
+import type { PinPlan, SettingsPlan, ConfirmedEntryRequest } from '#src/types/setup.types.ts';
+import {
+  NEW_PIN_RULES,
+  ADMIN_PIN_PROMPT,
+  PASSPHRASE_REQUEST,
+  PASSPHRASE_QUESTION,
+  NEW_USER_PIN_QUESTION,
+  PASSPHRASE_MAX_LENGTH,
+  ENTRIES_DIFFER_MESSAGE,
+  PASSPHRASE_EXPLANATION,
+  ADMIN_PIN_LENGTH_MESSAGE,
+  PASSPHRASE_LENGTH_MESSAGE,
+  PASSPHRASE_NOT_ASCII_MESSAGE,
+} from '#src/cli/setup.constants.ts';
 
 /**
  * Reads a secret twice and checks it. Every buffer that is not returned is zeroed, also when a read or a check throws.

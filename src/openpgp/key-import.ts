@@ -1,5 +1,5 @@
-import { KEY_IMPORT_HEADER, SECP256K1_KEY_BYTES } from '#src/openpgp/openpgp.constants.ts';
 import type { SealedSecret } from '#src/secrets/sealed-secret.ts';
+import { KEY_IMPORT_HEADER, SECP256K1_KEY_BYTES } from '#src/openpgp/openpgp.constants.ts';
 
 /**
  * Builds the PUT DATA payload that imports a secp256k1 private key into the signature slot.

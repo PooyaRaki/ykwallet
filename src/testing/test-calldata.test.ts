@@ -1,9 +1,9 @@
-import { describe, expect, test as it } from 'bun:test';
 import { faker } from '@faker-js/faker';
 import { encodeFunctionData } from 'viem';
-import { encodeTestCall } from '#src/testing/test-calldata.ts';
-import { testAbi } from '#src/testing/test-abi.constants.ts';
 import { fakeAddress } from '#src/testing/faker.ts';
+import { expect, describe, test as it } from 'bun:test';
+import { testAbi } from '#src/testing/test-abi.constants.ts';
+import { encodeTestCall } from '#src/testing/test-calldata.ts';
 
 describe('encodeTestCall', () => {
   it('encodes like viem', () => {

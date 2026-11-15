@@ -1,7 +1,7 @@
-import type { AllowedCommand, Transmit } from '#src/types/apdu.types.ts';
-import { assertAllowedApdu } from '#src/apdu/apdu.allowlist.ts';
 import type { PcscReader } from '#src/types/yubikey.types.ts';
+import { assertAllowedApdu } from '#src/apdu/apdu.allowlist.ts';
 import { MAX_RESPONSE_LENGTH } from '#src/yubikey/yubikey.constants.ts';
+import type { Transmit, AllowedCommand } from '#src/types/apdu.types.ts';
 
 /**
  * Connects to the card in a reader with exclusive access.

@@ -1,11 +1,11 @@
-import { describe, expect, test as it } from 'bun:test';
 import { publicKeyToAddress } from 'viem/accounts';
+import { hexBytes } from '#src/testing/hex-bytes.ts';
+import { expect, describe, test as it } from 'bun:test';
+import { bufferToHex } from '#src/utils/encoding/hex.ts';
 import { fakeSetupCard } from '#src/testing/fake-setup-card.ts';
 import { fakeBytes, fakePublicKey } from '#src/testing/faker.ts';
-import { bufferToHex } from '#src/utils/encoding/hex.ts';
-import { readSlotIdentity } from '#src/yubikey/yubikey.discovery.ts';
-import { hexBytes } from '#src/testing/hex-bytes.ts';
 import { createKdfDo, derivePinVerifier } from '#src/openpgp/kdf.ts';
+import { readSlotIdentity } from '#src/yubikey/yubikey.discovery.ts';
 import { DEFAULT_ADMIN_PIN } from '#src/openpgp/openpgp.constants.ts';
 
 /**

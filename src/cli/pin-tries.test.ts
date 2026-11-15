@@ -1,10 +1,10 @@
-import { describe, expect, test as it } from 'bun:test';
-import { confirmPinTries } from '#src/cli/pin-tries.ts';
-import { InputCancelledError } from '#src/cli/input-cancelled-error.ts';
 import { fakePin } from '#src/testing/faker.ts';
 import { asError } from '#src/testing/as-error.ts';
 import { runPrompt } from '#src/testing/prompt-run.ts';
+import { confirmPinTries } from '#src/cli/pin-tries.ts';
+import { expect, describe, test as it } from 'bun:test';
 import type { PinReference } from '#src/types/card.types.ts';
+import { InputCancelledError } from '#src/cli/input-cancelled-error.ts';
 
 const lastTryPrompt =
   'Only 1 PIN try left: a wrong PIN blocks the PIN. Type "yes" to enter the PIN (anything else aborts): ';

@@ -1,7 +1,7 @@
 import { spyOn } from 'bun:test';
 import { RawTerminal } from '#src/cli/raw-terminal.ts';
-import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import type { PromptIo } from '#src/types/cli.types.ts';
+import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 
 /** What a scripted prompt run produced. */
 export interface PromptRun<T> {

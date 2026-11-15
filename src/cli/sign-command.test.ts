@@ -1,17 +1,17 @@
-import { describe, expect, test as it } from 'bun:test';
 import type { Hex } from 'viem';
-import { runSignCommand } from '#src/cli/sign-command.ts';
+import { fakeCard } from '#src/testing/fake-card.ts';
+import { char, escaped } from '#src/testing/unicode.ts';
+import { expect, describe, test as it } from 'bun:test';
 import { FakeOutput } from '#src/testing/fake-output.ts';
 import { FakeReader } from '#src/testing/fake-reader.ts';
-import { FakeTerminal } from '#src/testing/fake-terminal.ts';
+import { runSignCommand } from '#src/cli/sign-command.ts';
 import { FakeSignals } from '#src/testing/fake-signals.ts';
-import { fakeCard } from '#src/testing/fake-card.ts';
-import { allResetAndReleased, runSign, signerOf } from '#src/testing/sign-run.ts';
-import { parseSigningRequest } from '#src/safe/safe-transaction.ts';
+import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import { transactionJson } from '#src/testing/safe-tx-fixture.ts';
+import { parseSigningRequest } from '#src/safe/safe-transaction.ts';
 import { CODE_POINT as CP } from '#src/testing/testing.constants.ts';
-import { char, escaped } from '#src/testing/unicode.ts';
-import { fakeBytes, fakePin, fakeReaderName, fakeReaderNames, fakeSerial } from '#src/testing/faker.ts';
+import { runSign, signerOf, allResetAndReleased } from '#src/testing/sign-run.ts';
+import { fakePin, fakeBytes, fakeSerial, fakeReaderName, fakeReaderNames } from '#src/testing/faker.ts';
 
 const txJson = JSON.stringify(transactionJson());
 const { hash } = parseSigningRequest(txJson);

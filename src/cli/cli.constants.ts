@@ -1,5 +1,5 @@
-import type { PinTriesCopy, TerminationSignal } from '#src/types/cli.types.ts';
 import type { PinReference } from '#src/types/card.types.ts';
+import type { PinTriesCopy, TerminationSignal } from '#src/types/cli.types.ts';
 /** Keystroke bytes the raw terminal readers act on. */
 export const KEY = {
   CARRIAGE_RETURN: 0x0d,

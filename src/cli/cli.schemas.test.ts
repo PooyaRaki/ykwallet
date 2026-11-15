@@ -1,5 +1,5 @@
-import { describe, expect, test as it } from 'bun:test';
 import { faker } from '@faker-js/faker';
+import { expect, describe, test as it } from 'bun:test';
 import { listChoiceSchema } from '#src/cli/cli.schemas.ts';
 
 describe('listChoiceSchema', () => {

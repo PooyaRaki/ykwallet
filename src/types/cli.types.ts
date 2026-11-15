@@ -1,7 +1,7 @@
-import type { RawTerminal } from '#src/cli/raw-terminal.ts';
-import type { AvailableYubiKey, PcscFactory, ReaderTiming, SessionGuard } from '#src/types/yubikey.types.ts';
-import type { SigningRequest } from '#src/types/safe.types.ts';
 import type { Hex } from 'viem';
+import type { RawTerminal } from '#src/cli/raw-terminal.ts';
+import type { SigningRequest } from '#src/types/safe.types.ts';
+import type { PcscFactory, ReaderTiming, SessionGuard, AvailableYubiKey } from '#src/types/yubikey.types.ts';
 
 /** The terminal input stream (process.stdin in production, a fake in tests). */
 export interface TerminalInput {

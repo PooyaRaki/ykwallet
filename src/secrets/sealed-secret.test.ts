@@ -1,7 +1,7 @@
-import { describe, expect, mock, it } from 'bun:test';
 import { faker } from '@faker-js/faker';
-import { SealedSecret } from '#src/secrets/sealed-secret.ts';
 import { fakeBytes } from '#src/testing/faker.ts';
+import { it, mock, expect, describe } from 'bun:test';
+import { SealedSecret } from '#src/secrets/sealed-secret.ts';
 
 describe('SealedSecret', () => {
   it('opens the plaintext into the target at the offset and leaves other bytes alone', () => {

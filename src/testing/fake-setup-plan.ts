@@ -1,8 +1,8 @@
 import { secp256k1 } from '@noble/curves/secp256k1';
 import { KDF_NONE } from '#src/openpgp/card.constants.ts';
 import { SealedSecret } from '#src/secrets/sealed-secret.ts';
+import type { SetupPlan, DerivedKey } from '#src/types/setup.types.ts';
 import { fakeBytes, fakeNewPin, fakeTimestamp } from '#src/testing/faker.ts';
-import type { DerivedKey, SetupPlan } from '#src/types/setup.types.ts';
 
 /**
  * A random signing key, sealed as setup derives it.

@@ -1,14 +1,14 @@
-import { describe, expect, test as it } from 'bun:test';
-import { askPassphrase, readNewPin, readPinPlan } from '#src/cli/setup-secrets.ts';
-import { InputCancelledError } from '#src/cli/input-cancelled-error.ts';
-import { fakeCardInfo } from '#src/testing/fake-card-info.ts';
-import { allZeroed, failureOf, runPrompt, successOf, withAllocations } from '#src/testing/prompt-run.ts';
-import { fakeNewPin, fakePassphrase } from '#src/testing/faker.ts';
-import { asError } from '#src/testing/as-error.ts';
 import { faker } from '@faker-js/faker';
+import { asError } from '#src/testing/as-error.ts';
+import { expect, describe, test as it } from 'bun:test';
 import type { SettingsPlan } from '#src/types/setup.types.ts';
-import { DEFAULT_ADMIN_PIN, DEFAULT_USER_PIN } from '#src/openpgp/openpgp.constants.ts';
+import { fakeCardInfo } from '#src/testing/fake-card-info.ts';
+import { fakeNewPin, fakePassphrase } from '#src/testing/faker.ts';
 import { ADMIN_PIN_LENGTH_MESSAGE } from '#src/cli/setup.constants.ts';
+import { InputCancelledError } from '#src/cli/input-cancelled-error.ts';
+import { readNewPin, readPinPlan, askPassphrase } from '#src/cli/setup-secrets.ts';
+import { DEFAULT_USER_PIN, DEFAULT_ADMIN_PIN } from '#src/openpgp/openpgp.constants.ts';
+import { allZeroed, failureOf, runPrompt, successOf, withAllocations } from '#src/testing/prompt-run.ts';
 
 const noSettings: SettingsPlan = { enableKdf: false, setTouchFixed: false, setPinOnce: false };
 const kdfSettings: SettingsPlan = { ...noSettings, enableKdf: true };

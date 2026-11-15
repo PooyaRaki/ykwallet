@@ -1,6 +1,6 @@
-import { describe, expect, test as it } from 'bun:test';
 import { faker } from '@faker-js/faker';
 import { fakeMnemonic } from '#src/testing/faker.ts';
+import { expect, describe, test as it } from 'bun:test';
 import { mnemonicRuns } from '#src/testing/setup-run.ts';
 
 describe('mnemonicRuns', () => {

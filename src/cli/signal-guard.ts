@@ -1,5 +1,5 @@
 import type { ProcessSignals, SignalHandlers } from '#src/types/cli.types.ts';
-import { SIGNAL_CLOSE_TIMEOUT_MS, EXIT_CODE_BY_SIGNAL } from '#src/cli/cli.constants.ts';
+import { EXIT_CODE_BY_SIGNAL, SIGNAL_CLOSE_TIMEOUT_MS } from '#src/cli/cli.constants.ts';
 
 /**
  * Waits for `close` to settle, or for the timeout, whichever comes first. Never rejects.

@@ -1,9 +1,9 @@
-import { describe, expect, test as it } from 'bun:test';
 import { faker } from '@faker-js/faker';
-import { toPrintable } from '#src/utils/text/printable.ts';
 import { fakeReaderName } from '#src/testing/faker.ts';
-import { CODE_POINT as CP, PRINTABLE_ASCII } from '#src/testing/testing.constants.ts';
 import { char, escaped } from '#src/testing/unicode.ts';
+import { expect, describe, test as it } from 'bun:test';
+import { toPrintable } from '#src/utils/text/printable.ts';
+import { PRINTABLE_ASCII, CODE_POINT as CP } from '#src/testing/testing.constants.ts';
 
 describe('toPrintable', () => {
   it('keeps printable ASCII and printable Unicode unchanged', () => {

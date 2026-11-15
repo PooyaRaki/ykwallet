@@ -1,9 +1,9 @@
-import { describe, expect, test as it } from 'bun:test';
+import { asError } from '#src/testing/as-error.ts';
+import { expect, describe, test as it } from 'bun:test';
 import { askKeyOrigin, confirmNoBackup } from '#src/cli/key-origin.ts';
 import { InputCancelledError } from '#src/cli/input-cancelled-error.ts';
-import { KEY_ORIGIN_PROMPT, KEY_ORIGIN_QUESTION, NO_BACKUP_QUESTION } from '#src/cli/setup.constants.ts';
-import { asError } from '#src/testing/as-error.ts';
 import { failureOf, runPrompt, successOf } from '#src/testing/prompt-run.ts';
+import { KEY_ORIGIN_PROMPT, NO_BACKUP_QUESTION, KEY_ORIGIN_QUESTION } from '#src/cli/setup.constants.ts';
 
 describe('askKeyOrigin', () => {
   it.each([

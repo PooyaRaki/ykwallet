@@ -1,7 +1,7 @@
-import { describe, expect, test as it } from 'bun:test';
+import { expect, describe, test as it } from 'bun:test';
 import type { CardInfo } from '#src/types/yubikey.types.ts';
 import { fakeBytes, fakeSerial } from '#src/testing/faker.ts';
-import { describeCardRecommendations, evaluateCardPolicy } from '#src/yubikey/card-policy.ts';
+import { evaluateCardPolicy, describeCardRecommendations } from '#src/yubikey/card-policy.ts';
 
 const secure: CardInfo = {
   serial: fakeSerial(),

@@ -1,9 +1,9 @@
 import { askYesNo } from '#src/cli/setup-confirm.ts';
-import { SETTING_COPY, SETTINGS_INTRO } from '#src/cli/setup.constants.ts';
-import { REQUIRED_TOUCH_POLICIES } from '#src/yubikey/yubikey.constants.ts';
 import type { PromptIo } from '#src/types/cli.types.ts';
 import type { CardInfo } from '#src/types/yubikey.types.ts';
 import type { SettingCopy, SettingsPlan } from '#src/types/setup.types.ts';
+import { SETTING_COPY, SETTINGS_INTRO } from '#src/cli/setup.constants.ts';
+import { REQUIRED_TOUCH_POLICIES } from '#src/yubikey/yubikey.constants.ts';
 
 /**
  * Offers one setting: says it is already on, or asks whether to switch it on (default no).

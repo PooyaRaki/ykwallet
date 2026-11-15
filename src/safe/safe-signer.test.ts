@@ -1,8 +1,8 @@
-import { describe, expect, test as it } from 'bun:test';
 import { type Hex, recoverAddress } from 'viem';
-import { signSafeTxHash } from '#src/safe/safe-signer.ts';
 import { fakeCard } from '#src/testing/fake-card.ts';
-import { fakeHash, fakePin } from '#src/testing/faker.ts';
+import { expect, describe, test as it } from 'bun:test';
+import { fakePin, fakeHash } from '#src/testing/faker.ts';
+import { signSafeTxHash } from '#src/safe/safe-signer.ts';
 
 const hash: Hex = fakeHash();
 

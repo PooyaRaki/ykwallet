@@ -1,8 +1,8 @@
 import { EXIT_CODE } from '#src/cli/cli.constants.ts';
-import { InputCancelledError } from '#src/cli/input-cancelled-error.ts';
-import { errorMessage } from '#src/utils/text/error-message.ts';
-import { toPrintable } from '#src/utils/text/printable.ts';
 import type { TextOutput } from '#src/types/cli.types.ts';
+import { toPrintable } from '#src/utils/text/printable.ts';
+import { errorMessage } from '#src/utils/text/error-message.ts';
+import { InputCancelledError } from '#src/cli/input-cancelled-error.ts';
 
 /**
  * Tells whether the user cancelled: the error is a cancelled prompt, or was thrown because of one (its `cause`).

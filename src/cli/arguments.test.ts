@@ -1,6 +1,6 @@
-import { describe, expect, test as it } from 'bun:test';
-import { parseCliArguments } from '#src/cli/arguments.ts';
 import { fakeAddress } from '#src/testing/faker.ts';
+import { expect, describe, test as it } from 'bun:test';
+import { parseCliArguments } from '#src/cli/arguments.ts';
 import { transactionJson } from '#src/testing/safe-tx-fixture.ts';
 
 const json = JSON.stringify(transactionJson());

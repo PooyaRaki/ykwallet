@@ -1,6 +1,6 @@
-import { describe, expect, test as it } from 'bun:test';
-import { failureOf, runPrompt, successOf } from '#src/testing/prompt-run.ts';
 import { asError } from '#src/testing/as-error.ts';
+import { expect, describe, test as it } from 'bun:test';
+import { failureOf, runPrompt, successOf } from '#src/testing/prompt-run.ts';
 
 describe('prompt-run helpers', () => {
   it('refuses to read a success from a failed run, and a failure from a successful one', async () => {

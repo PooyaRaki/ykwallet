@@ -1,7 +1,7 @@
-import { describe, expect, test as it } from 'bun:test';
 import { faker } from '@faker-js/faker';
-import { concatBytes, readByte } from '#src/utils/encoding/bytes.ts';
+import { expect, describe, test as it } from 'bun:test';
 import { fakeByte, fakeBytes } from '#src/testing/faker.ts';
+import { readByte, concatBytes } from '#src/utils/encoding/bytes.ts';
 
 describe('readByte', () => {
   it('reads a byte in range', () => {

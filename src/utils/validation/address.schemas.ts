@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { type Address, getAddress, isAddress } from 'viem';
+import { isAddress, getAddress, type Address } from 'viem';
 
 /** An Ethereum address, all lower case or with a valid EIP-55 checksum; transformed to its checksummed form. */
 export const addressSchema = z

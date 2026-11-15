@@ -1,8 +1,8 @@
-import { describe, expect, test as it } from 'bun:test';
 import { faker } from '@faker-js/faker';
-import { extractEcPoint } from '#src/openpgp/public-key.ts';
-import { hexBytes } from '#src/testing/hex-bytes.ts';
 import { fakeBytes } from '#src/testing/faker.ts';
+import { hexBytes } from '#src/testing/hex-bytes.ts';
+import { expect, describe, test as it } from 'bun:test';
+import { extractEcPoint } from '#src/openpgp/public-key.ts';
 
 describe('extractEcPoint', () => {
   const point = Buffer.concat([hexBytes('04'), fakeBytes(faker.number.int({ min: 1, max: 64 }))]);

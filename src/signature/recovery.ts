@@ -1,5 +1,5 @@
-import { RECOVERY_IDS } from '#src/signature/signature.constants.ts';
 import { type Hex, isAddressEqual, recoverAddress } from 'viem';
+import { RECOVERY_IDS } from '#src/signature/signature.constants.ts';
 import type { SignatureScalars } from '#src/types/signature.types.ts';
 
 /**

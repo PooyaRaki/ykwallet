@@ -1,17 +1,17 @@
 import { faker } from '@faker-js/faker';
-import { describe, expect, test as it } from 'bun:test';
+import { asError } from '#src/testing/as-error.ts';
+import { hexBytes } from '#src/testing/hex-bytes.ts';
+import { expect, describe, test as it } from 'bun:test';
+import { fakeBytes, fakeSerial } from '#src/testing/faker.ts';
 import { MAX_KDF_ITERATION_OCTETS } from '#src/openpgp/card.constants.ts';
+import { applicationRelatedData, applicationRelatedContent } from '#src/testing/application-related-data.ts';
 import {
   parseKdfDo,
-  parsePwStatus,
   parseSerial,
+  parsePwStatus,
   parseTouchPolicy,
   parseSignatureFingerprint,
 } from '#src/openpgp/card-data.ts';
-import { fakeBytes, fakeSerial } from '#src/testing/faker.ts';
-import { asError } from '#src/testing/as-error.ts';
-import { applicationRelatedContent, applicationRelatedData } from '#src/testing/application-related-data.ts';
-import { hexBytes } from '#src/testing/hex-bytes.ts';
 
 describe('parseSerial', () => {
   it('reads bytes 10..13 of the AID as upper-case hex', () => {

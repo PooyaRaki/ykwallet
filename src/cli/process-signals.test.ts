@@ -1,9 +1,9 @@
-import { describe, expect, spyOn, test as it } from 'bun:test';
 import process from 'node:process';
-import { EXIT_CODE_BY_SIGNAL } from '#src/cli/cli.constants.ts';
-import { createProcessSignals } from '#src/cli/process-signals.ts';
 import { fakeByte } from '#src/testing/faker.ts';
+import { spyOn, expect, describe, test as it } from 'bun:test';
+import { EXIT_CODE_BY_SIGNAL } from '#src/cli/cli.constants.ts';
 import type { TerminationSignal } from '#src/types/cli.types.ts';
+import { createProcessSignals } from '#src/cli/process-signals.ts';
 
 const handledSignals: TerminationSignal[] = [...EXIT_CODE_BY_SIGNAL.keys()];
 

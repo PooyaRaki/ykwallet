@@ -1,9 +1,9 @@
 // Entry point: wires the process streams, signals, PC/SC binding, random source and clock into runSetupCommand.
-import { randomBytes } from 'node:crypto';
 import process from 'node:process';
 import pcsclite from '@pokusew/pcsclite';
-import { createProcessSignals } from '#src/cli/process-signals.ts';
+import { randomBytes } from 'node:crypto';
 import { runSetupCommand } from '#src/cli/setup-command.ts';
+import { createProcessSignals } from '#src/cli/process-signals.ts';
 
 process.exitCode = await runSetupCommand({
   args: process.argv.slice(2),

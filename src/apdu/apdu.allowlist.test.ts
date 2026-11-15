@@ -1,10 +1,10 @@
-import { describe, expect, test as it } from 'bun:test';
+import { faker } from '@faker-js/faker';
+import { fakeBytes } from '#src/testing/faker.ts';
+import { hexBytes } from '#src/testing/hex-bytes.ts';
+import { expect, describe, test as it } from 'bun:test';
+import type { AllowedCommand } from '#src/types/apdu.types.ts';
 import { assertAllowedApdu } from '#src/apdu/apdu.allowlist.ts';
 import { READ_COMMANDS, SIGN_COMMANDS, SETUP_COMMANDS } from '#src/apdu/apdu.constants.ts';
-import type { AllowedCommand } from '#src/types/apdu.types.ts';
-import { faker } from '@faker-js/faker';
-import { hexBytes } from '#src/testing/hex-bytes.ts';
-import { fakeBytes } from '#src/testing/faker.ts';
 
 describe('assertAllowedApdu', () => {
   it('accepts an allowed header with any body', () => {

@@ -1,8 +1,8 @@
-import { describe, expect, test as it } from 'bun:test';
 import { faker } from '@faker-js/faker';
-import { formatFirmware, isFirmwareOlderThan, parseFirmwareVersion } from '#src/yubikey/firmware.ts';
 import { hexBytes } from '#src/testing/hex-bytes.ts';
+import { expect, describe, test as it } from 'bun:test';
 import { fakeFirmwareVersion } from '#src/testing/faker.ts';
+import { formatFirmware, isFirmwareOlderThan, parseFirmwareVersion } from '#src/yubikey/firmware.ts';
 
 describe('isFirmwareOlderThan', () => {
   const minimum = fakeFirmwareVersion();

@@ -1,18 +1,8 @@
 import { z } from 'zod';
-import { bufferOfLength, bufferSchema } from '#src/utils/encoding/buffer.schemas.ts';
 import { SCALAR_BYTES } from '#src/signature/signature.constants.ts';
-import type { KdfHashAlgorithm, PwStatus } from '#src/types/card.types.ts';
-import {
-  AID_LENGTH,
-  KDF_HASH_ID,
-  PW1_VALIDITY,
-  KDF_SALT_LENGTH,
-  PW_STATUS_LAYOUT,
-  AID_SERIAL_OFFSET,
-  AID_SERIAL_LENGTH,
-  KDF_ITERATION_COUNT_LENGTH,
-} from '#src/openpgp/card.constants.ts';
-import { isOnSecp256k1, isValidAdminPinLength, isValidPinLength } from '#src/openpgp/openpgp.validators.ts';
+import type { PwStatus, KdfHashAlgorithm } from '#src/types/card.types.ts';
+import { bufferSchema, bufferOfLength } from '#src/utils/encoding/buffer.schemas.ts';
+import { isOnSecp256k1, isValidPinLength, isValidAdminPinLength } from '#src/openpgp/openpgp.validators.ts';
 import {
   OPENPGP_AID,
   PW1_MAX_LENGTH,
@@ -22,6 +12,16 @@ import {
   UNCOMPRESSED_POINT_BYTES,
   UNCOMPRESSED_POINT_PREFIX,
 } from '#src/openpgp/openpgp.constants.ts';
+import {
+  AID_LENGTH,
+  KDF_HASH_ID,
+  PW1_VALIDITY,
+  KDF_SALT_LENGTH,
+  PW_STATUS_LAYOUT,
+  AID_SERIAL_LENGTH,
+  AID_SERIAL_OFFSET,
+  KDF_ITERATION_COUNT_LENGTH,
+} from '#src/openpgp/card.constants.ts';
 
 /** The raw OpenPGP user PIN (PW1) as bytes, checked before any KDF is applied: 6–127 bytes. */
 export const pinBytesSchema = bufferSchema.refine((pin) => isValidPinLength(pin.length), {

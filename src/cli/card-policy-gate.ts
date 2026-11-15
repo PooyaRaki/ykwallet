@@ -1,7 +1,7 @@
-import type { CardInfo } from '#src/types/yubikey.types.ts';
 import type { TextOutput } from '#src/types/cli.types.ts';
-import { describeCardRecommendations, evaluateCardPolicy } from '#src/yubikey/card-policy.ts';
+import type { CardInfo } from '#src/types/yubikey.types.ts';
 import { PIN_BLOCKED_MESSAGE } from '#src/cli/cli.constants.ts';
+import { evaluateCardPolicy, describeCardRecommendations } from '#src/yubikey/card-policy.ts';
 
 /**
  * Applies the card policy: refuses a blocked user PIN (no tries left) unconditionally, before anything is shown;

@@ -1,12 +1,12 @@
-import { describe, expect, test as it, spyOn } from 'bun:test';
+import { fakeCard } from '#src/testing/fake-card.ts';
+import { hexBytes } from '#src/testing/hex-bytes.ts';
+import { FakeReader } from '#src/testing/fake-reader.ts';
+import { sendCommand } from '#src/apdu/apdu.transport.ts';
 import type { ApduCommand } from '#src/types/apdu.types.ts';
 import { READ_COMMANDS } from '#src/apdu/apdu.constants.ts';
-import { sendCommand } from '#src/apdu/apdu.transport.ts';
-import { connectExclusive, createTransmit } from '#src/yubikey/card-channel.ts';
-import { fakeCard } from '#src/testing/fake-card.ts';
-import { FakeReader } from '#src/testing/fake-reader.ts';
-import { fakeBytes, fakePin, fakeReaderNames } from '#src/testing/faker.ts';
-import { hexBytes } from '#src/testing/hex-bytes.ts';
+import { spyOn, expect, describe, test as it } from 'bun:test';
+import { fakePin, fakeBytes, fakeReaderNames } from '#src/testing/faker.ts';
+import { createTransmit, connectExclusive } from '#src/yubikey/card-channel.ts';
 
 /**
  * Connects a fake reader backed by a fake card and creates a read-only transmit for it.

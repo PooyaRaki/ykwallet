@@ -1,10 +1,10 @@
-import { describe, expect, test as it } from 'bun:test';
-import { askSettings } from '#src/cli/setup-choices.ts';
-import { InputCancelledError } from '#src/cli/input-cancelled-error.ts';
-import { fakeCardInfo, fakeKdfOn } from '#src/testing/fake-card-info.ts';
-import { failureOf, runPrompt, successOf } from '#src/testing/prompt-run.ts';
 import { faker } from '@faker-js/faker';
+import { askSettings } from '#src/cli/setup-choices.ts';
+import { expect, describe, test as it } from 'bun:test';
 import type { TouchPolicy } from '#src/types/card.types.ts';
+import { InputCancelledError } from '#src/cli/input-cancelled-error.ts';
+import { fakeKdfOn, fakeCardInfo } from '#src/testing/fake-card-info.ts';
+import { failureOf, runPrompt, successOf } from '#src/testing/prompt-run.ts';
 
 describe('askSettings', () => {
   it('asks all three on a fresh card and returns the answers', async () => {

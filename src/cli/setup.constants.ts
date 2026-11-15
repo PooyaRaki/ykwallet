@@ -1,13 +1,13 @@
+import type { PinReference } from '#src/types/card.types.ts';
+import type { KeyOrigin, NewPinRules, SettingCopy, KeySettingStepName } from '#src/types/setup.types.ts';
 import {
-  DEFAULT_ADMIN_PIN,
-  DEFAULT_USER_PIN,
   PW1_MAX_LENGTH,
   PW1_MIN_LENGTH,
   PW3_MAX_LENGTH,
   PW3_MIN_LENGTH,
+  DEFAULT_USER_PIN,
+  DEFAULT_ADMIN_PIN,
 } from '#src/openpgp/openpgp.constants.ts';
-import type { PinReference } from '#src/types/card.types.ts';
-import type { KeyOrigin, KeySettingStepName, NewPinRules, SettingCopy } from '#src/types/setup.types.ts';
 
 /** Erases the screen and the scrollback, and homes the cursor. */
 // biome-ignore lint/security/noSecrets: terminal escape sequences, not a secret.

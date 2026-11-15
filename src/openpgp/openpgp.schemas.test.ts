@@ -1,8 +1,8 @@
-import { describe, expect, test as it } from 'bun:test';
-import { digestSchema, ecPointSchema, pinBytesSchema } from '#src/openpgp/openpgp.schemas.ts';
 import { secp256k1 } from '@noble/curves/secp256k1';
 import { hexBytes } from '#src/testing/hex-bytes.ts';
-import { fakeBytes, fakePin } from '#src/testing/faker.ts';
+import { expect, describe, test as it } from 'bun:test';
+import { fakePin, fakeBytes } from '#src/testing/faker.ts';
+import { digestSchema, ecPointSchema, pinBytesSchema } from '#src/openpgp/openpgp.schemas.ts';
 
 /** A valid uncompressed secp256k1 public key (of a random private key). */
 const validPoint = Buffer.from(secp256k1.getPublicKey(fakeBytes(32), false));

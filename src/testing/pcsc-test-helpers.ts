@@ -1,7 +1,7 @@
-import type { Transmit } from '#src/types/apdu.types.ts';
-import type { FakeContext } from '#src/testing/fake-context.ts';
-import type { FakeReader } from '#src/testing/fake-reader.ts';
 import { hexBytes } from '#src/testing/hex-bytes.ts';
+import type { Transmit } from '#src/types/apdu.types.ts';
+import type { FakeReader } from '#src/testing/fake-reader.ts';
+import type { FakeContext } from '#src/testing/fake-context.ts';
 
 /**
  * Probe used by the tests: sends SELECT and returns the reader's answer as hex.

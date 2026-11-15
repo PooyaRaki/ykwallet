@@ -1,6 +1,6 @@
 import type { Transmit } from '#src/types/apdu.types.ts';
 import type { WriteHooks } from '#src/types/setup.types.ts';
-import type { RecordingHooks, SignalHoldLog } from '#src/types/testing.types.ts';
+import type { SignalHoldLog, RecordingHooks } from '#src/types/testing.types.ts';
 
 /**
  * Hooks that run the work straight away, answer every retry question the same way, and record what they saw.

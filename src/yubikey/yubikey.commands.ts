@@ -1,8 +1,8 @@
 import type { Transmit } from '#src/types/apdu.types.ts';
-import type { FirmwareVersion } from '#src/types/yubikey.types.ts';
 import { sendCommand } from '#src/apdu/apdu.transport.ts';
 import { ApduStatusError } from '#src/apdu/apdu.response.ts';
 import { parseFirmwareVersion } from '#src/yubikey/firmware.ts';
+import type { FirmwareVersion } from '#src/types/yubikey.types.ts';
 import { GET_VERSION_COMMAND } from '#src/yubikey/yubikey.constants.ts';
 
 /**

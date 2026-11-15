@@ -1,25 +1,25 @@
-import { describe, expect, spyOn, test as it } from 'bun:test';
 // biome-ignore lint/performance/noNamespaceImport: spyOn needs the module object.
 import * as kdfModule from '#src/openpgp/kdf.ts';
+import { fakeBytes } from '#src/testing/faker.ts';
+import { hexBytes } from '#src/testing/hex-bytes.ts';
+import { derivePinVerifier } from '#src/openpgp/kdf.ts';
+import { ApduStatusError } from '#src/apdu/apdu.response.ts';
+import { SealedSecret } from '#src/secrets/sealed-secret.ts';
 // biome-ignore lint/performance/noNamespaceImport: spyOn needs the module object.
 import * as keyImportModule from '#src/openpgp/key-import.ts';
 import type { KdfParameters } from '#src/types/card.types.ts';
-import { SealedSecret } from '#src/secrets/sealed-secret.ts';
-import { derivePinVerifier } from '#src/openpgp/kdf.ts';
 import { answering } from '#src/testing/recording-transmit.ts';
-import { fakeBytes } from '#src/testing/faker.ts';
-import { hexBytes } from '#src/testing/hex-bytes.ts';
-import { ApduStatusError } from '#src/apdu/apdu.response.ts';
+import { spyOn, expect, describe, test as it } from 'bun:test';
+import { fakeSetupCard } from '#src/testing/fake-setup-card.ts';
 import { DATA_OBJECT_TAG } from '#src/openpgp/card.constants.ts';
 import { SECP256K1_ATTRIBUTES } from '#src/openpgp/openpgp.constants.ts';
-import { fakeSetupCard } from '#src/testing/fake-setup-card.ts';
 import {
-  changeAdminPin,
-  generateSignatureKey,
-  importSignatureKey,
   putData,
   resetUserPin,
+  changeAdminPin,
   verifyAdminPin,
+  importSignatureKey,
+  generateSignatureKey,
 } from '#src/openpgp/openpgp.admin-commands.ts';
 
 const none: KdfParameters = { kind: 'none' };

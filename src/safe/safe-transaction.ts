@@ -1,11 +1,11 @@
 import { type Hex, hashTypedData } from 'viem';
-import { parseWith } from '#src/utils/validation/validation.ts';
 import { toPrintable } from '#src/utils/text/printable.ts';
 import { decodeCalldata } from '#src/safe/calldata-decoder.ts';
-import { findDuplicateKey } from '#src/utils/validation/json-keys.ts';
+import { parseWith } from '#src/utils/validation/validation.ts';
 import { safeTransactionSchema } from '#src/safe/safe.schemas.ts';
-import { MAX_TRANSACTION_JSON_BYTES, SAFE_TX_TYPES } from '#src/safe/safe.constants.ts';
-import type { SafeTransaction, SigningRequest } from '#src/types/safe.types.ts';
+import { findDuplicateKey } from '#src/utils/validation/json-keys.ts';
+import type { SigningRequest, SafeTransaction } from '#src/types/safe.types.ts';
+import { SAFE_TX_TYPES, MAX_TRANSACTION_JSON_BYTES } from '#src/safe/safe.constants.ts';
 
 /**
  * Refuses JSON text larger than {@link MAX_TRANSACTION_JSON_BYTES} (UTF-8 encoded) before it is parsed.

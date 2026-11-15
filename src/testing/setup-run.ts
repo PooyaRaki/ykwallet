@@ -1,21 +1,21 @@
 import { faker } from '@faker-js/faker';
-import { runSetupCommand } from '#src/cli/setup-command.ts';
-import { CLEAR_SCREEN } from '#src/cli/setup.constants.ts';
-import { FakeOutput } from '#src/testing/fake-output.ts';
-import { FakeSignals } from '#src/testing/fake-signals.ts';
-import { FakeTerminal } from '#src/testing/fake-terminal.ts';
+import { fakePcsc } from '#src/testing/sign-run.ts';
 import { addressOf } from '#src/testing/address-of.ts';
+import { FakeOutput } from '#src/testing/fake-output.ts';
 import { FakeReader } from '#src/testing/fake-reader.ts';
+import { CLEAR_SCREEN } from '#src/cli/setup.constants.ts';
+import { FakeSignals } from '#src/testing/fake-signals.ts';
+import { runSetupCommand } from '#src/cli/setup-command.ts';
+import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import { fakeSetupCard } from '#src/testing/fake-setup-card.ts';
 import { fakeBytes, fakeReaderName } from '#src/testing/faker.ts';
-import { fakePcsc } from '#src/testing/sign-run.ts';
-import { SETUP_READ_HEADERS, timing } from '#src/testing/testing.constants.ts';
+import { timing, SETUP_READ_HEADERS } from '#src/testing/testing.constants.ts';
 import type {
-  FakeSetupCard,
-  FakeSetupCardOptions,
   Run,
-  SetupCardInReader,
+  FakeSetupCard,
   SetupRunFakes,
+  SetupCardInReader,
+  FakeSetupCardOptions,
 } from '#src/types/testing.types.ts';
 
 /**

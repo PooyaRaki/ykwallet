@@ -1,12 +1,12 @@
 import type { Transmit } from '#src/types/apdu.types.ts';
-import type { CardInfo, FirmwareVersion } from '#src/types/yubikey.types.ts';
-import { ApduStatusError } from '#src/apdu/apdu.response.ts';
 import { getData } from '#src/openpgp/openpgp.commands.ts';
-import { DATA_OBJECT_TAG, ABSENT_STATUS_WORDS } from '#src/openpgp/card.constants.ts';
-import { parseKdfDo, parseSerial, parseTouchPolicy, parsePwStatus } from '#src/openpgp/card-data.ts';
+import { ApduStatusError } from '#src/apdu/apdu.response.ts';
 import { isFirmwareOlderThan } from '#src/yubikey/firmware.ts';
-import { readFirmwareVersion } from '#src/yubikey/yubikey.commands.ts';
 import { MIN_KDF_FIRMWARE } from '#src/yubikey/yubikey.constants.ts';
+import { readFirmwareVersion } from '#src/yubikey/yubikey.commands.ts';
+import type { CardInfo, FirmwareVersion } from '#src/types/yubikey.types.ts';
+import { DATA_OBJECT_TAG, ABSENT_STATUS_WORDS } from '#src/openpgp/card.constants.ts';
+import { parseKdfDo, parseSerial, parsePwStatus, parseTouchPolicy } from '#src/openpgp/card-data.ts';
 
 /**
  * Reads a data object the card may not have. Only for data objects whose absence fails closed (D6 → `unknown`).

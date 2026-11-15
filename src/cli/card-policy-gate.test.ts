@@ -1,8 +1,8 @@
-import { describe, expect, test as it } from 'bun:test';
+import { expect, describe, test as it } from 'bun:test';
 import { FakeOutput } from '#src/testing/fake-output.ts';
-import { enforceCardPolicy } from '#src/cli/card-policy-gate.ts';
 import type { CardInfo } from '#src/types/yubikey.types.ts';
 import { fakeBytes, fakeSerial } from '#src/testing/faker.ts';
+import { enforceCardPolicy } from '#src/cli/card-policy-gate.ts';
 
 const compliant: CardInfo = {
   serial: fakeSerial(),

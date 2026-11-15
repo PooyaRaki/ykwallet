@@ -1,17 +1,17 @@
-import { describe, expect, test as it } from 'bun:test';
-import { confirmSigningRequest } from '#src/cli/confirm.ts';
+import { asError } from '#src/testing/as-error.ts';
 import { RawTerminal } from '#src/cli/raw-terminal.ts';
-import { parseWith } from '#src/utils/validation/validation.ts';
-import { InputCancelledError } from '#src/cli/input-cancelled-error.ts';
+import { expect, describe, test as it } from 'bun:test';
+import { confirmSigningRequest } from '#src/cli/confirm.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
-import type { AvailableYubiKey } from '#src/types/yubikey.types.ts';
-import { safeTransactionSchema } from '#src/safe/safe.schemas.ts';
-import { computeSafeTxHash } from '#src/safe/safe-transaction.ts';
-import { transactionJson } from '#src/testing/safe-tx-fixture.ts';
 import type { SigningRequest } from '#src/types/safe.types.ts';
 import { decodeCalldata } from '#src/safe/calldata-decoder.ts';
-import { fakeAddress, fakePin, fakeReaderName, fakeSerial } from '#src/testing/faker.ts';
-import { asError } from '#src/testing/as-error.ts';
+import { parseWith } from '#src/utils/validation/validation.ts';
+import { computeSafeTxHash } from '#src/safe/safe-transaction.ts';
+import { safeTransactionSchema } from '#src/safe/safe.schemas.ts';
+import { transactionJson } from '#src/testing/safe-tx-fixture.ts';
+import type { AvailableYubiKey } from '#src/types/yubikey.types.ts';
+import { InputCancelledError } from '#src/cli/input-cancelled-error.ts';
+import { fakePin, fakeSerial, fakeAddress, fakeReaderName } from '#src/testing/faker.ts';
 
 const key: AvailableYubiKey = {
   available: true,

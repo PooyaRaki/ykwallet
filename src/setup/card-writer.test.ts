@@ -1,25 +1,25 @@
-import { describe, expect, test as it } from 'bun:test';
 import { faker } from '@faker-js/faker';
-import { parseKdfDo } from '#src/openpgp/card-data.ts';
-import { derivePinVerifier } from '#src/openpgp/kdf.ts';
-import { computeFingerprint } from '#src/openpgp/fingerprint.ts';
-import { DEFAULT_ADMIN_PIN, DEFAULT_USER_PIN } from '#src/openpgp/openpgp.constants.ts';
-import { writeSetup } from '#src/setup/card-writer.ts';
-import { checkSetup } from '#src/setup/setup-check.ts';
-import {
-  KEY_ABANDONED_MESSAGE,
-  PINS_FACTORY_NOTE,
-  PINS_UNCHANGED_NOTE,
-  WRITE_STEP,
-} from '#src/setup/setup.constants.ts';
-import { InputCancelledError } from '#src/cli/input-cancelled-error.ts';
-import { addressOf } from '#src/testing/address-of.ts';
-import { fakeSetupCard } from '#src/testing/fake-setup-card.ts';
-import { fakeSetupPlan, fullSetupPlan, seedKeyOf } from '#src/testing/fake-setup-plan.ts';
 import { fakeNewPin } from '#src/testing/faker.ts';
 import { hexBytes } from '#src/testing/hex-bytes.ts';
-import { recordingHooks, signalHoldLog } from '#src/testing/recording-hooks.ts';
+import { addressOf } from '#src/testing/address-of.ts';
+import { checkSetup } from '#src/setup/setup-check.ts';
+import { parseKdfDo } from '#src/openpgp/card-data.ts';
+import { writeSetup } from '#src/setup/card-writer.ts';
+import { derivePinVerifier } from '#src/openpgp/kdf.ts';
+import { expect, describe, test as it } from 'bun:test';
+import { fakeSetupCard } from '#src/testing/fake-setup-card.ts';
+import { computeFingerprint } from '#src/openpgp/fingerprint.ts';
 import { SETUP_WRITE_HEADER } from '#src/testing/testing.constants.ts';
+import { InputCancelledError } from '#src/cli/input-cancelled-error.ts';
+import { signalHoldLog, recordingHooks } from '#src/testing/recording-hooks.ts';
+import { DEFAULT_USER_PIN, DEFAULT_ADMIN_PIN } from '#src/openpgp/openpgp.constants.ts';
+import { seedKeyOf, fakeSetupPlan, fullSetupPlan } from '#src/testing/fake-setup-plan.ts';
+import {
+  WRITE_STEP,
+  PINS_FACTORY_NOTE,
+  PINS_UNCHANGED_NOTE,
+  KEY_ABANDONED_MESSAGE,
+} from '#src/setup/setup.constants.ts';
 
 const {
   VERIFY_PW3,

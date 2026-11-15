@@ -1,15 +1,15 @@
-import { afterAll, beforeEach, describe, expect, spyOn, test as it } from 'bun:test';
-import {
-  FAILED_STEP_ADVICE,
-  POLICY_REMINDER_PREFIX,
-  SAFE_OWNER_NOTE,
-  SETTING_NOT_ON_SUFFIX,
-} from '#src/cli/setup.constants.ts';
-import { KEY_ABANDONED_MESSAGE, KEY_MISMATCH_MESSAGE } from '#src/setup/setup.constants.ts';
-import { SealedSecret } from '#src/secrets/sealed-secret.ts';
 import { fakePublicKey } from '#src/testing/faker.ts';
-import { cardInReader, errorLines, plainSetupAnswers, runSetup, slotAddress } from '#src/testing/setup-run.ts';
+import { SealedSecret } from '#src/secrets/sealed-secret.ts';
 import { SETUP_WRITE_HEADER } from '#src/testing/testing.constants.ts';
+import { spyOn, expect, afterAll, describe, beforeEach, test as it } from 'bun:test';
+import { KEY_MISMATCH_MESSAGE, KEY_ABANDONED_MESSAGE } from '#src/setup/setup.constants.ts';
+import { runSetup, errorLines, slotAddress, cardInReader, plainSetupAnswers } from '#src/testing/setup-run.ts';
+import {
+  SAFE_OWNER_NOTE,
+  FAILED_STEP_ADVICE,
+  SETTING_NOT_ON_SUFFIX,
+  POLICY_REMINDER_PREFIX,
+} from '#src/cli/setup.constants.ts';
 
 const { PUT_ATTRIBUTES, IMPORT, PUT_FINGERPRINT, PUT_GENERATION_TIME, PUT_UIF }: typeof SETUP_WRITE_HEADER =
   SETUP_WRITE_HEADER;

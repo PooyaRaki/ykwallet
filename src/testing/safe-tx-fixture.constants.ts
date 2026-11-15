@@ -1,7 +1,7 @@
-import { type Address, type Hex, encodeFunctionData } from 'viem';
 import { faker } from '@faker-js/faker';
-import { fakeAddress, fakeUint } from '#src/testing/faker.ts';
 import { testAbi } from '#src/testing/test-abi.constants.ts';
+import { fakeUint, fakeAddress } from '#src/testing/faker.ts';
+import { type Hex, type Address, encodeFunctionData } from 'viem';
 
 /** The Safe used by the fixtures (random per run). */
 export const SAFE_ADDRESS: Address = fakeAddress();

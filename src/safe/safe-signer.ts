@@ -3,7 +3,7 @@ import { hexToBuffer } from '#src/utils/encoding/hex.ts';
 import { parseRawSignature } from '#src/signature/ecdsa.ts';
 import { toRecoverableSignature } from '#src/signature/recovery.ts';
 import type { SignSafeTxHashRequest } from '#src/types/safe.types.ts';
-import { computeDigitalSignature, verifySigningPin } from '#src/openpgp/openpgp.commands.ts';
+import { verifySigningPin, computeDigitalSignature } from '#src/openpgp/openpgp.commands.ts';
 
 /**
  * Signs a Safe safeTxHash in an open card session whose identity and policy have been checked: reads the PIN,

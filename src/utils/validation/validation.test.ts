@@ -1,8 +1,8 @@
-import { describe, expect, test as it } from 'bun:test';
 import { z } from 'zod';
-import { parseWith } from '#src/utils/validation/validation.ts';
 import { faker } from '@faker-js/faker';
 import { asError } from '#src/testing/as-error.ts';
+import { expect, describe, test as it } from 'bun:test';
+import { parseWith } from '#src/utils/validation/validation.ts';
 
 /**
  * Runs `action` and returns the error it throws.

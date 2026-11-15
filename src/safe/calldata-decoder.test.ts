@@ -1,16 +1,16 @@
-import { describe, expect, test as it } from 'bun:test';
-import { type Address, type Hex, size, slice } from 'viem';
+import { expect, describe, test as it } from 'bun:test';
+import { size, slice, type Hex, type Address } from 'viem';
+import { fakeUint, fakeAddress } from '#src/testing/faker.ts';
 import { decodeCalldata } from '#src/safe/calldata-decoder.ts';
-import { fakeAddress, fakeUint } from '#src/testing/faker.ts';
+import { encodeTestCall } from '#src/testing/test-calldata.ts';
+import { multiSendData, packMultiSend } from '#src/testing/multisend-fixture.ts';
 import {
   RECIPIENT,
   SAFE_ADDRESS,
   TOKEN_ADDRESS,
-  TRANSFER_AMOUNT,
   TRANSFER_DATA,
+  TRANSFER_AMOUNT,
 } from '#src/testing/safe-tx-fixture.constants.ts';
-import { multiSendData, packMultiSend } from '#src/testing/multisend-fixture.ts';
-import { encodeTestCall } from '#src/testing/test-calldata.ts';
 
 const owner: Address = RECIPIENT;
 const sentinel = fakeAddress();

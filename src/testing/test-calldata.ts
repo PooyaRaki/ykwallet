@@ -1,5 +1,5 @@
-import { type AbiParameter, type Hex, concat, encodeAbiParameters, toFunctionSelector } from 'viem';
 import { testAbi } from '#src/testing/test-abi.constants.ts';
+import { concat, type Hex, type AbiParameter, toFunctionSelector, encodeAbiParameters } from 'viem';
 
 /**
  * Encodes a call with the test ABI, independently of the code under test.

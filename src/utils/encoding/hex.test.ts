@@ -1,15 +1,15 @@
-import { describe, expect, test as it } from 'bun:test';
 import { faker } from '@faker-js/faker';
-import {
-  bufferToBigInt,
-  bufferToHex,
-  formatTag,
-  hexToBuffer,
-  lowerCaseHex,
-  toPaddedHex,
-} from '#src/utils/encoding/hex.ts';
-import { TWO_BYTE_TAG_MAX } from '#src/utils/encoding/encoding.constants.ts';
 import { fakeBytes } from '#src/testing/faker.ts';
+import { expect, describe, test as it } from 'bun:test';
+import { TWO_BYTE_TAG_MAX } from '#src/utils/encoding/encoding.constants.ts';
+import {
+  formatTag,
+  bufferToHex,
+  hexToBuffer,
+  toPaddedHex,
+  lowerCaseHex,
+  bufferToBigInt,
+} from '#src/utils/encoding/hex.ts';
 
 describe('hex helpers', () => {
   it('bufferToHex and hexToBuffer round-trip, lower-case', () => {

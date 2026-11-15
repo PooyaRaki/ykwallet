@@ -1,13 +1,13 @@
 import { type Hex, isAddressEqual } from 'viem';
-import { listChoiceSchema } from '#src/cli/cli.schemas.ts';
 import { readVisibleLine } from '#src/cli/tty-input.ts';
-import { parseWith } from '#src/utils/validation/validation.ts';
-import { toPrintable } from '#src/utils/text/printable.ts';
 import { formatFirmware } from '#src/yubikey/firmware.ts';
+import { listChoiceSchema } from '#src/cli/cli.schemas.ts';
+import { toPrintable } from '#src/utils/text/printable.ts';
+import { parseWith } from '#src/utils/validation/validation.ts';
+import type { PromptIo, TextOutput } from '#src/types/cli.types.ts';
 import { NO_USABLE_MESSAGE } from '#src/yubikey/yubikey.constants.ts';
-import type { TextOutput, PromptIo } from '#src/types/cli.types.ts';
-import { DUPLICATE_IDENTITY_MESSAGE, YES_NO_ANSWERS } from '#src/cli/cli.constants.ts';
-import type { SelectableYubiKey, DiscoveredYubiKey } from '#src/types/yubikey.types.ts';
+import { YES_NO_ANSWERS, DUPLICATE_IDENTITY_MESSAGE } from '#src/cli/cli.constants.ts';
+import type { DiscoveredYubiKey, SelectableYubiKey } from '#src/types/yubikey.types.ts';
 
 /**
  * Formats one line of the key list. The reader name and failure reason come from PC/SC and the card, so they are

@@ -1,12 +1,12 @@
-import { InvalidAnswerError } from '#src/cli/invalid-answer-error.ts';
-import { describe, expect, test as it } from 'bun:test';
-import { RawTerminal } from '#src/cli/raw-terminal.ts';
-import { FakeTerminal } from '#src/testing/fake-terminal.ts';
-import { readMaskedInput, readVisibleLine } from '#src/cli/tty-input.ts';
-import { InputCancelledError } from '#src/cli/input-cancelled-error.ts';
 import { faker } from '@faker-js/faker';
 import { fakePin } from '#src/testing/faker.ts';
 import { asError } from '#src/testing/as-error.ts';
+import { RawTerminal } from '#src/cli/raw-terminal.ts';
+import { expect, describe, test as it } from 'bun:test';
+import { FakeTerminal } from '#src/testing/fake-terminal.ts';
+import { InvalidAnswerError } from '#src/cli/invalid-answer-error.ts';
+import { InputCancelledError } from '#src/cli/input-cancelled-error.ts';
+import { readMaskedInput, readVisibleLine } from '#src/cli/tty-input.ts';
 
 const masked = { prompt: 'PIN: ', label: 'PIN', maxBytes: 8 } as const;
 const visible = { prompt: 'Pick: ', label: 'Choice', validAnswers: ['12', 'ab', 'c', 'y', 'ok', 'sign'] } as const;

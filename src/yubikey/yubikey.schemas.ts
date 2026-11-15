@@ -1,5 +1,5 @@
-import { bufferOfLength } from '#src/utils/encoding/buffer.schemas.ts';
 import type { FirmwareVersion } from '#src/types/yubikey.types.ts';
+import { bufferOfLength } from '#src/utils/encoding/buffer.schemas.ts';
 import { FIRMWARE_VERSION_LENGTH } from '#src/yubikey/yubikey.constants.ts';
 
 /** The Yubico GET VERSION response, transformed to major.minor.patch. */

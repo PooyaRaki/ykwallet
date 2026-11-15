@@ -1,6 +1,6 @@
 import type { Hex } from 'viem';
-import type { AllowedCommand, Transmit } from '#src/types/apdu.types.ts';
-import type { KdfParameters, PwStatus, TouchPolicy } from '#src/types/card.types.ts';
+import type { Transmit, AllowedCommand } from '#src/types/apdu.types.ts';
+import type { PwStatus, TouchPolicy, KdfParameters } from '#src/types/card.types.ts';
 
 /** Yubico firmware version (major.minor.patch). */
 export interface FirmwareVersion {

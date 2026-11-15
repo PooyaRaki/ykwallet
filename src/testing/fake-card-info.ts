@@ -1,6 +1,6 @@
 import { faker } from '@faker-js/faker';
 import type { CardInfo } from '#src/types/yubikey.types.ts';
-import { fakeBytes, fakeFirmwareVersion, fakeSerial } from '#src/testing/faker.ts';
+import { fakeBytes, fakeSerial, fakeFirmwareVersion } from '#src/testing/faker.ts';
 
 /**
  * Card facts for a card that is not set up: no KDF, touch not on, PIN valid for many signatures, and 2 or 3 tries left.

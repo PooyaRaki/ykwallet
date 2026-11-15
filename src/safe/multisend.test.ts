@@ -1,9 +1,9 @@
-import { describe, expect, test as it } from 'bun:test';
 import { faker } from '@faker-js/faker';
-import { type Hex, concat, maxUint256, size, slice } from 'viem';
+import { expect, describe, test as it } from 'bun:test';
+import { size, slice, concat, type Hex, maxUint256 } from 'viem';
+import { packMultiSend } from '#src/testing/multisend-fixture.ts';
 import { parseMultiSendTransactions } from '#src/safe/multisend.ts';
 import { RECIPIENT, TOKEN_ADDRESS, TRANSFER_DATA } from '#src/testing/safe-tx-fixture.constants.ts';
-import { packMultiSend } from '#src/testing/multisend-fixture.ts';
 
 const transfer = { operation: 0, to: TOKEN_ADDRESS, value: 0n, data: TRANSFER_DATA } as const;
 const payment = {

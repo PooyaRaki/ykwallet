@@ -1,25 +1,25 @@
 // The `bun sign` command. Read `runSignCommand` (at the bottom) first: it lists the whole flow, step by step.
 import { type Hex, isAddressEqual } from 'viem';
+import { RawTerminal } from '#src/cli/raw-terminal.ts';
+import { confirmPinTries } from '#src/cli/pin-tries.ts';
+import { readMaskedInput } from '#src/cli/tty-input.ts';
+import type { Transmit } from '#src/types/apdu.types.ts';
 import { parseCliArguments } from '#src/cli/arguments.ts';
 import { selectYubiKey } from '#src/cli/key-selection.ts';
-import { enforceCardPolicy } from '#src/cli/card-policy-gate.ts';
-import type { Transmit } from '#src/types/apdu.types.ts';
 import { signSafeTxHash } from '#src/safe/safe-signer.ts';
-import { EXIT_CODE, PIN_PROMPT } from '#src/cli/cli.constants.ts';
-import type { CliArguments, CliDependencies, SessionContext, InteractivePhase } from '#src/types/cli.types.ts';
-import { RawTerminal } from '#src/cli/raw-terminal.ts';
-import { readMaskedInput } from '#src/cli/tty-input.ts';
-import { installSignalHandlers } from '#src/cli/signal-guard.ts';
 import { reportFailure } from '#src/cli/report-failure.ts';
 import { SIGN_COMMANDS } from '#src/apdu/apdu.constants.ts';
+import { confirmSigningRequest } from '#src/cli/confirm.ts';
+import { enforceCardPolicy } from '#src/cli/card-policy-gate.ts';
+import { installSignalHandlers } from '#src/cli/signal-guard.ts';
+import { EXIT_CODE, PIN_PROMPT } from '#src/cli/cli.constants.ts';
 import { PW1_MAX_LENGTH } from '#src/openpgp/openpgp.constants.ts';
+import { parseSigningRequest } from '#src/safe/safe-transaction.ts';
 import { withYubiKeySession } from '#src/yubikey/yubikey.session.ts';
 import { DEFAULT_READER_TIMING } from '#src/yubikey/yubikey.constants.ts';
-import { confirmSigningRequest } from '#src/cli/confirm.ts';
-import { confirmPinTries } from '#src/cli/pin-tries.ts';
-import { parseSigningRequest } from '#src/safe/safe-transaction.ts';
-import { discoverYubiKeys, readKeyIdentity } from '#src/yubikey/yubikey.discovery.ts';
-import type { AvailableYubiKey, KeyIdentity } from '#src/types/yubikey.types.ts';
+import type { KeyIdentity, AvailableYubiKey } from '#src/types/yubikey.types.ts';
+import { readKeyIdentity, discoverYubiKeys } from '#src/yubikey/yubikey.discovery.ts';
+import type { CliArguments, SessionContext, CliDependencies, InteractivePhase } from '#src/types/cli.types.ts';
 
 /**
  * Checks that the card in the session is the one the user selected during discovery (it could have been swapped in

@@ -1,10 +1,10 @@
 import type { Hex } from 'viem';
 import {
+  BYTE_MAX,
   HEX_RADIX,
   BITS_PER_BYTE,
-  BYTE_MAX,
-  HEX_CHARS_PER_BYTE,
   TWO_BYTE_TAG_MAX,
+  HEX_CHARS_PER_BYTE,
 } from '#src/utils/encoding/encoding.constants.ts';
 
 /**

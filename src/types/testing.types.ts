@@ -1,11 +1,11 @@
+import type { Hex, Address } from 'viem';
 import type { Transmit } from '#src/types/apdu.types.ts';
-import type { FakeTerminal } from '#src/testing/fake-terminal.ts';
+import type { WriteHooks } from '#src/types/setup.types.ts';
+import type { FakeReader } from '#src/testing/fake-reader.ts';
+import type { RandomBytes } from '#src/types/random.types.ts';
 import type { FakeContext } from '#src/testing/fake-context.ts';
 import type { FakeSignals } from '#src/testing/fake-signals.ts';
-import type { FakeReader } from '#src/testing/fake-reader.ts';
-import type { Address, Hex } from 'viem';
-import type { RandomBytes } from '#src/types/random.types.ts';
-import type { WriteHooks } from '#src/types/setup.types.ts';
+import type { FakeTerminal } from '#src/testing/fake-terminal.ts';
 
 /** The transaction JSON, as JSON values. */
 export type TransactionJson = Record<string, unknown>;

@@ -1,8 +1,8 @@
-import { describe, expect, test as it } from 'bun:test';
 import { faker } from '@faker-js/faker';
-import { assertProgress, findTlvValue, readBerLength } from '#src/apdu/ber-tlv.ts';
-import { hexBytes } from '#src/testing/hex-bytes.ts';
 import { fakeBytes } from '#src/testing/faker.ts';
+import { hexBytes } from '#src/testing/hex-bytes.ts';
+import { expect, describe, test as it } from 'bun:test';
+import { findTlvValue, readBerLength, assertProgress } from '#src/apdu/ber-tlv.ts';
 
 /**
  * Encodes one TLV element with a short-form length.

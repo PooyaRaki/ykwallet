@@ -1,7 +1,7 @@
-import { describe, expect, test as it } from 'bun:test';
 import { faker } from '@faker-js/faker';
-import { installSignalHandlers } from '#src/cli/signal-guard.ts';
+import { expect, describe, test as it } from 'bun:test';
 import { FakeSignals } from '#src/testing/fake-signals.ts';
+import { installSignalHandlers } from '#src/cli/signal-guard.ts';
 
 /**
  * Builds a close function that records its calls.

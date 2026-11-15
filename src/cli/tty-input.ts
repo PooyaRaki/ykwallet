@@ -1,8 +1,8 @@
 import type { RawTerminal } from '#src/cli/raw-terminal.ts';
-import type { TextOutput, VisibleInputRequest, MaskedInputRequest, VisibleLineState } from '#src/types/cli.types.ts';
-import { InputCancelledError } from '#src/cli/input-cancelled-error.ts';
 import { InvalidAnswerError } from '#src/cli/invalid-answer-error.ts';
-import { KEY, UTF8, ERASE_CHARACTER, PRINTABLE_ASCII, OVERFLOW_ECHO } from '#src/cli/cli.constants.ts';
+import { InputCancelledError } from '#src/cli/input-cancelled-error.ts';
+import { KEY, UTF8, OVERFLOW_ECHO, ERASE_CHARACTER, PRINTABLE_ASCII } from '#src/cli/cli.constants.ts';
+import type { TextOutput, VisibleLineState, MaskedInputRequest, VisibleInputRequest } from '#src/types/cli.types.ts';
 
 /**
  * Checks for Enter (CR or LF).

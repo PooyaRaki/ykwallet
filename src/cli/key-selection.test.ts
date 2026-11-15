@@ -1,15 +1,15 @@
-import { describe, expect, test as it } from 'bun:test';
 import type { Hex } from 'viem';
-import { selectYubiKey } from '#src/cli/key-selection.ts';
-import type { DiscoveredYubiKey, SelectableYubiKey } from '#src/types/yubikey.types.ts';
+import { asError } from '#src/testing/as-error.ts';
 import { RawTerminal } from '#src/cli/raw-terminal.ts';
+import { char, escaped } from '#src/testing/unicode.ts';
+import { expect, describe, test as it } from 'bun:test';
+import { lowerCaseHex } from '#src/utils/encoding/hex.ts';
+import { selectYubiKey } from '#src/cli/key-selection.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import { CODE_POINT as CP } from '#src/testing/testing.constants.ts';
-import { char, escaped } from '#src/testing/unicode.ts';
-import { fakeAddress, fakePin, fakeReaderNames, fakeSerial } from '#src/testing/faker.ts';
-import { asError } from '#src/testing/as-error.ts';
 import { DUPLICATE_IDENTITY_MESSAGE } from '#src/cli/cli.constants.ts';
-import { lowerCaseHex } from '#src/utils/encoding/hex.ts';
+import type { DiscoveredYubiKey, SelectableYubiKey } from '#src/types/yubikey.types.ts';
+import { fakePin, fakeSerial, fakeAddress, fakeReaderNames } from '#src/testing/faker.ts';
 
 const addressA: Hex = fakeAddress();
 const addressB: Hex = fakeAddress();

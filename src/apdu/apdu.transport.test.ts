@@ -1,9 +1,9 @@
-import { describe, expect, test as it } from 'bun:test';
-import type { ApduCommand, Transmit } from '#src/types/apdu.types.ts';
-import { MAX_CHAINED_RESPONSES, MAX_TOTAL_RESPONSE_BYTES } from '#src/apdu/apdu.constants.ts';
-import { sendCommand } from '#src/apdu/apdu.transport.ts';
-import { fakeBytes, fakePin } from '#src/testing/faker.ts';
 import { hexBytes } from '#src/testing/hex-bytes.ts';
+import { expect, describe, test as it } from 'bun:test';
+import { sendCommand } from '#src/apdu/apdu.transport.ts';
+import { fakePin, fakeBytes } from '#src/testing/faker.ts';
+import type { Transmit, ApduCommand } from '#src/types/apdu.types.ts';
+import { MAX_CHAINED_RESPONSES, MAX_TOTAL_RESPONSE_BYTES } from '#src/apdu/apdu.constants.ts';
 
 const command: ApduCommand = { ins: 0xca, params: [0x00, 0x4f], data: Buffer.alloc(0), description: 'TEST' };
 

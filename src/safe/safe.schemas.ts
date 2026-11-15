@@ -1,15 +1,15 @@
 import { z } from 'zod';
 import { maxUint256 } from 'viem';
 import { lowerCaseHex } from '#src/utils/encoding/hex.ts';
-import { addressSchema } from '#src/utils/validation/address.schemas.ts';
 import type { SafeTransaction } from '#src/types/safe.types.ts';
 import { hash32Schema } from '#src/signature/signature.schemas.ts';
+import { addressSchema } from '#src/utils/validation/address.schemas.ts';
 import {
+  OPERATION,
   DECIMAL_PATTERN,
-  HEX_BYTES_DIGITS_PATTERN,
   MAX_UINT256_DIGITS,
   SUPPORTED_SAFE_VERSIONS,
-  OPERATION,
+  HEX_BYTES_DIGITS_PATTERN,
 } from '#src/safe/safe.constants.ts';
 
 /** A uint256 as a decimal string (no sign, exponent or leading zero), transformed to a bigint. */

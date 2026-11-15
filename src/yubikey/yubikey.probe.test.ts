@@ -1,12 +1,12 @@
-import { describe, expect, test as it } from 'bun:test';
-import { probeYubiKeyReaders } from '#src/yubikey/yubikey.probe.ts';
-import { delay, remainingListeners, select } from '#src/testing/pcsc-test-helpers.ts';
 import { fakeCard } from '#src/testing/fake-card.ts';
-import { CODE_POINT as CP } from '#src/testing/testing.constants.ts';
 import { char, escaped } from '#src/testing/unicode.ts';
+import { expect, describe, test as it } from 'bun:test';
+import { fakeReaderNames } from '#src/testing/faker.ts';
 import { FakeReader } from '#src/testing/fake-reader.ts';
 import { FakeContext } from '#src/testing/fake-context.ts';
-import { fakeReaderNames } from '#src/testing/faker.ts';
+import { probeYubiKeyReaders } from '#src/yubikey/yubikey.probe.ts';
+import { CODE_POINT as CP } from '#src/testing/testing.constants.ts';
+import { delay, select, remainingListeners } from '#src/testing/pcsc-test-helpers.ts';
 
 const timing = { timeoutMs: 60, settleMs: 10 } as const;
 /** Two YubiKey reader names; readerA sorts before readerB. */

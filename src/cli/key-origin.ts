@@ -1,15 +1,15 @@
-import { InvalidAnswerError } from '#src/cli/invalid-answer-error.ts';
 import { askYesNo } from '#src/cli/setup-confirm.ts';
+import type { PromptIo } from '#src/types/cli.types.ts';
 import { readVisibleLine } from '#src/cli/tty-input.ts';
+import type { KeyOrigin } from '#src/types/setup.types.ts';
+import { InvalidAnswerError } from '#src/cli/invalid-answer-error.ts';
 import {
-  KEY_ORIGIN_ANSWERS,
   KEY_ORIGIN_PROMPT,
-  KEY_ORIGIN_QUESTION,
+  KEY_ORIGIN_ANSWERS,
   NO_BACKUP_QUESTION,
+  KEY_ORIGIN_QUESTION,
   SETUP_ABORTED_MESSAGE,
 } from '#src/cli/setup.constants.ts';
-import type { PromptIo } from '#src/types/cli.types.ts';
-import type { KeyOrigin } from '#src/types/setup.types.ts';
 
 /**
  * Asks once for `1` or `2`.

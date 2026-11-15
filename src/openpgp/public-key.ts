@@ -1,7 +1,7 @@
-import { PUBLIC_KEY_TAG } from '#src/openpgp/openpgp.constants.ts';
-import { findTlvValue, readBerLength } from '#src/apdu/ber-tlv.ts';
 import { ecPointSchema } from '#src/openpgp/openpgp.schemas.ts';
 import { parseWith } from '#src/utils/validation/validation.ts';
+import { PUBLIC_KEY_TAG } from '#src/openpgp/openpgp.constants.ts';
+import { findTlvValue, readBerLength } from '#src/apdu/ber-tlv.ts';
 
 /**
  * Checks whether a response starts with the 7F49 public key template tag.

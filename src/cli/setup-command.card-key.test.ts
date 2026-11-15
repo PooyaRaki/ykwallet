@@ -1,16 +1,16 @@
-import { describe, expect, test as it } from 'bun:test';
-import { PASSPHRASE_EXPLANATION, RETRY_KEY_QUESTION, SAFE_OWNER_NOTE, SEED_NOTE } from '#src/cli/setup.constants.ts';
-import { KEY_ABANDONED_MESSAGE, KEY_MISMATCH_MESSAGE } from '#src/setup/setup.constants.ts';
 import { fakePublicKey } from '#src/testing/faker.ts';
-import {
-  cardInReader,
-  cardSetupAnswers,
-  errorLines,
-  runSetup,
-  slotAddress,
-  writeHeaders,
-} from '#src/testing/setup-run.ts';
+import { expect, describe, test as it } from 'bun:test';
 import { SEED_GRID_LINE, SETUP_WRITE_HEADER } from '#src/testing/testing.constants.ts';
+import { KEY_MISMATCH_MESSAGE, KEY_ABANDONED_MESSAGE } from '#src/setup/setup.constants.ts';
+import { SEED_NOTE, SAFE_OWNER_NOTE, RETRY_KEY_QUESTION, PASSPHRASE_EXPLANATION } from '#src/cli/setup.constants.ts';
+import {
+  runSetup,
+  errorLines,
+  slotAddress,
+  cardInReader,
+  writeHeaders,
+  cardSetupAnswers,
+} from '#src/testing/setup-run.ts';
 
 const { VERIFY_PW3, PUT_ATTRIBUTES, GENERATE, PUT_FINGERPRINT, PUT_GENERATION_TIME }: typeof SETUP_WRITE_HEADER =
   SETUP_WRITE_HEADER;

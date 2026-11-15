@@ -1,6 +1,6 @@
 import { xchacha20poly1305 } from '@noble/ciphers/chacha';
-import { SEALED_SECRET_KEY_LENGTH, SEALED_SECRET_NONCE_LENGTH } from '#src/secrets/sealed-secret.constants.ts';
 import type { RandomBytes } from '#src/types/random.types.ts';
+import { SEALED_SECRET_KEY_LENGTH, SEALED_SECRET_NONCE_LENGTH } from '#src/secrets/sealed-secret.constants.ts';
 
 /**
  * A secret kept encrypted in memory (XChaCha20-Poly1305 with a throwaway key) until it is opened straight into the

@@ -1,9 +1,9 @@
+import type { PromptIo } from '#src/types/cli.types.ts';
 import { readVisibleLine } from '#src/cli/tty-input.ts';
 import type { SigningRequest } from '#src/types/safe.types.ts';
-import { CONFIRM_ANSWER, CONFIRM_PROMPT } from '#src/cli/cli.constants.ts';
 import type { AvailableYubiKey } from '#src/types/yubikey.types.ts';
+import { CONFIRM_ANSWER, CONFIRM_PROMPT } from '#src/cli/cli.constants.ts';
 import { describeTransaction, renderTransactionReport } from '#src/safe/transaction-display.ts';
-import type { PromptIo } from '#src/types/cli.types.ts';
 
 /**
  * Shows what is about to be signed — the decoded transaction, the locally computed safeTxHash, the

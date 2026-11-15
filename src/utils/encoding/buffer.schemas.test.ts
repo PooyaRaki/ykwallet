@@ -1,7 +1,7 @@
-import { describe, expect, test as it } from 'bun:test';
 import { faker } from '@faker-js/faker';
-import { bufferOfLength, bufferSchema } from '#src/utils/encoding/buffer.schemas.ts';
 import { fakeBytes } from '#src/testing/faker.ts';
+import { expect, describe, test as it } from 'bun:test';
+import { bufferSchema, bufferOfLength } from '#src/utils/encoding/buffer.schemas.ts';
 
 describe('bufferSchema', () => {
   it('accepts only Buffers', () => {

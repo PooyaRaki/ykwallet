@@ -1,14 +1,14 @@
 import type { Address } from 'viem';
+import type { PromptIo } from '#src/types/cli.types.ts';
 import { readVisibleLine } from '#src/cli/tty-input.ts';
 import { YES_NO_ANSWERS } from '#src/cli/cli.constants.ts';
 import {
   OVERWRITE_ANSWER,
   OVERWRITE_PROMPT,
+  SETUP_ABORTED_MESSAGE,
   OVERWRITE_WARNING_BODY,
   OVERWRITE_WARNING_HEAD,
-  SETUP_ABORTED_MESSAGE,
 } from '#src/cli/setup.constants.ts';
-import type { PromptIo } from '#src/types/cli.types.ts';
 
 /**
  * Asks a yes/no question on one line.

@@ -1,10 +1,10 @@
 import { faker } from '@faker-js/faker';
 import { secp256k1 } from '@noble/curves/secp256k1';
-import { type Address, type Hex, getAddress } from 'viem';
-import type { FirmwareVersion } from '#src/types/yubikey.types.ts';
+import { type Hex, getAddress, type Address } from 'viem';
 import { NEW_PIN_RULES } from '#src/cli/setup.constants.ts';
 import type { PinReference } from '#src/types/card.types.ts';
-import { LOWER_CASE_HEX_LETTER, PRINTABLE_ASCII, UPPER_CASE_HEX_LETTER } from '#src/testing/testing.constants.ts';
+import type { FirmwareVersion } from '#src/types/yubikey.types.ts';
+import { PRINTABLE_ASCII, LOWER_CASE_HEX_LETTER, UPPER_CASE_HEX_LETTER } from '#src/testing/testing.constants.ts';
 
 /**
  * A random checksummed address with both upper- and lower-case letters, so that changing the case of one letter

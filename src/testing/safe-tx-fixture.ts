@@ -1,6 +1,6 @@
 import { zeroAddress } from 'viem';
-import { NONCE, SAFE_ADDRESS, TOKEN_ADDRESS, TRANSFER_DATA } from '#src/testing/safe-tx-fixture.constants.ts';
 import type { TransactionJson } from '#src/types/testing.types.ts';
+import { NONCE, SAFE_ADDRESS, TOKEN_ADDRESS, TRANSFER_DATA } from '#src/testing/safe-tx-fixture.constants.ts';
 
 /**
  * A valid transaction: an ERC-20 transfer on Ethereum mainnet.

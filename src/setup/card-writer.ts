@@ -1,38 +1,38 @@
 import { createKdfDo } from '#src/openpgp/kdf.ts';
-import { computeFingerprint, encodeCreationTime } from '#src/openpgp/fingerprint.ts';
-import { DATA_OBJECT_TAG } from '#src/openpgp/card.constants.ts';
-import { DEFAULT_ADMIN_PIN, SECP256K1_ATTRIBUTES } from '#src/openpgp/openpgp.constants.ts';
-import {
-  changeAdminPin,
-  generateSignatureKey,
-  importSignatureKey,
-  putData,
-  resetUserPin,
-  verifyAdminPin,
-} from '#src/openpgp/openpgp.admin-commands.ts';
-import {
-  KEY_ABANDONED_MESSAGE,
-  PIN_ONCE_STATUS,
-  PIN_STATE_TEXT,
-  PINS_FACTORY_NOTE,
-  PINS_UNCHANGED_NOTE,
-  TOUCH_FIXED_UIF,
-  WRITE_STEP,
-} from '#src/setup/setup.constants.ts';
-import { errorMessage } from '#src/utils/text/error-message.ts';
 import type { Transmit } from '#src/types/apdu.types.ts';
 import type { KdfParameters } from '#src/types/card.types.ts';
+import { errorMessage } from '#src/utils/text/error-message.ts';
+import { DATA_OBJECT_TAG } from '#src/openpgp/card.constants.ts';
+import { computeFingerprint, encodeCreationTime } from '#src/openpgp/fingerprint.ts';
+import { DEFAULT_ADMIN_PIN, SECP256K1_ATTRIBUTES } from '#src/openpgp/openpgp.constants.ts';
+import {
+  putData,
+  resetUserPin,
+  changeAdminPin,
+  verifyAdminPin,
+  importSignatureKey,
+  generateSignatureKey,
+} from '#src/openpgp/openpgp.admin-commands.ts';
 import type {
-  KeyOrigin,
-  KeySettingStepName,
-  KeySettingWrite,
-  PinStates,
   PinStep,
+  KeyOrigin,
+  PinStates,
   SetupPlan,
+  WriteStep,
   WriteHooks,
   WriteOutcome,
-  WriteStep,
+  KeySettingWrite,
+  KeySettingStepName,
 } from '#src/types/setup.types.ts';
+import {
+  WRITE_STEP,
+  PIN_STATE_TEXT,
+  PIN_ONCE_STATUS,
+  TOUCH_FIXED_UIF,
+  PINS_FACTORY_NOTE,
+  PINS_UNCHANGED_NOTE,
+  KEY_ABANDONED_MESSAGE,
+} from '#src/setup/setup.constants.ts';
 
 /**
  * Gives the admin PIN on the card once the KDF step (if any) is done: writing the KDF-DO resets it to the factory

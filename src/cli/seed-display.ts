@@ -1,7 +1,7 @@
-import { InvalidAnswerError } from '#src/cli/invalid-answer-error.ts';
-import { readVisibleLine } from '#src/cli/tty-input.ts';
-import { CLEAR_SCREEN, SEED_COLUMNS, SEED_DONE_ANSWER, SEED_DONE_PROMPT, SEED_NOTE } from '#src/cli/setup.constants.ts';
 import type { PromptIo } from '#src/types/cli.types.ts';
+import { readVisibleLine } from '#src/cli/tty-input.ts';
+import { InvalidAnswerError } from '#src/cli/invalid-answer-error.ts';
+import { SEED_NOTE, CLEAR_SCREEN, SEED_COLUMNS, SEED_DONE_ANSWER, SEED_DONE_PROMPT } from '#src/cli/setup.constants.ts';
 
 /**
  * Asks once for `done`.

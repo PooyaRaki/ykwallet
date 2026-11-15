@@ -1,10 +1,10 @@
-import { describe, expect, test as it } from 'bun:test';
+import { faker } from '@faker-js/faker';
+import { asError } from '#src/testing/as-error.ts';
+import { expect, describe, test as it } from 'bun:test';
+import { fakePin, fakeAddress } from '#src/testing/faker.ts';
 import { askYesNo, confirmOverwrite } from '#src/cli/setup-confirm.ts';
 import { InputCancelledError } from '#src/cli/input-cancelled-error.ts';
-import { fakeAddress, fakePin } from '#src/testing/faker.ts';
-import { asError } from '#src/testing/as-error.ts';
 import { failureOf, runPrompt, successOf } from '#src/testing/prompt-run.ts';
-import { faker } from '@faker-js/faker';
 
 describe('askYesNo', () => {
   const question = faker.lorem.sentence();

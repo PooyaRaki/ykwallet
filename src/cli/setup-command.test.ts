@@ -1,32 +1,32 @@
-import { describe, expect, test as it } from 'bun:test';
 import { faker } from '@faker-js/faker';
 import { validateMnemonic } from '@scure/bip39';
+import { deriveSigningKey } from '#src/setup/seed.ts';
+import { addressOf } from '#src/testing/address-of.ts';
+import { expect, describe, test as it } from 'bun:test';
 import { wordlist } from '@scure/bip39/wordlists/english';
+import { allResetAndReleased } from '#src/testing/sign-run.ts';
+import { WRITE_STEP, PINS_UNCHANGED_NOTE } from '#src/setup/setup.constants.ts';
+import { SEED_GRID_LINE, SETUP_WRITE_HEADER } from '#src/testing/testing.constants.ts';
+import { fakeBytes, fakeNewPin, fakePublicKey, fakePassphrase } from '#src/testing/faker.ts';
 import {
+  SETUP_USAGE,
+  SETTINGS_INTRO,
+  SAFE_OWNER_NOTE,
   ADMIN_PIN_PROMPT,
   OVERWRITE_PROMPT,
   POLICY_REMINDER_PREFIX,
-  SAFE_OWNER_NOTE,
-  SETTINGS_INTRO,
-  SETUP_USAGE,
 } from '#src/cli/setup.constants.ts';
-import { PINS_UNCHANGED_NOTE, WRITE_STEP } from '#src/setup/setup.constants.ts';
-import { deriveSigningKey } from '#src/setup/seed.ts';
-import { addressOf } from '#src/testing/address-of.ts';
-import { fakeBytes, fakeNewPin, fakePassphrase, fakePublicKey } from '#src/testing/faker.ts';
-import { allResetAndReleased } from '#src/testing/sign-run.ts';
 import {
-  afterClear,
-  cardInReader,
-  errorLines,
-  mnemonicRuns,
-  plainSetupAnswers,
   runSetup,
-  seedOnScreen,
+  afterClear,
+  errorLines,
   slotAddress,
+  cardInReader,
+  mnemonicRuns,
+  seedOnScreen,
   writeHeaders,
+  plainSetupAnswers,
 } from '#src/testing/setup-run.ts';
-import { SEED_GRID_LINE, SETUP_WRITE_HEADER } from '#src/testing/testing.constants.ts';
 
 const { VERIFY_PW3, PUT_ATTRIBUTES, IMPORT, PUT_FINGERPRINT, PUT_GENERATION_TIME }: typeof SETUP_WRITE_HEADER =
   SETUP_WRITE_HEADER;

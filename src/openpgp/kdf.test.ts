@@ -1,10 +1,10 @@
-import { describe, expect, test as it } from 'bun:test';
+import { parseKdfDo } from '#src/openpgp/card-data.ts';
+import { expect, describe, test as it } from 'bun:test';
+import { fakePin, fakeBytes } from '#src/testing/faker.ts';
 import type { KdfParameters } from '#src/types/card.types.ts';
 import { createKdfDo, derivePinVerifier } from '#src/openpgp/kdf.ts';
-import { parseKdfDo } from '#src/openpgp/card-data.ts';
-import { DEFAULT_ADMIN_PIN, DEFAULT_USER_PIN } from '#src/openpgp/openpgp.constants.ts';
 import { MAX_KDF_ITERATION_OCTETS } from '#src/openpgp/card.constants.ts';
-import { fakeBytes, fakePin } from '#src/testing/faker.ts';
+import { DEFAULT_USER_PIN, DEFAULT_ADMIN_PIN } from '#src/openpgp/openpgp.constants.ts';
 
 // Expected digests were computed once with an independent implementation (Python hashlib):
 //   unit = salt + pin; data = (unit * n)[:max(count, len(unit))]; hashlib.new(h, data).hexdigest()

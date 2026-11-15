@@ -1,7 +1,7 @@
 import { readByte } from '#src/utils/encoding/bytes.ts';
 import { toPaddedHex } from '#src/utils/encoding/hex.ts';
-import { CLA, HEADER_OFFSET, DATA_OFFSET, LE_LENGTH } from '#src/apdu/apdu.constants.ts';
 import type { AllowedCommand } from '#src/types/apdu.types.ts';
+import { CLA, LE_LENGTH, DATA_OFFSET, HEADER_OFFSET } from '#src/apdu/apdu.constants.ts';
 
 /**
  * Formats a byte as two upper-case hex digits.

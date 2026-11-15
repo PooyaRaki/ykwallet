@@ -1,5 +1,5 @@
 import { sha256, sha512 } from '@noble/hashes/sha2';
-import type { KdfParameters, TouchPolicy } from '#src/types/card.types.ts';
+import type { TouchPolicy, KdfParameters } from '#src/types/card.types.ts';
 
 /** Tags of the data objects read with GET DATA. */
 export const DATA_OBJECT_TAG = {

@@ -1,8 +1,8 @@
-import { describe, expect, test as it } from 'bun:test';
-import { apduCommandSchema, byteSchema, rawApduResponseSchema } from '#src/apdu/apdu.schemas.ts';
 import { faker } from '@faker-js/faker';
 import { fakeBytes } from '#src/testing/faker.ts';
+import { expect, describe, test as it } from 'bun:test';
 import type { ApduCommand } from '#src/types/apdu.types.ts';
+import { byteSchema, apduCommandSchema, rawApduResponseSchema } from '#src/apdu/apdu.schemas.ts';
 
 const valid: ApduCommand = {
   ins: faker.number.int({ min: 0, max: 0xff }),

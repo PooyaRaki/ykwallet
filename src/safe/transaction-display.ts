@@ -1,29 +1,29 @@
-import { type Address, type Hex, formatEther, isAddressEqual, size, zeroAddress } from 'viem';
 import { toPrintable } from '#src/utils/text/printable.ts';
+import { size, type Hex, formatEther, zeroAddress, type Address, isAddressEqual } from 'viem';
 import type {
+  CallSite,
   DecodedCall,
-  MultiSendTransaction,
+  DisplayContext,
   SigningRequest,
   TransactionReport,
-  CallSite,
-  DisplayContext,
+  MultiSendTransaction,
 } from '#src/types/safe.types.ts';
 import {
-  CHAIN_NAMES,
-  FUNCTION_LABELS,
-  MULTISEND_SELF_TARGET_NOTE,
-  MULTISEND_UNVERIFIED_NOTE,
-  NATIVE_CURRENCIES,
   OPERATION,
-  OPERATION_NAMES,
-  SAFE_CONFIG_WARNINGS,
-  UNKNOWN_CHAIN_NAME,
-  UNKNOWN_NATIVE_CURRENCY,
-  UNLIMITED_APPROVAL_THRESHOLD,
-  VALUE_COLUMN,
-  FIELD_INDENT,
+  CHAIN_NAMES,
   NEST_INDENT,
+  FIELD_INDENT,
+  VALUE_COLUMN,
   WARNING_PREFIX,
+  FUNCTION_LABELS,
+  OPERATION_NAMES,
+  NATIVE_CURRENCIES,
+  UNKNOWN_CHAIN_NAME,
+  SAFE_CONFIG_WARNINGS,
+  UNKNOWN_NATIVE_CURRENCY,
+  MULTISEND_UNVERIFIED_NOTE,
+  MULTISEND_SELF_TARGET_NOTE,
+  UNLIMITED_APPROVAL_THRESHOLD,
 } from '#src/safe/safe.constants.ts';
 
 /**

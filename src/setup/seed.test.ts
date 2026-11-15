@@ -1,13 +1,13 @@
-import { describe, expect, it } from 'bun:test';
-import { addressOf } from '#src/testing/address-of.ts';
 import { faker } from '@faker-js/faker';
-import { secp256k1 } from '@noble/curves/secp256k1';
+import { it, expect, describe } from 'bun:test';
 import { validateMnemonic } from '@scure/bip39';
-import { wordlist } from '@scure/bip39/wordlists/english';
 import { mnemonicToAccount } from 'viem/accounts';
-import { createMnemonic, deriveSigningKey } from '#src/setup/seed.ts';
 import { asError } from '#src/testing/as-error.ts';
+import { secp256k1 } from '@noble/curves/secp256k1';
+import { addressOf } from '#src/testing/address-of.ts';
+import { wordlist } from '@scure/bip39/wordlists/english';
 import { fakeBytes, fakePassphrase } from '#src/testing/faker.ts';
+import { createMnemonic, deriveSigningKey } from '#src/setup/seed.ts';
 
 const HARDHAT_MNEMONIC = 'test test test test test test test test test test test junk';
 // biome-ignore lint/security/noSecrets: published Hardhat test address, not a secret.

@@ -1,15 +1,15 @@
-import { describe, expect, test as it } from 'bun:test';
+import { hexBytes } from '#src/testing/hex-bytes.ts';
+import { expect, describe, test as it } from 'bun:test';
+import { fakePin, fakeBytes } from '#src/testing/faker.ts';
 import type { KdfParameters } from '#src/types/card.types.ts';
+import { answering } from '#src/testing/recording-transmit.ts';
 import {
-  computeDigitalSignature,
   getData,
-  readSignaturePublicKey,
   selectOpenPgp,
   verifySigningPin,
+  readSignaturePublicKey,
+  computeDigitalSignature,
 } from '#src/openpgp/openpgp.commands.ts';
-import { fakeBytes, fakePin } from '#src/testing/faker.ts';
-import { hexBytes } from '#src/testing/hex-bytes.ts';
-import { answering } from '#src/testing/recording-transmit.ts';
 
 const point =
   '04 0832944c 5e70446e e843315f 523239a4 26c80f61 c2866da8 2d8c6269 eb537453 ' +

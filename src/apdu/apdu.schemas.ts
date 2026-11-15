@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { bufferSchema } from '#src/utils/encoding/buffer.schemas.ts';
 import { BYTE_MAX } from '#src/utils/encoding/encoding.constants.ts';
+import { bufferSchema } from '#src/utils/encoding/buffer.schemas.ts';
 import {
   STATUS_WORD_LENGTH,
   MAX_SHORT_COMMAND_DATA_LENGTH,

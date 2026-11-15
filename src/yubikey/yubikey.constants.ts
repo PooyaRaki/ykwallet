@@ -1,5 +1,5 @@
 import type { TouchPolicy } from '#src/types/card.types.ts';
-import type { FirmwareVersion, ReaderTiming } from '#src/types/yubikey.types.ts';
+import type { ReaderTiming, FirmwareVersion } from '#src/types/yubikey.types.ts';
 
 /** Production reader wait timings: up to 15 s for a YubiKey to appear, then 750 ms more to collect any others. */
 export const DEFAULT_READER_TIMING: ReaderTiming = { timeoutMs: 15_000, settleMs: 750 };

@@ -1,14 +1,14 @@
-import { describe, expect, test as it } from 'bun:test';
-import { addressOf } from '#src/testing/address-of.ts';
 import { createKdfDo } from '#src/openpgp/kdf.ts';
-import { checkSetup } from '#src/setup/setup-check.ts';
-import { KEY_MISMATCH_MESSAGE, KEY_ONLY_CHECK, WRITE_STEP } from '#src/setup/setup.constants.ts';
-import { fakeSetupCard } from '#src/testing/fake-setup-card.ts';
-import { fakeAddress, fakeBytes, fakePublicKey } from '#src/testing/faker.ts';
-import { fakeDerivedKey } from '#src/testing/fake-setup-plan.ts';
 import { hexBytes } from '#src/testing/hex-bytes.ts';
+import { addressOf } from '#src/testing/address-of.ts';
+import { checkSetup } from '#src/setup/setup-check.ts';
+import { expect, describe, test as it } from 'bun:test';
 import type { SettingsPlan } from '#src/types/setup.types.ts';
+import { fakeSetupCard } from '#src/testing/fake-setup-card.ts';
+import { fakeDerivedKey } from '#src/testing/fake-setup-plan.ts';
 import type { FakeSetupCardOptions } from '#src/types/testing.types.ts';
+import { fakeBytes, fakeAddress, fakePublicKey } from '#src/testing/faker.ts';
+import { WRITE_STEP, KEY_ONLY_CHECK, KEY_MISMATCH_MESSAGE } from '#src/setup/setup.constants.ts';
 
 const ALL_ON: SettingsPlan = { enableKdf: true, setTouchFixed: true, setPinOnce: true };
 

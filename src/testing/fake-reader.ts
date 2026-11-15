@@ -1,7 +1,7 @@
 import { EventEmitter } from 'node:events';
-import type { PcscReader, PcscReaderStatus } from '#src/types/yubikey.types.ts';
 import { asError } from '#src/testing/as-error.ts';
 import type { FakeReaderOptions } from '#src/types/testing.types.ts';
+import type { PcscReader, PcscReaderStatus } from '#src/types/yubikey.types.ts';
 
 /** A fake PC/SC reader. */
 export class FakeReader extends EventEmitter implements PcscReader {

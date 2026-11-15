@@ -1,19 +1,19 @@
 import { secp256k1 } from '@noble/curves/secp256k1';
-import { assertAllowedApdu } from '#src/apdu/apdu.allowlist.ts';
-import { SETUP_COMMANDS } from '#src/apdu/apdu.constants.ts';
-import { readTlvSequence } from '#src/apdu/ber-tlv.ts';
-import { FINGERPRINT_LENGTH, KDF_TAG } from '#src/openpgp/card.constants.ts';
-import { applicationRelatedData } from '#src/testing/application-related-data.ts';
-import { DEFAULT_ADMIN_PIN, SECP256K1_ATTRIBUTES, SECP256K1_KEY_BYTES } from '#src/openpgp/openpgp.constants.ts';
-import { fakeBytes, fakeNewPin, fakeSerial } from '#src/testing/faker.ts';
 import { hexBytes } from '#src/testing/hex-bytes.ts';
+import { readTlvSequence } from '#src/apdu/ber-tlv.ts';
+import type { Transmit } from '#src/types/apdu.types.ts';
+import { SETUP_COMMANDS } from '#src/apdu/apdu.constants.ts';
+import { assertAllowedApdu } from '#src/apdu/apdu.allowlist.ts';
+import { fakeBytes, fakeNewPin, fakeSerial } from '#src/testing/faker.ts';
+import { KDF_TAG, FINGERPRINT_LENGTH } from '#src/openpgp/card.constants.ts';
+import { applicationRelatedData } from '#src/testing/application-related-data.ts';
+import { DEFAULT_ADMIN_PIN, SECP256K1_KEY_BYTES, SECP256K1_ATTRIBUTES } from '#src/openpgp/openpgp.constants.ts';
 import type {
   FakeSetupCard,
   FakeSetupCardModel,
-  FakeSetupCardOptions,
   FakeSetupCardState,
+  FakeSetupCardOptions,
 } from '#src/types/testing.types.ts';
-import type { Transmit } from '#src/types/apdu.types.ts';
 
 const OK = hexBytes('90 00');
 const SECURITY_NOT_SATISFIED = hexBytes('69 82');

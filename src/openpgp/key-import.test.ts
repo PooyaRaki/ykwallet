@@ -1,9 +1,9 @@
-import { describe, expect, it } from 'bun:test';
 import { faker } from '@faker-js/faker';
-import { buildKeyImportData } from '#src/openpgp/key-import.ts';
-import { SealedSecret } from '#src/secrets/sealed-secret.ts';
+import { it, expect, describe } from 'bun:test';
 import { fakeBytes } from '#src/testing/faker.ts';
 import { hexBytes } from '#src/testing/hex-bytes.ts';
+import { SealedSecret } from '#src/secrets/sealed-secret.ts';
+import { buildKeyImportData } from '#src/openpgp/key-import.ts';
 
 // biome-ignore lint/security/noSecrets: a function name, not a secret.
 describe('buildKeyImportData', () => {

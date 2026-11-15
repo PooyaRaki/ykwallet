@@ -1,14 +1,14 @@
-import { sendCommand } from '#src/apdu/apdu.transport.ts';
-import { derivePinVerifier } from '#src/openpgp/kdf.ts';
-import { parseWith } from '#src/utils/validation/validation.ts';
-import { buildKeyImportData } from '#src/openpgp/key-import.ts';
-import { parseSignaturePublicKey } from '#src/openpgp/public-key.ts';
 import { formatTag } from '#src/utils/encoding/hex.ts';
+import { derivePinVerifier } from '#src/openpgp/kdf.ts';
 import type { Transmit } from '#src/types/apdu.types.ts';
+import { sendCommand } from '#src/apdu/apdu.transport.ts';
 import type { KdfParameters } from '#src/types/card.types.ts';
+import { buildKeyImportData } from '#src/openpgp/key-import.ts';
+import { parseWith } from '#src/utils/validation/validation.ts';
 import type { SealedSecret } from '#src/secrets/sealed-secret.ts';
-import { adminPinBytesSchema, pinBytesSchema } from '#src/openpgp/openpgp.schemas.ts';
-import { OPENPGP_INS, OPENPGP_PARAMS, PUT_DATA_P1, SIGNATURE_KEY_CRT } from '#src/openpgp/openpgp.constants.ts';
+import { parseSignaturePublicKey } from '#src/openpgp/public-key.ts';
+import { pinBytesSchema, adminPinBytesSchema } from '#src/openpgp/openpgp.schemas.ts';
+import { OPENPGP_INS, PUT_DATA_P1, OPENPGP_PARAMS, SIGNATURE_KEY_CRT } from '#src/openpgp/openpgp.constants.ts';
 
 /**
  * Verifies the admin PIN (PW3), applying the card's KDF first. The derived verifier and the encoded APDU are zeroed

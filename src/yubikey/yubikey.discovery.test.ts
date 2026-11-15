@@ -1,14 +1,14 @@
-import { describe, expect, test as it } from 'bun:test';
 import { fakeCard } from '#src/testing/fake-card.ts';
+import { expect, describe, test as it } from 'bun:test';
+import { fakeReaderNames } from '#src/testing/faker.ts';
 import { FakeReader } from '#src/testing/fake-reader.ts';
 import { FakeContext } from '#src/testing/fake-context.ts';
-import { fakeReaderNames } from '#src/testing/faker.ts';
 import { EMPTY_SLOT_MESSAGE } from '#src/yubikey/yubikey.constants.ts';
 import {
-  discoverSetupCandidates,
-  discoverYubiKeys,
   readKeyIdentity,
+  discoverYubiKeys,
   readSlotIdentity,
+  discoverSetupCandidates,
 } from '#src/yubikey/yubikey.discovery.ts';
 
 const timing = { timeoutMs: 60, settleMs: 5 } as const;
