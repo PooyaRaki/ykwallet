@@ -49,7 +49,7 @@ describe('readNewPin', () => {
 describe('readNewPin refusals', () => {
   it('rejects a mismatch without showing either entry, and zeroes everything', async () => {
     const first = fakeNewPin('admin');
-    const second = `${first}x`;
+    const second = `${first.slice(0, -1)}${first.endsWith('x') ? 'y' : 'x'}`;
     const { value: result, buffers } = await withAllocations(() =>
       runPrompt([`${first}\r`, `${second}\r`], (io) => readNewPin('admin', io)),
     );
