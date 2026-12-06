@@ -113,6 +113,20 @@ describe('runSetupCommand on a card with the KDF on', () => {
     expect(writeHeaders(card.headers)).not.toContain(PUT_KDF);
     expect(writeHeaders(card.headers)).not.toContain(RESET_PW1);
   });
+
+  it('keeps the KDF and the PINs when the admin PIN is not the factory one, offering both new PINs', async () => {
+    const adminPin = Buffer.from(fakeNewPin('admin'));
+    const { card, reader } = cardInReader({ kdfDo: createKdfDo(fakeBytes).encoded, adminPin });
+    const typed = ['y\r', '1\r', 'n\r', `${adminPin}\r`, 'n\r', 'n\r', 'n\r', 'done\r'];
+    const { exitCode, stdout, stderr } = await runSetup([], [[reader]], typed);
+    expect(exitCode).toBe(0);
+    expect(stdout).toBe(`${slotAddress(card)}\n`);
+    expect(stderr).toContain(KDF_ALREADY_ON);
+    expect(stderr).not.toContain(adminPin.toString());
+    expect(writeHeaders(card.headers)).not.toContain(PUT_KDF);
+    expect(writeHeaders(card.headers)).not.toContain(RESET_PW1);
+    expect(writeHeaders(card.headers)).not.toContain(CHANGE_PW3);
+  });
 });
 
 describe('runSetupCommand with a key in the slot', () => {

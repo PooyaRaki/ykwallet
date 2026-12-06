@@ -101,7 +101,7 @@ export interface Recorded {
 
 /** Settings of a fake card for setup. */
 export interface FakeSetupCardOptions {
-  /** The admin PIN on the card (KDF off); random by default. Ignored when `kdfDo` is given. */
+  /** The admin PIN on the card; random by default, or the factory PIN when `kdfDo` is given. */
   readonly adminPin?: Buffer;
   /** A KDF-DO already on the card; its initial hashes become the PINs (the factory PINs under that KDF). */
   readonly kdfDo?: Buffer;

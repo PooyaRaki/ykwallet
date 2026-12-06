@@ -3,8 +3,8 @@ import { hexBytes } from '#src/testing/hex-bytes.ts';
 import { expect, describe, test as it } from 'vitest';
 import { bufferToHex } from '#src/shared/encoding/hex.ts';
 import { fakeSetupCard } from '#src/testing/fake-setup-card.ts';
-import { fakeBytes, fakePublicKey } from '#src/testing/faker.ts';
 import { readSlotIdentity } from '#src/device/yubikey-discovery.ts';
+import { fakeBytes, fakeNewPin, fakePublicKey } from '#src/testing/faker.ts';
 import { createKdfDo, derivePinVerifier } from '#src/protocol/openpgp/kdf.ts';
 import { DEFAULT_ADMIN_PIN } from '#src/protocol/openpgp/openpgp.constants.ts';
 
@@ -66,12 +66,23 @@ describe('fakeSetupCard', () => {
     const card = fakeSetupCard({ adminPinTries: 0 });
     expect(await card.transmit(apdu('00 20 00 83', card.adminPin))).toEqual(hexBytes('69 83'));
   });
+});
 
+describe('fakeSetupCard with a KDF-DO', () => {
   it('starts with the factory admin PIN, hashed, when a KDF-DO is given', async () => {
     const { kdf, encoded } = createKdfDo(fakeBytes);
     const card = fakeSetupCard({ kdfDo: encoded });
     expect(card.adminPin).toEqual(Buffer.from(DEFAULT_ADMIN_PIN));
     const verifier = derivePinVerifier(card.adminPin, kdf, 'admin');
+    expect(await card.transmit(apdu('00 20 00 83', verifier))).toEqual(hexBytes('90 00'));
+  });
+
+  it('starts with the given admin PIN, hashed, when a KDF-DO and an admin PIN are given', async () => {
+    const { kdf, encoded } = createKdfDo(fakeBytes);
+    const adminPin = Buffer.from(fakeNewPin('admin'));
+    const card = fakeSetupCard({ kdfDo: encoded, adminPin });
+    expect(card.adminPin).toEqual(adminPin);
+    const verifier = derivePinVerifier(adminPin, kdf, 'admin');
     expect(await card.transmit(apdu('00 20 00 83', verifier))).toEqual(hexBytes('90 00'));
   });
 

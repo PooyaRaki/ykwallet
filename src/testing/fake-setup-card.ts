@@ -1,7 +1,9 @@
 import { hexBytes } from '#src/testing/hex-bytes.ts';
 import { secp256k1 } from '@noble/curves/secp256k1.js';
+import { parseKdfDo } from '#src/protocol/openpgp/card-data.ts';
 import { readTlvSequence } from '#src/protocol/apdu/ber-tlv.ts';
 import type { Transmit } from '#src/protocol/apdu/apdu.types.ts';
+import { derivePinVerifier } from '#src/protocol/openpgp/kdf.ts';
 import { SETUP_COMMANDS } from '#src/protocol/apdu/apdu.constants.ts';
 import { assertAllowedApdu } from '#src/protocol/apdu/apdu-allowlist.ts';
 import { fakeBytes, fakeNewPin, fakeSerial } from '#src/testing/faker.ts';
@@ -46,18 +48,18 @@ function initialHashes(kdfDo: Buffer): { user: Buffer; admin: Buffer } {
 }
 
 /**
- * Gives the admin PIN the card starts with: the factory PIN under a given KDF-DO (its initial hash is of that PIN),
- * else the `adminPin` option or a random one.
+ * Gives the admin PIN the card starts with: the `adminPin` option, else the factory PIN under a given KDF-DO (its
+ * initial hash is of that PIN), else a random one.
  *
  * @param {FakeSetupCardOptions} options - The card settings.
  *
  * @returns {Buffer} A new buffer with the PIN.
  */
 function startingAdminPin(options: FakeSetupCardOptions): Buffer {
-  if (options.kdfDo !== undefined) {
-    return Buffer.from(DEFAULT_ADMIN_PIN);
+  if (options.adminPin !== undefined) {
+    return Buffer.from(options.adminPin);
   }
-  return options.adminPin ?? Buffer.from(fakeNewPin('admin'));
+  return Buffer.from(options.kdfDo === undefined ? fakeNewPin('admin') : DEFAULT_ADMIN_PIN);
 }
 
 /**
@@ -72,18 +74,35 @@ function startingFingerprint(publicKey: Buffer | undefined): Buffer {
 }
 
 /**
+ * Gives the PIN verifiers the card starts with. Without a KDF they are the PINs themselves (the user PIN random).
+ * Under a KDF-DO they are its initial hashes, except that a chosen `adminPin` replaces the admin one with its hash.
+ *
+ * @param {FakeSetupCardOptions} options - The card settings.
+ * @param {Buffer} adminPin - The admin PIN the card starts with.
+ *
+ * @returns {{ user: Buffer; admin: Buffer }} The user and admin PIN verifiers the card accepts.
+ */
+function startingVerifiers(options: FakeSetupCardOptions, adminPin: Buffer): { user: Buffer; admin: Buffer } {
+  if (options.kdfDo === undefined) {
+    return { user: Buffer.from(fakeNewPin('user')), admin: Buffer.from(adminPin) };
+  }
+  const hashes = initialHashes(options.kdfDo);
+  if (options.adminPin === undefined) {
+    return hashes;
+  }
+  return { user: hashes.user, admin: derivePinVerifier(adminPin, parseKdfDo(options.kdfDo), 'admin') };
+}
+
+/**
  * Builds the starting state of the fake card.
  *
  * @param {FakeSetupCardOptions} options - The card settings.
- * @param {Buffer} adminPin - The admin PIN to start with when the card has no KDF.
+ * @param {Buffer} adminPin - The admin PIN the card starts with.
  *
  * @returns {FakeSetupCardState} A fresh state.
  */
 function initialState(options: FakeSetupCardOptions, adminPin: Buffer): FakeSetupCardState {
-  const hashes =
-    options.kdfDo === undefined
-      ? { user: Buffer.from(fakeNewPin('user')), admin: Buffer.from(adminPin) }
-      : initialHashes(options.kdfDo);
+  const hashes = startingVerifiers(options, adminPin);
   return {
     adminVerifier: hashes.admin,
     userVerifier: hashes.user,
