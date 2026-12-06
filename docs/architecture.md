@@ -57,5 +57,23 @@ Each folder keeps everything it owns next to its code; there is no central `type
 | `<module>.types.ts`     | Types and interfaces.                                            |
 | `<module>.constants.ts` | Constants and fixed tables.                                      |
 | `<module>.schemas.ts`   | Zod schemas for untrusted input.                                 |
+| `<module>.messages.ts`  | The text a person reads, in every language (see below).          |
 
 A type or constant used by several folders lives in the lowest of them. [AGENTS.md](../AGENTS.md) has the full rules.
+
+## Text and languages
+
+Each folder keeps the text it shows in its own `<module>.messages.ts`, next to its code, as an object per language.
+[`src/shared/i18n/`](../src/shared/i18n/) picks the language once, from the first of `LC_ALL`, `LC_MESSAGES` and
+`LANG` that is set (`de_DE.UTF-8` → `de`); a language without text, `C` and `POSIX` fall back to English.
+
+To add a language, say German:
+
+1. Add `'de'` to `Locale` in [`i18n.types.ts`](../src/shared/i18n/i18n.types.ts) and to `LOCALES` in
+   [`i18n.constants.ts`](../src/shared/i18n/i18n.constants.ts).
+2. `tsc` now fails on every messages file without German text. In each, add `const DE: typeof EN = { ... }` and pass
+   it as `localize<typeof EN>({ en: EN, de: DE })`. The type makes the German text cover every key with the same
+   placeholders.
+3. Keep the answers a person types (`sign`, `overwrite`, `done`, `yes`, `y`/`n`) printable ASCII, and keep each prompt
+   naming its answer: the terminal echoes only ASCII. Zod's own messages (the part after `Invalid <thing>:`) stay
+   English unless a zod locale is loaded.
