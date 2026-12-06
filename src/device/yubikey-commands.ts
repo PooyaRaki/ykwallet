@@ -1,5 +1,6 @@
 import { parseFirmwareVersion } from '#src/device/firmware.ts';
 import type { Transmit } from '#src/protocol/apdu/apdu.types.ts';
+import { YUBIKEY_MESSAGES } from '#src/device/yubikey.messages.ts';
 import { sendCommand } from '#src/protocol/apdu/apdu-transport.ts';
 import type { FirmwareVersion } from '#src/device/yubikey.types.ts';
 import { ApduStatusError } from '#src/protocol/apdu/apdu-response.ts';
@@ -25,7 +26,7 @@ export async function readFirmwareVersion(transmit: Transmit): Promise<FirmwareV
     });
   } catch (error) {
     if (error instanceof ApduStatusError) {
-      throw new Error('Card is not a YubiKey (GET VERSION rejected)', { cause: error });
+      throw new Error(YUBIKEY_MESSAGES.notYubiKey, { cause: error });
     }
     throw error;
   }

@@ -4,17 +4,10 @@ import { painterFor } from '#src/terminal/painter.ts';
 import { EMOJI } from '#src/terminal/style.constants.ts';
 import { readVisibleLine } from '#src/terminal/tty-input.ts';
 import type { PromptIo } from '#src/terminal/terminal.types.ts';
-import { YES_NO_ANSWERS } from '#src/terminal/terminal.constants.ts';
+import { SETUP_MESSAGES } from '#src/features/setup/setup.messages.ts';
+import { TERMINAL_MESSAGES } from '#src/terminal/terminal.messages.ts';
 import { InvalidAnswerError } from '#src/terminal/invalid-answer-error.ts';
-import { WIPE_QUESTION } from '#src/features/setup/card-reset.constants.ts';
-import {
-  OVERWRITE_ANSWER,
-  OVERWRITE_PROMPT,
-  SETUP_ABORTED_MESSAGE,
-  OVERWRITE_WARNING_BODY,
-  OVERWRITE_WARNING_HEAD,
-  OVERWRITE_WARNING_TITLE,
-} from '#src/features/setup/setup.constants.ts';
+import { CARD_RESET_MESSAGES } from '#src/features/setup/card-reset.messages.ts';
 
 /**
  * Asks a yes/no question on one line.
@@ -29,11 +22,11 @@ import {
  */
 export async function askYesNo(question: string, defaultYes: boolean, io: PromptIo): Promise<boolean> {
   const answer = await readVisibleLine(io.terminal, io.stderr, {
-    prompt: `${question} (${defaultYes ? 'Y/n' : 'y/N'}): `,
-    label: 'Answer',
-    validAnswers: YES_NO_ANSWERS,
+    prompt: `${question} (${TERMINAL_MESSAGES.yesNoHint(defaultYes)}): `,
+    label: SETUP_MESSAGES.answerLabel,
+    validAnswers: TERMINAL_MESSAGES.yesNoAnswers,
   });
-  return answer === '' ? defaultYes : answer.toLowerCase() === 'y';
+  return answer === '' ? defaultYes : answer.toLowerCase() === TERMINAL_MESSAGES.yes;
 }
 
 /**
@@ -47,15 +40,17 @@ export async function askYesNo(question: string, defaultYes: boolean, io: Prompt
  */
 export async function confirmOverwrite(address: Address, io: PromptIo): Promise<void> {
   const paint = painterFor(io.stderr);
-  const lines = [`${OVERWRITE_WARNING_HEAD}${paint(address, 'value')}`, ...OVERWRITE_WARNING_BODY];
-  io.stderr.write(`\n${drawBox(lines, { title: `${EMOJI.alert} ${OVERWRITE_WARNING_TITLE}`, role: 'danger' }, paint)}`);
+  const lines = [`${SETUP_MESSAGES.overwriteHead}${paint(address, 'value')}`, ...SETUP_MESSAGES.overwriteBody];
+  io.stderr.write(
+    `\n${drawBox(lines, { title: `${EMOJI.alert} ${SETUP_MESSAGES.overwriteTitle}`, role: 'danger' }, paint)}`,
+  );
   const answer = await readVisibleLine(io.terminal, io.stderr, {
-    prompt: OVERWRITE_PROMPT,
-    label: 'Confirmation',
-    validAnswers: [OVERWRITE_ANSWER],
+    prompt: SETUP_MESSAGES.overwritePrompt,
+    label: SETUP_MESSAGES.confirmationLabel,
+    validAnswers: [SETUP_MESSAGES.overwriteAnswer],
   });
-  if (answer !== OVERWRITE_ANSWER) {
-    throw new Error(SETUP_ABORTED_MESSAGE);
+  if (answer !== SETUP_MESSAGES.overwriteAnswer) {
+    throw new Error(SETUP_MESSAGES.aborted);
   }
 }
 
@@ -70,7 +65,7 @@ export async function confirmOverwrite(address: Address, io: PromptIo): Promise<
  */
 export async function confirmWipe(io: PromptIo): Promise<boolean> {
   try {
-    return await askYesNo(WIPE_QUESTION, false, io);
+    return await askYesNo(CARD_RESET_MESSAGES.wipeQuestion, false, io);
   } catch (error) {
     if (error instanceof InvalidAnswerError) {
       return false;

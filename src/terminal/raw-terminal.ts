@@ -1,4 +1,5 @@
-import { KEY, TYPE_AHEAD_DRAIN_MS, INPUT_CLOSED_MESSAGE } from '#src/terminal/terminal.constants.ts';
+import { TERMINAL_MESSAGES } from '#src/terminal/terminal.messages.ts';
+import { KEY, TYPE_AHEAD_DRAIN_MS } from '#src/terminal/terminal.constants.ts';
 import type { TextOutput, ByteHandler, TerminalInput, RawTerminalOptions } from '#src/terminal/terminal.types.ts';
 
 /**
@@ -45,7 +46,7 @@ export class RawTerminal {
   static open(terminal: TerminalInput, options: RawTerminalOptions): RawTerminal {
     const { setRawMode } = terminal;
     if (terminal.isTTY !== true || setRawMode === undefined) {
-      throw new Error('This command must be run on an interactive terminal (stdin is not a TTY)');
+      throw new Error(TERMINAL_MESSAGES.notTty);
     }
     const raw = new RawTerminal(terminal, setRawMode.bind(terminal), options);
     raw.setRawMode(true);
@@ -69,10 +70,10 @@ export class RawTerminal {
    */
   async read(output: TextOutput, prompt: string, onByte: ByteHandler): Promise<void> {
     if (this.state === 'closed') {
-      throw new Error('The terminal is closed');
+      throw new Error(TERMINAL_MESSAGES.closed);
     }
     if (this.state === 'reading') {
-      throw new Error('A terminal prompt is already active');
+      throw new Error(TERMINAL_MESSAGES.promptActive);
     }
     this.assertInputOpen();
     this.state = 'reading';
@@ -80,7 +81,7 @@ export class RawTerminal {
       await new Promise((wake) => setTimeout(wake, this.options.drainMs ?? TYPE_AHEAD_DRAIN_MS));
       if (this.isClosed()) {
         // Closed during the drain (Ctrl+C typed ahead, or a signal): no input will ever arrive.
-        throw new Error('The terminal is closed');
+        throw new Error(TERMINAL_MESSAGES.closed);
       }
       this.assertInputOpen();
       const { promise: done, resolve, reject } = Promise.withResolvers<void>();
@@ -146,7 +147,7 @@ export class RawTerminal {
 
   /** Records that stdin ended or failed (the error itself is not shown) and fails the active prompt, if any. */
   private readonly onInputClosed = (): void => {
-    this.inputClosedError = new Error(INPUT_CLOSED_MESSAGE);
+    this.inputClosedError = new Error(TERMINAL_MESSAGES.inputClosed);
     this.handler = undefined;
     this.failPrompt?.(this.inputClosedError);
   };

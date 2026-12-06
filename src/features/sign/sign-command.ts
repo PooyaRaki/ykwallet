@@ -7,6 +7,7 @@ import { readMaskedInput } from '#src/terminal/tty-input.ts';
 import { EXIT_CODE } from '#src/terminal/terminal.constants.ts';
 import { reportFailure } from '#src/terminal/report-failure.ts';
 import type { Transmit } from '#src/protocol/apdu/apdu.types.ts';
+import { SIGN_MESSAGES } from '#src/features/sign/sign.messages.ts';
 import { confirmPinTries } from '#src/features/common/pin-tries.ts';
 import { parseCliArguments } from '#src/features/sign/arguments.ts';
 import { withYubiKeySession } from '#src/device/yubikey-session.ts';
@@ -20,7 +21,6 @@ import { DEFAULT_READER_TIMING } from '#src/device/yubikey.constants.ts';
 import { enforceCardPolicy } from '#src/features/sign/card-policy-gate.ts';
 import type { CliDependencies } from '#src/features/common/common.types.ts';
 import { PW1_MAX_LENGTH } from '#src/protocol/openpgp/openpgp.constants.ts';
-import { PIN_PROMPT, TOUCH_REQUEST } from '#src/features/sign/sign.constants.ts';
 import type { KeyIdentity, AvailableYubiKey } from '#src/device/yubikey.types.ts';
 import { parseSigningRequest } from '#src/features/sign/safe/safe-transaction.ts';
 import type { CliArguments, SessionContext } from '#src/features/sign/sign.types.ts';
@@ -37,9 +37,7 @@ import { readKeyIdentity, discoverYubiKeys } from '#src/device/yubikey-discovery
  */
 function assertSameKey(key: AvailableYubiKey, identity: KeyIdentity): void {
   if (identity.info.serial !== key.serial || !isAddressEqual(identity.address, key.address)) {
-    throw new Error(
-      `The YubiKey in reader "${key.readerName}" is not the one selected (serial or address changed); refusing to sign`,
-    );
+    throw new Error(SIGN_MESSAGES.keyChanged(key.readerName));
   }
 }
 
@@ -69,14 +67,14 @@ async function signInSession(transmit: Transmit, context: SessionContext): Promi
     readPin: async () => {
       await confirmPinTries(identity.info.pinTriesLeft, io);
       return await readMaskedInput(terminal, deps.stderr, {
-        prompt: PIN_PROMPT,
-        label: 'PIN',
+        prompt: SIGN_MESSAGES.pinPrompt,
+        label: SIGN_MESSAGES.pinLabel,
         maxBytes: PW1_MAX_LENGTH,
       });
     },
     observer: {
       onAwaitingTouch: () =>
-        deps.stderr.write(`${painterFor(deps.stderr)(`${EMOJI.touch} ${TOUCH_REQUEST}`, 'prompt')}\n`),
+        deps.stderr.write(`${painterFor(deps.stderr)(`${EMOJI.touch} ${SIGN_MESSAGES.touchRequest}`, 'prompt')}\n`),
     },
   });
 }

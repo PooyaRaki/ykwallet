@@ -1,10 +1,12 @@
 import { createKdfDo } from '#src/protocol/openpgp/kdf.ts';
 import type { Transmit } from '#src/protocol/apdu/apdu.types.ts';
 import { errorMessage } from '#src/shared/text/error-message.ts';
+import { SETUP_MESSAGES } from '#src/features/setup/setup.messages.ts';
 import type { KdfParameters } from '#src/protocol/openpgp/card.types.ts';
 import { DATA_OBJECT_TAG } from '#src/protocol/openpgp/card.constants.ts';
 import { computeFingerprint, encodeCreationTime } from '#src/protocol/openpgp/fingerprint.ts';
 import { DEFAULT_ADMIN_PIN, SECP256K1_ATTRIBUTES } from '#src/protocol/openpgp/openpgp.constants.ts';
+import { PIN_ONCE_STATUS, TOUCH_FIXED_UIF, MAX_KEY_WRITE_ATTEMPTS } from '#src/features/setup/setup.constants.ts';
 import type {
   PinStep,
   PinStates,
@@ -13,7 +15,7 @@ import type {
   WriteHooks,
   WriteOutcome,
   KeySettingWrite,
-  KeySettingStepName,
+  KeySettingStep,
 } from '#src/features/setup/setup.types.ts';
 import {
   putData,
@@ -23,16 +25,6 @@ import {
   importSignatureKey,
   generateSignatureKey,
 } from '#src/protocol/openpgp/openpgp-admin-commands.ts';
-import {
-  WRITE_STEP,
-  PIN_STATE_TEXT,
-  PIN_ONCE_STATUS,
-  TOUCH_FIXED_UIF,
-  PINS_FACTORY_NOTE,
-  PINS_UNCHANGED_NOTE,
-  KEY_ABANDONED_MESSAGE,
-  MAX_KEY_WRITE_ATTEMPTS,
-} from '#src/features/setup/setup.constants.ts';
 
 /**
  * Gives the admin PIN on the card once the KDF step (if any) is done: writing the KDF-DO resets it to the factory
@@ -56,12 +48,12 @@ function currentAdminPin(plan: SetupPlan): Buffer {
  */
 function describePins(pins: PinStates): string {
   if (pins.user === 'unchanged' && pins.admin === 'unchanged') {
-    return PINS_UNCHANGED_NOTE;
+    return SETUP_MESSAGES.pinsUnchanged;
   }
   if (pins.user === 'factory' && pins.admin === 'factory') {
-    return PINS_FACTORY_NOTE;
+    return SETUP_MESSAGES.pinsFactory;
   }
-  return `The user PIN is ${PIN_STATE_TEXT.user[pins.user]} and the admin PIN is ${PIN_STATE_TEXT.admin[pins.admin]}; no key was written.`;
+  return SETUP_MESSAGES.pinsChanged(SETUP_MESSAGES.pinState.user[pins.user], SETUP_MESSAGES.pinState.admin[pins.admin]);
 }
 
 /**
@@ -78,7 +70,7 @@ function pinStepRunner(progress: WriteHooks['progress']): PinStep {
     try {
       await work();
     } catch (error) {
-      throw new Error(`Setup stopped at the ${step.name}: ${errorMessage(error)}. ${describePins(pins)}`, {
+      throw new Error(SETUP_MESSAGES.stoppedAt(step.name, errorMessage(error), describePins(pins)), {
         cause: error,
       });
     }
@@ -98,13 +90,17 @@ function pinStepRunner(progress: WriteHooks['progress']): PinStep {
  */
 async function turnOnKdf(transmit: Transmit, plan: SetupPlan, step: PinStep): Promise<KdfParameters> {
   const { kdf, encoded } = createKdfDo(plan.random);
-  await step(WRITE_STEP.kdf, () => putData(transmit, DATA_OBJECT_TAG.KDF, encoded, WRITE_STEP.kdf.name), {
-    user: 'factory',
-    admin: 'factory',
-  });
+  await step(
+    SETUP_MESSAGES.writeStep.kdf,
+    () => putData(transmit, DATA_OBJECT_TAG.KDF, encoded, SETUP_MESSAGES.writeStep.kdf.name),
+    {
+      user: 'factory',
+      admin: 'factory',
+    },
+  );
   const adminPin = currentAdminPin(plan);
   try {
-    await step(WRITE_STEP.verifyAdminPin, () => verifyAdminPin(transmit, adminPin, kdf));
+    await step(SETUP_MESSAGES.writeStep.verifyAdminPin, () => verifyAdminPin(transmit, adminPin, kdf));
   } finally {
     adminPin.fill(0);
   }
@@ -122,19 +118,21 @@ async function turnOnKdf(transmit: Transmit, plan: SetupPlan, step: PinStep): Pr
  */
 async function preparePins(transmit: Transmit, plan: SetupPlan, step: PinStep): Promise<void> {
   const { adminPin, newAdminPin, newUserPin } = plan.pins;
-  await step(WRITE_STEP.verifyAdminPin, () => verifyAdminPin(transmit, adminPin, plan.kdf));
+  await step(SETUP_MESSAGES.writeStep.verifyAdminPin, () => verifyAdminPin(transmit, adminPin, plan.kdf));
   const kdf = plan.settings.enableKdf ? await turnOnKdf(transmit, plan, step) : plan.kdf;
   if (newUserPin !== undefined) {
-    await step(WRITE_STEP.userPin, () => resetUserPin(transmit, newUserPin, kdf), { user: 'new' });
+    await step(SETUP_MESSAGES.writeStep.userPin, () => resetUserPin(transmit, newUserPin, kdf), { user: 'new' });
   }
   if (newAdminPin !== undefined) {
     const oldPin = currentAdminPin(plan);
     try {
-      await step(WRITE_STEP.adminPin, () => changeAdminPin(transmit, oldPin, newAdminPin, kdf), { admin: 'new' });
+      await step(SETUP_MESSAGES.writeStep.adminPin, () => changeAdminPin(transmit, oldPin, newAdminPin, kdf), {
+        admin: 'new',
+      });
     } finally {
       oldPin.fill(0);
     }
-    await step(WRITE_STEP.verifyNewAdminPin, () => verifyAdminPin(transmit, newAdminPin, kdf));
+    await step(SETUP_MESSAGES.writeStep.verifyNewAdminPin, () => verifyAdminPin(transmit, newAdminPin, kdf));
   }
 }
 
@@ -149,7 +147,12 @@ async function preparePins(transmit: Transmit, plan: SetupPlan, step: PinStep): 
  */
 async function writeKey(transmit: Transmit, plan: SetupPlan): Promise<Buffer> {
   const source = plan.keySource;
-  await putData(transmit, DATA_OBJECT_TAG.SIGNATURE_ATTRIBUTES, SECP256K1_ATTRIBUTES, WRITE_STEP.attributes.name);
+  await putData(
+    transmit,
+    DATA_OBJECT_TAG.SIGNATURE_ATTRIBUTES,
+    SECP256K1_ATTRIBUTES,
+    SETUP_MESSAGES.writeStep.attributes.name,
+  );
   if (source.origin === 'card') {
     return await generateSignatureKey(transmit);
   }
@@ -167,7 +170,7 @@ async function writeKey(transmit: Transmit, plan: SetupPlan): Promise<Buffer> {
  * @param {number} attemptsLeft - Attempts left, this one included (at least 1).
  *
  * @returns {Promise<Buffer>} The public key now in the signature slot.
- * @throws {Error} `KEY_ABANDONED_MESSAGE[origin]`, with the last failure as `cause`, if the last attempt fails.
+ * @throws {Error} `SETUP_MESSAGES.keyAbandoned[origin]`, with the last failure as `cause`, if the last attempt fails.
  */
 async function attemptKeyWrite(
   transmit: Transmit,
@@ -176,13 +179,15 @@ async function attemptKeyWrite(
   attemptsLeft: number,
 ): Promise<Buffer> {
   const { origin } = plan.keySource;
-  hooks.progress(origin === 'card' ? WRITE_STEP.keyGeneration.progress : WRITE_STEP.keyImport.progress);
+  hooks.progress(
+    origin === 'card' ? SETUP_MESSAGES.writeStep.keyGeneration.progress : SETUP_MESSAGES.writeStep.keyImport.progress,
+  );
   try {
     return await hooks.deferWhile(() => writeKey(transmit, plan));
   } catch (error) {
     hooks.progress(errorMessage(error));
     if (attemptsLeft <= 1) {
-      throw new Error(KEY_ABANDONED_MESSAGE[origin], { cause: error });
+      throw new Error(SETUP_MESSAGES.keyAbandoned[origin], { cause: error });
     }
     return await attemptKeyWrite(transmit, plan, hooks, attemptsLeft - 1);
   }
@@ -200,17 +205,21 @@ async function attemptKeyWrite(
 function keySettingWrites(plan: SetupPlan, publicKey: Buffer, generationTime: Buffer): KeySettingWrite[] {
   const writes: KeySettingWrite[] = [
     {
-      step: WRITE_STEP.fingerprint,
+      step: 'fingerprint',
       tag: DATA_OBJECT_TAG.SIGNATURE_FINGERPRINT,
       data: computeFingerprint(publicKey, plan.createdAt),
     },
-    { step: WRITE_STEP.generationTime, tag: DATA_OBJECT_TAG.SIGNATURE_GENERATION_TIME, data: generationTime },
+    {
+      step: 'generationTime',
+      tag: DATA_OBJECT_TAG.SIGNATURE_GENERATION_TIME,
+      data: generationTime,
+    },
   ];
   if (plan.settings.setTouchFixed) {
-    writes.push({ step: WRITE_STEP.touch, tag: DATA_OBJECT_TAG.UIF_SIGNATURE, data: TOUCH_FIXED_UIF });
+    writes.push({ step: 'touch', tag: DATA_OBJECT_TAG.UIF_SIGNATURE, data: TOUCH_FIXED_UIF });
   }
   if (plan.settings.setPinOnce) {
-    writes.push({ step: WRITE_STEP.pinOnce, tag: DATA_OBJECT_TAG.PW_STATUS, data: PIN_ONCE_STATUS });
+    writes.push({ step: 'pinOnce', tag: DATA_OBJECT_TAG.PW_STATUS, data: PIN_ONCE_STATUS });
   }
   return writes;
 }
@@ -222,20 +231,21 @@ function keySettingWrites(plan: SetupPlan, publicKey: Buffer, generationTime: Bu
  * @param {KeySettingWrite[]} writes - The writes, in order.
  * @param {WriteHooks['progress']} progress - Shows the progress line of each write, and the error of a failed one.
  *
- * @returns {Promise<KeySettingStepName | undefined>} The name of the failed step, or `undefined` when all succeeded.
+ * @returns {Promise<KeySettingStep | undefined>} The failed step, or `undefined` when all succeeded.
  */
 async function writeKeySettings(
   transmit: Transmit,
   writes: KeySettingWrite[],
   progress: WriteHooks['progress'],
-): Promise<KeySettingStepName | undefined> {
+): Promise<KeySettingStep | undefined> {
   for (const { step, tag, data } of writes) {
-    progress(step.progress);
+    const { name, progress: line } = SETUP_MESSAGES.writeStep[step];
+    progress(line);
     try {
-      await putData(transmit, tag, data, step.name);
+      await putData(transmit, tag, data, name);
     } catch (error) {
-      progress(`The ${step.name} was not written: ${errorMessage(error)}`);
-      return step.name;
+      progress(SETUP_MESSAGES.notWritten(name, errorMessage(error)));
+      return step;
     }
   }
   return undefined;
@@ -252,7 +262,7 @@ async function writeKeySettings(
  *
  * @returns {Promise<WriteOutcome>} The public key now on the card, and the first later write that failed, if any.
  * @throws {Error} If the creation time does not fit in 32 bits (before anything is written), a step before the key
- * fails (naming it and what the PINs are now), or the key step failed 3 times (`KEY_ABANDONED_MESSAGE`).
+ * fails (naming it and what the PINs are now), or the key step failed 3 times (`SETUP_MESSAGES.keyAbandoned`).
  */
 export async function writeSetup(transmit: Transmit, plan: SetupPlan, hooks: WriteHooks): Promise<WriteOutcome> {
   const generationTime = encodeCreationTime(plan.createdAt);

@@ -1,4 +1,5 @@
 import type { Hex } from 'viem';
+import { ENCODING_MESSAGES } from '#src/shared/encoding/encoding.messages.ts';
 import {
   BYTE_MAX,
   HEX_RADIX,
@@ -73,7 +74,7 @@ export function bufferToBigInt(buffer: Buffer): bigint {
  */
 export function formatTag(tag: number): string {
   if (!Number.isInteger(tag) || tag < 0 || tag > TWO_BYTE_TAG_MAX) {
-    throw new Error(`Invalid data object tag ${tag}`);
+    throw new Error(ENCODING_MESSAGES.invalidTag(tag));
   }
   return toPaddedHex(tag, tag > BYTE_MAX ? 2 : 1).toUpperCase();
 }

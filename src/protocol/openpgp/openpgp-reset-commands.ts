@@ -4,6 +4,7 @@ import { sendCommand } from '#src/protocol/apdu/apdu-transport.ts';
 import { ApduStatusError } from '#src/protocol/apdu/apdu-response.ts';
 import type { RandomBytes } from '#src/shared/secrets/random.types.ts';
 import type { PinReference } from '#src/protocol/openpgp/card.types.ts';
+import { OPENPGP_MESSAGES } from '#src/protocol/openpgp/openpgp.messages.ts';
 import { SECURITY_STATUS_NOT_SATISFIED } from '#src/protocol/apdu/apdu.constants.ts';
 import { OPENPGP_INS, OPENPGP_PARAMS, WRONG_PIN_LENGTH } from '#src/protocol/openpgp/openpgp.constants.ts';
 
@@ -37,7 +38,7 @@ export async function sendWrongPin(transmit: Transmit, reference: PinReference, 
       ins: OPENPGP_INS.VERIFY,
       params: reference === 'user' ? OPENPGP_PARAMS.VERIFY_PW1_SIGN : OPENPGP_PARAMS.VERIFY_PW3,
       data: random(WRONG_PIN_LENGTH),
-      description: 'Wrong PIN',
+      description: OPENPGP_MESSAGES.command.wrongPin,
       sensitive: true,
     });
   } catch (error) {
@@ -46,7 +47,7 @@ export async function sendWrongPin(transmit: Transmit, reference: PinReference, 
     }
     throw error;
   }
-  throw new Error('The card accepted a random PIN');
+  throw new Error(OPENPGP_MESSAGES.randomPinAccepted);
 }
 
 /**

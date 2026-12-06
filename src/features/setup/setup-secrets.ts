@@ -6,21 +6,12 @@ import type { PromptIo } from '#src/terminal/terminal.types.ts';
 import { askYesNo } from '#src/features/setup/setup-confirm.ts';
 import { retryEntry } from '#src/features/setup/entry-retry.ts';
 import { PRINTABLE_ASCII } from '#src/terminal/terminal.constants.ts';
+import { SETUP_MESSAGES } from '#src/features/setup/setup.messages.ts';
 import type { PinReference } from '#src/protocol/openpgp/card.types.ts';
 import { EntryRefusedError } from '#src/terminal/entry-refused-error.ts';
 import { DEFAULT_ADMIN_PIN } from '#src/protocol/openpgp/openpgp.constants.ts';
+import { NEW_PIN_RULES, PASSPHRASE_MAX_LENGTH } from '#src/features/setup/setup.constants.ts';
 import type { PinPlan, SettingsPlan, ConfirmedEntryRequest } from '#src/features/setup/setup.types.ts';
-import {
-  NEW_PIN_RULES,
-  PASSPHRASE_TITLE,
-  PASSPHRASE_REQUEST,
-  PASSPHRASE_QUESTION,
-  PASSPHRASE_MAX_LENGTH,
-  ENTRIES_DIFFER_MESSAGE,
-  PASSPHRASE_EXPLANATION,
-  PASSPHRASE_LENGTH_MESSAGE,
-  PASSPHRASE_NOT_ASCII_MESSAGE,
-} from '#src/features/setup/setup.constants.ts';
 
 /**
  * Reads a secret twice and checks it. Every buffer that is not returned is zeroed, also when a read or a check throws.
@@ -45,7 +36,7 @@ async function readConfirmed(
   try {
     second = await readMaskedInput(io.terminal, io.stderr, { prompt: repeatPrompt, label, maxBytes });
     if (!first.equals(second)) {
-      throw new EntryRefusedError(ENTRIES_DIFFER_MESSAGE);
+      throw new EntryRefusedError(SETUP_MESSAGES.entriesDiffer);
     }
     validate(first);
     return first;
@@ -66,10 +57,10 @@ async function readConfirmed(
  */
 function assertValidPassphrase(entry: Buffer): void {
   if (entry.length === 0 || entry.length > PASSPHRASE_MAX_LENGTH) {
-    throw new EntryRefusedError(PASSPHRASE_LENGTH_MESSAGE);
+    throw new EntryRefusedError(SETUP_MESSAGES.passphraseLength);
   }
   if (entry.some((byte) => byte < PRINTABLE_ASCII.FIRST || byte > PRINTABLE_ASCII.LAST)) {
-    throw new EntryRefusedError(PASSPHRASE_NOT_ASCII_MESSAGE);
+    throw new EntryRefusedError(SETUP_MESSAGES.passphraseNotAscii);
   }
 }
 
@@ -86,7 +77,7 @@ function assertValidPassphrase(entry: Buffer): void {
  * @throws {InputCancelledError} On Ctrl+C or Ctrl+D.
  */
 async function offerNewPin(reference: PinReference, required: boolean, io: PromptIo): Promise<Buffer | undefined> {
-  const question = `Set a new ${NEW_PIN_RULES[reference].name}?`;
+  const question = SETUP_MESSAGES.newPinQuestion(SETUP_MESSAGES.pinName[reference]);
   const wanted = required || (await askYesNo(question, true, io));
   if (!wanted) {
     return undefined;
@@ -105,17 +96,23 @@ async function offerNewPin(reference: PinReference, required: boolean, io: Promp
  * @throws {InputCancelledError} On Ctrl+C or Ctrl+D.
  */
 export async function readNewPin(reference: PinReference, io: PromptIo): Promise<Buffer> {
-  const { name, minLength, maxLength, defaultPin } = NEW_PIN_RULES[reference];
+  const { minLength, maxLength, defaultPin } = NEW_PIN_RULES[reference];
+  const name = SETUP_MESSAGES.pinName[reference];
   const factoryPin = Buffer.from(defaultPin);
   return await readConfirmed(
     io,
-    { prompt: `New ${name}: `, repeatPrompt: `Repeat the new ${name}: `, label: `New ${name}`, maxBytes: maxLength },
+    {
+      prompt: SETUP_MESSAGES.newPinPrompt(name),
+      repeatPrompt: SETUP_MESSAGES.newPinRepeatPrompt(name),
+      label: SETUP_MESSAGES.newPinLabel(name),
+      maxBytes: maxLength,
+    },
     (entry) => {
       if (entry.length < minLength || entry.length > maxLength) {
-        throw new EntryRefusedError(`The new ${name} must be ${minLength} to ${maxLength} bytes`);
+        throw new EntryRefusedError(SETUP_MESSAGES.newPinLength(name, minLength, maxLength));
       }
       if (entry.equals(factoryPin)) {
-        throw new EntryRefusedError(`The new ${name} must not be the factory default`);
+        throw new EntryRefusedError(SETUP_MESSAGES.newPinIsFactory(name));
       }
     },
   );
@@ -162,10 +159,18 @@ export async function readPinPlan(adminPin: Buffer, settings: SettingsPlan, io: 
 export async function askPassphrase(io: PromptIo): Promise<Buffer | undefined> {
   const paint = painterFor(io.stderr);
   io.stderr.write(
-    `${sectionHeading(`${EMOJI.passphrase} ${PASSPHRASE_TITLE}`, paint)}${paint(PASSPHRASE_EXPLANATION, 'muted')}`,
+    `${sectionHeading(`${EMOJI.passphrase} ${SETUP_MESSAGES.passphraseTitle}`, paint)}${paint(SETUP_MESSAGES.passphraseExplanation, 'muted')}`,
   );
-  if (!(await askYesNo(PASSPHRASE_QUESTION, false, io))) {
+  if (!(await askYesNo(SETUP_MESSAGES.passphraseQuestion, false, io))) {
     return undefined;
   }
-  return await retryEntry(() => readConfirmed(io, PASSPHRASE_REQUEST, assertValidPassphrase), io);
+  return await retryEntry(
+    () =>
+      readConfirmed(
+        io,
+        { ...SETUP_MESSAGES.passphraseRequest, maxBytes: PASSPHRASE_MAX_LENGTH },
+        assertValidPassphrase,
+      ),
+    io,
+  );
 }

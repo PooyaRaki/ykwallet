@@ -8,8 +8,9 @@ import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import { mnemonicText } from '#src/testing/mnemonic-words.ts';
 import { showSeed } from '#src/features/setup/seed-display.ts';
 import { failureOf, runPrompt } from '#src/testing/prompt-run.ts';
+import { CLEAR_SCREEN } from '#src/features/setup/setup.constants.ts';
+import { SETUP_MESSAGES } from '#src/features/setup/setup.messages.ts';
 import { InputCancelledError } from '#src/terminal/input-cancelled-error.ts';
-import { CLEAR_SCREEN, NOT_A_TERMINAL_MESSAGE } from '#src/features/setup/setup.constants.ts';
 
 const CELL_PATTERN = /(?<number>\d+)\. +(?<word>[a-z]+)/gu;
 const GRID_ROW = /\d+\. +[a-z]/u;
@@ -149,7 +150,7 @@ describe('showSeed failures', () => {
     const raw = RawTerminal.open(terminal, { onInterrupt: terminal.pause.bind(terminal), drainMs: 0 });
     const [settled] = await Promise.allSettled([showSeed(words, { terminal: raw, stderr: terminal.screen })]);
     raw.close();
-    expect(settled.status === 'rejected' ? asError(settled.reason).message : '').toBe(NOT_A_TERMINAL_MESSAGE);
+    expect(settled.status === 'rejected' ? asError(settled.reason).message : '').toBe(SETUP_MESSAGES.stderrRedirected);
     expect(terminal.screen.byteChunks).toEqual([]);
     expect(cellsOn(terminal.screen.text)).toEqual([]);
   });

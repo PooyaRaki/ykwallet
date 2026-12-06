@@ -1,8 +1,8 @@
 import { faker } from '@faker-js/faker';
 import { fakeBytes } from '#src/testing/faker.ts';
 import { expect, describe, test as it } from 'vitest';
-import { MALFORMED } from '#src/features/sign/safe/safe.constants.ts';
 import { PackedReader } from '#src/features/sign/safe/packed-reader.ts';
+import { SAFE_MESSAGES } from '#src/features/sign/safe/safe.messages.ts';
 
 describe('PackedReader', () => {
   it('takes bytes front to back until the payload is consumed', () => {
@@ -20,7 +20,7 @@ describe('PackedReader', () => {
     const bytes = fakeBytes(faker.number.int({ min: 1, max: 64 }));
     const reader = new PackedReader(bytes);
 
-    expect(() => reader.take(bytes.length + 1)).toThrow(MALFORMED);
+    expect(() => reader.take(bytes.length + 1)).toThrow(SAFE_MESSAGES.malformedMultiSend);
     expect(reader.take(bytes.length)).toEqual(bytes);
   });
 });

@@ -1,6 +1,7 @@
 import { type Hex, isAddressEqual, recoverAddress } from 'viem';
 import { RECOVERY_IDS } from '#src/protocol/signature/signature.constants.ts';
 import type { SignatureScalars } from '#src/protocol/signature/signature.types.ts';
+import { SIGNATURE_MESSAGES } from '#src/protocol/signature/signature.messages.ts';
 
 /**
  * Builds the 65-byte r‖s‖v signatures for every possible recovery id.
@@ -41,7 +42,7 @@ export async function toRecoverableSignature(hash: Hex, scalars: SignatureScalar
   const matches = await Promise.all(candidates.map((candidate) => recoversTo(hash, candidate, signer)));
   const signature = candidates.find((_candidate, index) => matches[index] === true);
   if (signature === undefined) {
-    throw new Error('Signature does not recover to the YubiKey address');
+    throw new Error(SIGNATURE_MESSAGES.wrongSigner);
   }
   return signature;
 }

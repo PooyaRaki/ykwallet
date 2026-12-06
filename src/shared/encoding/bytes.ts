@@ -1,3 +1,5 @@
+import { ENCODING_MESSAGES } from '#src/shared/encoding/encoding.messages.ts';
+
 /**
  * Reads one byte from a buffer, throwing instead of returning `undefined` when out of range.
  *
@@ -10,7 +12,7 @@
 export function readByte(buffer: Buffer, index: number): number {
   const value = Number.isInteger(index) && index >= 0 ? buffer[index] : undefined;
   if (value === undefined) {
-    throw new Error(`Truncated card response (byte ${index} of ${buffer.length})`);
+    throw new Error(ENCODING_MESSAGES.truncatedResponse(index, buffer.length));
   }
   return value;
 }

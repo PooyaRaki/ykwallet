@@ -2,6 +2,7 @@ import { EMOJI } from '#src/terminal/style.constants.ts';
 import { sectionHeading } from '#src/terminal/layout.ts';
 import type { Paint } from '#src/terminal/style.types.ts';
 import { toPrintable } from '#src/shared/text/printable.ts';
+import { SAFE_MESSAGES } from '#src/features/sign/safe/safe.messages.ts';
 import { HEX_CHARS_PER_BYTE } from '#src/shared/encoding/encoding.constants.ts';
 import { size, slice, type Hex, formatEther, zeroAddress, type Address, isAddressEqual } from 'viem';
 import type {
@@ -17,21 +18,13 @@ import {
   CHAIN_NAMES,
   FIELD_PARTS,
   NEST_INDENT,
-  NO_WARNINGS,
   REVIEW_RAIL,
   FIELD_INDENT,
   VALUE_COLUMN,
-  WARNING_PREFIX,
   FUNCTION_LABELS,
   OPERATION_NAMES,
   NATIVE_CURRENCIES,
-  TRANSACTION_TITLE,
-  UNKNOWN_CHAIN_NAME,
   HEX_DUMP_EDGE_BYTES,
-  SAFE_CONFIG_WARNINGS,
-  UNKNOWN_NATIVE_CURRENCY,
-  MULTISEND_SELF_TARGET_NOTE,
-  MULTISEND_ZERO_TARGET_NOTE,
   UNLIMITED_APPROVAL_THRESHOLD,
 } from '#src/features/sign/safe/safe.constants.ts';
 
@@ -93,7 +86,7 @@ function hexDump(data: Hex): string {
     return data;
   }
   const tailDigits = data.slice(-HEX_DUMP_EDGE_BYTES * HEX_CHARS_PER_BYTE);
-  return `${slice(data, 0, HEX_DUMP_EDGE_BYTES)}…${tailDigits} (${hidden} bytes not shown)`;
+  return `${slice(data, 0, HEX_DUMP_EDGE_BYTES)}…${tailDigits} (${SAFE_MESSAGES.bytesNotShown(hidden)})`;
 }
 
 /**
@@ -114,7 +107,7 @@ function innerTargetLabel(
   if (!encodedAsZero) {
     return to;
   }
-  return `${to} ${deployment.defaultsZeroToSelf ? MULTISEND_SELF_TARGET_NOTE : MULTISEND_ZERO_TARGET_NOTE}`;
+  return `${to} ${deployment.defaultsZeroToSelf ? SAFE_MESSAGES.selfTargetNote : SAFE_MESSAGES.zeroTargetNote}`;
 }
 
 /**
@@ -131,28 +124,39 @@ function callLines(call: DecodedCall, data: Hex, indent: number, context: Displa
   const { currency, safeAddress } = context;
   switch (call.kind) {
     case 'none':
-      return [field(indent, 'Call', 'none (no calldata)')];
+      return [field(indent, SAFE_MESSAGES.field.call, SAFE_MESSAGES.noCall)];
     case 'function':
       return [
-        field(indent, 'Call', FUNCTION_LABELS.get(call.name) ?? call.name),
+        field(indent, SAFE_MESSAGES.field.call, FUNCTION_LABELS.get(call.name) ?? call.name),
         ...call.args.map((argument) => field(indent + NEST_INDENT, argument.name, String(argument.value))),
       ];
     case 'multiSend':
       return [
-        field(indent, 'Call', `MultiSend with ${call.transactions.length} transactions (${call.deployment.label})`),
+        field(
+          indent,
+          SAFE_MESSAGES.field.call,
+          SAFE_MESSAGES.multiSendCall(call.transactions.length, call.deployment.label),
+        ),
         ...call.transactions.flatMap(({ transaction, call: inner }, index) => [
           field(
             indent + NEST_INDENT,
             `#${index + 1}`,
-            `${OPERATION_NAMES[transaction.operation]} to ${innerTargetLabel(transaction, safeAddress, call.deployment)}, ` +
-              `value ${formatValue(transaction.value, currency)}, data ${size(transaction.data)} bytes`,
+            SAFE_MESSAGES.innerTransaction(
+              OPERATION_NAMES[transaction.operation],
+              innerTargetLabel(transaction, safeAddress, call.deployment),
+              formatValue(transaction.value, currency),
+              size(transaction.data),
+            ),
           ),
           ...callLines(inner, transaction.data, indent + 2 * NEST_INDENT, context),
         ]),
       ];
     default: {
-      const selector = call.selector === undefined ? '' : ` (selector ${call.selector})`;
-      return [field(indent, 'Call', `unknown${selector}: ${call.reason}`), field(indent, 'Data (hex)', hexDump(data))];
+      const selector = call.selector === undefined ? '' : SAFE_MESSAGES.selectorNote(call.selector);
+      return [
+        field(indent, SAFE_MESSAGES.field.call, SAFE_MESSAGES.unknownCall(selector, call.reason)),
+        field(indent, SAFE_MESSAGES.field.dataHex, hexDump(data)),
+      ];
     }
   }
 }
@@ -169,14 +173,14 @@ function decodedCallWarnings(site: CallSite, safeAddress: Address): string[] {
   const { call } = site;
   switch (call.kind) {
     case 'function': {
-      const configChange = SAFE_CONFIG_WARNINGS.get(call.name);
+      const configChange = SAFE_MESSAGES.configChange.get(call.name);
       if (configChange !== undefined) {
-        return [`Safe configuration change: ${call.name} ${configChange}`];
+        return [SAFE_MESSAGES.configChangeWarning(call.name, configChange)];
       }
       const [spender, amount] = call.args;
       const value = amount?.value;
       if (call.name === 'approve' && typeof value === 'bigint' && value >= UNLIMITED_APPROVAL_THRESHOLD) {
-        return [`Unlimited/excessive approval: ${spender?.value} may spend ${value} units of ${site.to}`];
+        return [SAFE_MESSAGES.unlimitedApproval(String(spender?.value), value, site.to)];
       }
       return [];
     }
@@ -185,10 +189,10 @@ function decodedCallWarnings(site: CallSite, safeAddress: Address): string[] {
         callWarnings(
           { ...transaction, to: innerTarget(transaction, safeAddress, call.deployment).to, call: inner },
           safeAddress,
-        ).map((warning) => `MultiSend #${index + 1}: ${warning}`),
+        ).map((warning) => SAFE_MESSAGES.innerWarning(index + 1, warning)),
       );
     case 'unknown':
-      return [`Unknown calldata (selector ${call.selector ?? 'none'}): this tool cannot show what the call does`];
+      return [SAFE_MESSAGES.unknownCalldata(call.selector ?? SAFE_MESSAGES.noSelector)];
     default:
       return [];
   }
@@ -205,9 +209,7 @@ function decodedCallWarnings(site: CallSite, safeAddress: Address): string[] {
  * @returns {string[]} The warnings, possibly none.
  */
 function callWarnings(site: CallSite, safeAddress: Address): string[] {
-  const selfCall = isAddressEqual(site.to, safeAddress)
-    ? ['The transaction calls the Safe itself (a Safe configuration change)']
-    : [];
+  const selfCall = isAddressEqual(site.to, safeAddress) ? [SAFE_MESSAGES.selfCall] : [];
   return [...selfCall, ...decodedCallWarnings(site, safeAddress)];
 }
 
@@ -221,17 +223,13 @@ function callWarnings(site: CallSite, safeAddress: Address): string[] {
 function refundWarnings({ transaction }: SigningRequest): string[] {
   const warnings: string[] = [];
   if (transaction.gasPrice !== 0n) {
-    warnings.push(
-      `Nonzero gasPrice (${transaction.gasPrice}): the Safe pays the executor a gas refund, which can drain funds`,
-    );
+    warnings.push(SAFE_MESSAGES.gasPriceWarning(transaction.gasPrice));
   }
   if (!isAddressEqual(transaction.gasToken, zeroAddress)) {
-    warnings.push(`Non-zero gasToken ${transaction.gasToken}: the gas refund is paid in this token`);
+    warnings.push(SAFE_MESSAGES.gasTokenWarning(transaction.gasToken));
   }
   if (!isAddressEqual(transaction.refundReceiver, zeroAddress)) {
-    warnings.push(
-      `Non-zero refundReceiver ${transaction.refundReceiver}: the gas refund goes to this address instead of the executor`,
-    );
+    warnings.push(SAFE_MESSAGES.refundReceiverWarning(transaction.refundReceiver));
   }
   return warnings;
 }
@@ -261,16 +259,20 @@ function reviewLine(line: string, paint: Paint): string {
  */
 export function describeTransaction(request: SigningRequest, signer: Address): TransactionReport {
   const { transaction, hash, call } = request;
-  const chainName = CHAIN_NAMES.get(transaction.chainId) ?? UNKNOWN_CHAIN_NAME;
-  const currency = NATIVE_CURRENCIES.get(transaction.chainId) ?? UNKNOWN_NATIVE_CURRENCY;
+  const chainName = CHAIN_NAMES.get(transaction.chainId) ?? SAFE_MESSAGES.unknownChain;
+  const currency = NATIVE_CURRENCIES.get(transaction.chainId) ?? SAFE_MESSAGES.unknownCurrency;
   const lines = [
-    field(FIELD_INDENT, 'Chain', `${transaction.chainId} (${chainName})`),
-    field(FIELD_INDENT, 'Safe', `${transaction.safeAddress} (Safe ${transaction.safeVersion})`),
-    field(FIELD_INDENT, 'Nonce', String(transaction.nonce)),
-    field(FIELD_INDENT, 'To', transaction.to),
-    field(FIELD_INDENT, 'Value', formatValue(transaction.value, currency)),
-    field(FIELD_INDENT, 'Operation', OPERATION_NAMES[transaction.operation]),
-    field(FIELD_INDENT, 'Data', `${size(transaction.data)} bytes`),
+    field(FIELD_INDENT, SAFE_MESSAGES.field.chain, `${transaction.chainId} (${chainName})`),
+    field(
+      FIELD_INDENT,
+      SAFE_MESSAGES.field.safe,
+      `${transaction.safeAddress} (${SAFE_MESSAGES.safeVersion(transaction.safeVersion)})`,
+    ),
+    field(FIELD_INDENT, SAFE_MESSAGES.field.nonce, String(transaction.nonce)),
+    field(FIELD_INDENT, SAFE_MESSAGES.field.to, transaction.to),
+    field(FIELD_INDENT, SAFE_MESSAGES.field.value, formatValue(transaction.value, currency)),
+    field(FIELD_INDENT, SAFE_MESSAGES.field.operation, OPERATION_NAMES[transaction.operation]),
+    field(FIELD_INDENT, SAFE_MESSAGES.field.data, SAFE_MESSAGES.byteCount(size(transaction.data))),
     ...callLines(call, transaction.data, FIELD_INDENT, { currency, safeAddress: transaction.safeAddress }),
     field(FIELD_INDENT, 'safeTxGas', String(transaction.safeTxGas)),
     field(FIELD_INDENT, 'baseGas', String(transaction.baseGas)),
@@ -278,7 +280,7 @@ export function describeTransaction(request: SigningRequest, signer: Address): T
     field(FIELD_INDENT, 'gasToken', transaction.gasToken),
     field(FIELD_INDENT, 'refundReceiver', transaction.refundReceiver),
     field(FIELD_INDENT, 'safeTxHash', hash),
-    field(FIELD_INDENT, 'Signer', signer),
+    field(FIELD_INDENT, SAFE_MESSAGES.field.signer, signer),
   ];
   const site = { operation: transaction.operation, to: transaction.to, data: transaction.data, call };
   return { lines, warnings: [...callWarnings(site, transaction.safeAddress), ...refundWarnings(request)] };
@@ -298,7 +300,9 @@ export function renderTransactionReport(report: TransactionReport, paint: Paint)
   const details = report.lines.map((line) => reviewLine(toPrintable(line), paint));
   const warnings =
     report.warnings.length === 0
-      ? [paint(`${EMOJI.success} ${NO_WARNINGS}`, 'success')]
-      : report.warnings.map((warning) => paint(`${EMOJI.alert} ${WARNING_PREFIX}${toPrintable(warning)}`, 'danger'));
-  return `${sectionHeading(`${EMOJI.transaction} ${TRANSACTION_TITLE}`, paint)}${[...details, ...warnings].join('\n')}\n`;
+      ? [paint(`${EMOJI.success} ${SAFE_MESSAGES.noWarnings}`, 'success')]
+      : report.warnings.map((warning) =>
+          paint(`${EMOJI.alert} ${SAFE_MESSAGES.warningPrefix}${toPrintable(warning)}`, 'danger'),
+        );
+  return `${sectionHeading(`${EMOJI.transaction} ${SAFE_MESSAGES.transactionTitle}`, paint)}${[...details, ...warnings].join('\n')}\n`;
 }

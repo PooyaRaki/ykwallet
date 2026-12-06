@@ -8,13 +8,13 @@ import { answerInstead } from '#src/testing/answer-override.ts';
 import { fakeSetupCard } from '#src/testing/fake-setup-card.ts';
 import type { Transmit } from '#src/protocol/apdu/apdu.types.ts';
 import { ApduStatusError } from '#src/protocol/apdu/apdu-response.ts';
+import { SETUP_MESSAGES } from '#src/features/setup/setup.messages.ts';
 import { blockingOnWrongAdminPin } from '#src/testing/blocking-transmit.ts';
 import { InputCancelledError } from '#src/terminal/input-cancelled-error.ts';
 import { readCheckedAdminPin } from '#src/features/setup/admin-pin-entry.ts';
+import { CARD_RESET_MESSAGES } from '#src/features/setup/card-reset.messages.ts';
 import { fakeNewPin, fakePublicKey, fakePassphrase } from '#src/testing/faker.ts';
-import { ADMIN_PIN_PROMPT, ADMIN_PIN_LENGTH_MESSAGE } from '#src/features/setup/setup.constants.ts';
 import { allZeroed, failureOf, runPrompt, successOf, withAllocations } from '#src/testing/prompt-run.ts';
-import { WIPE_WARNING_TITLE, WRONG_ADMIN_PIN_MESSAGE } from '#src/features/setup/card-reset.constants.ts';
 
 /**
  * A random admin PIN of a valid length that is not the card's.
@@ -58,8 +58,10 @@ describe('readCheckedAdminPin', () => {
       readCheckedAdminPin(card.transmit, info, address, io),
     );
     expect(successOf(result)).toMatchObject({ kind: 'verified' });
-    expect(result.screen.indexOf(WIPE_WARNING_TITLE.lastTry)).toBeGreaterThanOrEqual(0);
-    expect(result.screen.indexOf(WIPE_WARNING_TITLE.lastTry)).toBeLessThan(result.screen.indexOf(ADMIN_PIN_PROMPT));
+    expect(result.screen.indexOf(CARD_RESET_MESSAGES.wipeWarningTitle.lastTry)).toBeGreaterThanOrEqual(0);
+    expect(result.screen.indexOf(CARD_RESET_MESSAGES.wipeWarningTitle.lastTry)).toBeLessThan(
+      result.screen.indexOf(SETUP_MESSAGES.adminPinPrompt),
+    );
     expect(result.screen).toContain(address);
     expect(result.screen).not.toContain('"yes"');
   });
@@ -85,7 +87,7 @@ describe('readCheckedAdminPin final try', () => {
       readCheckedAdminPin(transmit, info, undefined, io),
     );
     expect(successOf(result)).toEqual({ kind: 'blocked', warned: false });
-    expect(result.screen).not.toContain(WIPE_WARNING_TITLE.lastTry);
+    expect(result.screen).not.toContain(CARD_RESET_MESSAGES.wipeWarningTitle.lastTry);
   });
 
   it('does not count a too-short entry as a try', async () => {
@@ -110,7 +112,7 @@ describe('readCheckedAdminPin card failures', () => {
     );
     expect(failureOf(result)).toBeInstanceOf(ApduStatusError);
     expect(card.state.adminPinTries).toBe(3);
-    expect(result.screen).not.toContain(WRONG_ADMIN_PIN_MESSAGE);
+    expect(result.screen).not.toContain(CARD_RESET_MESSAGES.wrongAdminPin);
     expect(allZeroed(buffers)).toBe(true);
   });
 
@@ -126,7 +128,7 @@ describe('readCheckedAdminPin card failures', () => {
     const transmit: Transmit = (): Promise<Buffer> => Promise.reject(unplugged);
     const result = await runPrompt([`${card.adminPin}\r`], (io) => readCheckedAdminPin(transmit, info, undefined, io));
     expect(failureOf(result)).toBe(unplugged);
-    expect(result.screen.split(ADMIN_PIN_PROMPT)).toHaveLength(2);
+    expect(result.screen.split(SETUP_MESSAGES.adminPinPrompt)).toHaveLength(2);
   });
 
   it('cancels on Ctrl+C without touching the card', async () => {
@@ -144,7 +146,7 @@ describe('readCheckedAdminPin entries', () => {
     const info = await readCardInfo(card.transmit);
     const result = await runPrompt([], (io) => readCheckedAdminPin(card.transmit, info, undefined, io));
     expect(successOf(result)).toEqual({ kind: 'blocked', warned: false });
-    expect(result.screen).not.toContain(ADMIN_PIN_PROMPT);
+    expect(result.screen).not.toContain(SETUP_MESSAGES.adminPinPrompt);
   });
 
   it.each([0, 7])('refuses an entry of %d bytes without showing it, zeroes it, and asks again', async (length) => {
@@ -155,8 +157,8 @@ describe('readCheckedAdminPin entries', () => {
       runPrompt([`${short}\r`, '\u0003'], (io) => readCheckedAdminPin(card.transmit, info, undefined, io)),
     );
     expect(failureOf(result)).toBeInstanceOf(InputCancelledError);
-    expect(result.screen).toContain(`${EMOJI.unavailable} ${ADMIN_PIN_LENGTH_MESSAGE}\n`);
-    expect(result.screen.split(ADMIN_PIN_PROMPT).length - 1).toBe(2);
+    expect(result.screen).toContain(`${EMOJI.unavailable} ${SETUP_MESSAGES.adminPinLength}\n`);
+    expect(result.screen.split(SETUP_MESSAGES.adminPinPrompt).length - 1).toBe(2);
     expect(allZeroed(buffers)).toBe(true);
   });
 
@@ -165,7 +167,9 @@ describe('readCheckedAdminPin entries', () => {
     const info = await readCardInfo(card.transmit);
     const typed = [`${fakePassphrase(7)}\r`, `${fakePassphrase(7)}\r`, `${fakePassphrase(7)}\r`];
     const result = await runPrompt(typed, (io) => readCheckedAdminPin(card.transmit, info, undefined, io));
-    expect(asError(failureOf(result)).message).toBe(`Gave up after 3 failed attempts: ${ADMIN_PIN_LENGTH_MESSAGE}`);
+    expect(asError(failureOf(result)).message).toBe(
+      `Gave up after 3 failed attempts: ${SETUP_MESSAGES.adminPinLength}`,
+    );
     expect(card.headers).not.toContain('00200083');
   });
 });

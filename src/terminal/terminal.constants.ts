@@ -25,17 +25,11 @@ export const UTF8 = {
 /** A key number as typed: decimal digits without a leading zero. */
 export const KEY_CHOICE_PATTERN = /^[1-9]\d*$/u;
 
-/** Accepted answers of the single-key confirmation (`y` proceeds, the others decline). */
-export const YES_NO_ANSWERS: readonly string[] = ['y', 'Y', 'n', 'N'];
-
 /** Echoed, on a visible prompt, for each character that does not keep the text a prefix of an accepted answer. */
 export const OVERFLOW_ECHO = '*';
 
 /** How long input is discarded before each prompt is written, so type-ahead never becomes an answer. */
 export const TYPE_AHEAD_DRAIN_MS = 25;
-
-/** Why a prompt fails when stdin ends or fails: no answer can ever arrive. */
-export const INPUT_CLOSED_MESSAGE = 'Terminal input closed';
 
 /** Terminal sequence that erases the last echoed character. */
 export const ERASE_CHARACTER = '\b \b';

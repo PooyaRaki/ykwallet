@@ -6,8 +6,8 @@ import { EMOJI } from '#src/terminal/style.constants.ts';
 import { FakeOutput } from '#src/testing/fake-output.ts';
 import type { CardInfo } from '#src/device/yubikey.types.ts';
 import { fakeBytes, fakeSerial } from '#src/testing/faker.ts';
+import { SIGN_MESSAGES } from '#src/features/sign/sign.messages.ts';
 import { enforceCardPolicy } from '#src/features/sign/card-policy-gate.ts';
-import { OLD_FIRMWARE_WARNING } from '#src/features/sign/sign.constants.ts';
 
 const compliant: CardInfo = {
   serial: fakeSerial(),
@@ -66,7 +66,7 @@ describe('enforceCardPolicy', () => {
     enforceCardPolicy(oldFirmware, true, stderr);
     expect(stderr.text).toContain(`${EMOJI.error} Policy violation: Firmware 5.4.3`);
     expect(stderr.text).toEndWith(
-      drawBox([OLD_FIRMWARE_WARNING], { title: `${EMOJI.alert} WARNING`, role: 'danger' }, plainPaint),
+      drawBox([SIGN_MESSAGES.oldFirmwareWarning], { title: `${EMOJI.alert} WARNING`, role: 'danger' }, plainPaint),
     );
   });
 

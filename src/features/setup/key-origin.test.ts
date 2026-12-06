@@ -2,15 +2,10 @@ import { asError } from '#src/testing/as-error.ts';
 import { expect, describe, test as it } from 'vitest';
 import { heading } from '#src/testing/screen-text.ts';
 import { EMOJI } from '#src/terminal/style.constants.ts';
+import { SETUP_MESSAGES } from '#src/features/setup/setup.messages.ts';
 import { InputCancelledError } from '#src/terminal/input-cancelled-error.ts';
 import { failureOf, runPrompt, successOf } from '#src/testing/prompt-run.ts';
 import { askKeyOrigin, confirmNoBackup } from '#src/features/setup/key-origin.ts';
-import {
-  KEY_ORIGIN_TITLE,
-  KEY_ORIGIN_PROMPT,
-  KEY_ORIGIN_OPTIONS,
-  NO_BACKUP_QUESTION,
-} from '#src/features/setup/setup.constants.ts';
 
 describe('askKeyOrigin', () => {
   it.each([
@@ -19,8 +14,10 @@ describe('askKeyOrigin', () => {
   ] as const)('answers %p with %p, after showing both options once', async (typed, origin) => {
     const result = await runPrompt([`${typed}\r`], (io) => askKeyOrigin(io));
     expect(successOf(result)).toBe(origin);
-    expect(result.screen.split(KEY_ORIGIN_OPTIONS)).toHaveLength(2);
-    expect(result.screen).toStartWith(`${heading(`${EMOJI.key} ${KEY_ORIGIN_TITLE}`)}${KEY_ORIGIN_OPTIONS}`);
+    expect(result.screen.split(SETUP_MESSAGES.keyOriginOptions)).toHaveLength(2);
+    expect(result.screen).toStartWith(
+      `${heading(`${EMOJI.key} ${SETUP_MESSAGES.keyOriginTitle}`)}${SETUP_MESSAGES.keyOriginOptions}`,
+    );
   });
 
   it.each([
@@ -31,7 +28,7 @@ describe('askKeyOrigin', () => {
   ])('asks again after %s', async (_name, typed) => {
     const result = await runPrompt([typed, '2\r'], (io) => askKeyOrigin(io));
     expect(successOf(result)).toBe('card');
-    expect(result.screen.split(KEY_ORIGIN_PROMPT)).toHaveLength(3);
+    expect(result.screen.split(SETUP_MESSAGES.keyOriginPrompt)).toHaveLength(3);
   });
 
   it('cancels on Ctrl+C', async () => {
@@ -44,7 +41,7 @@ describe('confirmNoBackup', () => {
   it('goes on after "y", and says there is no backup', async () => {
     const result = await runPrompt(['y\r'], (io) => confirmNoBackup(io));
     expect(result.settled.status).toBe('fulfilled');
-    expect(result.screen).toContain(NO_BACKUP_QUESTION);
+    expect(result.screen).toContain(SETUP_MESSAGES.noBackupQuestion);
   });
 
   it.each(['n\r', '\r'])('aborts on %p', async (typed) => {

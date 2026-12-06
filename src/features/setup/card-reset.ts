@@ -1,14 +1,11 @@
 import { readCardInfo } from '#src/device/card-info.ts';
 import type { Transmit } from '#src/protocol/apdu/apdu.types.ts';
+import { errorMessage } from '#src/shared/text/error-message.ts';
 import { readSlotIdentity } from '#src/device/yubikey-discovery.ts';
 import type { RandomBytes } from '#src/shared/secrets/random.types.ts';
+import { FACTORY_PIN_TRIES } from '#src/features/setup/card-reset.constants.ts';
+import { CARD_RESET_MESSAGES } from '#src/features/setup/card-reset.messages.ts';
 import { sendWrongPin, activateOpenPgp, terminateOpenPgp } from '#src/protocol/openpgp/openpgp-reset-commands.ts';
-import {
-  FACTORY_PIN_TRIES,
-  RESET_REFUSED_MESSAGE,
-  RESET_STOPPED_MESSAGE,
-  RESET_UNFINISHED_MESSAGE,
-} from '#src/features/setup/card-reset.constants.ts';
 
 /**
  * Spends the user PIN's remaining tries with random PINs, one VERIFY at a time.
@@ -34,18 +31,18 @@ async function spendUserPinTries(transmit: Transmit, triesLeft: number, random: 
  * @param {number} triesLeft - User PIN tries the card reports.
  * @param {RandomBytes} random - Source of the wrong PINs.
  *
- * @throws {Error} `RESET_STOPPED_MESSAGE` (with the card's own reason) if the PIN could not be blocked.
+ * @throws {Error} `CARD_RESET_MESSAGES.resetStopped` (with the card's own reason) if the PIN could not be blocked.
  */
 async function blockUserPin(transmit: Transmit, triesLeft: number, random: RandomBytes): Promise<void> {
   try {
     await spendUserPinTries(transmit, triesLeft, random);
   } catch (error) {
-    throw new Error(`${RESET_STOPPED_MESSAGE} (${error instanceof Error ? error.message : String(error)})`, {
+    throw new Error(CARD_RESET_MESSAGES.resetStoppedBecause(CARD_RESET_MESSAGES.resetStopped, errorMessage(error)), {
       cause: error,
     });
   }
   if ((await readCardInfo(transmit)).pinTriesLeft !== 0) {
-    throw new Error(RESET_STOPPED_MESSAGE);
+    throw new Error(CARD_RESET_MESSAGES.resetStopped);
   }
 }
 
@@ -54,13 +51,13 @@ async function blockUserPin(transmit: Transmit, triesLeft: number, random: Rando
  *
  * @param {Transmit} transmit - Sends one raw APDU to the card.
  *
- * @throws {Error} `RESET_UNFINISHED_MESSAGE` if the slot holds a key or a PIN has fewer than 3 tries.
+ * @throws {Error} `CARD_RESET_MESSAGES.resetUnfinished` if the slot holds a key or a PIN has fewer than 3 tries.
  */
 async function assertFactoryState(transmit: Transmit): Promise<void> {
   const { info, address } = await readSlotIdentity(transmit);
   const triesRestored = info.pinTriesLeft === FACTORY_PIN_TRIES && info.adminPinTriesLeft === FACTORY_PIN_TRIES;
   if (address !== undefined || !triesRestored) {
-    throw new Error(RESET_UNFINISHED_MESSAGE);
+    throw new Error(CARD_RESET_MESSAGES.resetUnfinished);
   }
 }
 
@@ -72,14 +69,14 @@ async function assertFactoryState(transmit: Transmit): Promise<void> {
  * @param {Transmit} transmit - Sends one raw APDU to the card (an open setup session, OpenPGP selected).
  * @param {RandomBytes} random - Source of the random PINs that block the user PIN.
  *
- * @throws {Error} `RESET_REFUSED_MESSAGE`, before anything is sent but reads, if the admin PIN has tries left.
- * @throws {Error} `RESET_STOPPED_MESSAGE` if the user PIN could not be blocked (nothing deleted).
- * @throws {Error} `RESET_UNFINISHED_MESSAGE` if the card does not read back blank; any other card error.
+ * @throws {Error} `CARD_RESET_MESSAGES.resetRefused`, before anything is sent but reads, if the admin PIN has tries left.
+ * @throws {Error} `CARD_RESET_MESSAGES.resetStopped` if the user PIN could not be blocked (nothing deleted).
+ * @throws {Error} `CARD_RESET_MESSAGES.resetUnfinished` if the card does not read back blank; any other card error.
  */
 export async function resetOpenPgpCard(transmit: Transmit, random: RandomBytes): Promise<void> {
   const info = await readCardInfo(transmit);
   if (info.adminPinTriesLeft !== 0) {
-    throw new Error(RESET_REFUSED_MESSAGE);
+    throw new Error(CARD_RESET_MESSAGES.resetRefused);
   }
   await blockUserPin(transmit, info.pinTriesLeft, random);
   await terminateOpenPgp(transmit);

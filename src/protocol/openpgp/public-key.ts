@@ -2,6 +2,7 @@ import { parseWith } from '#src/shared/validation/validation.ts';
 import { ecPointSchema } from '#src/protocol/openpgp/openpgp.schemas.ts';
 import { PUBLIC_KEY_TAG } from '#src/protocol/openpgp/openpgp.constants.ts';
 import { findTlvValue, readBerLength } from '#src/protocol/apdu/ber-tlv.ts';
+import { OPENPGP_MESSAGES } from '#src/protocol/openpgp/openpgp.messages.ts';
 
 /**
  * Checks whether a response starts with the 7F49 public key template tag.
@@ -27,7 +28,7 @@ function readTemplateContent(response: Buffer): Buffer {
   const { valueLength, valueOffset } = readBerLength(response, PUBLIC_KEY_TAG.TEMPLATE.length);
   const endOffset = valueOffset + valueLength;
   if (endOffset > response.length) {
-    throw new Error('Truncated public key template in card response');
+    throw new Error(OPENPGP_MESSAGES.truncatedPublicKey);
   }
   return response.subarray(valueOffset, endOffset);
 }
@@ -44,7 +45,7 @@ export function extractEcPoint(response: Buffer): Buffer {
   const content = hasPublicKeyTemplate(response) ? readTemplateContent(response) : response;
   const point = findTlvValue(content, PUBLIC_KEY_TAG.EC_POINT);
   if (point === undefined) {
-    throw new Error('No public key in card response');
+    throw new Error(OPENPGP_MESSAGES.noPublicKey);
   }
   return point;
 }
@@ -58,5 +59,5 @@ export function extractEcPoint(response: Buffer): Buffer {
  * @throws {Error} If the response holds no EC point, or it is not a 65-byte uncompressed point on secp256k1.
  */
 export function parseSignaturePublicKey(response: Buffer): Buffer {
-  return parseWith(ecPointSchema, extractEcPoint(response), 'public key from card');
+  return parseWith(ecPointSchema, extractEcPoint(response), OPENPGP_MESSAGES.command.publicKeyFromCard);
 }

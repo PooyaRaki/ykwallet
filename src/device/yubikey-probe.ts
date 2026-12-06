@@ -3,8 +3,9 @@ import { waitForReaders } from '#src/device/reader-wait.ts';
 import { closePcscContext } from '#src/device/pcsc-context.ts';
 import type { Transmit } from '#src/protocol/apdu/apdu.types.ts';
 import { errorMessage } from '#src/shared/text/error-message.ts';
+import { YUBIKEY_MESSAGES } from '#src/device/yubikey.messages.ts';
 import { READ_COMMANDS } from '#src/protocol/apdu/apdu.constants.ts';
-import { NOT_FOUND_MESSAGE, READER_NAME_PATTERN } from '#src/device/yubikey.constants.ts';
+import { READER_NAME_PATTERN } from '#src/device/yubikey.constants.ts';
 import { createTransmit, connectExclusive, disconnectWithReset } from '#src/device/card-channel.ts';
 import type { PcscReader, PcscFactory, ReaderTiming, ReaderProbeResult } from '#src/device/yubikey.types.ts';
 
@@ -79,7 +80,7 @@ export async function probeYubiKeyReaders<T>(
     const readers = await waitForReaders(pcsc, {
       accept: isYubiKeyReader,
       timing,
-      notFoundMessage: NOT_FOUND_MESSAGE,
+      notFoundMessage: YUBIKEY_MESSAGES.notFound,
     });
     const results: ReaderProbeResult<T>[] = [];
     for (const reader of readers) {

@@ -1,12 +1,8 @@
 // secp256k1 private-key arithmetic on 32-byte big-endian buffers instead of bigints: a bigint cannot be zeroed, a
 // buffer can. Bytes are read with readUInt8, which throws on a bad offset instead of quietly reading 0.
 import { BITS_PER_BYTE } from '#src/shared/encoding/encoding.constants.ts';
-import {
-  BYTE_MASK,
-  SCALAR_BYTES,
-  SECP256K1_ORDER_BYTES,
-  INVALID_DERIVED_KEY_MESSAGE,
-} from '#src/features/setup/secp256k1-scalar.constants.ts';
+import { SECP256K1_SCALAR_MESSAGES } from '#src/features/setup/secp256k1-scalar.messages.ts';
+import { BYTE_MASK, SCALAR_BYTES, SECP256K1_ORDER_BYTES } from '#src/features/setup/secp256k1-scalar.constants.ts';
 
 /**
  * Subtracts the secp256k1 order from a 32-byte big-endian number.
@@ -38,7 +34,7 @@ export function assertValidPrivateKey(key: Buffer): void {
   const belowOrder = subtractOrder(key, scratch) === 1;
   scratch.fill(0);
   if (!belowOrder || key.every((byte) => byte === 0)) {
-    throw new Error(INVALID_DERIVED_KEY_MESSAGE);
+    throw new Error(SECP256K1_SCALAR_MESSAGES.invalidDerivedKey);
   }
 }
 

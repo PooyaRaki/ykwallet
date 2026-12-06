@@ -1,4 +1,5 @@
 import { sha1 } from '@noble/hashes/legacy.js';
+import { OPENPGP_MESSAGES } from '#src/protocol/openpgp/openpgp.messages.ts';
 import {
   MAX_UINT32,
   PGP_V4_VERSION,
@@ -20,7 +21,7 @@ import {
  */
 export function encodeCreationTime(createdAt: number): Buffer {
   if (!Number.isInteger(createdAt) || createdAt < 0 || createdAt > MAX_UINT32) {
-    throw new Error('Creation time must be an unsigned 32-bit integer');
+    throw new Error(OPENPGP_MESSAGES.invalidCreationTime);
   }
   const time = Buffer.alloc(CREATION_TIME_LENGTH);
   time.writeUInt32BE(createdAt);
@@ -38,7 +39,7 @@ export function encodeCreationTime(createdAt: number): Buffer {
  */
 export function encodePublicKeyPacket(publicKey: Buffer, createdAt: number): Buffer {
   if (publicKey.length !== UNCOMPRESSED_POINT_BYTES) {
-    throw new Error(`Public key must be ${UNCOMPRESSED_POINT_BYTES} bytes`);
+    throw new Error(OPENPGP_MESSAGES.publicKeyLength);
   }
   return Buffer.concat([
     Buffer.from([PGP_V4_VERSION]),

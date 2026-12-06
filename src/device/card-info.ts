@@ -1,5 +1,6 @@
 import { isFirmwareOlderThan } from '#src/device/firmware.ts';
 import type { Transmit } from '#src/protocol/apdu/apdu.types.ts';
+import { YUBIKEY_MESSAGES } from '#src/device/yubikey.messages.ts';
 import { MIN_KDF_FIRMWARE } from '#src/device/yubikey.constants.ts';
 import { getData } from '#src/protocol/openpgp/openpgp-commands.ts';
 import { ApduStatusError } from '#src/protocol/apdu/apdu-response.ts';
@@ -47,12 +48,12 @@ async function readKdfDo(transmit: Transmit, firmwareVersion: FirmwareVersion): 
       throw error;
     }
     if (!isFirmwareOlderThan(firmwareVersion, MIN_KDF_FIRMWARE)) {
-      throw new Error('Card did not report its KDF settings; refusing to send the PIN', { cause: error });
+      throw new Error(YUBIKEY_MESSAGES.kdfMissing, { cause: error });
     }
     if (ABSENT_STATUS_WORDS.includes(error.statusWord)) {
       return undefined;
     }
-    throw new Error(`Reading the KDF settings failed: ${error.message}`, { cause: error });
+    throw new Error(YUBIKEY_MESSAGES.kdfReadFailed(error.message), { cause: error });
   }
 }
 

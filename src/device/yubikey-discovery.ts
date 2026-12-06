@@ -2,9 +2,9 @@ import { publicKeyToAddress } from 'viem/accounts';
 import { readCardInfo } from '#src/device/card-info.ts';
 import { bufferToHex } from '#src/shared/encoding/hex.ts';
 import type { Transmit } from '#src/protocol/apdu/apdu.types.ts';
+import { YUBIKEY_MESSAGES } from '#src/device/yubikey.messages.ts';
 import { probeYubiKeyReaders } from '#src/device/yubikey-probe.ts';
 import { ApduStatusError } from '#src/protocol/apdu/apdu-response.ts';
-import { EMPTY_SLOT_MESSAGE } from '#src/device/yubikey.constants.ts';
 import { DATA_OBJECT_TAG } from '#src/protocol/openpgp/card.constants.ts';
 import { parseSignatureFingerprint } from '#src/protocol/openpgp/card-data.ts';
 import { getData, selectOpenPgp, readSignaturePublicKey } from '#src/protocol/openpgp/openpgp-commands.ts';
@@ -92,7 +92,7 @@ export async function readSlotIdentity(transmit: Transmit): Promise<SlotIdentity
 export async function readKeyIdentity(transmit: Transmit): Promise<KeyIdentity> {
   const { info, address } = await readSlotIdentity(transmit);
   if (address === undefined) {
-    throw new Error(EMPTY_SLOT_MESSAGE);
+    throw new Error(YUBIKEY_MESSAGES.emptySlot);
   }
   return { info, address };
 }

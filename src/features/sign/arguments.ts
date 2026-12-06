@@ -1,7 +1,7 @@
 import { parseArgs } from 'node:util';
-import { USAGE } from '#src/features/sign/sign.constants.ts';
 import { errorMessage } from '#src/shared/text/error-message.ts';
 import { parseWith } from '#src/shared/validation/validation.ts';
+import { SIGN_MESSAGES } from '#src/features/sign/sign.messages.ts';
 import type { CliArguments } from '#src/features/sign/sign.types.ts';
 import { addressSchema } from '#src/shared/validation/address.schemas.ts';
 
@@ -28,7 +28,7 @@ function parseOptions(args: readonly string[]): {
       },
     });
   } catch (error) {
-    throw new Error(`${errorMessage(error)}. ${USAGE}`, { cause: error });
+    throw new Error(SIGN_MESSAGES.badOption(errorMessage(error), SIGN_MESSAGES.usage), { cause: error });
   }
 }
 
@@ -45,7 +45,7 @@ export function parseCliArguments(args: readonly string[]): CliArguments {
   const { values, positionals } = parseOptions(args);
   const [transactionJson, ...extra] = positionals;
   if (transactionJson === undefined || transactionJson === '' || extra.length > 0) {
-    throw new Error(`Expected exactly one transaction JSON argument. ${USAGE}`);
+    throw new Error(SIGN_MESSAGES.oneTransaction(SIGN_MESSAGES.usage));
   }
   return {
     transactionJson,

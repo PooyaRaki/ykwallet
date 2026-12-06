@@ -8,15 +8,15 @@ import { retryEntry } from '#src/features/setup/entry-retry.ts';
 import type { Transmit } from '#src/protocol/apdu/apdu.types.ts';
 import { isPinRefusal } from '#src/protocol/apdu/pin-refusal.ts';
 import { showWipeWarning } from '#src/features/setup/wipe-warning.ts';
+import { SETUP_MESSAGES } from '#src/features/setup/setup.messages.ts';
 import type { AdminPinEntry } from '#src/features/setup/setup.types.ts';
 import type { KdfParameters } from '#src/protocol/openpgp/card.types.ts';
 import { EntryRefusedError } from '#src/terminal/entry-refused-error.ts';
 import type { CardInfo, SlotIdentity } from '#src/device/yubikey.types.ts';
 import { PW3_MAX_LENGTH } from '#src/protocol/openpgp/openpgp.constants.ts';
+import { CARD_RESET_MESSAGES } from '#src/features/setup/card-reset.messages.ts';
 import { verifyAdminPin } from '#src/protocol/openpgp/openpgp-admin-commands.ts';
 import { isValidAdminPinLength } from '#src/protocol/openpgp/openpgp-validators.ts';
-import { ADMIN_PIN_PROMPT, ADMIN_PIN_LENGTH_MESSAGE } from '#src/features/setup/setup.constants.ts';
-import { ADMIN_TRIES_LABEL, WRONG_ADMIN_PIN_MESSAGE } from '#src/features/setup/card-reset.constants.ts';
 
 /**
  * Reads the admin PIN already on the card once and checks its length (nothing is sent to the card).
@@ -29,13 +29,13 @@ import { ADMIN_TRIES_LABEL, WRONG_ADMIN_PIN_MESSAGE } from '#src/features/setup/
  */
 async function readAdminPin(io: PromptIo): Promise<Buffer> {
   const adminPin = await readMaskedInput(io.terminal, io.stderr, {
-    prompt: ADMIN_PIN_PROMPT,
-    label: 'Admin PIN',
+    prompt: SETUP_MESSAGES.adminPinPrompt,
+    label: SETUP_MESSAGES.adminPinLabel,
     maxBytes: PW3_MAX_LENGTH,
   });
   if (!isValidAdminPinLength(adminPin.length)) {
     adminPin.fill(0);
-    throw new EntryRefusedError(ADMIN_PIN_LENGTH_MESSAGE);
+    throw new EntryRefusedError(SETUP_MESSAGES.adminPinLength);
   }
   return adminPin;
 }
@@ -53,7 +53,7 @@ function showTriesLeft(triesLeft: number, address: Hex | undefined, io: PromptIo
     showWipeWarning('lastTry', address, io);
     return;
   }
-  io.stderr.write(`${EMOJI.tries} ${ADMIN_TRIES_LABEL}: ${triesLeft}\n`);
+  io.stderr.write(`${EMOJI.tries} ${CARD_RESET_MESSAGES.adminTriesLabel}: ${triesLeft}\n`);
 }
 
 /**
@@ -104,7 +104,7 @@ async function askAdminPin(
   if (await cardAccepts(transmit, adminPin, slot.info.kdf)) {
     return { kind: 'verified', adminPin };
   }
-  io.stderr.write(`${painterFor(io.stderr)(`${EMOJI.unavailable} ${WRONG_ADMIN_PIN_MESSAGE}`, 'warning')}\n`);
+  io.stderr.write(`${painterFor(io.stderr)(`${EMOJI.unavailable} ${CARD_RESET_MESSAGES.wrongAdminPin}`, 'warning')}\n`);
   if (triesLeft === 1) {
     return { kind: 'blocked', warned: true };
   }

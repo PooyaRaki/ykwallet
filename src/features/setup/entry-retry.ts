@@ -1,8 +1,9 @@
 import { painterFor } from '#src/terminal/painter.ts';
 import { EMOJI } from '#src/terminal/style.constants.ts';
 import type { PromptIo } from '#src/terminal/terminal.types.ts';
+import { SETUP_MESSAGES } from '#src/features/setup/setup.messages.ts';
 import { EntryRefusedError } from '#src/terminal/entry-refused-error.ts';
-import { MAX_ENTRY_ATTEMPTS, TOO_MANY_ATTEMPTS_PREFIX } from '#src/features/setup/setup.constants.ts';
+import { MAX_ENTRY_ATTEMPTS } from '#src/features/setup/setup.constants.ts';
 
 /**
  * Runs one attempt of `read`. On a refused entry it shows why and, while attempts are left, reads again.
@@ -23,7 +24,7 @@ async function attemptEntry<T>(read: () => Promise<T>, io: PromptIo, attemptsLef
       throw error;
     }
     if (attemptsLeft <= 1) {
-      throw new Error(`${TOO_MANY_ATTEMPTS_PREFIX}${error.message}`, { cause: error });
+      throw new Error(SETUP_MESSAGES.tooManyAttempts(error.message), { cause: error });
     }
     io.stderr.write(`${painterFor(io.stderr)(`${EMOJI.unavailable} ${error.message}`, 'warning')}\n`);
     return await attemptEntry(read, io, attemptsLeft - 1);

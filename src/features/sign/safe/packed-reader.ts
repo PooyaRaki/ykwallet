@@ -1,4 +1,4 @@
-import { MALFORMED } from '#src/features/sign/safe/safe.constants.ts';
+import { SAFE_MESSAGES } from '#src/features/sign/safe/safe.messages.ts';
 
 /** Reads a packed payload front to back, refusing any read past its end. */
 export class PackedReader {
@@ -33,7 +33,7 @@ export class PackedReader {
    */
   take(length: bigint | number): Uint8Array {
     if (BigInt(length) > BigInt(this.bytes.length - this.offset)) {
-      throw new Error(MALFORMED);
+      throw new Error(SAFE_MESSAGES.malformedMultiSend);
     }
     const start = this.offset;
     this.offset += Number(length);

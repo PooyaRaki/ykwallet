@@ -4,6 +4,7 @@ import { derivePinVerifier } from '#src/protocol/openpgp/kdf.ts';
 import { parseWith } from '#src/shared/validation/validation.ts';
 import { sendCommand } from '#src/protocol/apdu/apdu-transport.ts';
 import type { KdfParameters } from '#src/protocol/openpgp/card.types.ts';
+import { OPENPGP_MESSAGES } from '#src/protocol/openpgp/openpgp.messages.ts';
 import { parseSignaturePublicKey } from '#src/protocol/openpgp/public-key.ts';
 import { rawSignatureSchema } from '#src/protocol/signature/signature.schemas.ts';
 import { digestSchema, pinBytesSchema } from '#src/protocol/openpgp/openpgp.schemas.ts';
@@ -27,7 +28,7 @@ export async function selectOpenPgp(transmit: Transmit): Promise<void> {
     ins: OPENPGP_INS.SELECT,
     params: OPENPGP_PARAMS.SELECT_BY_AID,
     data: OPENPGP_AID,
-    description: 'Select OpenPGP',
+    description: OPENPGP_MESSAGES.command.selectOpenPgp,
   });
 }
 
@@ -44,7 +45,7 @@ export async function readSignaturePublicKey(transmit: Transmit): Promise<Buffer
     ins: OPENPGP_INS.GENERATE_ASYMMETRIC_KEY_PAIR,
     params: OPENPGP_PARAMS.READ_PUBLIC_KEY,
     data: SIGNATURE_KEY_CRT,
-    description: 'Read public key',
+    description: OPENPGP_MESSAGES.command.readPublicKey,
     expectResponse: true,
   });
   return parseSignaturePublicKey(response);
@@ -81,13 +82,13 @@ export async function getData(transmit: Transmit, tag: number): Promise<Buffer> 
  * @throws {Error} If the PIN is malformed or wrong (the message includes the remaining tries, never the PIN).
  */
 export async function verifySigningPin(transmit: Transmit, pin: Buffer, kdf: KdfParameters): Promise<void> {
-  const verifier = derivePinVerifier(parseWith(pinBytesSchema, pin, 'PIN'), kdf);
+  const verifier = derivePinVerifier(parseWith(pinBytesSchema, pin, OPENPGP_MESSAGES.command.pin), kdf);
   try {
     await sendCommand(transmit, {
       ins: OPENPGP_INS.VERIFY,
       params: OPENPGP_PARAMS.VERIFY_PW1_SIGN,
       data: verifier,
-      description: 'PIN',
+      description: OPENPGP_MESSAGES.command.pin,
       sensitive: true,
     });
   } finally {
@@ -108,9 +109,9 @@ export async function computeDigitalSignature(transmit: Transmit, digest: Buffer
   const response = await sendCommand(transmit, {
     ins: OPENPGP_INS.PERFORM_SECURITY_OPERATION,
     params: OPENPGP_PARAMS.COMPUTE_DIGITAL_SIGNATURE,
-    data: parseWith(digestSchema, digest, 'digest'),
-    description: 'Sign',
+    data: parseWith(digestSchema, digest, OPENPGP_MESSAGES.command.digest),
+    description: OPENPGP_MESSAGES.command.sign,
     expectResponse: true,
   });
-  return parseWith(rawSignatureSchema, response, 'signature from card');
+  return parseWith(rawSignatureSchema, response, OPENPGP_MESSAGES.command.signatureFromCard);
 }

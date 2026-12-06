@@ -6,6 +6,7 @@ import { sendCommand } from '#src/protocol/apdu/apdu-transport.ts';
 import type { KdfParameters } from '#src/protocol/openpgp/card.types.ts';
 import type { SealedSecret } from '#src/shared/secrets/sealed-secret.ts';
 import { buildKeyImportData } from '#src/protocol/openpgp/key-import.ts';
+import { OPENPGP_MESSAGES } from '#src/protocol/openpgp/openpgp.messages.ts';
 import { parseSignaturePublicKey } from '#src/protocol/openpgp/public-key.ts';
 import { pinBytesSchema, adminPinBytesSchema } from '#src/protocol/openpgp/openpgp.schemas.ts';
 import {
@@ -26,13 +27,17 @@ import {
  * @throws {Error} If the PIN is malformed or wrong (the message includes the remaining tries, never the PIN).
  */
 export async function verifyAdminPin(transmit: Transmit, pin: Buffer, kdf: KdfParameters): Promise<void> {
-  const verifier = derivePinVerifier(parseWith(adminPinBytesSchema, pin, 'Admin PIN'), kdf, 'admin');
+  const verifier = derivePinVerifier(
+    parseWith(adminPinBytesSchema, pin, OPENPGP_MESSAGES.command.adminPin),
+    kdf,
+    'admin',
+  );
   try {
     await sendCommand(transmit, {
       ins: OPENPGP_INS.VERIFY,
       params: OPENPGP_PARAMS.VERIFY_PW3,
       data: verifier,
-      description: 'Admin PIN',
+      description: OPENPGP_MESSAGES.command.adminPin,
       sensitive: true,
     });
   } finally {
@@ -55,7 +60,7 @@ export async function putData(transmit: Transmit, tag: number, data: Buffer, des
     ins: OPENPGP_INS.PUT_DATA,
     params: [PUT_DATA_P1, tag],
     data,
-    description: `${description} (PUT DATA ${formatTag(tag)})`,
+    description: OPENPGP_MESSAGES.putData(description, formatTag(tag)),
   });
 }
 
@@ -74,7 +79,7 @@ export async function generateSignatureKey(transmit: Transmit): Promise<Buffer> 
     ins: OPENPGP_INS.GENERATE_ASYMMETRIC_KEY_PAIR,
     params: OPENPGP_PARAMS.GENERATE_KEY,
     data: SIGNATURE_KEY_CRT,
-    description: 'Generate signature key',
+    description: OPENPGP_MESSAGES.command.generateKey,
     expectResponse: true,
   });
   return parseSignaturePublicKey(response);
@@ -96,7 +101,7 @@ export async function importSignatureKey(transmit: Transmit, key: SealedSecret):
       ins: OPENPGP_INS.PUT_DATA_ODD,
       params: OPENPGP_PARAMS.PUT_DATA_KEY_IMPORT,
       data,
-      description: 'Import signature key',
+      description: OPENPGP_MESSAGES.command.importKey,
       sensitive: true,
     });
   } finally {
@@ -115,13 +120,13 @@ export async function importSignatureKey(transmit: Transmit, key: SealedSecret):
  * @throws {Error} If the PIN is malformed (the message never includes the PIN) or the card rejects the change.
  */
 export async function resetUserPin(transmit: Transmit, newPin: Buffer, kdf: KdfParameters): Promise<void> {
-  const verifier = derivePinVerifier(parseWith(pinBytesSchema, newPin, 'New PIN'), kdf);
+  const verifier = derivePinVerifier(parseWith(pinBytesSchema, newPin, OPENPGP_MESSAGES.command.newPin), kdf);
   try {
     await sendCommand(transmit, {
       ins: OPENPGP_INS.RESET_RETRY_COUNTER,
       params: OPENPGP_PARAMS.RESET_PW1,
       data: verifier,
-      description: 'Set user PIN',
+      description: OPENPGP_MESSAGES.command.setUserPin,
       sensitive: true,
     });
   } finally {
@@ -146,8 +151,8 @@ export async function changeAdminPin(
   newPin: Buffer,
   kdf: KdfParameters,
 ): Promise<void> {
-  const checkedOld = parseWith(adminPinBytesSchema, oldPin, 'Old admin PIN');
-  const checkedNew = parseWith(adminPinBytesSchema, newPin, 'New admin PIN');
+  const checkedOld = parseWith(adminPinBytesSchema, oldPin, OPENPGP_MESSAGES.command.oldAdminPin);
+  const checkedNew = parseWith(adminPinBytesSchema, newPin, OPENPGP_MESSAGES.command.newAdminPin);
   let oldVerifier: Buffer | undefined;
   let newVerifier: Buffer | undefined;
   let data: Buffer | undefined;
@@ -159,7 +164,7 @@ export async function changeAdminPin(
       ins: OPENPGP_INS.CHANGE_REFERENCE_DATA,
       params: OPENPGP_PARAMS.CHANGE_PW3,
       data,
-      description: 'Change admin PIN',
+      description: OPENPGP_MESSAGES.command.changeAdminPin,
       sensitive: true,
     });
   } finally {

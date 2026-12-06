@@ -1,14 +1,11 @@
 import { z } from 'zod';
+import { OPENPGP_MESSAGES } from '#src/protocol/openpgp/openpgp.messages.ts';
 import { SCALAR_BYTES } from '#src/protocol/signature/signature.constants.ts';
 import type { PwStatus, KdfHashAlgorithm } from '#src/protocol/openpgp/card.types.ts';
 import { bufferSchema, bufferOfLength } from '#src/shared/encoding/buffer.schemas.ts';
 import { isOnSecp256k1, isValidPinLength, isValidAdminPinLength } from '#src/protocol/openpgp/openpgp-validators.ts';
 import {
   OPENPGP_AID,
-  PW1_MAX_LENGTH,
-  PW1_MIN_LENGTH,
-  PW3_MAX_LENGTH,
-  PW3_MIN_LENGTH,
   UNCOMPRESSED_POINT_BYTES,
   UNCOMPRESSED_POINT_PREFIX,
 } from '#src/protocol/openpgp/openpgp.constants.ts';
@@ -25,12 +22,12 @@ import {
 
 /** The raw OpenPGP user PIN (PW1) as bytes, checked before any KDF is applied: 6–127 bytes. */
 export const pinBytesSchema = bufferSchema.refine((pin) => isValidPinLength(pin.length), {
-  message: `PIN must be ${PW1_MIN_LENGTH}–${PW1_MAX_LENGTH} bytes`,
+  message: OPENPGP_MESSAGES.pinLength,
 });
 
 /** The raw OpenPGP admin PIN (PW3) as bytes, checked before any KDF is applied: 8–127 bytes. */
 export const adminPinBytesSchema = bufferSchema.refine((pin) => isValidAdminPinLength(pin.length), {
-  message: `Admin PIN must be ${PW3_MIN_LENGTH}–${PW3_MAX_LENGTH} bytes`,
+  message: OPENPGP_MESSAGES.adminPinLength,
 });
 
 /** The digest sent to the card for signing. */
@@ -39,14 +36,14 @@ export const digestSchema = bufferOfLength(SCALAR_BYTES);
 /** The uncompressed secp256k1 public key point returned by the card (`04 ‖ x ‖ y`), which must lie on the curve. */
 export const ecPointSchema = bufferOfLength(UNCOMPRESSED_POINT_BYTES)
   .refine((point) => point.at(0) === UNCOMPRESSED_POINT_PREFIX, {
-    message: 'EC point must be uncompressed (start with 04)',
+    message: OPENPGP_MESSAGES.pointNotUncompressed,
   })
-  .refine(isOnSecp256k1, { message: 'EC point is not on secp256k1' });
+  .refine(isOnSecp256k1, { message: OPENPGP_MESSAGES.pointNotOnCurve });
 
 /** The OpenPGP application identifier (DO 4F), transformed to the card serial as 8 upper-case hex digits. */
 export const aidSerialSchema = bufferOfLength(AID_LENGTH)
   .refine((aid) => aid.subarray(0, OPENPGP_AID.length).equals(OPENPGP_AID), {
-    message: `must start with ${OPENPGP_AID.toString('hex').toUpperCase()}`,
+    message: OPENPGP_MESSAGES.aidPrefix,
   })
   .transform((aid) =>
     aid
@@ -65,7 +62,7 @@ export const pwStatusSchema = bufferOfLength(PW_STATUS_LAYOUT.LENGTH)
       const validity = status.at(PW_STATUS_LAYOUT.PW1_VALIDITY_INDEX);
       return validity === PW1_VALIDITY.ONCE || validity === PW1_VALIDITY.MULTIPLE;
     },
-    { message: 'first byte must be 00 or 01' },
+    { message: OPENPGP_MESSAGES.pwValidity },
   )
   .transform(
     (status): PwStatus => ({

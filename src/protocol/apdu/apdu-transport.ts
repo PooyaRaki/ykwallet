@@ -1,5 +1,6 @@
 import { concatBytes } from '#src/shared/encoding/bytes.ts';
 import { parseWith } from '#src/shared/validation/validation.ts';
+import { APDU_MESSAGES } from '#src/protocol/apdu/apdu.messages.ts';
 import type { Transmit, ApduCommand, ApduResponse } from '#src/protocol/apdu/apdu.types.ts';
 import { byteSchema, apduCommandSchema, rawApduResponseSchema } from '#src/protocol/apdu/apdu.schemas.ts';
 import { isSuccess, hasMoreData, createStatusError, parseApduResponse } from '#src/protocol/apdu/apdu-response.ts';
@@ -22,7 +23,12 @@ import {
  * @throws {Error} If the command fails schema validation.
  */
 function encodeCommand(command: ApduCommand): Buffer {
-  const { ins, params, data, expectResponse = false } = parseWith(apduCommandSchema, command, 'APDU command');
+  const {
+    ins,
+    params,
+    data,
+    expectResponse = false,
+  } = parseWith(apduCommandSchema, command, APDU_MESSAGES.commandContext);
   // Lc and data are spread straight into the final buffer, so a sensitive payload is never copied into an
   // intermediate buffer that would escape zeroing.
   const body = data.length > 0 ? [data.length, data] : [];
@@ -43,7 +49,7 @@ function encodeGetResponse(length: number): Buffer {
     CLA,
     INS_GET_RESPONSE,
     ...GET_RESPONSE_PARAMS,
-    parseWith(byteSchema, length, 'GET RESPONSE length'),
+    parseWith(byteSchema, length, APDU_MESSAGES.getResponseLengthContext),
   );
 }
 
@@ -58,7 +64,7 @@ function encodeGetResponse(length: number): Buffer {
  * @throws {Error} If transmit rejects the APDU or the response is malformed.
  */
 async function exchange(transmit: Transmit, apdu: Buffer): Promise<ApduResponse> {
-  return parseApduResponse(parseWith(rawApduResponseSchema, await transmit(apdu), 'card response'));
+  return parseApduResponse(parseWith(rawApduResponseSchema, await transmit(apdu), APDU_MESSAGES.responseContext));
 }
 
 /**
@@ -77,14 +83,14 @@ async function collectChainedResponse(transmit: Transmit, firstResponse: ApduRes
   let followUps = 0;
   while (hasMoreData(response)) {
     if (followUps >= MAX_CHAINED_RESPONSES) {
-      throw new Error(`Card response chain exceeds ${MAX_CHAINED_RESPONSES} GET RESPONSE follow-ups`);
+      throw new Error(APDU_MESSAGES.chainTooLong);
     }
     followUps += 1;
     response = await exchange(transmit, encodeGetResponse(response.sw2));
     chunks.push(response.data);
     totalBytes += response.data.length;
     if (totalBytes > MAX_TOTAL_RESPONSE_BYTES) {
-      throw new Error(`Card response exceeds ${MAX_TOTAL_RESPONSE_BYTES} bytes`);
+      throw new Error(APDU_MESSAGES.responseTooLarge);
     }
   }
   return { ...response, data: Buffer.concat(chunks) };

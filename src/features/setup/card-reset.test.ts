@@ -6,11 +6,7 @@ import type { Transmit } from '#src/protocol/apdu/apdu.types.ts';
 import { fakeBytes, fakePublicKey } from '#src/testing/faker.ts';
 import { readSlotIdentity } from '#src/device/yubikey-discovery.ts';
 import { resetOpenPgpCard } from '#src/features/setup/card-reset.ts';
-import {
-  RESET_REFUSED_MESSAGE,
-  RESET_STOPPED_MESSAGE,
-  RESET_UNFINISHED_MESSAGE,
-} from '#src/features/setup/card-reset.constants.ts';
+import { CARD_RESET_MESSAGES } from '#src/features/setup/card-reset.messages.ts';
 
 const TERMINATE = '00E60000';
 const ACTIVATE = '00440000';
@@ -19,7 +15,7 @@ const VERIFY_USER_PIN = '00200081';
 describe('resetOpenPgpCard', () => {
   it('refuses a card whose admin PIN is not blocked, sending no PIN or reset command', async () => {
     const card = fakeSetupCard({ adminPinTries: faker.number.int({ min: 1, max: 3 }), publicKey: fakePublicKey() });
-    await expect(resetOpenPgpCard(card.transmit, fakeBytes)).rejects.toThrow(RESET_REFUSED_MESSAGE);
+    await expect(resetOpenPgpCard(card.transmit, fakeBytes)).rejects.toThrow(CARD_RESET_MESSAGES.resetRefused);
     expect(card.headers).not.toContain('00200081');
     expect(card.headers).not.toContain(TERMINATE);
     expect(card.state.publicKey).toBeDefined();
@@ -55,7 +51,7 @@ describe('resetOpenPgpCard stopped before the wipe', () => {
     const publicKey = fakePublicKey();
     const card = fakeSetupCard({ adminPinTries: 0, publicKey });
     const transmit = answerInstead(card.transmit, { [VERIFY_USER_PIN]: '6A80' });
-    await expect(resetOpenPgpCard(transmit, fakeBytes)).rejects.toThrow(RESET_STOPPED_MESSAGE);
+    await expect(resetOpenPgpCard(transmit, fakeBytes)).rejects.toThrow(CARD_RESET_MESSAGES.resetStopped);
     expect(card.headers).not.toContain(TERMINATE);
     expect(card.state.publicKey).toEqual(publicKey);
   });
@@ -63,7 +59,7 @@ describe('resetOpenPgpCard stopped before the wipe', () => {
   it('stops with advice, before TERMINATE, when the user PIN is still not blocked', async () => {
     const card = fakeSetupCard({ adminPinTries: 0, publicKey: fakePublicKey() });
     const transmit = answerInstead(card.transmit, { [VERIFY_USER_PIN]: '63C2' });
-    await expect(resetOpenPgpCard(transmit, fakeBytes)).rejects.toThrow(RESET_STOPPED_MESSAGE);
+    await expect(resetOpenPgpCard(transmit, fakeBytes)).rejects.toThrow(CARD_RESET_MESSAGES.resetStopped);
     expect(card.headers).not.toContain(TERMINATE);
   });
 });
@@ -72,7 +68,7 @@ describe('resetOpenPgpCard after the wipe', () => {
   it('fails when the card does not read back blank with 3 tries each', async () => {
     const card = fakeSetupCard({ adminPinTries: 0, publicKey: fakePublicKey() });
     const transmit = answerInstead(card.transmit, { [TERMINATE]: '9000', [ACTIVATE]: '9000' });
-    await expect(resetOpenPgpCard(transmit, fakeBytes)).rejects.toThrow(RESET_UNFINISHED_MESSAGE);
+    await expect(resetOpenPgpCard(transmit, fakeBytes)).rejects.toThrow(CARD_RESET_MESSAGES.resetUnfinished);
   });
 
   it('fails when the tries come back but the key is still in the slot', async () => {
@@ -92,6 +88,6 @@ describe('resetOpenPgpCard after the wipe', () => {
       }
       return response;
     };
-    await expect(resetOpenPgpCard(transmit, fakeBytes)).rejects.toThrow(RESET_UNFINISHED_MESSAGE);
+    await expect(resetOpenPgpCard(transmit, fakeBytes)).rejects.toThrow(CARD_RESET_MESSAGES.resetUnfinished);
   });
 });

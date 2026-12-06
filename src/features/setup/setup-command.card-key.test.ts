@@ -1,5 +1,6 @@
 import { expect, describe, test as it } from 'vitest';
 import { fakePublicKey } from '#src/testing/faker.ts';
+import { SETUP_MESSAGES } from '#src/features/setup/setup.messages.ts';
 import { SEED_GRID_LINE, SETUP_WRITE_HEADER } from '#src/testing/testing.constants.ts';
 import {
   runSetup,
@@ -9,13 +10,6 @@ import {
   writeHeaders,
   cardSetupAnswers,
 } from '#src/testing/setup-run.ts';
-import {
-  SEED_NOTE,
-  SAFE_OWNER_NOTE,
-  KEY_MISMATCH_MESSAGE,
-  KEY_ABANDONED_MESSAGE,
-  PASSPHRASE_EXPLANATION,
-} from '#src/features/setup/setup.constants.ts';
 
 const {
   PUT_KDF,
@@ -50,10 +44,10 @@ describe('runSetupCommand with a key generated on the card', () => {
       PUT_GENERATION_TIME,
       PUT_UIF,
     ]);
-    expect(stderr).not.toContain(PASSPHRASE_EXPLANATION);
-    expect(stderr).not.toContain(SEED_NOTE);
+    expect(stderr).not.toContain(SETUP_MESSAGES.passphraseExplanation);
+    expect(stderr).not.toContain(SETUP_MESSAGES.seedNote);
     expect(stderr).not.toMatch(SEED_GRID_LINE);
-    expect(stderr).toContain(SAFE_OWNER_NOTE);
+    expect(stderr).toContain(SETUP_MESSAGES.safeOwnerNote);
   });
 
   it('replaces the key in the slot once the user types "overwrite"', async () => {
@@ -71,7 +65,7 @@ describe('runSetupCommand with a key generated on the card', () => {
     const { exitCode, stdout, stderr } = await runSetup([], [[reader]], cardSetupAnswers(card.adminPin));
     expect(exitCode).toBe(1);
     expect(stdout).toBe('');
-    expect(errorLines(stderr)).toEqual([`Error: ${KEY_MISMATCH_MESSAGE.card}`]);
+    expect(errorLines(stderr)).toEqual([`Error: ${SETUP_MESSAGES.keyMismatch.card}`]);
   });
 });
 
@@ -111,7 +105,7 @@ describe('runSetupCommand with a key generated on the card, stopped or retried',
     const { exitCode, stdout, stderr } = await runSetup([], [[reader]], cardSetupAnswers(card.adminPin));
     expect(exitCode).toBe(1);
     expect(stdout).toBe('');
-    expect(errorLines(stderr)).toEqual([`Error: ${KEY_ABANDONED_MESSAGE.card}`]);
+    expect(errorLines(stderr)).toEqual([`Error: ${SETUP_MESSAGES.keyAbandoned.card}`]);
     expect(stderr).not.toContain('seed phrase');
   });
 });

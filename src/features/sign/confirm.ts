@@ -1,9 +1,9 @@
 import { painterFor } from '#src/terminal/painter.ts';
 import { readVisibleLine } from '#src/terminal/tty-input.ts';
 import type { PromptIo } from '#src/terminal/terminal.types.ts';
+import { SIGN_MESSAGES } from '#src/features/sign/sign.messages.ts';
 import type { AvailableYubiKey } from '#src/device/yubikey.types.ts';
 import type { SigningRequest } from '#src/features/sign/safe/safe.types.ts';
-import { CONFIRM_ANSWER, CONFIRM_PROMPT } from '#src/features/sign/sign.constants.ts';
 import { describeTransaction, renderTransactionReport } from '#src/features/sign/safe/transaction-display.ts';
 
 /**
@@ -24,11 +24,11 @@ export async function confirmSigningRequest(
 ): Promise<void> {
   io.stderr.write(renderTransactionReport(describeTransaction(request, key.address), painterFor(io.stderr)));
   const answer = await readVisibleLine(io.terminal, io.stderr, {
-    prompt: CONFIRM_PROMPT,
-    label: 'Confirmation',
-    validAnswers: [CONFIRM_ANSWER],
+    prompt: SIGN_MESSAGES.confirmPrompt,
+    label: SIGN_MESSAGES.confirmLabel,
+    validAnswers: [SIGN_MESSAGES.confirmAnswer],
   });
-  if (answer !== CONFIRM_ANSWER) {
-    throw new Error('Signing aborted by user');
+  if (answer !== SIGN_MESSAGES.confirmAnswer) {
+    throw new Error(SIGN_MESSAGES.signingAborted);
   }
 }

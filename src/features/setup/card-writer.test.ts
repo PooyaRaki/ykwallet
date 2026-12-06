@@ -7,18 +7,13 @@ import { fakeSetupCard } from '#src/testing/fake-setup-card.ts';
 import { parseKdfDo } from '#src/protocol/openpgp/card-data.ts';
 import { writeSetup } from '#src/features/setup/card-writer.ts';
 import { derivePinVerifier } from '#src/protocol/openpgp/kdf.ts';
+import { SETUP_MESSAGES } from '#src/features/setup/setup.messages.ts';
 import { SETUP_WRITE_HEADER } from '#src/testing/testing.constants.ts';
 import { computeFingerprint } from '#src/protocol/openpgp/fingerprint.ts';
+import { MAX_KEY_WRITE_ATTEMPTS } from '#src/features/setup/setup.constants.ts';
 import { signalHoldLog, recordingHooks } from '#src/testing/recording-hooks.ts';
 import { seedKeyOf, fakeSetupPlan, fullSetupPlan } from '#src/testing/fake-setup-plan.ts';
 import { DEFAULT_USER_PIN, DEFAULT_ADMIN_PIN } from '#src/protocol/openpgp/openpgp.constants.ts';
-import {
-  WRITE_STEP,
-  PINS_FACTORY_NOTE,
-  PINS_UNCHANGED_NOTE,
-  KEY_ABANDONED_MESSAGE,
-  MAX_KEY_WRITE_ATTEMPTS,
-} from '#src/features/setup/setup.constants.ts';
 
 const {
   VERIFY_PW3,
@@ -62,17 +57,17 @@ describe('writeSetup', () => {
     const hooks = recordingHooks();
     await writeSetup(card.transmit, plan, hooks);
     const steps = [
-      WRITE_STEP.verifyAdminPin,
-      WRITE_STEP.kdf,
-      WRITE_STEP.verifyAdminPin,
-      WRITE_STEP.userPin,
-      WRITE_STEP.adminPin,
-      WRITE_STEP.verifyNewAdminPin,
-      WRITE_STEP.keyImport,
-      WRITE_STEP.fingerprint,
-      WRITE_STEP.generationTime,
-      WRITE_STEP.touch,
-      WRITE_STEP.pinOnce,
+      SETUP_MESSAGES.writeStep.verifyAdminPin,
+      SETUP_MESSAGES.writeStep.kdf,
+      SETUP_MESSAGES.writeStep.verifyAdminPin,
+      SETUP_MESSAGES.writeStep.userPin,
+      SETUP_MESSAGES.writeStep.adminPin,
+      SETUP_MESSAGES.writeStep.verifyNewAdminPin,
+      SETUP_MESSAGES.writeStep.keyImport,
+      SETUP_MESSAGES.writeStep.fingerprint,
+      SETUP_MESSAGES.writeStep.generationTime,
+      SETUP_MESSAGES.writeStep.touch,
+      SETUP_MESSAGES.writeStep.pinOnce,
     ];
     expect(hooks.lines).toEqual(steps.map((step) => step.progress));
     for (const pin of [plan.pins.adminPin, plan.pins.newAdminPin, plan.pins.newUserPin]) {
@@ -133,7 +128,7 @@ describe('writeSetup key import', () => {
       const hooks = recordingHooks();
       const outcome = await writeSetup(card.transmit, fakeSetupPlan(card.adminPin), hooks);
       expect(outcome.failedStep).toBeUndefined();
-      expect(hooks.lines.filter((line) => line === WRITE_STEP.keyImport.progress)).toHaveLength(2);
+      expect(hooks.lines.filter((line) => line === SETUP_MESSAGES.writeStep.keyImport.progress)).toHaveLength(2);
       expect(card.headers.filter((sent) => sent === IMPORT)).toHaveLength(header === IMPORT ? 2 : 1);
       expect(card.state.publicKey).toBeDefined();
     },
@@ -153,7 +148,7 @@ describe('writeSetup key import', () => {
       (caught: unknown) => caught,
     );
     expect(error).toBeInstanceOf(Error);
-    expect(error).toHaveProperty('message', KEY_ABANDONED_MESSAGE.seed);
+    expect(error).toHaveProperty('message', SETUP_MESSAGES.keyAbandoned.seed);
     expect(error).toHaveProperty('cause', expect.any(Error));
     expect(card.headers.filter((sent) => sent === IMPORT)).toHaveLength(MAX_KEY_WRITE_ATTEMPTS);
     expect(card.headers.at(-1)).toBe(IMPORT);
@@ -179,20 +174,20 @@ describe('writeSetup around the key import', () => {
 
   it.each([
     [PUT_FINGERPRINT, 'fingerprint'],
-    [PUT_GENERATION_TIME, 'generation time'],
-    [PUT_UIF, 'touch policy'],
-    [PUT_PW_STATUS, 'PIN once'],
+    [PUT_GENERATION_TIME, 'generationTime'],
+    [PUT_UIF, 'touch'],
+    [PUT_PW_STATUS, 'pinOnce'],
   ] as const)(
     'when %s fails after the import, reports "%s" and stops; the key stays on the card',
-    async (header, name) => {
+    async (header, step) => {
       const card = fakeSetupCard({ failOn: header });
       const plan = fullSetupPlan(card.adminPin);
       const hooks = recordingHooks();
       const outcome = await writeSetup(card.transmit, plan, hooks);
-      expect(outcome).toEqual({ publicKey: seedKeyOf(plan).publicKey, failedStep: name });
+      expect(outcome).toEqual({ publicKey: seedKeyOf(plan).publicKey, failedStep: step });
       expect(card.headers.at(-1)).toBe(header);
       expect(card.state.publicKey).toEqual(seedKeyOf(plan).publicKey);
-      expect(hooks.lines.at(-1)).toContain(name);
+      expect(hooks.lines.at(-1)).toContain(SETUP_MESSAGES.writeStep[step].name);
     },
   );
 });
@@ -202,16 +197,16 @@ describe('writeSetup PIN state after a failure', () => {
     const card = fakeSetupCard();
     const plan = fullSetupPlan(Buffer.from(fakeNewPin('admin')));
     const error = writeSetup(card.transmit, plan, recordingHooks());
-    await expect(error).rejects.toThrow(WRITE_STEP.verifyAdminPin.name);
-    await expect(error).rejects.toThrow(PINS_UNCHANGED_NOTE);
+    await expect(error).rejects.toThrow(SETUP_MESSAGES.writeStep.verifyAdminPin.name);
+    await expect(error).rejects.toThrow(SETUP_MESSAGES.pinsUnchanged);
     expect(card.headers).toEqual([VERIFY_PW3]);
   });
 
   it('says the PINs are the factory defaults when a step fails after the KDF write, before a new PIN is set', async () => {
     const card = fakeSetupCard({ failOn: RESET_PW1 });
     const error = writeSetup(card.transmit, fullSetupPlan(card.adminPin), recordingHooks());
-    await expect(error).rejects.toThrow(WRITE_STEP.userPin.name);
-    await expect(error).rejects.toThrow(PINS_FACTORY_NOTE);
+    await expect(error).rejects.toThrow(SETUP_MESSAGES.writeStep.userPin.name);
+    await expect(error).rejects.toThrow(SETUP_MESSAGES.pinsFactory);
     await expect(error).rejects.toThrow(`(user ${DEFAULT_USER_PIN}, admin ${DEFAULT_ADMIN_PIN})`);
     expect(card.headers).not.toContain(PUT_ATTRIBUTES);
   });
@@ -219,7 +214,7 @@ describe('writeSetup PIN state after a failure', () => {
   it('says which PIN changed when the new admin PIN fails after the KDF write and the new user PIN', async () => {
     const card = fakeSetupCard({ failOn: CHANGE_PW3 });
     const error = writeSetup(card.transmit, fullSetupPlan(card.adminPin), recordingHooks());
-    await expect(error).rejects.toThrow(WRITE_STEP.adminPin.name);
+    await expect(error).rejects.toThrow(SETUP_MESSAGES.writeStep.adminPin.name);
     await expect(error).rejects.toThrow(
       `The user PIN is the new one and the admin PIN is the factory default ${DEFAULT_ADMIN_PIN}; no key was written.`,
     );

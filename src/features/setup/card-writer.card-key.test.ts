@@ -3,10 +3,11 @@ import { fakeSetupCard } from '#src/testing/fake-setup-card.ts';
 import { fakeSetupPlan } from '#src/testing/fake-setup-plan.ts';
 import { writeSetup } from '#src/features/setup/card-writer.ts';
 import type { SetupPlan } from '#src/features/setup/setup.types.ts';
+import { SETUP_MESSAGES } from '#src/features/setup/setup.messages.ts';
 import { SETUP_WRITE_HEADER } from '#src/testing/testing.constants.ts';
 import { computeFingerprint } from '#src/protocol/openpgp/fingerprint.ts';
+import { MAX_KEY_WRITE_ATTEMPTS } from '#src/features/setup/setup.constants.ts';
 import { signalHoldLog, recordingHooks } from '#src/testing/recording-hooks.ts';
-import { WRITE_STEP, KEY_ABANDONED_MESSAGE, MAX_KEY_WRITE_ATTEMPTS } from '#src/features/setup/setup.constants.ts';
 
 const { VERIFY_PW3, PUT_ATTRIBUTES, GENERATE, PUT_FINGERPRINT, PUT_GENERATION_TIME }: typeof SETUP_WRITE_HEADER =
   SETUP_WRITE_HEADER;
@@ -31,8 +32,8 @@ describe('writeSetup with a key generated on the card', () => {
     expect(card.headers).toEqual([VERIFY_PW3, PUT_ATTRIBUTES, GENERATE, PUT_FINGERPRINT, PUT_GENERATION_TIME]);
     expect(outcome).toEqual({ publicKey: card.state.publicKey ?? Buffer.alloc(0), failedStep: undefined });
     expect(card.state.fingerprint).toEqual(computeFingerprint(outcome.publicKey, plan.createdAt));
-    expect(hooks.lines).toContain(WRITE_STEP.keyGeneration.progress);
-    expect(hooks.lines).not.toContain(WRITE_STEP.keyImport.progress);
+    expect(hooks.lines).toContain(SETUP_MESSAGES.writeStep.keyGeneration.progress);
+    expect(hooks.lines).not.toContain(SETUP_MESSAGES.writeStep.keyImport.progress);
   });
 
   it('tries a failed generation again, without asking', async () => {
@@ -40,13 +41,13 @@ describe('writeSetup with a key generated on the card', () => {
     const hooks = recordingHooks();
     const outcome = await writeSetup(card.transmit, cardPlan(card.adminPin), hooks);
     expect(outcome.publicKey).toEqual(card.state.publicKey ?? Buffer.alloc(0));
-    expect(hooks.lines.filter((line) => line === WRITE_STEP.keyGeneration.progress)).toHaveLength(2);
+    expect(hooks.lines.filter((line) => line === SETUP_MESSAGES.writeStep.keyGeneration.progress)).toHaveLength(2);
   });
 
   it('gives up after 3 failed attempts, saying the generation did not finish', async () => {
     const card = fakeSetupCard({ failOn: GENERATE });
     const error = writeSetup(card.transmit, cardPlan(card.adminPin), recordingHooks());
-    await expect(error).rejects.toThrow(KEY_ABANDONED_MESSAGE.card);
+    await expect(error).rejects.toThrow(SETUP_MESSAGES.keyAbandoned.card);
     expect(card.headers.filter((sent) => sent === GENERATE)).toHaveLength(MAX_KEY_WRITE_ATTEMPTS);
     expect(card.headers.at(-1)).toBe(GENERATE);
     expect(card.state.publicKey).toBeUndefined();

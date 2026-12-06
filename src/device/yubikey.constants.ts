@@ -10,12 +10,6 @@ export const READER_NAME_PATTERN = /yubi/iu;
 /** Maximum response length passed to the PC/SC transmit call. */
 export const MAX_RESPONSE_LENGTH = 4096;
 
-/** Error message shown when no YubiKey shows up in time. */
-export const NOT_FOUND_MESSAGE = 'No YubiKey found. Run: gpgconf --kill scdaemon';
-
-/** Error message shown when YubiKeys were found but none could be read. */
-export const NO_USABLE_MESSAGE = 'No usable YubiKey found. If gpg is running, run: gpgconf --kill scdaemon';
-
 /** Yubico vendor command GET VERSION, sent to the selected OpenPGP application. */
 export const GET_VERSION_COMMAND = {
   /** Instruction byte. */
@@ -35,6 +29,3 @@ export const MIN_KDF_FIRMWARE: FirmwareVersion = { major: 5, minor: 2, patch: 0 
 
 /** Touch policies that require a touch for every signature. */
 export const REQUIRED_TOUCH_POLICIES: readonly TouchPolicy[] = ['on', 'fixed'];
-
-/** Error message for a card whose signature slot holds no key. */
-export const EMPTY_SLOT_MESSAGE = 'Signature slot is empty (run yarn setup first)';

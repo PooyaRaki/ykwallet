@@ -4,15 +4,8 @@ import { sectionHeading } from '#src/terminal/layout.ts';
 import type { CardInfo } from '#src/device/yubikey.types.ts';
 import type { PromptIo } from '#src/terminal/terminal.types.ts';
 import { askYesNo } from '#src/features/setup/setup-confirm.ts';
+import { SETUP_MESSAGES } from '#src/features/setup/setup.messages.ts';
 import type { SettingCopy, SettingsPlan } from '#src/features/setup/setup.types.ts';
-import {
-  SETTING_COPY,
-  KDF_ALREADY_ON,
-  KDF_WILL_BE_ON,
-  SETTINGS_TITLE,
-  TOUCH_ALREADY_FIXED,
-  TOUCH_WILL_BE_FIXED,
-} from '#src/features/setup/setup.constants.ts';
 
 /**
  * Prints one settings line in the success colour, after the success emoji.
@@ -53,11 +46,11 @@ async function offer(isOn: boolean, copy: SettingCopy, io: PromptIo): Promise<bo
  * @throws {InputCancelledError} On Ctrl+C or Ctrl+D.
  */
 export async function askSettings(info: CardInfo, io: PromptIo): Promise<SettingsPlan> {
-  io.stderr.write(sectionHeading(`${EMOJI.settings} ${SETTINGS_TITLE}`, painterFor(io.stderr)));
+  io.stderr.write(sectionHeading(`${EMOJI.settings} ${SETUP_MESSAGES.settingsTitle}`, painterFor(io.stderr)));
   const enableKdf: boolean = info.kdf.kind === 'none';
-  note(enableKdf ? KDF_WILL_BE_ON : KDF_ALREADY_ON, io);
+  note(enableKdf ? SETUP_MESSAGES.kdfWillBeOn : SETUP_MESSAGES.kdfAlreadyOn, io);
   const setTouchFixed = info.signatureTouchPolicy !== 'fixed';
-  note(setTouchFixed ? TOUCH_WILL_BE_FIXED : TOUCH_ALREADY_FIXED, io);
-  const setPinOnce = await offer(!info.pinValidForMultipleSignatures, SETTING_COPY.pinOnce, io);
+  note(setTouchFixed ? SETUP_MESSAGES.touchWillBeFixed : SETUP_MESSAGES.touchAlreadyFixed, io);
+  const setPinOnce = await offer(!info.pinValidForMultipleSignatures, SETUP_MESSAGES.pinOnceSetting, io);
   return { enableKdf, setTouchFixed, setPinOnce };
 }

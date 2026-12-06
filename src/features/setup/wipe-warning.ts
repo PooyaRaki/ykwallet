@@ -4,12 +4,7 @@ import { painterFor } from '#src/terminal/painter.ts';
 import { EMOJI } from '#src/terminal/style.constants.ts';
 import type { PromptIo } from '#src/terminal/terminal.types.ts';
 import type { WipeWarningKind } from '#src/features/setup/setup.types.ts';
-import {
-  WIPE_WARNING_KEY,
-  WIPE_WARNING_BODY,
-  WIPE_WARNING_HEAD,
-  WIPE_WARNING_TITLE,
-} from '#src/features/setup/card-reset.constants.ts';
+import { CARD_RESET_MESSAGES } from '#src/features/setup/card-reset.messages.ts';
 
 /**
  * Shows the red box that warns the card is about to be wiped: every OpenPGP key deleted and both PINs back to the
@@ -21,11 +16,11 @@ import {
  */
 export function showWipeWarning(kind: WipeWarningKind, address: Hex | undefined, io: PromptIo): void {
   const paint = painterFor(io.stderr);
-  const lines = [WIPE_WARNING_HEAD[kind], ...WIPE_WARNING_BODY];
+  const lines = [CARD_RESET_MESSAGES.wipeWarningHead[kind], ...CARD_RESET_MESSAGES.wipeWarningBody];
   if (address !== undefined) {
-    lines.push(`${WIPE_WARNING_KEY}${paint(address, 'value')}`);
+    lines.push(`${CARD_RESET_MESSAGES.wipeWarningKey}${paint(address, 'value')}`);
   }
   io.stderr.write(
-    `\n${drawBox(lines, { title: `${EMOJI.alert} ${WIPE_WARNING_TITLE[kind]}`, role: 'danger' }, paint)}`,
+    `\n${drawBox(lines, { title: `${EMOJI.alert} ${CARD_RESET_MESSAGES.wipeWarningTitle[kind]}`, role: 'danger' }, paint)}`,
   );
 }

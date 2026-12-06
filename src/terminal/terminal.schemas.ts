@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { TERMINAL_MESSAGES } from '#src/terminal/terminal.messages.ts';
 import { KEY_CHOICE_PATTERN } from '#src/terminal/terminal.constants.ts';
 
 /**
@@ -10,7 +11,7 @@ import { KEY_CHOICE_PATTERN } from '#src/terminal/terminal.constants.ts';
  * @returns {z.ZodType<T, string>} A schema that parses the typed number into the chosen item.
  */
 export function listChoiceSchema<T>(choices: readonly T[]): z.ZodType<T, string> {
-  const message = `must be a number from 1 to ${choices.length}`;
+  const message = TERMINAL_MESSAGES.choiceRange(choices.length);
   return z
     .string()
     .regex(KEY_CHOICE_PATTERN, { message })

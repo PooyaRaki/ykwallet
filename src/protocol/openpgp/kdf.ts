@@ -1,4 +1,5 @@
 import type { RandomBytes } from '#src/shared/secrets/random.types.ts';
+import { OPENPGP_MESSAGES } from '#src/protocol/openpgp/openpgp.messages.ts';
 import { DEFAULT_USER_PIN, DEFAULT_ADMIN_PIN } from '#src/protocol/openpgp/openpgp.constants.ts';
 import type { KdfDoSetup, PinReference, KdfParameters } from '#src/protocol/openpgp/card.types.ts';
 import {
@@ -85,7 +86,7 @@ function iteratedSaltedS2k(
  */
 export function assertKdfWithinCap(kdf: KdfParameters): void {
   if (kdf.kind === 'iterated-salted-s2k' && kdf.iterationCount > MAX_KDF_ITERATION_OCTETS) {
-    throw new Error(`KDF iteration count too large (${kdf.iterationCount} > ${MAX_KDF_ITERATION_OCTETS} octets)`);
+    throw new Error(OPENPGP_MESSAGES.kdfIterationsTooLarge(kdf.iterationCount));
   }
 }
 

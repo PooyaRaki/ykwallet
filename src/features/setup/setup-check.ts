@@ -5,8 +5,8 @@ import { bufferToHex } from '#src/shared/encoding/hex.ts';
 import type { CardInfo } from '#src/device/yubikey.types.ts';
 import { evaluateCardPolicy } from '#src/device/card-policy.ts';
 import type { Transmit } from '#src/protocol/apdu/apdu.types.ts';
+import { SETUP_MESSAGES } from '#src/features/setup/setup.messages.ts';
 import { readSignaturePublicKey } from '#src/protocol/openpgp/openpgp-commands.ts';
-import { WRITE_STEP, KEY_MISMATCH_MESSAGE } from '#src/features/setup/setup.constants.ts';
 import type { KeyOrigin, SetupCheck, SettingsPlan } from '#src/features/setup/setup.types.ts';
 
 /**
@@ -19,13 +19,13 @@ import type { KeyOrigin, SetupCheck, SettingsPlan } from '#src/features/setup/se
  */
 function firstSettingOff(info: CardInfo, settings: SettingsPlan): string | undefined {
   if (settings.enableKdf && info.kdf.kind === 'none') {
-    return WRITE_STEP.kdf.name;
+    return SETUP_MESSAGES.writeStep.kdf.name;
   }
   if (settings.setTouchFixed && info.signatureTouchPolicy !== 'fixed') {
-    return WRITE_STEP.touch.name;
+    return SETUP_MESSAGES.writeStep.touch.name;
   }
   if (settings.setPinOnce && info.pinValidForMultipleSignatures) {
-    return WRITE_STEP.pinOnce.name;
+    return SETUP_MESSAGES.writeStep.pinOnce.name;
   }
   return undefined;
 }
@@ -41,7 +41,7 @@ function firstSettingOff(info: CardInfo, settings: SettingsPlan): string | undef
  *
  * @returns {Promise<SetupCheck>} The first chosen setting that reads back off (if any), and the `yarn sign` policy
  * violations the card has now.
- * @throws {Error} `KEY_MISMATCH_MESSAGE[origin]` if the card's key has another address; any read failure.
+ * @throws {Error} `SETUP_MESSAGES.keyMismatch[origin]` if the card's key has another address; any read failure.
  */
 export async function checkSetup(
   transmit: Transmit,
@@ -51,7 +51,7 @@ export async function checkSetup(
 ): Promise<SetupCheck> {
   const publicKey = await readSignaturePublicKey(transmit);
   if (!isAddressEqual(publicKeyToAddress(bufferToHex(publicKey)), expected)) {
-    throw new Error(KEY_MISMATCH_MESSAGE[origin]);
+    throw new Error(SETUP_MESSAGES.keyMismatch[origin]);
   }
   const info = await readCardInfo(transmit);
   return { settingOff: firstSettingOff(info, settings), policyGaps: evaluateCardPolicy(info) };

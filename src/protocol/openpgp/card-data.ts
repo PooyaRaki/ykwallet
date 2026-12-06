@@ -1,6 +1,7 @@
 import { formatTag } from '#src/shared/encoding/hex.ts';
 import { parseWith } from '#src/shared/validation/validation.ts';
 import { assertKdfWithinCap } from '#src/protocol/openpgp/kdf.ts';
+import { OPENPGP_MESSAGES } from '#src/protocol/openpgp/openpgp.messages.ts';
 import { findTlvValue, readTlvSequence } from '#src/protocol/apdu/ber-tlv.ts';
 import type { PwStatus, TouchPolicy, KdfParameters } from '#src/protocol/openpgp/card.types.ts';
 import { pwStatusSchema, aidSerialSchema, iteratedSaltedS2kSchema } from '#src/protocol/openpgp/openpgp.schemas.ts';
@@ -39,10 +40,10 @@ function kdfDoFields(kdfDo: Buffer): ReadonlyMap<number, Buffer> {
   const fields = new Map<number, Buffer>();
   for (const { tag, value } of readTlvSequence(kdfDo)) {
     if (!KDF_DO_TAGS.has(tag)) {
-      throw new Error(`KDF-DO has unexpected tag ${formatTag(tag)}`);
+      throw new Error(OPENPGP_MESSAGES.kdfUnexpectedTag(formatTag(tag)));
     }
     if (fields.has(tag)) {
-      throw new Error(`KDF-DO repeats tag ${formatTag(tag)}`);
+      throw new Error(OPENPGP_MESSAGES.kdfRepeatedTag(formatTag(tag)));
     }
     fields.set(tag, value);
   }
@@ -65,7 +66,7 @@ function decodeKdfDo(kdfDo: Buffer): KdfParameters {
     return KDF_NONE;
   }
   if (!isSingleByte(algorithm, KDF_ALGORITHM.ITERATED_SALTED_S2K)) {
-    throw new Error('KDF algorithm is not iterated-salted S2K');
+    throw new Error(OPENPGP_MESSAGES.kdfNotIteratedSalted);
   }
   const fields = {
     hashAlgorithm: tlv.get(KDF_TAG.HASH_ALGORITHM),
@@ -110,7 +111,7 @@ export function parseTouchPolicy(uif: Buffer | undefined): TouchPolicy {
  * @throws {Error} If the value is not 7 bytes or the first byte is not 00/01.
  */
 export function parsePwStatus(pwStatus: Buffer): PwStatus {
-  return parseWith(pwStatusSchema, pwStatus, 'PW status');
+  return parseWith(pwStatusSchema, pwStatus, OPENPGP_MESSAGES.command.pwStatus);
 }
 
 /**
@@ -130,7 +131,7 @@ export function parseKdfDo(kdfDo: Buffer | undefined): KdfParameters {
   try {
     kdf = decodeKdfDo(kdfDo);
   } catch (cause) {
-    throw new Error('Card uses an unsupported KDF (KDF-DO not understood)', { cause });
+    throw new Error(OPENPGP_MESSAGES.kdfUnsupported, { cause });
   }
   assertKdfWithinCap(kdf);
   return kdf;
@@ -150,12 +151,12 @@ export function parseSignatureFingerprint(applicationRelatedData: Buffer): Buffe
   const content = findTlvValue(applicationRelatedData, DATA_OBJECT_TAG.APPLICATION_RELATED) ?? applicationRelatedData;
   const discretionary = findTlvValue(content, DATA_OBJECT_TAG.DISCRETIONARY);
   if (discretionary === undefined) {
-    throw new Error('Application related data has no discretionary data objects (73)');
+    throw new Error(OPENPGP_MESSAGES.noDiscretionaryData);
   }
   const fingerprints = findTlvValue(discretionary, DATA_OBJECT_TAG.FINGERPRINTS);
   // GnuPG accepts 60 bytes or more (newer firmware may append more fingerprints); the signature key's comes first.
   if (fingerprints === undefined || fingerprints.length < FINGERPRINTS_LENGTH) {
-    throw new Error(`Application related data has no fingerprints of ${FINGERPRINTS_LENGTH} bytes or more (C5)`);
+    throw new Error(OPENPGP_MESSAGES.noFingerprints);
   }
   return Buffer.from(fingerprints.subarray(0, FINGERPRINT_LENGTH));
 }

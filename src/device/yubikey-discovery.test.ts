@@ -3,7 +3,7 @@ import { expect, describe, test as it } from 'vitest';
 import { fakeReaderNames } from '#src/testing/faker.ts';
 import { FakeReader } from '#src/testing/fake-reader.ts';
 import { FakeContext } from '#src/testing/fake-context.ts';
-import { EMPTY_SLOT_MESSAGE } from '#src/device/yubikey.constants.ts';
+import { YUBIKEY_MESSAGES } from '#src/device/yubikey.messages.ts';
 import {
   readKeyIdentity,
   discoverYubiKeys,
@@ -36,7 +36,7 @@ describe('readKeyIdentity', () => {
 describe('readKeyIdentity with an empty signature slot', () => {
   it('refuses a card whose fingerprint is all zero and whose public key cannot be read (6A88)', async () => {
     const card = fakeCard({ emptySlot: true });
-    await expect(readKeyIdentity(card.transmit)).rejects.toThrow(EMPTY_SLOT_MESSAGE);
+    await expect(readKeyIdentity(card.transmit)).rejects.toThrow(YUBIKEY_MESSAGES.emptySlot);
   });
 
   it('accepts a key imported without a fingerprint: an all-zero fingerprint with a readable public key', async () => {
@@ -121,7 +121,7 @@ describe('empty cards in discovery', () => {
     context.attach(new FakeReader(emptyReader, { card: empty }));
     context.attach(new FakeReader(keyedReader, { card: keyed }));
     expect(await pending).toMatchObject([
-      { available: false, readerName: emptyReader, reason: EMPTY_SLOT_MESSAGE },
+      { available: false, readerName: emptyReader, reason: YUBIKEY_MESSAGES.emptySlot },
       { available: true, readerName: keyedReader, address: keyed.address },
     ]);
   });

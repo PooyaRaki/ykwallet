@@ -5,15 +5,9 @@ import { readVisibleLine } from '#src/terminal/tty-input.ts';
 import type { PromptIo } from '#src/terminal/terminal.types.ts';
 import { askYesNo } from '#src/features/setup/setup-confirm.ts';
 import type { KeyOrigin } from '#src/features/setup/setup.types.ts';
+import { SETUP_MESSAGES } from '#src/features/setup/setup.messages.ts';
 import { InvalidAnswerError } from '#src/terminal/invalid-answer-error.ts';
-import {
-  KEY_ORIGIN_TITLE,
-  KEY_ORIGIN_PROMPT,
-  KEY_ORIGIN_ANSWERS,
-  KEY_ORIGIN_OPTIONS,
-  NO_BACKUP_QUESTION,
-  SETUP_ABORTED_MESSAGE,
-} from '#src/features/setup/setup.constants.ts';
+import { KEY_ORIGIN_ANSWERS } from '#src/features/setup/setup.constants.ts';
 
 /**
  * Asks once for `1` or `2`.
@@ -26,8 +20,8 @@ import {
  */
 async function askOnce(io: PromptIo): Promise<KeyOrigin | undefined> {
   const answer = await readVisibleLine(io.terminal, io.stderr, {
-    prompt: KEY_ORIGIN_PROMPT,
-    label: 'Answer',
+    prompt: SETUP_MESSAGES.keyOriginPrompt,
+    label: SETUP_MESSAGES.answerLabel,
     validAnswers: Object.keys(KEY_ORIGIN_ANSWERS),
   });
   return Object.entries(KEY_ORIGIN_ANSWERS).find(([typed]) => typed === answer)?.[1];
@@ -44,7 +38,9 @@ async function askOnce(io: PromptIo): Promise<KeyOrigin | undefined> {
  * @throws {Error} If the terminal input closes.
  */
 export async function askKeyOrigin(io: PromptIo): Promise<KeyOrigin> {
-  io.stderr.write(`${sectionHeading(`${EMOJI.key} ${KEY_ORIGIN_TITLE}`, painterFor(io.stderr))}${KEY_ORIGIN_OPTIONS}`);
+  io.stderr.write(
+    `${sectionHeading(`${EMOJI.key} ${SETUP_MESSAGES.keyOriginTitle}`, painterFor(io.stderr))}${SETUP_MESSAGES.keyOriginOptions}`,
+  );
   let origin: KeyOrigin | undefined;
   while (origin === undefined) {
     try {
@@ -67,7 +63,7 @@ export async function askKeyOrigin(io: PromptIo): Promise<KeyOrigin> {
  * @throws {InputCancelledError} On Ctrl+C or Ctrl+D.
  */
 export async function confirmNoBackup(io: PromptIo): Promise<void> {
-  if (!(await askYesNo(NO_BACKUP_QUESTION, false, io))) {
-    throw new Error(SETUP_ABORTED_MESSAGE);
+  if (!(await askYesNo(SETUP_MESSAGES.noBackupQuestion, false, io))) {
+    throw new Error(SETUP_MESSAGES.aborted);
   }
 }

@@ -21,16 +21,18 @@ import { SETUP_COMMANDS } from '#src/protocol/apdu/apdu.constants.ts';
 import { installSignalHandlers } from '#src/terminal/signal-guard.ts';
 import { selectYubiKey } from '#src/features/common/key-selection.ts';
 import { showWipeWarning } from '#src/features/setup/wipe-warning.ts';
+import { SETUP_MESSAGES } from '#src/features/setup/setup.messages.ts';
 import type { InteractivePhase } from '#src/terminal/terminal.types.ts';
 import { readCheckedAdminPin } from '#src/features/setup/admin-pin-entry.ts';
 import { formatFirmware, isFirmwareOlderThan } from '#src/device/firmware.ts';
+import { CARD_RESET_MESSAGES } from '#src/features/setup/card-reset.messages.ts';
 import { askKeyOrigin, confirmNoBackup } from '#src/features/setup/key-origin.ts';
 import { readPinPlan, askPassphrase } from '#src/features/setup/setup-secrets.ts';
 import { confirmWipe, confirmOverwrite } from '#src/features/setup/setup-confirm.ts';
 import { MIN_SAFE_FIRMWARE, DEFAULT_READER_TIMING } from '#src/device/yubikey.constants.ts';
 import { readSlotIdentity, discoverSetupCandidates } from '#src/device/yubikey-discovery.ts';
 import type { CardInfo, SlotIdentity, SelectableYubiKey } from '#src/device/yubikey.types.ts';
-import { RESET_PROGRESS, CARD_RESET_MESSAGE } from '#src/features/setup/card-reset.constants.ts';
+import { KEY_ONLY_CHECK, MILLISECONDS_PER_SECOND } from '#src/features/setup/setup.constants.ts';
 import type {
   PinPlan,
   KeyOrigin,
@@ -42,21 +44,6 @@ import type {
   SetupDependencies,
   SetupSessionContext,
 } from '#src/features/setup/setup.types.ts';
-import {
-  SETUP_USAGE,
-  WRITE_TITLE,
-  ADDRESS_TITLE,
-  KEY_ONLY_CHECK,
-  SAFE_OWNER_NOTE,
-  FAILED_STEP_ADVICE,
-  KEY_ON_CARD_PREFIX,
-  SETTING_NOT_ON_ADVICE,
-  SETTING_NOT_ON_SUFFIX,
-  SETUP_ABORTED_MESSAGE,
-  NOT_A_TERMINAL_MESSAGE,
-  POLICY_REMINDER_PREFIX,
-  MILLISECONDS_PER_SECOND,
-} from '#src/features/setup/setup.constants.ts';
 
 /**
  * Refuses a card that setup must not write: another card than the one selected, or firmware older than 5.7.0
@@ -69,14 +56,11 @@ import {
  */
 function assertCardCanBeSetUp(yubiKey: SelectableYubiKey, info: CardInfo): void {
   if (info.serial !== yubiKey.serial) {
-    throw new Error(
-      `The YubiKey in reader "${yubiKey.readerName}" is not the one selected (serial changed); refusing to set it up`,
-    );
+    throw new Error(SETUP_MESSAGES.keyChanged(yubiKey.readerName));
   }
   if (isFirmwareOlderThan(info.firmwareVersion, MIN_SAFE_FIRMWARE)) {
     throw new Error(
-      `Firmware ${formatFirmware(info.firmwareVersion)} is vulnerable to EUCLEAK (YSA-2024-03); setup needs a ` +
-        `YubiKey with firmware ${formatFirmware(MIN_SAFE_FIRMWARE)} or later`,
+      SETUP_MESSAGES.oldFirmware(formatFirmware(info.firmwareVersion), formatFirmware(MIN_SAFE_FIRMWARE)),
     );
   }
 }
@@ -89,12 +73,12 @@ function assertCardCanBeSetUp(yubiKey: SelectableYubiKey, info: CardInfo): void 
  * @param {SetupSessionContext} context - Random source, terminal and signal deferral.
  *
  * @returns {Promise<never>} Never: it always throws.
- * @throws {Error} `CARD_RESET_MESSAGE` once the card is wiped, or why the reset failed.
+ * @throws {Error} `CARD_RESET_MESSAGES.cardReset` once the card is wiped, or why the reset failed.
  */
 async function wipeCard(transmit: Transmit, context: SetupSessionContext): Promise<never> {
-  context.io.stderr.write(`  ${EMOJI.step} ${RESET_PROGRESS}\n`);
+  context.io.stderr.write(`  ${EMOJI.step} ${CARD_RESET_MESSAGES.resetProgress}\n`);
   await context.deferWhile(() => resetOpenPgpCard(transmit, context.random));
-  throw new Error(CARD_RESET_MESSAGE);
+  throw new Error(CARD_RESET_MESSAGES.cardReset);
 }
 
 /**
@@ -105,13 +89,13 @@ async function wipeCard(transmit: Transmit, context: SetupSessionContext): Promi
  * @param {SetupSessionContext} context - Random source, terminal and signal deferral.
  *
  * @returns {Promise<never>} Never: it always throws.
- * @throws {Error} `SETUP_ABORTED_MESSAGE` on any answer but `y`, else as {@link wipeCard}.
+ * @throws {Error} `SETUP_MESSAGES.aborted` on any answer but `y`, else as {@link wipeCard}.
  * @throws {InputCancelledError} On Ctrl+C or Ctrl+D.
  */
 async function offerWipe(transmit: Transmit, address: Hex | undefined, context: SetupSessionContext): Promise<never> {
   showWipeWarning('blocked', address, context.io);
   if (!(await confirmWipe(context.io))) {
-    throw new Error(SETUP_ABORTED_MESSAGE);
+    throw new Error(SETUP_MESSAGES.aborted);
   }
   return await wipeCard(transmit, context);
 }
@@ -223,7 +207,9 @@ async function createAndWriteKey(
     keySource = await prepareKey(origin, context);
     const createdAt = Math.floor(context.now() / MILLISECONDS_PER_SECOND);
     const plan = { settings, pins, kdf: info.kdf, keySource, createdAt, random: context.random };
-    context.io.stderr.write(sectionHeading(`${EMOJI.write} ${WRITE_TITLE}`, painterFor(context.io.stderr)));
+    context.io.stderr.write(
+      sectionHeading(`${EMOJI.write} ${SETUP_MESSAGES.writeTitle}`, painterFor(context.io.stderr)),
+    );
     const { publicKey, failedStep } = await writeSetup(transmit, plan, writeHooks(context));
     const address = publicKeyToAddress(bufferToHex(publicKey));
     const check = await checkSetup(transmit, address, failedStep === undefined ? settings : KEY_ONLY_CHECK, origin);
@@ -298,10 +284,13 @@ async function setUpInteractively(deps: SetupDependencies, phase: InteractivePha
  */
 function problemAfterKey(result: SetupResult): string | undefined {
   if (result.failedStep !== undefined) {
-    return `${KEY_ON_CARD_PREFIX}setup stopped at the ${result.failedStep}; ${FAILED_STEP_ADVICE[result.failedStep]}`;
+    return SETUP_MESSAGES.stoppedAfterKey(
+      SETUP_MESSAGES.writeStep[result.failedStep].name,
+      SETUP_MESSAGES.failedStepAdvice[result.failedStep],
+    );
   }
   if (result.settingOff !== undefined) {
-    return `${KEY_ON_CARD_PREFIX}the ${result.settingOff} ${SETTING_NOT_ON_SUFFIX}; ${SETTING_NOT_ON_ADVICE}`;
+    return SETUP_MESSAGES.settingNotOn(result.settingOff);
   }
   return undefined;
 }
@@ -318,14 +307,16 @@ function problemAfterKey(result: SetupResult): string | undefined {
 function reportResult(result: SetupResult, deps: SetupDependencies): void {
   const paint = painterFor(deps.stderr);
   const lines = ['', `  ${paint(result.address, 'value')}  `, ''];
-  deps.stderr.write(`\n${drawBox(lines, { title: `${EMOJI.party} ${ADDRESS_TITLE}`, role: 'success' }, paint)}`);
+  deps.stderr.write(
+    `\n${drawBox(lines, { title: `${EMOJI.party} ${SETUP_MESSAGES.addressTitle}`, role: 'success' }, paint)}`,
+  );
   deps.stdout.write(`${result.address}\n`);
   const problem = problemAfterKey(result);
   if (problem === undefined) {
-    deps.stderr.write(`${paint(`${EMOJI.safe} ${SAFE_OWNER_NOTE}`, 'success')}\n`);
+    deps.stderr.write(`${paint(`${EMOJI.safe} ${SETUP_MESSAGES.safeOwnerNote}`, 'success')}\n`);
   }
   for (const gap of result.policyGaps) {
-    deps.stderr.write(`${paint(`${EMOJI.alert} ${POLICY_REMINDER_PREFIX}${gap}`, 'warning')}\n`);
+    deps.stderr.write(`${paint(`${EMOJI.alert} ${SETUP_MESSAGES.policyReminder(gap)}`, 'warning')}\n`);
   }
   if (problem !== undefined) {
     throw new Error(problem);
@@ -368,10 +359,10 @@ function reportResult(result: SetupResult, deps: SetupDependencies): void {
 export async function runSetupCommand(deps: SetupDependencies): Promise<number> {
   try {
     if (deps.args.length > 0) {
-      throw new Error(SETUP_USAGE);
+      throw new Error(SETUP_MESSAGES.usage);
     }
     if (deps.stderr.isTTY !== true) {
-      throw new Error(NOT_A_TERMINAL_MESSAGE);
+      throw new Error(SETUP_MESSAGES.stderrRedirected);
     }
     const terminal = RawTerminal.open(deps.terminal, { onInterrupt: () => deps.signals.raise('SIGINT') });
     const signalHandlers = installSignalHandlers(deps.signals, () => terminal.close());

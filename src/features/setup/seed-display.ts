@@ -4,17 +4,11 @@ import { drawBox } from '#src/terminal/layout.ts';
 import { painterFor } from '#src/terminal/painter.ts';
 import { EMOJI } from '#src/terminal/style.constants.ts';
 import { readVisibleLine } from '#src/terminal/tty-input.ts';
+import { CLEAR_SCREEN } from '#src/features/setup/setup.constants.ts';
+import { SETUP_MESSAGES } from '#src/features/setup/setup.messages.ts';
 import { gridRows, fillSlots } from '#src/features/setup/seed-grid.ts';
 import { InvalidAnswerError } from '#src/terminal/invalid-answer-error.ts';
 import type { PromptIo, TerminalIo } from '#src/terminal/terminal.types.ts';
-import {
-  SEED_NOTE,
-  SEED_TITLE,
-  CLEAR_SCREEN,
-  SEED_DONE_ANSWER,
-  SEED_DONE_PROMPT,
-  NOT_A_TERMINAL_MESSAGE,
-} from '#src/features/setup/setup.constants.ts';
 
 /**
  * Asks once for `done`.
@@ -27,9 +21,9 @@ import {
  */
 function askDone(io: PromptIo): Promise<string> {
   return readVisibleLine(io.terminal, io.stderr, {
-    prompt: SEED_DONE_PROMPT,
-    label: 'Confirmation',
-    validAnswers: [SEED_DONE_ANSWER],
+    prompt: SETUP_MESSAGES.seedDonePrompt,
+    label: SETUP_MESSAGES.confirmationLabel,
+    validAnswers: [SETUP_MESSAGES.seedDoneAnswer],
   });
 }
 
@@ -45,7 +39,7 @@ async function waitForDone(io: PromptIo): Promise<void> {
   let confirmed = false;
   while (!confirmed) {
     try {
-      confirmed = (await askDone(io)) === SEED_DONE_ANSWER;
+      confirmed = (await askDone(io)) === SETUP_MESSAGES.seedDoneAnswer;
     } catch (error) {
       if (!(error instanceof InvalidAnswerError)) {
         throw error;
@@ -66,11 +60,15 @@ async function waitForDone(io: PromptIo): Promise<void> {
  */
 export async function showSeed(words: Uint16Array, io: TerminalIo): Promise<void> {
   if (io.stderr.isTTY !== true) {
-    throw new Error(NOT_A_TERMINAL_MESSAGE);
+    throw new Error(SETUP_MESSAGES.stderrRedirected);
   }
   const paint = painterFor(io.stderr);
-  const grid = drawBox(gridRows(words.length), { title: `${EMOJI.seed} ${SEED_TITLE}`, role: 'warning' }, paint);
-  const layout = `\n${grid}\n${paint(SEED_NOTE, 'warning')}`;
+  const grid = drawBox(
+    gridRows(words.length),
+    { title: `${EMOJI.seed} ${SETUP_MESSAGES.seedTitle}`, role: 'warning' },
+    paint,
+  );
+  const layout = `\n${grid}\n${paint(SETUP_MESSAGES.seedNote, 'warning')}`;
   const screen = Buffer.alloc(Buffer.byteLength(layout));
   try {
     screen.write(layout);

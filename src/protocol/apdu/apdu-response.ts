@@ -1,5 +1,6 @@
 import { readByte } from '#src/shared/encoding/bytes.ts';
 import { toPaddedHex } from '#src/shared/encoding/hex.ts';
+import { APDU_MESSAGES } from '#src/protocol/apdu/apdu.messages.ts';
 import type { ApduResponse } from '#src/protocol/apdu/apdu.types.ts';
 import { BITS_PER_BYTE } from '#src/shared/encoding/encoding.constants.ts';
 import { SW, STATUS_WORD_LENGTH } from '#src/protocol/apdu/apdu.constants.ts';
@@ -35,7 +36,7 @@ function formatStatusWord(response: ApduResponse): string {
  */
 function describeRetryCounter(response: ApduResponse): string {
   const isRetryCounter = response.sw1 === SW.VERIFY_FAILED && (response.sw2 & SW.HIGH_NIBBLE) === SW.RETRY_COUNTER_TAG;
-  return isRetryCounter ? `: wrong PIN, ${response.sw2 & SW.LOW_NIBBLE} tries left` : '';
+  return isRetryCounter ? APDU_MESSAGES.wrongPinTries(response.sw2 & SW.LOW_NIBBLE) : '';
 }
 
 /** A command failed with a non-9000 status word (the card answered, but rejected it). */
@@ -105,7 +106,7 @@ export function hasMoreData(response: ApduResponse): boolean {
  */
 export function createStatusError(description: string, response: ApduResponse): ApduStatusError {
   return new ApduStatusError(
-    `${description} failed (SW=${formatStatusWord(response)}${describeRetryCounter(response)})`,
+    APDU_MESSAGES.commandFailed(description, formatStatusWord(response), describeRetryCounter(response)),
     toStatusWord(response),
   );
 }

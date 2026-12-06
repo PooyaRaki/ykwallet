@@ -2,6 +2,7 @@ import { type Hex, hashTypedData } from 'viem';
 import { toPrintable } from '#src/shared/text/printable.ts';
 import { parseWith } from '#src/shared/validation/validation.ts';
 import { findDuplicateKey } from '#src/shared/validation/json-keys.ts';
+import { SAFE_MESSAGES } from '#src/features/sign/safe/safe.messages.ts';
 import { decodeCalldata } from '#src/features/sign/safe/calldata-decoder.ts';
 import { safeTransactionSchema } from '#src/features/sign/safe/safe.schemas.ts';
 import { findMultiSendDeployment } from '#src/features/sign/safe/multisend-deployment.ts';
@@ -18,7 +19,7 @@ import { OPERATION, SAFE_TX_TYPES, MAX_TRANSACTION_JSON_BYTES } from '#src/featu
  */
 function assertSmallEnough(json: string): void {
   if (Buffer.byteLength(json, 'utf8') > MAX_TRANSACTION_JSON_BYTES) {
-    throw new Error(`Transaction JSON is larger than ${MAX_TRANSACTION_JSON_BYTES} bytes`);
+    throw new Error(SAFE_MESSAGES.jsonTooLarge);
   }
 }
 
@@ -36,11 +37,11 @@ function parseJson(json: string): unknown {
   try {
     value = JSON.parse(json);
   } catch (error) {
-    throw new Error('Transaction is not valid JSON', { cause: error });
+    throw new Error(SAFE_MESSAGES.invalidJson, { cause: error });
   }
   const duplicate = findDuplicateKey(json);
   if (duplicate !== undefined) {
-    throw new Error(`Duplicate key in transaction JSON: ${toPrintable(duplicate)}`);
+    throw new Error(SAFE_MESSAGES.duplicateKey(toPrintable(duplicate)));
   }
   return value;
 }
@@ -85,13 +86,10 @@ export function computeSafeTxHash(transaction: SafeTransaction): Hex {
  * is malformed, or the DELEGATECALL policy refuses it.
  */
 export function parseSigningRequest(json: string): SigningRequest {
-  const transaction = parseWith(safeTransactionSchema, parseJson(json), 'transaction');
+  const transaction = parseWith(safeTransactionSchema, parseJson(json), SAFE_MESSAGES.transactionContext);
   const hash = computeSafeTxHash(transaction);
   if (transaction.safeTxHash !== undefined && transaction.safeTxHash !== hash) {
-    throw new Error(
-      `The safeTxHash in the transaction (${transaction.safeTxHash}) does not match the hash computed from its ` +
-        `fields (${hash}); refusing to sign`,
-    );
+    throw new Error(SAFE_MESSAGES.hashMismatch(transaction.safeTxHash, hash));
   }
   const deployment =
     transaction.operation === OPERATION.DELEGATECALL ? findMultiSendDeployment(transaction.to) : undefined;

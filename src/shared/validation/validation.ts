@@ -1,4 +1,5 @@
 import { type ZodType, prettifyError } from 'zod';
+import { VALIDATION_MESSAGES } from '#src/shared/validation/validation.messages.ts';
 
 /**
  * Validates a value against a schema, throwing a readable error on failure.
@@ -14,7 +15,7 @@ import { type ZodType, prettifyError } from 'zod';
 export function parseWith<T>(schema: ZodType<T>, value: unknown, context: string): T {
   const result = schema.safeParse(value);
   if (!result.success) {
-    throw new Error(`Invalid ${context}: ${prettifyError(result.error)}`);
+    throw new Error(VALIDATION_MESSAGES.invalid(context, prettifyError(result.error)));
   }
   return result.data;
 }

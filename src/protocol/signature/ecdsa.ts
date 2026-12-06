@@ -1,5 +1,6 @@
 import { toPaddedHex, bufferToBigInt } from '#src/shared/encoding/hex.ts';
 import type { SignatureScalars } from '#src/protocol/signature/signature.types.ts';
+import { SIGNATURE_MESSAGES } from '#src/protocol/signature/signature.messages.ts';
 import {
   SECP256K1_N,
   SCALAR_BYTES,
@@ -28,7 +29,7 @@ export function toLowS(s: bigint): bigint {
  */
 export function parseRawSignature(rawSignature: Buffer): SignatureScalars {
   if (rawSignature.length !== RAW_SIGNATURE_BYTES) {
-    throw new Error(`Unexpected signature length ${rawSignature.length}`);
+    throw new Error(SIGNATURE_MESSAGES.signatureLength(rawSignature.length));
   }
   const r = rawSignature.subarray(0, SCALAR_BYTES).toString('hex');
   const s = toLowS(bufferToBigInt(rawSignature.subarray(SCALAR_BYTES)));

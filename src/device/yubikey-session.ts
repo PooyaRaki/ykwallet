@@ -1,5 +1,6 @@
 import { waitForReaders } from '#src/device/reader-wait.ts';
 import { closePcscContext } from '#src/device/pcsc-context.ts';
+import { YUBIKEY_MESSAGES } from '#src/device/yubikey.messages.ts';
 import type { AllowedCommand } from '#src/protocol/apdu/apdu.types.ts';
 import { createTransmit, connectExclusive, disconnectWithReset } from '#src/device/card-channel.ts';
 import type {
@@ -27,7 +28,7 @@ export async function openYubiKeySession(
   timing: ReaderTiming,
   allowlist: readonly AllowedCommand[],
 ): Promise<YubiKeyConnection> {
-  const goneMessage = `The YubiKey in reader "${readerName}" is no longer connected`;
+  const goneMessage = YUBIKEY_MESSAGES.gone(readerName);
   const pcsc = createContext();
   try {
     const [reader] = await waitForReaders(pcsc, {

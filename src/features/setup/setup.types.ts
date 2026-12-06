@@ -3,7 +3,6 @@ import type { SelectableYubiKey } from '#src/device/yubikey.types.ts';
 import type { RandomBytes } from '#src/shared/secrets/random.types.ts';
 import type { KdfParameters } from '#src/protocol/openpgp/card.types.ts';
 import type { SealedSecret } from '#src/shared/secrets/sealed-secret.ts';
-import type { WRITE_STEP } from '#src/features/setup/setup.constants.ts';
 import type { CliDependencies } from '#src/features/common/common.types.ts';
 import type { TerminalIo, SignalHandlers, TerminalOutput } from '#src/terminal/terminal.types.ts';
 
@@ -63,8 +62,6 @@ export interface PinPlan {
 
 /** What a new PIN of one kind must satisfy, and how it is prompted. */
 export interface NewPinRules {
-  /** Name used in prompts and errors, e.g. `admin PIN`. */
-  readonly name: string;
   /** Shortest accepted length in bytes. */
   readonly minLength: number;
   /** Longest accepted length in bytes. */
@@ -122,8 +119,8 @@ export interface SetupPlan {
 export interface WriteOutcome {
   /** The 65-byte uncompressed public key now in the signature slot (0x04 prefix). */
   readonly publicKey: Buffer;
-  /** Name of the first step after the key that failed, or `undefined` when every step succeeded. */
-  readonly failedStep: KeySettingStepName | undefined;
+  /** The first step after the key that failed, or `undefined` when every step succeeded. */
+  readonly failedStep: KeySettingStep | undefined;
 }
 
 /** What the card writer needs from the command around it. */
@@ -142,15 +139,12 @@ export interface WriteStep {
   readonly progress: string;
 }
 
-/** The write steps that follow the key import or generation. */
-export type KeySettingStep = (typeof WRITE_STEP)['fingerprint' | 'generationTime' | 'touch' | 'pinOnce'];
-
-/** The name of a write step that follows the key import or generation, e.g. `fingerprint`. */
-export type KeySettingStepName = KeySettingStep['name'];
+/** The write steps that follow the key import or generation; each names its text in `SETUP_MESSAGES.writeStep`. */
+export type KeySettingStep = 'fingerprint' | 'generationTime' | 'touch' | 'pinOnce';
 
 /** One PUT DATA that follows the key import or generation. */
 export interface KeySettingWrite {
-  /** The step, for its progress line and its name in errors. */
+  /** The step, which picks its progress line and its name in errors. */
   readonly step: KeySettingStep;
   /** The data object tag (P2). */
   readonly tag: number;
@@ -205,7 +199,7 @@ export interface SetupResult extends SetupCheck {
   /** The EIP-55 checksummed address of the new key. */
   readonly address: Address;
   /** The first step after the key import or generation that failed, or `undefined` when all succeeded. */
-  readonly failedStep: KeySettingStepName | undefined;
+  readonly failedStep: KeySettingStep | undefined;
 }
 
 /** Which danger box warns that the card is about to be wiped: before the final admin PIN try, or on a blocked card. */

@@ -3,17 +3,9 @@ import { painterFor } from '#src/terminal/painter.ts';
 import { EMOJI } from '#src/terminal/style.constants.ts';
 import type { CardInfo } from '#src/device/yubikey.types.ts';
 import type { TextOutput } from '#src/terminal/terminal.types.ts';
+import { SIGN_MESSAGES } from '#src/features/sign/sign.messages.ts';
+import { COMMON_MESSAGES } from '#src/features/common/common.messages.ts';
 import { firmwareViolation, settingViolations } from '#src/device/card-policy.ts';
-import {
-  OLD_FIRMWARE_WARNING,
-  POLICY_REFUSAL_MESSAGE,
-  OLD_FIRMWARE_OVERRIDE_HINT,
-} from '#src/features/sign/sign.constants.ts';
-import {
-  PIN_BLOCKED_MESSAGE,
-  ADMIN_PIN_BLOCKED_MESSAGE,
-  BOTH_PINS_BLOCKED_MESSAGE,
-} from '#src/features/common/common.constants.ts';
 
 /**
  * Refuses a card with a blocked PIN, naming the way out: the admin PIN unblocks the user PIN, and a blocked admin PIN
@@ -25,10 +17,10 @@ import {
  */
 function refuseBlockedPins(info: CardInfo): void {
   if (info.pinTriesLeft === 0) {
-    throw new Error(info.adminPinTriesLeft === 0 ? BOTH_PINS_BLOCKED_MESSAGE : PIN_BLOCKED_MESSAGE);
+    throw new Error(info.adminPinTriesLeft === 0 ? COMMON_MESSAGES.bothPinsBlocked : COMMON_MESSAGES.pinBlocked);
   }
   if (info.adminPinTriesLeft === 0) {
-    throw new Error(ADMIN_PIN_BLOCKED_MESSAGE);
+    throw new Error(COMMON_MESSAGES.adminPinBlocked);
   }
 }
 
@@ -49,16 +41,22 @@ export function enforceCardPolicy(info: CardInfo, acceptOldFirmware: boolean, st
   const firmware = firmwareViolation(info);
   const settings = settingViolations(info);
   for (const violation of firmware === undefined ? settings : [firmware, ...settings]) {
-    stderr.write(`${paint(`${EMOJI.error} Policy violation: ${violation}`, 'danger')}\n`);
+    stderr.write(`${paint(`${EMOJI.error} ${SIGN_MESSAGES.policyViolation(violation)}`, 'danger')}\n`);
   }
   if (settings.length > 0) {
-    throw new Error(POLICY_REFUSAL_MESSAGE);
+    throw new Error(SIGN_MESSAGES.policyRefusal);
   }
   if (firmware === undefined) {
     return;
   }
   if (!acceptOldFirmware) {
-    throw new Error(`${POLICY_REFUSAL_MESSAGE}${OLD_FIRMWARE_OVERRIDE_HINT}`);
+    throw new Error(`${SIGN_MESSAGES.policyRefusal}${SIGN_MESSAGES.oldFirmwareOverrideHint}`);
   }
-  stderr.write(drawBox([OLD_FIRMWARE_WARNING], { title: `${EMOJI.alert} WARNING`, role: 'danger' }, paint));
+  stderr.write(
+    drawBox(
+      [SIGN_MESSAGES.oldFirmwareWarning],
+      { title: `${EMOJI.alert} ${SIGN_MESSAGES.warningTitle}`, role: 'danger' },
+      paint,
+    ),
+  );
 }

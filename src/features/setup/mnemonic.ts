@@ -4,13 +4,13 @@ import { createHash } from 'node:crypto';
 import { wordlist } from '@scure/bip39/wordlists/english.js';
 import type { RandomBytes } from '#src/shared/secrets/random.types.ts';
 import { BITS_PER_BYTE } from '#src/shared/encoding/encoding.constants.ts';
+import { MNEMONIC_MESSAGES } from '#src/features/setup/mnemonic.messages.ts';
 import {
   BITS_PER_WORD,
   WORDLIST_SIZE,
   WORD_SEPARATOR,
   MNEMONIC_WORD_COUNTS,
   MNEMONIC_ENTROPY_BYTES,
-  INVALID_MNEMONIC_MESSAGE,
   ENTROPY_BITS_PER_CHECKSUM_BIT,
 } from '#src/features/setup/mnemonic.constants.ts';
 
@@ -92,7 +92,7 @@ function wordsToEntropy(words: Uint16Array): Buffer {
 function wordAt(index: number): string {
   const word = wordlist[index];
   if (word === undefined) {
-    throw new Error(INVALID_MNEMONIC_MESSAGE);
+    throw new Error(MNEMONIC_MESSAGES.invalidMnemonic);
   }
   return word;
 }
@@ -123,7 +123,7 @@ export function createMnemonic(random: RandomBytes): Uint16Array {
  */
 export function assertValidMnemonic(words: Uint16Array): void {
   if (!MNEMONIC_WORD_COUNTS.includes(words.length) || words.some((index) => index >= WORDLIST_SIZE)) {
-    throw new Error(INVALID_MNEMONIC_MESSAGE);
+    throw new Error(MNEMONIC_MESSAGES.invalidMnemonic);
   }
   const entropy = wordsToEntropy(words);
   const expected = entropyToWords(entropy);
@@ -131,7 +131,7 @@ export function assertValidMnemonic(words: Uint16Array): void {
   const matches = expected.every((index, position) => index === words[position]);
   expected.fill(0);
   if (!matches) {
-    throw new Error(INVALID_MNEMONIC_MESSAGE);
+    throw new Error(MNEMONIC_MESSAGES.invalidMnemonic);
   }
 }
 

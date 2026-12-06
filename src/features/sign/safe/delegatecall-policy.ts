@@ -2,6 +2,7 @@
 // the target decides what happens, so decoding the calldata says nothing. `yarn sign` therefore lets a Safe
 // DELEGATECALL only the published MultiSend contracts, with a batch of plain calls it can show one by one.
 import { OPERATION } from '#src/features/sign/safe/safe.constants.ts';
+import { SAFE_MESSAGES } from '#src/features/sign/safe/safe.messages.ts';
 import type { DecodedCall, SafeTransaction } from '#src/features/sign/safe/safe.types.ts';
 import { findMultiSendDeployment } from '#src/features/sign/safe/multisend-deployment.ts';
 
@@ -20,19 +21,14 @@ export function assertDelegateCallAllowed(transaction: SafeTransaction, call: De
     return;
   }
   if (findMultiSendDeployment(transaction.to) === undefined) {
-    throw new Error(
-      `DELEGATECALL to ${transaction.to} refused: only the canonical Safe MultiSend and MultiSendCallOnly contracts ` +
-        "may be DELEGATECALLed, because the target's code runs as the Safe and can take it over",
-    );
+    throw new Error(SAFE_MESSAGES.delegateCallTarget(transaction.to));
   }
   if (call.kind !== 'multiSend') {
-    throw new Error(`DELEGATECALL to ${transaction.to} refused: its calldata is not a canonical multiSend call`);
+    throw new Error(SAFE_MESSAGES.delegateCallData(transaction.to));
   }
   for (const [index, { transaction: inner }] of call.transactions.entries()) {
     if (inner.operation === OPERATION.DELEGATECALL) {
-      throw new Error(
-        `MultiSend #${index + 1} is a DELEGATECALL to ${inner.to}; refused, because its code would run as the Safe`,
-      );
+      throw new Error(SAFE_MESSAGES.innerDelegateCall(index + 1, inner.to));
     }
   }
 }

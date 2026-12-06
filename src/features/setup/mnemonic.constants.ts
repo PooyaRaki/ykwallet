@@ -24,6 +24,3 @@ export const BIP39_PBKDF2_ROUNDS = 2048;
 
 /** Bytes of a BIP-39 seed. */
 export const BIP39_SEED_BYTES = 64;
-
-/** Message of every refused mnemonic; it never names a word. */
-export const INVALID_MNEMONIC_MESSAGE = 'The mnemonic is not a valid English BIP-39 mnemonic.';

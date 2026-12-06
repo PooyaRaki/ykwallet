@@ -1,5 +1,6 @@
 import { readByte } from '#src/shared/encoding/bytes.ts';
 import { BER } from '#src/protocol/apdu/ber-tlv.constants.ts';
+import { APDU_MESSAGES } from '#src/protocol/apdu/apdu.messages.ts';
 import { BITS_PER_BYTE } from '#src/shared/encoding/encoding.constants.ts';
 import type { BerTag, BerLength, TlvElement } from '#src/protocol/apdu/ber-tlv.types.ts';
 
@@ -37,7 +38,7 @@ function readBerTag(buffer: Buffer, offset: number): BerTag {
   let continues = (tag & BER.TAG_NUMBER_MASK) === BER.TAG_NUMBER_MASK;
   while (continues) {
     if (nextOffset - offset >= BER.MAX_TAG_BYTES) {
-      throw new Error('BER tag too long in card response');
+      throw new Error(APDU_MESSAGES.tagTooLong);
     }
     const tagByte = readByte(buffer, nextOffset);
     tag = (tag << BITS_PER_BYTE) | tagByte;
@@ -61,7 +62,7 @@ function readTlvElement(buffer: Buffer, offset: number): TlvElement {
   const { valueLength, valueOffset } = readBerLength(buffer, lengthOffset);
   const endOffset = valueOffset + valueLength;
   if (endOffset > buffer.length) {
-    throw new Error('Truncated TLV element in card response');
+    throw new Error(APDU_MESSAGES.truncatedElement);
   }
   return { tag, value: buffer.subarray(valueOffset, endOffset), endOffset };
 }
@@ -100,10 +101,10 @@ export function readBerLength(buffer: Buffer, offset: number): BerLength {
   }
   const lengthByteCount = firstByte & BER.LENGTH_MASK;
   if (lengthByteCount === 0) {
-    throw new Error('Unsupported indefinite BER length in card response');
+    throw new Error(APDU_MESSAGES.indefiniteLength);
   }
   if (lengthByteCount > BER.MAX_LENGTH_BYTES) {
-    throw new Error('BER length too long in card response');
+    throw new Error(APDU_MESSAGES.lengthTooLong);
   }
   return {
     valueLength: readUnsigned(buffer, offset + 1, lengthByteCount),
@@ -125,7 +126,7 @@ export function readBerLength(buffer: Buffer, offset: number): BerLength {
  */
 export function assertProgress(previousOffset: number, nextOffset: number): void {
   if (!(nextOffset > previousOffset)) {
-    throw new Error('Malformed TLV in card response (no progress)');
+    throw new Error(APDU_MESSAGES.noProgress);
   }
 }
 

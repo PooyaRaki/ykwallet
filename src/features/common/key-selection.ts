@@ -7,11 +7,11 @@ import type { Paint } from '#src/terminal/style.types.ts';
 import { toPrintable } from '#src/shared/text/printable.ts';
 import { readVisibleLine } from '#src/terminal/tty-input.ts';
 import { parseWith } from '#src/shared/validation/validation.ts';
-import { NO_USABLE_MESSAGE } from '#src/device/yubikey.constants.ts';
-import { YES_NO_ANSWERS } from '#src/terminal/terminal.constants.ts';
+import { YUBIKEY_MESSAGES } from '#src/device/yubikey.messages.ts';
 import { listChoiceSchema } from '#src/terminal/terminal.schemas.ts';
+import { TERMINAL_MESSAGES } from '#src/terminal/terminal.messages.ts';
+import { COMMON_MESSAGES } from '#src/features/common/common.messages.ts';
 import type { PromptIo, TextOutput } from '#src/terminal/terminal.types.ts';
-import { DUPLICATE_IDENTITY_MESSAGE } from '#src/features/common/common.constants.ts';
 import type { DiscoveredYubiKey, SelectableYubiKey } from '#src/device/yubikey.types.ts';
 
 /**
@@ -27,10 +27,13 @@ import type { DiscoveredYubiKey, SelectableYubiKey } from '#src/device/yubikey.t
 function formatKey(key: DiscoveredYubiKey<SelectableYubiKey>, marker: string, paint: Paint): string {
   const reader = toPrintable(key.readerName);
   if (!key.available) {
-    return paint(`  -) ${EMOJI.unavailable} unavailable: ${toPrintable(key.reason)}  (${reader})`, 'muted');
+    return paint(
+      `  -) ${EMOJI.unavailable} ${COMMON_MESSAGES.unavailable(toPrintable(key.reason))}  (${reader})`,
+      'muted',
+    );
   }
-  const slot = key.address === undefined ? 'empty signature slot' : paint(key.address, 'value');
-  return `  ${marker}) ${EMOJI.card} serial ${key.serial}  firmware ${formatFirmware(key.firmwareVersion)}  ${slot}  (${reader})`;
+  const slot = key.address === undefined ? COMMON_MESSAGES.emptySlot : paint(key.address, 'value');
+  return `  ${marker}) ${EMOJI.card} ${COMMON_MESSAGES.keyDetails(key.serial, formatFirmware(key.firmwareVersion))}  ${slot}  (${reader})`;
 }
 
 /**
@@ -48,7 +51,7 @@ function printKeyList(keys: readonly DiscoveredYubiKey<SelectableYubiKey>[], std
     }
     return formatKey(key, String(number), paint);
   });
-  stderr.write(`${sectionHeading(`${EMOJI.search} Discovered YubiKeys`, paint)}${lines.join('\n')}\n`);
+  stderr.write(`${sectionHeading(`${EMOJI.search} ${COMMON_MESSAGES.discoveredTitle}`, paint)}${lines.join('\n')}\n`);
 }
 
 /**
@@ -71,10 +74,12 @@ function pickBySigner<K extends SelectableYubiKey>(
   const match = available.find((key) => key.address !== undefined && isAddressEqual(key.address, signer));
   if (match === undefined) {
     printKeyList(keys, stderr);
-    throw new Error(`No discovered YubiKey has the signer address ${signer}`);
+    throw new Error(COMMON_MESSAGES.signerNotFound(signer));
   }
   const paint = painterFor(stderr);
-  stderr.write(`${sectionHeading(`${EMOJI.card} Using YubiKey`, paint)}${formatKey(match, '*', paint)}\n`);
+  stderr.write(
+    `${sectionHeading(`${EMOJI.card} ${COMMON_MESSAGES.usingTitle}`, paint)}${formatKey(match, '*', paint)}\n`,
+  );
   return match;
 }
 
@@ -97,7 +102,7 @@ function assertUniqueIdentities<K extends SelectableYubiKey>(
   const addresses = available.flatMap((key) => (key.address === undefined ? [] : [key.address.toLowerCase()]));
   if (serials.size !== available.length || new Set(addresses).size !== addresses.length) {
     printKeyList(keys, stderr);
-    throw new Error(DUPLICATE_IDENTITY_MESSAGE);
+    throw new Error(COMMON_MESSAGES.duplicateIdentity);
   }
 }
 
@@ -115,21 +120,21 @@ async function pickInteractively<K extends SelectableYubiKey>(available: readonl
   const [only] = available;
   if (only !== undefined && available.length === 1) {
     const answer = await readVisibleLine(io.terminal, io.stderr, {
-      prompt: 'Use this YubiKey? [y/N]: ',
-      label: 'YubiKey choice',
-      validAnswers: YES_NO_ANSWERS,
+      prompt: COMMON_MESSAGES.singleKeyPrompt(TERMINAL_MESSAGES.yesNoHint(false)),
+      label: COMMON_MESSAGES.keyChoiceLabel,
+      validAnswers: TERMINAL_MESSAGES.yesNoAnswers,
     });
-    if (answer !== 'y' && answer !== 'Y') {
-      throw new Error('No YubiKey selected');
+    if (answer.toLowerCase() !== TERMINAL_MESSAGES.yes) {
+      throw new Error(COMMON_MESSAGES.noKeySelected);
     }
     return only;
   }
   const answer = await readVisibleLine(io.terminal, io.stderr, {
-    prompt: `Select a YubiKey [1-${available.length}]: `,
-    label: 'YubiKey choice',
+    prompt: COMMON_MESSAGES.selectKeyPrompt(available.length),
+    label: COMMON_MESSAGES.keyChoiceLabel,
     validAnswers: Array.from({ length: available.length }, (_, position) => String(position + 1)),
   });
-  return parseWith(listChoiceSchema(available), answer, 'YubiKey choice');
+  return parseWith(listChoiceSchema(available), answer, COMMON_MESSAGES.keyChoiceLabel);
 }
 
 /**
@@ -153,7 +158,7 @@ export async function selectYubiKey<K extends SelectableYubiKey>(
   const available = keys.filter((key): key is K => key.available);
   if (available.length === 0) {
     printKeyList(keys, io.stderr);
-    throw new Error(NO_USABLE_MESSAGE);
+    throw new Error(YUBIKEY_MESSAGES.noUsable);
   }
   assertUniqueIdentities(keys, available, io.stderr);
   if (signer !== undefined) {

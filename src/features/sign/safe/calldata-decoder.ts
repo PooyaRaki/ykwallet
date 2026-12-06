@@ -1,5 +1,7 @@
 import { lowerCaseHex } from '#src/shared/encoding/hex.ts';
+import { SAFE_MESSAGES } from '#src/features/sign/safe/safe.messages.ts';
 import { parseMultiSendTransactions } from '#src/features/sign/safe/multisend.ts';
+import { SELECTOR_BYTES, KNOWN_SELECTORS, KNOWN_FUNCTIONS_ABI } from '#src/features/sign/safe/safe.constants.ts';
 import { size, slice, concat, type Hex, type AbiParameter, decodeFunctionData, encodeAbiParameters } from 'viem';
 import type {
   KnownCall,
@@ -7,12 +9,6 @@ import type {
   DecodedArgument,
   MultiSendDeployment,
 } from '#src/features/sign/safe/safe.types.ts';
-import {
-  SELECTOR_BYTES,
-  KNOWN_SELECTORS,
-  KNOWN_FUNCTIONS_ABI,
-  MULTISEND_NOT_RUN_REASON,
-} from '#src/features/sign/safe/safe.constants.ts';
 
 /**
  * Looks up the ABI parameters of a known function.
@@ -78,21 +74,21 @@ export function decodeCalldata(data: Hex, deployment?: MultiSendDeployment): Dec
     return { kind: 'none' };
   }
   if (size(calldata) < SELECTOR_BYTES) {
-    return { kind: 'unknown', selector: undefined, reason: 'calldata is shorter than a function selector' };
+    return { kind: 'unknown', selector: undefined, reason: SAFE_MESSAGES.calldataTooShort };
   }
   const selector = slice(calldata, 0, SELECTOR_BYTES);
   if (!KNOWN_SELECTORS.has(selector)) {
-    return { kind: 'unknown', selector, reason: 'unknown function selector' };
+    return { kind: 'unknown', selector, reason: SAFE_MESSAGES.unknownSelector };
   }
   const call = decodeCanonical(calldata);
   if (call === undefined) {
-    return { kind: 'unknown', selector, reason: 'arguments are not a canonical ABI encoding for this selector' };
+    return { kind: 'unknown', selector, reason: SAFE_MESSAGES.nonCanonicalArguments };
   }
   if (call.functionName !== 'multiSend') {
     return { kind: 'function', name: call.functionName, args: nameArguments(call) };
   }
   if (deployment === undefined) {
-    return { kind: 'unknown', selector, reason: MULTISEND_NOT_RUN_REASON };
+    return { kind: 'unknown', selector, reason: SAFE_MESSAGES.multiSendNotRun };
   }
   const transactions = parseMultiSendTransactions(call.args[0]);
   return {

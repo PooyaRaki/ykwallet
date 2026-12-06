@@ -1,6 +1,7 @@
 import { painterFor } from '#src/terminal/painter.ts';
 import { EMOJI } from '#src/terminal/style.constants.ts';
 import type { RawTerminal } from '#src/terminal/raw-terminal.ts';
+import { TERMINAL_MESSAGES } from '#src/terminal/terminal.messages.ts';
 import { EntryRefusedError } from '#src/terminal/entry-refused-error.ts';
 import { InvalidAnswerError } from '#src/terminal/invalid-answer-error.ts';
 import { InputCancelledError } from '#src/terminal/input-cancelled-error.ts';
@@ -57,7 +58,7 @@ function isBackspace(byte: number): boolean {
  */
 function assertNotCancelled(byte: number, label: string): void {
   if (byte === KEY.CTRL_C || byte === KEY.CTRL_D) {
-    throw new InputCancelledError(`${label} entry cancelled`);
+    throw new InputCancelledError(TERMINAL_MESSAGES.cancelled(label));
   }
 }
 
@@ -72,7 +73,7 @@ function assertNotCancelled(byte: number, label: string): void {
  */
 function assertNotControlKey(byte: number, label: string): void {
   if (byte < PRINTABLE_ASCII.FIRST) {
-    throw new EntryRefusedError(`${label} contains a control key (Tab, Esc, an arrow or a Ctrl key); type it again`);
+    throw new EntryRefusedError(TERMINAL_MESSAGES.controlKey(label));
   }
 }
 
@@ -175,7 +176,7 @@ export async function readMaskedInput(
         working[length] = byte;
         length += 1;
       } else {
-        throw new EntryRefusedError(`${label} is longer than ${maxBytes} bytes`);
+        throw new EntryRefusedError(TERMINAL_MESSAGES.tooLong(label, maxBytes));
       }
       return false;
     });
@@ -222,7 +223,7 @@ export async function readVisibleLine(
     return false;
   });
   if (state.overflow > 0) {
-    throw new InvalidAnswerError(`Invalid ${label}: not an accepted answer`);
+    throw new InvalidAnswerError(TERMINAL_MESSAGES.invalidAnswer(label));
   }
   return state.line;
 }

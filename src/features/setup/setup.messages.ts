@@ -1,0 +1,199 @@
+import { localize } from '#src/shared/i18n/localize.ts';
+import { MAX_ENTRY_ATTEMPTS, PASSPHRASE_MAX_LENGTH } from '#src/features/setup/setup.constants.ts';
+import {
+  PW3_MAX_LENGTH,
+  PW3_MIN_LENGTH,
+  DEFAULT_USER_PIN,
+  DEFAULT_ADMIN_PIN,
+} from '#src/protocol/openpgp/openpgp.constants.ts';
+
+/** The English text of `yarn setup`: the reference every other locale follows. */
+const EN = {
+  /** Usage line of `yarn setup`, which takes no arguments. */
+  usage: 'Usage: yarn setup',
+  /** Refusal when stderr is redirected: prompts and the seed phrase would go to a file or pipe instead of the screen. */
+  stderrRedirected:
+    'yarn setup must write to a terminal, but its stderr is redirected to a file or pipe, where the seed phrase ' +
+    'would end up; run it again without redirecting stderr',
+  /** The card in the reader changed after it was chosen; the reader name follows. */
+  keyChanged: (readerName: string): string =>
+    `The YubiKey in reader "${readerName}" is not the one selected (serial changed); refusing to set it up`,
+  /** Firmware vulnerable to EUCLEAK: the card's version, then the first safe version. */
+  oldFirmware: (version: string, minimum: string): string =>
+    `Firmware ${version} is vulnerable to EUCLEAK (YSA-2024-03); setup needs a YubiKey with firmware ${minimum} or ` +
+    'later',
+  /** Refusal when an answer declines to go on. */
+  aborted: 'Setup aborted by user',
+  /** Name of a yes/no answer, in errors about it. */
+  answerLabel: 'Answer',
+  /** Name of a typed confirmation, in errors about it. */
+  confirmationLabel: 'Confirmation',
+  /** The steps of the card write: a short name for errors, and the progress line shown before the step. */
+  writeStep: {
+    verifyAdminPin: { name: 'admin PIN check', progress: 'Checking the admin PIN…' },
+    kdf: { name: 'PIN hashing (KDF)', progress: 'Turning on PIN hashing (KDF)…' },
+    userPin: { name: 'new user PIN', progress: 'Setting the new user PIN…' },
+    adminPin: { name: 'new admin PIN', progress: 'Setting the new admin PIN…' },
+    verifyNewAdminPin: { name: 'new admin PIN check', progress: 'Checking the new admin PIN…' },
+    attributes: { name: 'key attributes', progress: 'Writing the key attributes…' },
+    keyImport: { name: 'key import', progress: 'Importing the key…' },
+    keyGeneration: { name: 'key generation', progress: 'Generating the key on the YubiKey…' },
+    fingerprint: { name: 'fingerprint', progress: 'Writing the key fingerprint…' },
+    generationTime: { name: 'generation time', progress: 'Writing the key generation time…' },
+    touch: { name: 'touch policy', progress: 'Setting the touch policy to fixed…' },
+    pinOnce: { name: 'PIN once', progress: 'Making the PIN valid for one signature…' },
+  },
+  /** A step before the key failed: the step name, the card's error, then what the PINs are now. */
+  stoppedAt: (step: string, reason: string, pins: string): string => `Setup stopped at the ${step}: ${reason}. ${pins}`,
+  /** A write after the key failed: the step name, then the card's error. */
+  notWritten: (step: string, reason: string): string => `The ${step} was not written: ${reason}`,
+  /** Added to a failure before the key step when no PIN has changed yet. */
+  pinsUnchanged: 'The PINs on the card are unchanged, and no key was written.',
+  /**
+   * Added to a failure after the KDF write and before a new PIN is set: writing the KDF-DO reset both PINs. The
+   * factory PINs are public protocol defaults, not secrets.
+   */
+  pinsFactory: `The PINs are now the factory defaults (user ${DEFAULT_USER_PIN}, admin ${DEFAULT_ADMIN_PIN}), and no key was written.`,
+  /** Says what each PIN is now, for a failure once one PIN has changed: the user PIN's state, then the admin PIN's. */
+  pinsChanged: (user: string, admin: string): string =>
+    `The user PIN is ${user} and the admin PIN is ${admin}; no key was written.`,
+  /** What each PIN is now, by PIN and by state. */
+  pinState: {
+    user: { unchanged: 'unchanged', factory: `the factory default ${DEFAULT_USER_PIN}`, new: 'the new one' },
+    admin: { unchanged: 'unchanged', factory: `the factory default ${DEFAULT_ADMIN_PIN}`, new: 'the new one' },
+  },
+  /**
+   * Shown when every attempt of the key import or generation failed, by where the key is made. A generation whose
+   * answer was lost (card unplugged) may still have replaced the key, so the card case does not claim there is none.
+   */
+  keyAbandoned: {
+    seed: 'No key was written. Destroy the seed phrase you wrote down; it is on no card.',
+    card:
+      'The key generation did not finish. The card may hold no key, or a new key it could not report; do not use ' +
+      'it until setup is run again.',
+  },
+  /** Shown when the key read back from the card is not the one setup put there, by where the key is made. */
+  keyMismatch: {
+    seed:
+      'The key on the card does not match the generated key. Destroy the seed phrase you wrote down, and do not ' +
+      'use this card until setup is run again.',
+    card: 'The key on the card does not match the key it generated. Do not use this card until setup is run again.',
+  },
+  /** The answer that lets setup destroy the key in the slot; printable ASCII. */
+  overwriteAnswer: 'overwrite',
+  /** Prompt for the overwrite answer; it names {@link EN.overwriteAnswer}. */
+  overwritePrompt: 'Type "overwrite" to destroy this key and continue (anything else aborts): ',
+  /** Title of the overwrite warning box. */
+  overwriteTitle: 'Key already on the card',
+  /** Start of the overwrite warning; the address of the key in the slot follows. */
+  overwriteHead: 'The signature slot already holds a key: ',
+  /** Rest of the overwrite warning, one entry per line. */
+  overwriteBody: [
+    'Setup destroys it for good.',
+    'A Safe that has this address as an owner loses this YubiKey as a signer.',
+  ],
+  /** The answer that says the seed is on paper; printable ASCII. */
+  seedDoneAnswer: 'done',
+  /** Prompt for the seed backup answer; it names {@link EN.seedDoneAnswer}. */
+  seedDonePrompt: 'Type "done" once the 24 words are on paper: ',
+  /** Prompt for the admin PIN already on the card. */
+  adminPinPrompt: 'YubiKey admin PIN: ',
+  /** Name of the admin PIN, in errors about it. */
+  adminPinLabel: 'Admin PIN',
+  /** Refusal for a typed admin PIN of the wrong length; it never shows what was typed. */
+  adminPinLength: `The admin PIN must be ${PW3_MIN_LENGTH} to ${PW3_MAX_LENGTH} bytes`,
+  /** The error once the last attempt of an entry is refused; the reason follows. */
+  tooManyAttempts: (reason: string): string => `Gave up after ${MAX_ENTRY_ATTEMPTS} failed attempts: ${reason}`,
+  /** The name of each PIN, in prompts and errors. */
+  pinName: { user: 'user PIN', admin: 'admin PIN' },
+  /** Asks whether to set a new PIN; its name follows. */
+  newPinQuestion: (name: string): string => `Set a new ${name}?`,
+  /** Prompts for a new PIN, entered twice; its name is filled in. */
+  newPinPrompt: (name: string): string => `New ${name}: `,
+  newPinRepeatPrompt: (name: string): string => `Repeat the new ${name}: `,
+  newPinLabel: (name: string): string => `New ${name}`,
+  /** A new PIN of the wrong length: its name, then the shortest and longest length in bytes. */
+  newPinLength: (name: string, minLength: number, maxLength: number): string =>
+    `The new ${name} must be ${minLength} to ${maxLength} bytes`,
+  /** A new PIN equal to the factory one; its name follows. */
+  newPinIsFactory: (name: string): string => `The new ${name} must not be the factory default`,
+  /** The mismatch refusal; it never shows what was typed. */
+  entriesDiffer: 'The two entries do not match',
+  /** Heading of the passphrase section. */
+  passphraseTitle: 'Passphrase',
+  /** The two lines shown before the passphrase question. */
+  passphraseExplanation:
+    'A passphrase is never stored, not even on the card: with it the 24 words alone are useless, and if you forget it the backup is worthless.\n' +
+    'Keep it apart from the paper with the words.\n',
+  /** Prompt that asks whether to add a passphrase. */
+  passphraseQuestion: 'Add a passphrase?',
+  /** Prompts for the passphrase, entered twice. */
+  passphraseRequest: { prompt: 'Passphrase: ', repeatPrompt: 'Repeat the passphrase: ', label: 'Passphrase' },
+  /** Refusal for a passphrase with a byte outside printable ASCII. */
+  passphraseNotAscii:
+    'The passphrase must be printable ASCII (letters, digits, symbols and spaces) so every wallet derives the same key',
+  /** Refusal for a passphrase of the wrong length. */
+  passphraseLength: `The passphrase must be 1 to ${PASSPHRASE_MAX_LENGTH} bytes`,
+  /** Title of the box around the seed words. */
+  seedTitle: 'Recovery phrase (24 words)',
+  /** The note shown under the seed words. */
+  seedNote:
+    'Write these 24 words down on paper, in order. Never type them into a computer or photograph them.\n' +
+    'They are the only backup of the key, and the screen is cleared once you confirm.\n',
+  /** Internal error when the laid-out seed grid and the words do not line up; it never names a word. */
+  seedGridMismatch: 'The seed grid does not fit the words',
+  /** Heading shown before the settings questions. */
+  settingsTitle: 'Card settings (nothing is written until the end)',
+  /** Heading shown before the card is written. */
+  writeTitle: 'Writing to the YubiKey',
+  /** The PIN-once setting: the question that offers it, and the line shown when the card already has it. */
+  pinOnceSetting: {
+    question: 'Make the PIN valid for one signature only?',
+    alreadyOn: 'PIN valid for one signature: already on',
+  },
+  /** Shown in the settings when the card has no KDF yet: setup always turns it on, without asking. */
+  kdfWillBeOn: 'PIN hashing (KDF): will be turned on, so both PINs must be set again',
+  /** Shown in the settings when the card already has the KDF. */
+  kdfAlreadyOn: 'PIN hashing (KDF): already on',
+  /** Shown in the settings when the card's touch policy is not `fixed` yet: setup always sets it, without asking. */
+  touchWillBeFixed:
+    'Touch for every signature: will be set to fixed (it cannot be turned off again without deleting the key)',
+  /** Shown in the settings when the card's touch policy is already `fixed`. */
+  touchAlreadyFixed: 'Touch for every signature: already fixed',
+  /** Heading of the question that offers where the key is made. */
+  keyOriginTitle: 'Where should the key be created?',
+  /** The two places the key can be made, shown once before the prompt; the answers are `1` and `2`. */
+  keyOriginOptions:
+    '  1) On this computer: you write down 24 words and can restore the key if the YubiKey is lost.\n' +
+    "  2) On the YubiKey: the key never leaves the card. It can't be backed up; if the YubiKey is lost, this Safe " +
+    'owner is gone.\n',
+  /** Prompt for the key origin answer. */
+  keyOriginPrompt: 'Choose 1 or 2: ',
+  /** Asked once more before the key is generated on the card. */
+  noBackupQuestion: 'Generate the key on the YubiKey? It cannot be backed up.',
+  /** Title of the box around the new address. */
+  addressTitle: 'Your Safe owner address',
+  /** Shown on stderr under the address box. */
+  safeOwnerNote: 'Add this address as a Safe owner.',
+  /** Reminds of a `yarn sign` policy item the user chose to leave off; the item follows. */
+  policyReminder: (gap: string): string => `Still off, so yarn sign refuses this card until it is on: ${gap}`,
+  /** A write after the key failed: the step name, then what to do. */
+  stoppedAfterKey: (step: string, advice: string): string =>
+    `The key is on the card, but setup stopped at the ${step}; ${advice}`,
+  /** A chosen setting reads back off after the write; its step name follows. */
+  settingNotOn: (setting: string): string =>
+    `The key is on the card, but the ${setting} is not on after writing it; check the card with gpg --card-status ` +
+    'before using it with yarn sign',
+  /** What to do after each write that follows the key import or generation fails. */
+  failedStepAdvice: {
+    fingerprint:
+      'gpg and ykman may show the slot as empty or with the old fingerprint, though yarn sign can use the key; ' +
+      'run setup again only if you accept a new key and address',
+    generationTime: 'this is cosmetic',
+    touch: 'set it with ykman openpgp keys set-touch sig fixed',
+    pinOnce: 'set it with gpg --card-edit, then admin and forcesig',
+  },
+};
+
+/** The text of `yarn setup`, in the locale of the environment. */
+export const SETUP_MESSAGES: typeof EN = localize<typeof EN>({ en: EN });

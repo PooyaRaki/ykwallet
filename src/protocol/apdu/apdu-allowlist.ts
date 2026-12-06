@@ -1,5 +1,6 @@
 import { readByte } from '#src/shared/encoding/bytes.ts';
 import { toPaddedHex } from '#src/shared/encoding/hex.ts';
+import { APDU_MESSAGES } from '#src/protocol/apdu/apdu.messages.ts';
 import type { AllowedCommand } from '#src/protocol/apdu/apdu.types.ts';
 import { CLA, LE_LENGTH, DATA_OFFSET, HEADER_OFFSET } from '#src/protocol/apdu/apdu.constants.ts';
 
@@ -52,9 +53,9 @@ export function assertAllowedApdu(apdu: Buffer, allowlist: readonly AllowedComma
       ? allowlist.find((allowed) => allowed.ins === ins && allowed.p1 === p1 && allowed.p2 === p2)
       : undefined;
   if (entry === undefined) {
-    throw new Error(`APDU not allowed: ${header}`);
+    throw new Error(APDU_MESSAGES.notAllowed(header));
   }
   if (entry.data !== undefined && !hasExactData(apdu, entry.data)) {
-    throw new Error(`APDU not allowed: ${header} (command data not allowed)`);
+    throw new Error(APDU_MESSAGES.dataNotAllowed(header));
   }
 }

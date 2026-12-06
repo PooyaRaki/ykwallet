@@ -1,12 +1,8 @@
 // The seed grid's layout and its words: the layout holds only numbers, spaces and NUL slots, and the words are written
 // over the slots in a byte buffer, so they never exist as a string.
 import { wordlist } from '@scure/bip39/wordlists/english.js';
-import {
-  SEED_COLUMNS,
-  SEED_WORD_SLOT,
-  MAX_WORD_LENGTH,
-  SEED_GRID_MISMATCH_MESSAGE,
-} from '#src/features/setup/setup.constants.ts';
+import { SETUP_MESSAGES } from '#src/features/setup/setup.messages.ts';
+import { SEED_COLUMNS, SEED_WORD_SLOT, MAX_WORD_LENGTH } from '#src/features/setup/setup.constants.ts';
 
 /**
  * Lays out the rows of the seed grid, numbered cells 4 to a row, with a NUL slot where each word goes.
@@ -42,13 +38,13 @@ export function fillSlots(screen: Buffer, words: Uint16Array): void {
     const word = wordlist[index];
     const slot = screen.indexOf(SEED_WORD_SLOT, from, 'utf8');
     if (word === undefined || word.length > MAX_WORD_LENGTH || slot < 0) {
-      throw new Error(SEED_GRID_MISMATCH_MESSAGE);
+      throw new Error(SETUP_MESSAGES.seedGridMismatch);
     }
     screen.fill(' ', slot, slot + MAX_WORD_LENGTH);
     screen.write(word, slot, 'ascii');
     from = slot + MAX_WORD_LENGTH;
   }
   if (screen.indexOf(SEED_WORD_SLOT, from, 'utf8') >= 0) {
-    throw new Error(SEED_GRID_MISMATCH_MESSAGE);
+    throw new Error(SETUP_MESSAGES.seedGridMismatch);
   }
 }

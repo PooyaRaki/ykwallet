@@ -4,6 +4,7 @@ import { toPrintable } from '#src/shared/text/printable.ts';
 import { EXIT_CODE } from '#src/terminal/terminal.constants.ts';
 import { errorMessage } from '#src/shared/text/error-message.ts';
 import type { TextOutput } from '#src/terminal/terminal.types.ts';
+import { TERMINAL_MESSAGES } from '#src/terminal/terminal.messages.ts';
 import { InputCancelledError } from '#src/terminal/input-cancelled-error.ts';
 
 /**
@@ -33,6 +34,6 @@ export function reportFailure(error: unknown, stderr: TextOutput): number {
     stderr.write(`${paint(message, 'muted')}\n`);
     return EXIT_CODE.CANCELLED;
   }
-  stderr.write(`${paint(`${EMOJI.error} Error: ${message}`, 'danger')}\n`);
+  stderr.write(`${paint(`${EMOJI.error} ${TERMINAL_MESSAGES.errorPrefix}${message}`, 'danger')}\n`);
   return EXIT_CODE.FAILURE;
 }

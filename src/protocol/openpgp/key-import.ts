@@ -1,4 +1,5 @@
 import type { SealedSecret } from '#src/shared/secrets/sealed-secret.ts';
+import { OPENPGP_MESSAGES } from '#src/protocol/openpgp/openpgp.messages.ts';
 import { KEY_IMPORT_HEADER, SECP256K1_KEY_BYTES } from '#src/protocol/openpgp/openpgp.constants.ts';
 
 /**
@@ -12,7 +13,7 @@ import { KEY_IMPORT_HEADER, SECP256K1_KEY_BYTES } from '#src/protocol/openpgp/op
  */
 export function buildKeyImportData(key: SealedSecret): Buffer {
   if (key.length !== SECP256K1_KEY_BYTES) {
-    throw new Error(`Private key must be ${SECP256K1_KEY_BYTES} bytes`);
+    throw new Error(OPENPGP_MESSAGES.privateKeyLength);
   }
   const data = Buffer.alloc(KEY_IMPORT_HEADER.length + key.length);
   KEY_IMPORT_HEADER.copy(data);

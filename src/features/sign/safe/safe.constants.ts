@@ -53,9 +53,6 @@ export const CHAIN_NAMES: ReadonlyMap<number, string> = new Map([
   [11_155_111, 'Sepolia'],
 ]);
 
-/** Shown for any other chain id. */
-export const UNKNOWN_CHAIN_NAME = 'unknown chain';
-
 /** Native currency symbol of each well-known chain, for values shown in whole units. */
 export const NATIVE_CURRENCIES: ReadonlyMap<number, string> = new Map([
   [1, 'ETH'],
@@ -67,13 +64,6 @@ export const NATIVE_CURRENCIES: ReadonlyMap<number, string> = new Map([
   [42_161, 'ETH'],
   [11_155_111, 'SepoliaETH'],
 ]);
-
-/** Unit shown for values on any other chain. */
-export const UNKNOWN_NATIVE_CURRENCY = 'native units';
-
-/** Why `multiSend` calldata is not expanded when the Safe does not DELEGATECALL a published MultiSend with it. */
-export const MULTISEND_NOT_RUN_REASON =
-  'multiSend only runs as the Safe through a DELEGATECALL to a canonical MultiSend';
 
 /** An `approve` amount at or above this is flagged as unlimited or excessive. */
 export const UNLIMITED_APPROVAL_THRESHOLD = 2n ** 128n;
@@ -91,15 +81,6 @@ export const MULTISEND_LAYOUT = {
 
 /** Size of a function selector. */
 export const SELECTOR_BYTES = 4;
-
-/**
- * Shown after an inner MultiSend target encoded as the zero address when the MultiSend is a 1.5.0 one: only those
- * replace it with `address()`, which under the DELEGATECALL is the Safe itself.
- */
-export const MULTISEND_SELF_TARGET_NOTE = '(encoded as 0x0 = the Safe itself)';
-
-/** Shown after an inner target of the zero address when the MultiSend (before 1.5.0) calls that address as it is. */
-export const MULTISEND_ZERO_TARGET_NOTE = '(the zero address: this MultiSend does not send it to the Safe)';
 
 /** Calls this tool decodes: ERC-20 transfers and approvals, Safe (up to 1.5.0) configuration changes and MultiSend. */
 export const KNOWN_FUNCTIONS_ABI = parseAbi([
@@ -137,22 +118,6 @@ export const FUNCTION_LABELS: ReadonlyMap<string, string> = new Map([
   ['setFallbackHandler', 'Safe setFallbackHandler'],
 ]);
 
-/** Warning for each Safe configuration change. */
-export const SAFE_CONFIG_WARNINGS: ReadonlyMap<string, string> = new Map([
-  ['addOwnerWithThreshold', 'adds a Safe owner and changes the threshold'],
-  ['removeOwner', 'removes a Safe owner and changes the threshold'],
-  ['swapOwner', 'replaces a Safe owner'],
-  ['changeThreshold', 'changes the Safe threshold'],
-  ['enableModule', 'enables a Safe module, which can execute any transaction without the owners'],
-  ['disableModule', 'disables a Safe module'],
-  ['setGuard', 'sets the Safe guard, which can block every future transaction'],
-  ['setModuleGuard', 'sets the Safe module guard, which can block or allow every future module transaction'],
-  ['setFallbackHandler', 'sets the Safe fallback handler, which handles any call the Safe does not know'],
-]);
-
-/** Error message for any payload that does not split exactly into packed transactions. */
-export const MALFORMED = 'Malformed MultiSend payload';
-
 /** Column where field values start. */
 export const VALUE_COLUMN = 19;
 
@@ -167,15 +132,6 @@ export const NEST_INDENT = 2;
  * payload cannot push the other fields off the screen. The safeTxHash still covers every byte.
  */
 export const HEX_DUMP_EDGE_BYTES = 32;
-
-/** Prefix of each rendered warning, after its emoji. */
-export const WARNING_PREFIX = 'WARNING: ';
-
-/** Title of the transaction review. */
-export const TRANSACTION_TITLE = 'Safe transaction to sign (check every line)';
-
-/** Shown instead of the warnings when there are none. */
-export const NO_WARNINGS = 'Warnings: none';
 
 /** Starts each line of the transaction review, so the review reads as one block. */
 export const REVIEW_RAIL = '│ ';

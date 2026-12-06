@@ -7,9 +7,9 @@ import { SealedSecret } from '#src/shared/secrets/sealed-secret.ts';
 import type { DerivedKey } from '#src/features/setup/setup.types.ts';
 import { PRINTABLE_ASCII } from '#src/terminal/terminal.constants.ts';
 import type { RandomBytes } from '#src/shared/secrets/random.types.ts';
+import { SETUP_MESSAGES } from '#src/features/setup/setup.messages.ts';
 import { DERIVATION_PATH } from '#src/features/setup/bip32.constants.ts';
 import { publicKeyOf } from '#src/features/setup/secp256k1-public-key.ts';
-import { PASSPHRASE_NOT_ASCII_MESSAGE } from '#src/features/setup/setup.constants.ts';
 import { encodeMnemonic, assertValidMnemonic } from '#src/features/setup/mnemonic.ts';
 import { BIP39_SEED_BYTES, BIP39_SALT_PREFIX, BIP39_PBKDF2_ROUNDS } from '#src/features/setup/mnemonic.constants.ts';
 
@@ -24,7 +24,7 @@ import { BIP39_SEED_BYTES, BIP39_SALT_PREFIX, BIP39_PBKDF2_ROUNDS } from '#src/f
 function passphraseSalt(passphrase: Buffer | undefined): Buffer {
   const phrase = passphrase ?? Buffer.alloc(0);
   if (phrase.some((byte) => byte < PRINTABLE_ASCII.FIRST || byte > PRINTABLE_ASCII.LAST)) {
-    throw new Error(PASSPHRASE_NOT_ASCII_MESSAGE);
+    throw new Error(SETUP_MESSAGES.passphraseNotAscii);
   }
   const salt = Buffer.alloc(BIP39_SALT_PREFIX.length + phrase.length);
   salt.write(BIP39_SALT_PREFIX, 0, 'ascii');

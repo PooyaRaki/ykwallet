@@ -1,4 +1,5 @@
 import type { CardInfo } from '#src/device/yubikey.types.ts';
+import { YUBIKEY_MESSAGES } from '#src/device/yubikey.messages.ts';
 import { formatFirmware, isFirmwareOlderThan } from '#src/device/firmware.ts';
 import { MIN_SAFE_FIRMWARE, REQUIRED_TOUCH_POLICIES } from '#src/device/yubikey.constants.ts';
 
@@ -14,10 +15,7 @@ export function firmwareViolation(info: CardInfo): string | undefined {
   if (!isFirmwareOlderThan(info.firmwareVersion, MIN_SAFE_FIRMWARE)) {
     return undefined;
   }
-  return (
-    `Firmware ${formatFirmware(info.firmwareVersion)} is vulnerable to EUCLEAK (YSA-2024-03): the signing key ` +
-    `can be extracted with physical access; use a YubiKey with firmware ${formatFirmware(MIN_SAFE_FIRMWARE)} or later`
-  );
+  return YUBIKEY_MESSAGES.oldFirmware(formatFirmware(info.firmwareVersion), formatFirmware(MIN_SAFE_FIRMWARE));
 }
 
 /**
@@ -31,19 +29,13 @@ export function firmwareViolation(info: CardInfo): string | undefined {
 export function settingViolations(info: CardInfo): readonly string[] {
   const violations: string[] = [];
   if (!REQUIRED_TOUCH_POLICIES.includes(info.signatureTouchPolicy)) {
-    violations.push(
-      `Signature touch policy is ${info.signatureTouchPolicy}: every signature must require a touch ` +
-        '(set it to on or fixed)',
-    );
+    violations.push(YUBIKEY_MESSAGES.touchPolicy(info.signatureTouchPolicy));
   }
   if (info.pinValidForMultipleSignatures) {
-    violations.push('PIN stays valid for multiple signatures: make it valid for one signature only');
+    violations.push(YUBIKEY_MESSAGES.pinValidForMany);
   }
   if (info.kdf.kind === 'none') {
-    violations.push(
-      'PIN hashing (KDF) is off: the PIN crosses USB in plaintext; turn it on with gpg --card-edit, then admin and ' +
-        'kdf-setup, and set new PINs right after (it resets them)',
-    );
+    violations.push(YUBIKEY_MESSAGES.kdfOff);
   }
   return violations;
 }

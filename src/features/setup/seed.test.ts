@@ -5,9 +5,9 @@ import { addressOf } from '#src/testing/address-of.ts';
 import { secp256k1 } from '@noble/curves/secp256k1.js';
 import { createMnemonic } from '#src/features/setup/mnemonic.ts';
 import { fakeBytes, fakePassphrase } from '#src/testing/faker.ts';
+import { SETUP_MESSAGES } from '#src/features/setup/setup.messages.ts';
 import { wordIndices, mnemonicText } from '#src/testing/mnemonic-words.ts';
 import { deriveBip39Seed, deriveSigningKey } from '#src/features/setup/seed.ts';
-import { PASSPHRASE_NOT_ASCII_MESSAGE } from '#src/features/setup/setup.constants.ts';
 
 /** The whole message of a refused mnemonic, so a test notices if a word is ever added to it. */
 const INVALID_MNEMONIC_ONLY = /^The mnemonic is not a valid English BIP-39 mnemonic\.$/u;
@@ -42,7 +42,7 @@ describe('deriveBip39Seed', () => {
     const passphrase = Buffer.from(fakePassphrase(), 'ascii');
     passphrase[faker.number.int({ min: 0, max: passphrase.length - 1 })] = byte;
 
-    expect(() => deriveBip39Seed(createMnemonic(fakeBytes), passphrase)).toThrow(PASSPHRASE_NOT_ASCII_MESSAGE);
+    expect(() => deriveBip39Seed(createMnemonic(fakeBytes), passphrase)).toThrow(SETUP_MESSAGES.passphraseNotAscii);
   });
 
   it('leaves the passphrase for the caller to zero', () => {

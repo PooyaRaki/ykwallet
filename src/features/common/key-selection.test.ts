@@ -9,7 +9,7 @@ import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import { CODE_POINT as CP } from '#src/testing/testing.constants.ts';
 import { heading, visiblePrompt } from '#src/testing/screen-text.ts';
 import { selectYubiKey } from '#src/features/common/key-selection.ts';
-import { DUPLICATE_IDENTITY_MESSAGE } from '#src/features/common/common.constants.ts';
+import { COMMON_MESSAGES } from '#src/features/common/common.messages.ts';
 import type { DiscoveredYubiKey, SelectableYubiKey } from '#src/device/yubikey.types.ts';
 import { fakePin, fakeSerial, fakeAddress, fakeReaderNames } from '#src/testing/faker.ts';
 
@@ -190,7 +190,7 @@ describe('selectYubiKey with empty candidates', () => {
 
   it('still refuses two empty candidates with the same serial', async () => {
     const { outcome } = await select([emptyA, { ...emptyB, serial: keyA.serial }], undefined, '1\r');
-    expect(asError(outcome).message).toBe(DUPLICATE_IDENTITY_MESSAGE);
+    expect(asError(outcome).message).toBe(COMMON_MESSAGES.duplicateIdentity);
   });
 
   it('matches --signer only against defined addresses', async () => {

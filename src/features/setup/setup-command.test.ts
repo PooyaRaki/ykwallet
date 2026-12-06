@@ -10,6 +10,7 @@ import { wordIndices } from '#src/testing/mnemonic-words.ts';
 import { wordlist } from '@scure/bip39/wordlists/english.js';
 import { allResetAndReleased } from '#src/testing/sign-run.ts';
 import { deriveSigningKey } from '#src/features/setup/seed.ts';
+import { SETUP_MESSAGES } from '#src/features/setup/setup.messages.ts';
 import { SEED_GRID_LINE, SETUP_WRITE_HEADER } from '#src/testing/testing.constants.ts';
 import { fakeBytes, fakeNewPin, fakePublicKey, fakePassphrase } from '#src/testing/faker.ts';
 import {
@@ -23,17 +24,6 @@ import {
   writeHeaders,
   plainSetupAnswers,
 } from '#src/testing/setup-run.ts';
-import {
-  SETUP_USAGE,
-  ADDRESS_TITLE,
-  KDF_ALREADY_ON,
-  SETTINGS_TITLE,
-  SAFE_OWNER_NOTE,
-  ADMIN_PIN_PROMPT,
-  OVERWRITE_PROMPT,
-  NOT_A_TERMINAL_MESSAGE,
-  POLICY_REMINDER_PREFIX,
-} from '#src/features/setup/setup.constants.ts';
 
 const {
   IMPORT,
@@ -64,10 +54,10 @@ describe('runSetupCommand', () => {
     const backup = deriveSigningKey(wordIndices(seedOnScreen(stderr)), Buffer.from(passphrase), fakeBytes);
     expect(address).toBe(addressOf(backup.publicKey));
     backup.key.destroy();
-    expect(afterClear(stderr)).toContain(`${EMOJI.party} ${ADDRESS_TITLE}`);
+    expect(afterClear(stderr)).toContain(`${EMOJI.party} ${SETUP_MESSAGES.addressTitle}`);
     expect(afterClear(stderr)).toContain(`│   ${address}   │`);
-    expect(afterClear(stderr)).toContain(`${EMOJI.safe} ${SAFE_OWNER_NOTE}`);
-    expect(stderr).not.toContain(POLICY_REMINDER_PREFIX);
+    expect(afterClear(stderr)).toContain(`${EMOJI.safe} ${SETUP_MESSAGES.safeOwnerNote}`);
+    expect(stderr).not.toContain(SETUP_MESSAGES.policyReminder(''));
     for (const secret of [card.adminPin.toString(), newAdminPin, newUserPin, passphrase]) {
       expect(stderr).not.toContain(secret);
     }
@@ -83,7 +73,7 @@ describe('runSetupCommand', () => {
     const { exitCode, stdout, stderr } = await runSetup([], [[reader]], plainSetupAnswers(card.adminPin));
     expect(exitCode).toBe(0);
     expect(stdout).toBe(`${slotAddress(card)}\n`);
-    expect(stderr.split(POLICY_REMINDER_PREFIX)).toHaveLength(2);
+    expect(stderr.split(SETUP_MESSAGES.policyReminder(''))).toHaveLength(2);
     expect(card.state.uif).toEqual(Buffer.from([0x02, 0x20]));
     expect(writeHeaders(card.headers)).toEqual([
       VERIFY_PW3,
@@ -111,7 +101,7 @@ describe('runSetupCommand on a card with the KDF on', () => {
     const { exitCode, stdout, stderr } = await runSetup([], [[reader]], typed);
     expect(exitCode).toBe(0);
     expect(stdout).toBe(`${slotAddress(card)}\n`);
-    expect(stderr).toContain(KDF_ALREADY_ON);
+    expect(stderr).toContain(SETUP_MESSAGES.kdfAlreadyOn);
     expect(writeHeaders(card.headers)).not.toContain(PUT_KDF);
     expect(writeHeaders(card.headers)).not.toContain(RESET_PW1);
   });
@@ -123,7 +113,7 @@ describe('runSetupCommand on a card with the KDF on', () => {
     const { exitCode, stdout, stderr } = await runSetup([], [[reader]], typed);
     expect(exitCode).toBe(0);
     expect(stdout).toBe(`${slotAddress(card)}\n`);
-    expect(stderr).toContain(KDF_ALREADY_ON);
+    expect(stderr).toContain(SETUP_MESSAGES.kdfAlreadyOn);
     expect(stderr).not.toContain(adminPin.toString());
     expect(writeHeaders(card.headers)).not.toContain(PUT_KDF);
     expect(writeHeaders(card.headers)).not.toContain(RESET_PW1);
@@ -147,7 +137,7 @@ describe('runSetupCommand with a key in the slot', () => {
     const { card, reader } = cardInReader({ publicKey, fingerprint: Buffer.alloc(20) });
     const { exitCode, stderr } = await runSetup([], [[reader]], ['y\r', 'n\r']);
     expect(exitCode).toBe(1);
-    expect(stderr).toContain(OVERWRITE_PROMPT);
+    expect(stderr).toContain(SETUP_MESSAGES.overwritePrompt);
     expect(stderr).toContain(addressOf(publicKey));
     expect(writeHeaders(card.headers)).toEqual([]);
   });
@@ -167,7 +157,7 @@ describe('runSetupCommand refusals before any write', () => {
     const { exitCode, stdout, stderr, contexts } = await runSetup([faker.lorem.word()], [[reader]]);
     expect(exitCode).toBe(1);
     expect(stdout).toBe('');
-    expect(stderr).toBe(errorLine(`${SETUP_USAGE}`));
+    expect(stderr).toBe(errorLine(`${SETUP_MESSAGES.usage}`));
     expect(contexts).toEqual([]);
   });
 
@@ -175,11 +165,11 @@ describe('runSetupCommand refusals before any write', () => {
     const { card, reader } = cardInReader({ firmware: '05 04 03' });
     const { exitCode, stderr } = await runSetup([], [[reader]], plainSetupAnswers(card.adminPin));
     expect(exitCode).toBe(1);
-    expect(stderr).not.toContain(SETTINGS_TITLE);
+    expect(stderr).not.toContain(SETUP_MESSAGES.settingsTitle);
     const [line] = errorLines(stderr);
     expect(line).toContain('5.4.3');
     expect(line).toContain('5.7.0');
-    expect(stderr).not.toContain(ADMIN_PIN_PROMPT);
+    expect(stderr).not.toContain(SETUP_MESSAGES.adminPinPrompt);
     expect(writeHeaders(card.headers)).toEqual([]);
   });
 
@@ -202,7 +192,7 @@ describe('runSetupCommand seed display', () => {
     const { exitCode, stdout, stderr, contexts } = await runSetup([], [[reader]], [], { terminal });
     expect(exitCode).toBe(1);
     expect(stdout).toBe('');
-    expect(stderr).toBe(errorLine(NOT_A_TERMINAL_MESSAGE));
+    expect(stderr).toBe(errorLine(SETUP_MESSAGES.stderrRedirected));
     expect(contexts).toEqual([]);
     expect(card.headers).toEqual([]);
     expect(terminal.rawModes).toEqual([]);
