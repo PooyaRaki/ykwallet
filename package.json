@@ -27,7 +27,6 @@
     "@noble/curves": "2.4.0",
     "@noble/hashes": "2.4.0",
     "@pokusew/pcsclite": "0.6.0",
-    "@scure/bip32": "2.4.0",
     "@scure/bip39": "2.4.0",
     "viem": "2.58.10",
     "zod": "4.6.7"
@@ -35,6 +34,7 @@
   "devDependencies": {
     "@biomejs/biome": "2.6.9",
     "@faker-js/faker": "10.6.0",
+    "@scure/bip32": "2.4.0",
     "@types/node": "26.6.11",
     "@vitest/coverage-istanbul": "5.1.2",
     "typescript": "7.0.2",
