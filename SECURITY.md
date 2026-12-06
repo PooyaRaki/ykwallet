@@ -1,7 +1,7 @@
 # Security
 
-This tool signs Safe transactions with the OpenPGP signature key of a YubiKey (`yarn sign`) and can put a seed-backed
-key on a YubiKey (`yarn setup`). A signature it produces can move everything the Safe holds, so this document says what
+This tool signs Safe transactions with the OpenPGP signature key of a YubiKey (`yksafe sign`) and can put a seed-backed
+key on a YubiKey (`yksafe setup`). A signature it produces can move everything the Safe holds, so this document says what
 the tool protects against, what it does not, and how to set up the card.
 
 ## Reporting a vulnerability
@@ -84,8 +84,8 @@ gpg/card> kdf-setup
 ```
 
 Do this before you set the PINs: switching the KDF on can return the PINs to their defaults (`123456` and
-`12345678`), so set or change them right after. `yarn sign` refuses a card without the KDF (see [Card policy](#card-policy)), and
-`yarn setup` always turns it on.
+`12345678`), so set or change them right after. `yksafe sign` refuses a card without the KDF (see [Card policy](#card-policy)), and
+`yksafe setup` always turns it on.
 
 ## Card policy
 
@@ -97,7 +97,7 @@ for real funds.
 A blocked PIN is always refused, right after the card is read in the signing session and before the transaction is
 shown; no flag overrides this. A blocked user PIN points to unblocking it with the admin PIN (`gpg --card-edit`, then
 `admin`, `passwd` and option 2), which keeps the key. A blocked admin PIN may mean someone tried to guess it, and the
-only way out is a wipe, so `yarn sign` points to `yarn setup`, which offers it; this destroys the key. With one user
+only way out is a wipe, so `yksafe sign` points to `yksafe setup`, which offers it; this destroys the key. With one user
 PIN try left, the tool asks you to type `yes` right before the PIN prompt.
 
 | Requirement                            | Why                                                                                                                         | How to set it                                                                          |
@@ -134,15 +134,15 @@ on-chain. The old key is removed only in the last step.
 
 1. Take a **second** YubiKey with firmware 5.7 or later. Check its serial before going on, so you do not work on the
    current owner's device by mistake.
-2. On that second YubiKey, generate a new secp256k1 signature key on the device: run `yarn setup` and choose option `2`
+2. On that second YubiKey, generate a new secp256k1 signature key on the device: run `yksafe setup` and choose option `2`
    (on the YubiKey). Of the three OpenPGP keys it touches only the signature key, which it overwrites; it also sets the
    PINs and the card settings you choose. GnuPG does the same (`gpg --expert --card-edit`, then `admin`, then `key-attr`
    to choose ECC and secp256k1 for the signature key, then `generate`, and decline the off-card backup), but overwrites
-   all three OpenPGP keys. Option `1` of `yarn setup` gives a seed-backed key you can restore instead. That is a
+   all three OpenPGP keys. Option `1` of `yksafe setup` gives a seed-backed key you can restore instead. That is a
    trade-off, not a substitute: the key is made on the host and imported, so it is an imported key in the sense above,
    and you cannot attest it (see [Seed-backed keys](#seed-backed-keys)). Use it only if the ability to restore the owner
    key from paper matters more to you than on-device generation, and skip step 3 for it.
-3. Attest that the key was generated on the card (`yarn setup` does not attest; do it with `ykman`). See Yubico's
+3. Attest that the key was generated on the card (`yksafe setup` does not attest; do it with `ykman`). See Yubico's
    OpenPGP attestation documentation on developers.yubico.com. `ykman openpgp keys attest sig <file>` produces the
    attestation certificate for the signature key. It is signed by the device's attestation intermediate certificate
    (`ykman openpgp certificates export att <file>`), which chains to Yubico's root CA. Verify the whole chain, and
@@ -166,11 +166,11 @@ owner signature. Keeping the key for Safe only means that this tool, which shows
 only thing that asks it to sign. Stop scdaemon while signing (`gpgconf --kill scdaemon`): it would otherwise hold the
 card, and the exclusive session would fail.
 
-## `yarn sign` never writes to the card
+## `yksafe sign` never writes to the card
 
 Every command APDU goes through an allowlist before it is sent. Anything not on it is refused before it reaches
-PC/SC. The class byte must be `00`. The allowlist is fixed when the session opens: `yarn sign` opens its session with
-the list below, and has no way to ask for the `yarn setup` list.
+PC/SC. The class byte must be `00`. The allowlist is fixed when the session opens: `yksafe sign` opens its session with
+the list below, and has no way to ask for the `yksafe setup` list.
 
 | Command                                                   | Header (INS P1 P2)                     | Command data                                                         |
 | --------------------------------------------------------- | -------------------------------------- | -------------------------------------------------------------------- |
@@ -182,20 +182,20 @@ the list below, and has no way to ask for the `yarn setup` list.
 | PSO: COMPUTE DIGITAL SIGNATURE                            | `2A 9E 9A`                             | The 32-byte `safeTxHash`                                             |
 | GET RESPONSE                                              | `C0 00 00`                             | —                                                                    |
 
-So `yarn sign` cannot generate or import keys, change PINs or settings, write any data object, or select another
+So `yksafe sign` cannot generate or import keys, change PINs or settings, write any data object, or select another
 application. The only commands that change card state are VERIFY PW1 (which sets the PIN verification state, cleared
 by the reset at the end) and PSO:CDS (which increments the signature counter). GET DATA `6E` (application related
 data) and READ PUBLIC KEY are read to find out whether the signature slot is empty: it is empty only when the
-signature fingerprint is all zero and the card refuses to return the public key. `yarn sign` does not select an empty
+signature fingerprint is all zero and the card refuses to return the public key. `yksafe sign` does not select an empty
 card.
 
-## `yarn setup` writes to the card
+## `yksafe setup` writes to the card
 
-`yarn setup` is a separate entry point with its own allowlist: the read commands above (including GET RESPONSE) plus
+`yksafe setup` is a separate entry point with its own allowlist: the read commands above (including GET RESPONSE) plus
 the writes below. It has no PSO:CDS, so it cannot sign; its VERIFY PW1 only ever carries random bytes, to block the
 user PIN before a reset. Its GENERATE (`47 80 00`) accepts only the command data `B6 00`, so it can generate the
-signature key and no other. A test asserts that the `yarn sign` list refuses every entry that exists only here,
-GENERATE, TERMINATE DF and ACTIVATE FILE included: `yarn sign` can never wipe a card.
+signature key and no other. A test asserts that the `yksafe sign` list refuses every entry that exists only here,
+GENERATE, TERMINATE DF and ACTIVATE FILE included: `yksafe sign` can never wipe a card.
 
 | Command                                    | Header (INS P1 P2)     | Purpose                                                                  |
 | ------------------------------------------ | ---------------------- | ------------------------------------------------------------------------ |
@@ -212,7 +212,7 @@ GENERATE, TERMINATE DF and ACTIVATE FILE included: `yarn sign` can never wipe a 
 | VERIFY PW1 with random bytes               | `20 00 81`             | Block the user PIN, only right before a reset.                           |
 | TERMINATE DF, ACTIVATE FILE                | `E6 00 00`, `44 00 00` | Reset the OpenPGP application, only once the admin PIN is blocked.       |
 
-**The reset.** `yarn setup` checks the admin PIN with the card as soon as it is typed, so a wrong PIN is caught before
+**The reset.** `yksafe setup` checks the admin PIN with the card as soon as it is typed, so a wrong PIN is caught before
 any seed is shown. The tries come from the card's own counter, which survives a restart. Before the last try a red box
 warns that a wrong PIN wipes the card. When that try fails, or when the admin PIN is already blocked at the start and
 the user answers `y` to `Wipe the card now? (y/N)`, setup resets the OpenPGP application the way `ykman openpgp reset`
@@ -225,12 +225,12 @@ key on the card, not just the signature key; FIDO, PIV and the other YubiKey app
 gains nothing from it: the key is destroyed, not revealed. Setup then stops, and the user runs it again on the blank
 card.
 
-A key import or generation replaces whatever key the slot held, so `yarn setup` asks you to type `overwrite` first when
+A key import or generation replaces whatever key the slot held, so `yksafe setup` asks you to type `overwrite` first when
 the slot is not empty, and it writes nothing until you have confirmed the seed backup (option 1) or confirmed that the
 key has no backup (option 2). From the key attributes to the end of the key import or generation, SIGINT, SIGTERM and
 SIGHUP are deferred, not ignored, and handled right after, so a Ctrl+C cannot leave the slot half-written by itself.
 A signal held back this way exits once the key is on the card, before the fingerprint is written and the address is
-printed; `yarn sign` lists the card with the new key's address.
+printed; `yksafe sign` lists the card with the new key's address.
 
 After the write, setup reads the public key back and requires its address to equal the key it put there (the derived
 one, or the one the card returned from GENERATE); if not, it exits with `1`, prints no address, and tells you not to
@@ -242,11 +242,11 @@ empty.
 
 ## Seed-backed keys
 
-This section is about option 1 of `yarn setup`. With option 2 the key is generated on the card: there is no seed, no
+This section is about option 1 of `yksafe setup`. With option 2 the key is generated on the card: there is no seed, no
 passphrase and no backup, and none of the in-memory points below apply, since the private key never leaves the card.
 The partial-failure and KDF points apply to both options.
 
-The key `yarn setup` option 1 writes is derived on the host from a BIP-39 seed (256-bit entropy, 24 English words, and an
+The key `yksafe setup` option 1 writes is derived on the host from a BIP-39 seed (256-bit entropy, 24 English words, and an
 optional passphrase) at the path `m/44'/60'/0'/0/0`, so a standard wallet restores the same address. **It is an
 imported key in the M1 sense above.** It existed outside the card, in the memory of the machine that ran setup, and
 the card cannot prove it is the only holder. You cannot produce an on-device attestation for it. What you get in
@@ -278,9 +278,9 @@ exchange is a backup: if the YubiKey is lost, the owner key can be restored.
     USB sniffer or anything on the bus could read it.
   - The seed screen is cleared (`ESC[2J ESC[3J ESC[H`) after you type `done`, but a terminal, multiplexer or screen
     recorder may keep what it displayed: tmux and screen keep their own scrollback, which this does not clear.
-  - `yarn setup` refuses to start when stderr is not a terminal (redirected to a file or pipe), because the seed would
+  - `yksafe setup` refuses to start when stderr is not a terminal (redirected to a file or pipe), because the seed would
     be written there. Redirecting stdout, which gets only the address, is fine.
-- **Run `yarn setup` on a clean, offline machine**, ideally a dedicated one booted from trusted media, with nothing
+- **Run `yksafe setup` on a clean, offline machine**, ideally a dedicated one booted from trusted media, with nothing
   else running. A compromised host can read the seed as it is shown.
 - **Admin PIN after the KDF write (unconfirmed).** When setup turns on the KDF, it assumes writing the KDF-DO resets
   both PINs to their factory values, so right after the write it verifies the default admin PIN (`12345678`), hashed
@@ -288,15 +288,15 @@ exchange is a backup: if the YubiKey is lost, the owner key can be restored.
   confirmed on hardware**. If the card behaves differently, that check fails, and setup stops before the key is touched.
   When a step fails after the KDF write and before a new PIN is set, setup says the PINs are now the factory defaults
   (user `123456`, admin `12345678`, public protocol defaults); after that, it names which PIN is new. Do not use
-  `yarn setup` for a real key until item 1 of the [hardware checklist](docs/setup-hardware-checklist.md) has passed.
+  `yksafe setup` for a real key until item 1 of the [hardware checklist](docs/setup-hardware-checklist.md) has passed.
 - **Partial failures.** If the key is on the card but a later step fails (fingerprint, generation time, touch
   policy, PIN once), or a chosen setting reads back off, the address is still printed, one `Error:` line names the
   step, and the exit code is `1`. After a failed fingerprint or generation time, the touch and PIN-once writes were not
-  attempted; setup reminds you of every `yarn sign` policy item still off. A touch policy or PIN-once setting that is off
-  is caught by the card policy: `yarn sign` refuses the card until it is fixed with `gpg` or `ykman`. A failed
-  fingerprint does not stop `yarn sign`, which reads the public key itself, but the slot then shows in `gpg` and `ykman`
+  attempted; setup reminds you of every `yksafe sign` policy item still off. A touch policy or PIN-once setting that is off
+  is caught by the card policy: `yksafe sign` refuses the card until it is fixed with `gpg` or `ykman`. A failed
+  fingerprint does not stop `yksafe sign`, which reads the public key itself, but the slot then shows in `gpg` and `ykman`
   as empty (all-zero fingerprint) or, if setup replaced a key whose fingerprint was set, with that old fingerprint.
-  Running `yarn setup` again does not repair this: it makes a new key and a new address. A failed generation time is
+  Running `yksafe setup` again does not repair this: it makes a new key and a new address. A failed generation time is
   cosmetic. A key whose read-back address differs from the key setup put there is the only fatal case: no address is
   printed.
 
@@ -321,8 +321,12 @@ exchange is a backup: if the YubiKey is lost, the owner key can be restored.
 - Dependabot waits before proposing a release: 7 days for patches, 14 for minors, 30 for majors, for both npm packages
   and GitHub Actions. Security updates are not delayed. Every action is pinned to a commit SHA, including the
   composite actions in `.github/actions/`.
-- `yarn sign` and `yarn setup` run `node` on the sources in `src/bin/`. Node never installs anything at run time, so
-  only the locked dependencies in `node_modules` can be loaded.
+- Installed from npm, `yksafe` runs the bundle in `dist/`, which the [release workflow](.github/workflows/release.yml)
+  builds from a tag of this repository and publishes with npm provenance; [docs/verify.md](docs/verify.md) shows three
+  ways to check it. The bundle is not minified, ships its source map, and inlines no dependency. npm installs the exact
+  versions in `dependencies`, but resolves their own dependencies without `yarn.lock` and without the age gate above.
+- From a clone, `yarn sign` and `yarn setup` run `node` on the sources in `src/bin/`, with the locked dependencies in
+  `node_modules`. Node never installs anything at run time.
 - The runtime dependencies are `@noble/ciphers`, `@noble/curves`, `@noble/hashes`, `@scure/bip39`, `viem` and
   `zod`, all plain JavaScript. None runs an install script (`enableScripts: false`, no exception).
 - The card is reached through the operating system's own PC/SC library (`libpcsclite`, `PCSC.framework` or

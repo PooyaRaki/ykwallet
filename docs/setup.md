@@ -1,10 +1,10 @@
 # Setting up a YubiKey
 
-`yarn setup` puts a new secp256k1 key in the OpenPGP signature slot of a YubiKey, turns on the card settings
-`yarn sign` needs, and prints the key's Ethereum address.
+`yksafe setup` puts a new secp256k1 key in the OpenPGP signature slot of a YubiKey, turns on the card settings
+`yksafe sign` needs, and prints the key's Ethereum address.
 
 > [!WARNING]
-> Unlike `yarn sign`, `yarn setup` **writes to the card**. Read [Seed-backed keys](../SECURITY.md#seed-backed-keys)
+> Unlike `yksafe sign`, `yksafe setup` **writes to the card**. Read [Seed-backed keys](../SECURITY.md#seed-backed-keys)
 > first, and pass the [hardware checklist](setup-hardware-checklist.md) on a spare YubiKey before you use it for a real
 > key.
 
@@ -58,24 +58,24 @@ step 6 changes only the card's counter: each wrong PIN uses up one of its tries.
 10. **Get the address.** ✅ Add the printed address as an owner of your Safe.
 
 With option 1, keep the paper (and the passphrase, apart from it) safe: anyone who has both can sign as this owner
-without the YubiKey. If you declined a setting `yarn sign` requires, setup says so, and `yarn sign` refuses the card
+without the YubiKey. If you declined a setting `yksafe sign` requires, setup says so, and `yksafe sign` refuses the card
 until you turn it on.
 
-Only the address goes to stdout, so `yarn setup > address.txt` works. Exit codes are the same as for
-[`yarn sign`](sign.md#exit-codes).
+Only the address goes to stdout, so `yksafe setup > address.txt` works. Exit codes are the same as for
+[`yksafe sign`](sign.md#exit-codes).
 
 ## When something goes wrong
 
 - **Setup stops with an error:** look it up in the [setup FAQ](setup-faq.md).
 - **A step after the key write fails** (the fingerprint, the generation time, the touch policy or the PIN setting), or
-  a chosen setting reads back off: the key is on the card. Setup prints the address, what `yarn sign` still refuses,
+  a chosen setting reads back off: the key is on the card. Setup prints the address, what `yksafe sign` still refuses,
   and one `Error:` line naming the step, then exits `1`. After a failed fingerprint or generation time, the touch and
   PIN-once writes were not attempted.
-  - Touch or PIN setting off: `yarn sign` refuses the card until you fix it with `gpg` or `ykman`.
-  - Fingerprint failed: `yarn sign` still works, but `gpg` and `ykman` show the slot as empty (or with the old
+  - Touch or PIN setting off: `yksafe sign` refuses the card until you fix it with `gpg` or `ykman`.
+  - Fingerprint failed: `yksafe sign` still works, but `gpg` and `ykman` show the slot as empty (or with the old
     fingerprint of a replaced key). Running setup again makes a new key and a new address.
   - Generation time failed: cosmetic only.
 - **Interrupted** (Ctrl+C, SIGTERM or SIGHUP) while the key is imported or generated: the signal waits until that step
   is done, then setup exits `130` (`143`, `129`) without printing the address. The new key is on the card, and
-  `yarn sign` lists the card with its address. With option 2 the old key is gone, so check that list before you rely
+  `yksafe sign` lists the card with its address. With option 2 the old key is gone, so check that list before you rely
   on the card.

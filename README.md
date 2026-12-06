@@ -8,7 +8,9 @@
 Sign [Safe](https://safe.global) multisig transactions offline, from the command line, with the OpenPGP signature key
 of a YubiKey.
 
-`yarn sign` takes a Safe transaction as JSON, computes its EIP-712 `safeTxHash`, shows what it does, and has the
+Not affiliated with or endorsed by Yubico or Safe Ecosystem Foundation.
+
+`yksafe sign` takes a Safe transaction as JSON, computes its EIP-712 `safeTxHash`, shows what it does, and has the
 YubiKey sign it over PC/SC. The result is a 65-byte owner signature (`r‖s‖v`) that Safe accepts.
 
 ## Highlights
@@ -19,11 +21,11 @@ YubiKey sign it over PC/SC. The result is a 65-byte owner signature (`r‖s‖v`
   risky calls. Refuses any DELEGATECALL except a MultiSend batch to a published Safe MultiSend contract.
 - 🛡️ **Enforces a [card policy](SECURITY.md#card-policy).** A card that breaks it is refused, and so is a card with a
   blocked user or admin PIN. Only firmware older than 5.7 can be let through, with `--i-accept-old-firmware`.
-- 🔒 **Read-only signing.** `yarn sign` never writes to the card. Only `yarn setup` does.
+- 🔒 **Read-only signing.** `yksafe sign` never writes to the card. Only `yksafe setup` does.
 
 ## Requirements
 
-- Node.js 26.13.1+ and Yarn 4.18.1 through Corepack: `npm install --global corepack && corepack enable`.
+- Node.js 26.13.1+.
 - A YubiKey with firmware 5.7+.
 - The system smart card (PC/SC) service, which the tool calls through `node:ffi`; no compiler is needed.
   - Linux: `pcscd`. On Debian/Ubuntu:
@@ -36,19 +38,29 @@ YubiKey sign it over PC/SC. The result is a 65-byte owner signature (`r‖s‖v`
   - macOS: nothing to install.
   - Windows: the Smart Card service, which is on by default.
 
+## Install
+
+```sh
+npm install --global yksafe
+yksafe --help
+```
+
+Install the PC/SC service first, as [Requirements](#requirements) says. Each release is built from this repository by
+CI and published with npm provenance: [Verify a release](docs/verify.md) shows how to check yours. To run from a clone
+instead, see [Development](docs/development.md).
+
 ## Quick start
 
 ```sh
-yarn install --immutable                         # never changes the lockfile
-yarn setup                                       # once per YubiKey: creates the key, prints its address
-yarn sign "$(cat tx.json)" --signer 0x<address>  # prints the signature
+yksafe setup                                       # once per YubiKey: creates the key, prints its address
+yksafe sign "$(cat tx.json)" --signer 0x<address>  # prints the signature
 ```
 
-Add the address `yarn setup` prints as an owner of your Safe. Both commands need an interactive terminal, and only the
+Add the address `yksafe setup` prints as an owner of your Safe. Both commands need an interactive terminal, and only the
 result (the address or the signature) goes to stdout, so `> file` captures it.
 
 > [!WARNING]
-> `yarn setup` **writes to the card**. Read [Seed-backed keys](SECURITY.md#seed-backed-keys) and pass the
+> `yksafe setup` **writes to the card**. Read [Seed-backed keys](SECURITY.md#seed-backed-keys) and pass the
 > [hardware checklist](docs/setup-hardware-checklist.md) on a spare YubiKey before you use it for a real key.
 
 > [!TIP]
@@ -59,16 +71,17 @@ result (the address or the signature) goes to stdout, so `> file` captures it.
 | Guide                                                  | Covers                                                        |
 | ------------------------------------------------------ | ------------------------------------------------------------- |
 | [Setting up a YubiKey](docs/setup.md)                  | Seed or on-card key, the setup steps, failures and interrupts |
-| [Setup FAQ](docs/setup-faq.md)                         | The errors `yarn setup` can stop with, and their fixes        |
-| [Hardware checklist](docs/setup-hardware-checklist.md) | Manual checks of `yarn setup` on a spare YubiKey              |
+| [Setup FAQ](docs/setup-faq.md)                         | The errors `yksafe setup` can stop with, and their fixes      |
+| [Hardware checklist](docs/setup-hardware-checklist.md) | Manual checks of `yksafe setup` on a spare YubiKey            |
 | [Signing a transaction](docs/sign.md)                  | The signing steps, options and exit codes                     |
 | [Transaction JSON](docs/transaction-json.md)           | The fields, where to copy them from, and what gets decoded    |
 | [Security](SECURITY.md)                                | Threat model, card policy, supply chain, reporting a flaw     |
+| [Verify a release](docs/verify.md)                     | Provenance, checksums, and rebuilding from the tag            |
 
 ## Development
 
-`yarn test` runs the unit tests (no hardware needed). `yarn run check` runs Biome, `tsc` and the tests with coverage,
-and must pass before a change lands. See [Development](docs/development.md) and [Architecture](docs/architecture.md);
+`yarn test` runs the unit tests (no hardware needed). `yarn run check` checks the lockfile is deduplicated and runs
+Biome, `tsc` and the tests with coverage, and must pass before a change lands. See [Development](docs/development.md) and [Architecture](docs/architecture.md);
 contributors (human or agent) follow [AGENTS.md](AGENTS.md).
 
 ## License

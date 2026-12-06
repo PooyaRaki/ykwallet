@@ -1,12 +1,12 @@
 # Setup FAQ
 
-Errors `yarn setup` can stop with, what they mean, and how to fix them. Setup prints each error as one `Error: …` line
+Errors `yksafe setup` can stop with, what they mean, and how to fix them. Setup prints each error as one `Error: …` line
 on stderr and exits with code `1`. Unless the answer says otherwise, nothing was written to the card.
 
 - [`SCardEstablishContext error: Access denied.(0x8010006a)`](#scardestablishcontext-error-access-denied0x8010006a)
 - [`No YubiKey found. Run: gpgconf --kill scdaemon`](#no-yubikey-found-run-gpgconf---kill-scdaemon)
 - [`This command must be run on an interactive terminal (stdin is not a TTY)`](#this-command-must-be-run-on-an-interactive-terminal-stdin-is-not-a-tty)
-- [`Usage: yarn setup`](#usage-yarn-setup)
+- [`Usage: yksafe setup`](#usage-yksafe-setup)
 - [`Firmware … is vulnerable to EUCLEAK (YSA-2024-03)`](#firmware--is-vulnerable-to-eucleak-ysa-2024-03)
 - [`The YubiKey was reset: every OpenPGP key on it is gone …`](#the-yubikey-was-reset-every-openpgp-key-on-it-is-gone-)
 - [`The card reset stopped before anything was deleted …`](#the-card-reset-stopped-before-anything-was-deleted-)
@@ -30,7 +30,7 @@ If it prints `Not authorized.`, polkit is the cause.
 
 **Fix:** use one of these.
 
-- Run `yarn setup` from a terminal on the machine's own screen.
+- Run `yksafe setup` from a terminal on the machine's own screen.
 - Add a polkit rule that lets your user use `pcscd` from any session:
 
   ```sh
@@ -66,23 +66,23 @@ plugged in, or its CCID (smart card) interface is turned off.
 ## `This command must be run on an interactive terminal (stdin is not a TTY)`
 
 **Cause:** setup reads PINs with echo off, so it needs a real terminal. Input was piped or redirected
-(`echo … | yarn setup`, `yarn setup < file`), or it was started from a tool with no terminal.
+(`echo … | yksafe setup`, `yksafe setup < file`), or it was started from a tool with no terminal.
 
-**Fix:** run `yarn setup` directly in a terminal. Redirecting stdout (`yarn setup > address.txt`) is fine.
+**Fix:** run `yksafe setup` directly in a terminal. Redirecting stdout (`yksafe setup > address.txt`) is fine.
 
-## `yarn setup must write to a terminal, but its stderr is redirected to a file or pipe`
+## `yksafe setup must write to a terminal, but its stderr is redirected to a file or pipe`
 
-**Cause:** stderr was redirected (`yarn setup 2> log.txt`, `yarn setup 2>&1 | tee …`) or captured by a tool. Setup
+**Cause:** stderr was redirected (`yksafe setup 2> log.txt`, `yksafe setup 2>&1 | tee …`) or captured by a tool. Setup
 shows the seed phrase on stderr, so it would land in that file or pipe. Setup stops before it talks to any card.
 
-**Fix:** run `yarn setup` directly in a terminal without redirecting stderr. Redirecting stdout is fine:
-`yarn setup > address.txt` writes only the address there.
+**Fix:** run `yksafe setup` directly in a terminal without redirecting stderr. Redirecting stdout is fine:
+`yksafe setup > address.txt` writes only the address there.
 
-## `Usage: yarn setup`
+## `Usage: yksafe setup`
 
 **Cause:** setup was given an argument. It takes none.
 
-**Fix:** run `yarn setup` on its own.
+**Fix:** run `yksafe setup` on its own.
 
 ## `Firmware … is vulnerable to EUCLEAK (YSA-2024-03)`
 
@@ -98,7 +98,7 @@ firmware cannot be upgraded.
 started (and you answered `y` to `Wipe the card now?`). Setup wiped the card's OpenPGP app: every OpenPGP key on it is
 deleted, the PINs are the factory defaults (`123456` and `12345678`) and PIN hashing (KDF) is off.
 
-**Fix:** run `yarn setup` again to set up the blank card; it turns PIN hashing back on. If the old key was a Safe owner, the Safe has lost that
+**Fix:** run `yksafe setup` again to set up the blank card; it turns PIN hashing back on. If the old key was a Safe owner, the Safe has lost that
 signer: replace it with the new address, or restore it from its seed phrase (option 1).
 
 ## `The card reset stopped before anything was deleted …`
@@ -106,7 +106,7 @@ signer: replace it with the new address, or restore it from its seed phrase (opt
 **Cause:** setup blocks the user PIN with random PINs before the wipe, as `ykman openpgp reset` does, and the card did
 not answer as expected. The card is unchanged: the key is still on it and the admin PIN is still blocked.
 
-**Fix:** run `yarn setup` again to retry. If it stops again, wipe the card with `ykman openpgp reset`.
+**Fix:** run `yksafe setup` again to retry. If it stops again, wipe the card with `ykman openpgp reset`.
 
 ## `Setup aborted by user` after `Wipe the card now?`
 

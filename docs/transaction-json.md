@@ -1,6 +1,6 @@
 # Transaction JSON
 
-`yarn sign` takes one Safe transaction as a JSON object. This example (fake addresses) is an ERC-20 `transfer` of 1000
+`yksafe sign` takes one Safe transaction as a JSON object. This example (fake addresses) is an ERC-20 `transfer` of 1000
 units on Sepolia:
 
 ```json

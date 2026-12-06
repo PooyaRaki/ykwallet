@@ -5,10 +5,11 @@ How `src/` is organized, and the rules that keep it that way.
 ## Layers
 
 The code is split into layers. A file may import from its own layer or from a layer below it, never from a layer
-above. `yarn sign` and `yarn setup` are two features on top; they share `features/common` but never import each other.
+above. `yksafe sign` and `yksafe setup` are two features on top; they share `features/common` but never import each
+other.
 
 ```text
- bin                    entry points: wire process streams, signals and PC/SC into a command
+ bin                    the yksafe entry point and its router: wire the process into a command
   │
  features/sign  features/setup     the two commands; each folder holds the whole flow
   │                    │
@@ -33,10 +34,10 @@ never does.
 
 | Folder                | What it holds                                                                                          |
 | --------------------- | ------------------------------------------------------------------------------------------------------ |
-| `bin/`                | `sign.ts` and `setup.ts`. Nothing else: they pass the real process and PC/SC worker to a command.      |
-| `features/sign/`      | `yarn sign`: arguments, card policy gate, transaction confirmation and the signing session.            |
+| `bin/`                | `yksafe.ts`, the entry point, and the router that picks the command and prints help and the version.   |
+| `features/sign/`      | `yksafe sign`: arguments, card policy gate, transaction confirmation and the signing session.          |
 | `features/sign/safe/` | The Safe transaction: schema, EIP-712 hash, calldata and MultiSend decoding, display, owner signature. |
-| `features/setup/`     | `yarn setup`: prompts, seed phrase, key origin, the card writer and the check after writing.           |
+| `features/setup/`     | `yksafe setup`: prompts, seed phrase, key origin, the card writer and the check after writing.         |
 | `features/common/`    | The key list prompt and the PIN tries check, used by both commands.                                    |
 | `terminal/`           | Raw mode, line input, signals, failure reporting, and the styling (colours, headings, boxes, emojis).  |
 | `device/`             | PC/SC reader discovery and waiting, card probing, firmware and card policy, the card session.          |
