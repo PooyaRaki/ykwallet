@@ -131,6 +131,16 @@
       }
     },
     {
+      "includes": ["src/device/pcsc/pcsc-library.ts", "src/device/pcsc/pcsc-library.types.ts"],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "noUnresolvedImports": "off"
+          }
+        }
+      }
+    },
+    {
       "includes": ["vitest.config.ts"],
       "linter": {
         "rules": {
