@@ -325,17 +325,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@pokusew/pcsclite@npm:0.6.0":
-  version: 0.6.0
-  resolution: "@pokusew/pcsclite@npm:0.6.0"
-  dependencies:
-    bindings: "npm:^1.5.0"
-    nan: "npm:^2.14.0"
-    node-gyp: "npm:latest"
-  checksum: 10c0/5afde83c62caa3800080b9e71455404b7183878a7ad0ef2fb6a7328007c63325e50bf62e9a7ce1832c61ad4ec6e0eabe4316ae93c9af8e4da3c968df456b761e
-  languageName: node
-  linkType: hard
-
 "@rolldown/binding-android-arm-eabi@npm:1.2.19":
   version: 1.2.19
   resolution: "@rolldown/binding-android-arm-eabi@npm:1.2.19"
@@ -941,15 +930,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"bindings@npm:^1.5.0":
-  version: 1.5.0
-  resolution: "bindings@npm:1.5.0"
-  dependencies:
-    file-uri-to-path: "npm:1.0.0"
-  checksum: 10c0/3dab2491b4bb24124252a91e656803eac24292473e56554e35bbfe3cc1875332cfa77600c3bac7564049dc95075bf6fcc63a4609920ff2d64d0fe405fcf0d4ba
-  languageName: node
-  linkType: hard
-
 "chai@npm:^6.3.0":
   version: 6.3.0
   resolution: "chai@npm:6.3.0"
@@ -1017,13 +997,6 @@ __metadata:
     picomatch:
       optional: true
   checksum: 10c0/e345083c4306b3aed6cb8ec551e26c36bab5c511e99ea4576a16750ddc8d3240e63826cc624f5ae17ad4dc82e68a253213b60d556c11bfad064b7607847ed07f
-  languageName: node
-  linkType: hard
-
-"file-uri-to-path@npm:1.0.0":
-  version: 1.0.0
-  resolution: "file-uri-to-path@npm:1.0.0"
-  checksum: 10c0/3b545e3a341d322d368e880e1c204ef55f1d45cdea65f7efc6c6ce9e0c4d22d802d5629320eb779d006fe59624ac17b0e848d83cc5af7cd101f206cb704f5519
   languageName: node
   linkType: hard
 
@@ -1206,15 +1179,6 @@ __metadata:
     "@babel/types": "npm:^7.29.7"
     source-map-js: "npm:^1.2.1"
   checksum: 10c0/d27e94cd1e85f1736f97ab0c6e542170a818c7e573261722d056b3ec4a520e16d836ce4c6b0cd3dd215b1171d83592d48a3736f3da5997a55629a0de05f66e7d
-  languageName: node
-  linkType: hard
-
-"nan@npm:^2.14.0":
-  version: 2.30.0
-  resolution: "nan@npm:2.30.0"
-  dependencies:
-    node-gyp: "npm:latest"
-  checksum: 10c0/563bf97c84099feeccae9aeaee1f1e14043e0ab0e8525497058495373e9a53abd46b00a6f5d178931911c2739c8ee94604da13d1245ab9e8b689339e61e98c23
   languageName: node
   linkType: hard
 
@@ -1850,7 +1814,6 @@ __metadata:
     "@noble/ciphers": "npm:2.4.0"
     "@noble/curves": "npm:2.4.0"
     "@noble/hashes": "npm:2.4.0"
-    "@pokusew/pcsclite": "npm:0.6.0"
     "@scure/bip32": "npm:2.4.0"
     "@scure/bip39": "npm:2.4.0"
     "@types/node": "npm:26.6.11"
@@ -1860,9 +1823,6 @@ __metadata:
     vite: "npm:8.3.8"
     vitest: "npm:5.1.2"
     zod: "npm:4.6.7"
-  dependenciesMeta:
-    "@pokusew/pcsclite@0.6.0":
-      built: true
   languageName: unknown
   linkType: soft
 

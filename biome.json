@@ -119,18 +119,6 @@
       }
     },
     {
-      "includes": ["src/device/pcsclite.d.ts"],
-      "linter": {
-        "rules": {
-          "style": {
-            "noNamespace": "off",
-            "useNamingConvention": "off",
-            "useConsistentMethodSignatures": "off"
-          }
-        }
-      }
-    },
-    {
       "includes": ["src/device/pcsc/pcsc-library.ts", "src/device/pcsc/pcsc-library.types.ts"],
       "linter": {
         "rules": {
