@@ -31,13 +31,13 @@ const EN = {
    */
   cardReset:
     'The YubiKey was reset: every OpenPGP key on it is gone and both PINs are the factory defaults ' +
-    `(user ${DEFAULT_USER_PIN}, admin ${DEFAULT_ADMIN_PIN}). Run yarn setup again to set it up.`,
+    `(user ${DEFAULT_USER_PIN}, admin ${DEFAULT_ADMIN_PIN}). Run yksafe setup again to set it up.`,
   /** Refusal when the card reset is asked for while the admin PIN still has tries left. */
   resetRefused: 'The admin PIN is not blocked; refusing to reset the card',
   /** Failure when the reset stops before TERMINATE DF: nothing was deleted, and the admin PIN is still blocked. */
   resetStopped:
     'The card reset stopped before anything was deleted: the card did not block its user PIN as expected. Run ' +
-    'yarn setup again to retry, or wipe the card with ykman openpgp reset',
+    'yksafe setup again to retry, or wipe the card with ykman openpgp reset',
   /** The reset stop, with the card's error after it. */
   resetStoppedBecause: (stopped: string, reason: string): string => `${stopped} (${reason})`,
   /** Failure when the card does not read back blank, with both PINs' tries restored, after the reset. */

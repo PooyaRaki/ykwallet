@@ -32,14 +32,14 @@ function firstSettingOff(info: CardInfo, settings: SettingsPlan): string | undef
 
 /**
  * Checks the card after the write: the key in the signature slot must be the generated one. Then it reads the card
- * info back to name a chosen setting that is not on, and to list what `yarn sign` will still refuse. Read-only.
+ * info back to name a chosen setting that is not on, and to list what `yksafe sign` will still refuse. Read-only.
  *
  * @param {Transmit} transmit - Sends one raw APDU to the card (an open session, OpenPGP selected).
  * @param {Address} expected - The address of the key setup put on the card.
  * @param {SettingsPlan} settings - The settings this run switched on.
  * @param {KeyOrigin} origin - Where the key was made; picks the mismatch message.
  *
- * @returns {Promise<SetupCheck>} The first chosen setting that reads back off (if any), and the `yarn sign` policy
+ * @returns {Promise<SetupCheck>} The first chosen setting that reads back off (if any), and the `yksafe sign` policy
  * violations the card has now.
  * @throws {Error} `SETUP_MESSAGES.keyMismatch[origin]` if the card's key has another address; any read failure.
  */

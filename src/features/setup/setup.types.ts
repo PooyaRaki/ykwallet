@@ -190,7 +190,7 @@ export interface SetupSessionContext {
 export interface SetupCheck {
   /** Name of the first chosen setting that reads back off (e.g. `touch policy`), or `undefined` when all are on. */
   readonly settingOff: string | undefined;
-  /** The `yarn sign` policy violations the card has now (settings left off, or not written). */
+  /** The `yksafe sign` policy violations the card has now (settings left off, or not written). */
   readonly policyGaps: readonly string[];
 }
 

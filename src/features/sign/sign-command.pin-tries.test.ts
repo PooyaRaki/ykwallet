@@ -55,7 +55,7 @@ describe('runSignCommand PIN tries', () => {
     expect(stdout).toBe('');
     expect(stderr).toEndWith(
       errorLine(
-        'The admin PIN is blocked, so someone may have tried to guess it; the card can only be wiped: run yarn ' +
+        'The admin PIN is blocked, so someone may have tried to guess it; the card can only be wiped: run yksafe ' +
           'setup, which offers to wipe it',
       ),
     );

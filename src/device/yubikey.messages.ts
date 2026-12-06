@@ -7,7 +7,7 @@ const EN = {
   /** YubiKeys were found, but none could be read. */
   noUsable: 'No usable YubiKey found. If gpg is running, run: gpgconf --kill scdaemon',
   /** A card whose signature slot holds no key. */
-  emptySlot: 'Signature slot is empty (run yarn setup first)',
+  emptySlot: 'Signature slot is empty (run yksafe setup first)',
   /** The reader of an open session went away; its name follows. */
   gone: (readerName: string): string => `The YubiKey in reader "${readerName}" is no longer connected`,
   /** A card that rejects the Yubico GET VERSION command. */

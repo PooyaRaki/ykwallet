@@ -27,13 +27,13 @@ const EN = {
   /** Refusal when the PW1 retry counter is 0 and the admin PIN still works. */
   pinBlocked:
     'The user PIN is blocked; unblock it with the admin PIN: gpg --card-edit, then admin, passwd and option 2',
-  /** Refusal by `yarn sign` when the PW3 retry counter is 0: it may mean someone tried to guess the admin PIN. */
+  /** Refusal by `yksafe sign` when the PW3 retry counter is 0: it may mean someone tried to guess the admin PIN. */
   adminPinBlocked:
-    'The admin PIN is blocked, so someone may have tried to guess it; the card can only be wiped: run yarn setup, ' +
+    'The admin PIN is blocked, so someone may have tried to guess it; the card can only be wiped: run yksafe setup, ' +
     'which offers to wipe it',
   /** Refusal when the PW1 and PW3 retry counters are both 0: only a wipe makes the card usable again. */
   bothPinsBlocked:
-    'The user and admin PINs are both blocked; the card can only be wiped: run yarn setup, which offers to wipe it',
+    'The user and admin PINs are both blocked; the card can only be wiped: run yksafe setup, which offers to wipe it',
   /** Label of the user PIN tries line (a colon and the number follow). */
   pinTriesLabel: 'PIN tries left',
   /** Extra prompt before the PIN when only one try is left; it names {@link EN.lastPinTryAnswer}. */

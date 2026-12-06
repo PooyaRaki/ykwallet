@@ -95,7 +95,7 @@ describe('enforceCardPolicy blocked PINs', () => {
     const stderr = new FakeOutput();
     const info: CardInfo = { ...insecure, pinTriesLeft: 0, adminPinTriesLeft: 0 };
     expect(() => enforceCardPolicy(info, override, stderr)).toThrow(
-      'The user and admin PINs are both blocked; the card can only be wiped: run yarn setup, which offers to wipe it',
+      'The user and admin PINs are both blocked; the card can only be wiped: run yksafe setup, which offers to wipe it',
     );
     expect(stderr.text).toBe('');
   });
@@ -104,7 +104,7 @@ describe('enforceCardPolicy blocked PINs', () => {
     const stderr = new FakeOutput();
     const info: CardInfo = { ...compliant, pinTriesLeft: faker.number.int({ min: 1, max: 3 }), adminPinTriesLeft: 0 };
     expect(() => enforceCardPolicy(info, override, stderr)).toThrow(
-      'The admin PIN is blocked, so someone may have tried to guess it; the card can only be wiped: run yarn setup, ' +
+      'The admin PIN is blocked, so someone may have tried to guess it; the card can only be wiped: run yksafe setup, ' +
         'which offers to wipe it',
     );
     expect(stderr.text).toBe('');

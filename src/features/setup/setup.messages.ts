@@ -7,13 +7,23 @@ import {
   DEFAULT_ADMIN_PIN,
 } from '#src/protocol/openpgp/openpgp.constants.ts';
 
-/** The English text of `yarn setup`: the reference every other locale follows. */
+/** The English text of `yksafe setup`: the reference every other locale follows. */
 const EN = {
-  /** Usage line of `yarn setup`, which takes no arguments. */
-  usage: 'Usage: yarn setup',
+  /** Usage line of `yksafe setup`, which takes no arguments. */
+  usage: 'Usage: yksafe setup',
+  /** Help of `yksafe setup --help`: the usage line, what the command does and its one option. */
+  help:
+    'Usage: yksafe setup\n' +
+    '\n' +
+    'Sets up a YubiKey for signing: makes its signing key (from a new seed phrase on this computer, or on the\n' +
+    'YubiKey itself), sets the PINs and the signing policy, and prints the address. It writes to the card, and\n' +
+    'replaces a key already there only after you type overwrite.\n' +
+    '\n' +
+    'Options:\n' +
+    '  -h, --help   Show this help',
   /** Refusal when stderr is redirected: prompts and the seed phrase would go to a file or pipe instead of the screen. */
   stderrRedirected:
-    'yarn setup must write to a terminal, but its stderr is redirected to a file or pipe, where the seed phrase ' +
+    'yksafe setup must write to a terminal, but its stderr is redirected to a file or pipe, where the seed phrase ' +
     'would end up; run it again without redirecting stderr',
   /** The card in the reader changed after it was chosen; the reader name follows. */
   keyChanged: (readerName: string): string =>
@@ -175,19 +185,19 @@ const EN = {
   addressTitle: 'Your Safe owner address',
   /** Shown on stderr under the address box. */
   safeOwnerNote: 'Add this address as a Safe owner.',
-  /** Reminds of a `yarn sign` policy item the user chose to leave off; the item follows. */
-  policyReminder: (gap: string): string => `Still off, so yarn sign refuses this card until it is on: ${gap}`,
+  /** Reminds of a `yksafe sign` policy item the user chose to leave off; the item follows. */
+  policyReminder: (gap: string): string => `Still off, so yksafe sign refuses this card until it is on: ${gap}`,
   /** A write after the key failed: the step name, then what to do. */
   stoppedAfterKey: (step: string, advice: string): string =>
     `The key is on the card, but setup stopped at the ${step}; ${advice}`,
   /** A chosen setting reads back off after the write; its step name follows. */
   settingNotOn: (setting: string): string =>
     `The key is on the card, but the ${setting} is not on after writing it; check the card with gpg --card-status ` +
-    'before using it with yarn sign',
+    'before using it with yksafe sign',
   /** What to do after each write that follows the key import or generation fails. */
   failedStepAdvice: {
     fingerprint:
-      'gpg and ykman may show the slot as empty or with the old fingerprint, though yarn sign can use the key; ' +
+      'gpg and ykman may show the slot as empty or with the old fingerprint, though yksafe sign can use the key; ' +
       'run setup again only if you accept a new key and address',
     generationTime: 'this is cosmetic',
     touch: 'set it with ykman openpgp keys set-touch sig fixed',
@@ -195,5 +205,5 @@ const EN = {
   },
 };
 
-/** The text of `yarn setup`, in the locale of the environment. */
+/** The text of `yksafe setup`, in the locale of the environment. */
 export const SETUP_MESSAGES: typeof EN = localize<typeof EN>({ en: EN });

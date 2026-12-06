@@ -7,12 +7,12 @@ import { describeTransaction } from '#src/features/sign/safe/transaction-display
 import { MULTISEND_DEPLOYMENTS } from '#src/features/sign/safe/multisend-deployments.constants.ts';
 
 /**
- * Builds a signing request from fixture overrides, through the parser `yarn sign` uses (and so its DELEGATECALL
+ * Builds a signing request from fixture overrides, through the parser `yksafe sign` uses (and so its DELEGATECALL
  * policy).
  *
  * @param {Record<string, unknown>} [overrides] - Fields to replace or add.
  *
- * @returns {SigningRequest} The transaction, its hash and the decoded calldata, as `yarn sign` parses them.
+ * @returns {SigningRequest} The transaction, its hash and the decoded calldata, as `yksafe sign` parses them.
  */
 export function request(overrides: Record<string, unknown> = {}): SigningRequest {
   return parseSigningRequest(JSON.stringify(transactionJson(overrides)));

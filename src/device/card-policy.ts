@@ -4,7 +4,7 @@ import { formatFirmware, isFirmwareOlderThan } from '#src/device/firmware.ts';
 import { MIN_SAFE_FIRMWARE, REQUIRED_TOUCH_POLICIES } from '#src/device/yubikey.constants.ts';
 
 /**
- * Says whether the firmware is old enough to leak the key (EUCLEAK, YSA-2024-03). It is the one policy gap `yarn sign`
+ * Says whether the firmware is old enough to leak the key (EUCLEAK, YSA-2024-03). It is the one policy gap `yksafe sign`
  * lets through on request, so cards that cannot be upgraded can still sign.
  *
  * @param {CardInfo} info - What the card reported.
@@ -20,7 +20,7 @@ export function firmwareViolation(info: CardInfo): string | undefined {
 
 /**
  * Lists the card settings that fall short of the signing policy: touch, PIN validity and PIN hashing. Each can be
- * fixed on the card, so `yarn sign` never lets one through.
+ * fixed on the card, so `yksafe sign` never lets one through.
  *
  * @param {CardInfo} info - What the card reported.
  *

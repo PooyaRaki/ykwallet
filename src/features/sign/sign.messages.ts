@@ -1,9 +1,19 @@
 import { localize } from '#src/shared/i18n/localize.ts';
 
-/** The English text of `yarn sign`: the reference every other locale follows. */
+/** The English text of `yksafe sign`: the reference every other locale follows. */
 const EN = {
   /** Usage line. */
-  usage: "Usage: yarn sign '<safe-tx-json>' [--signer 0x<address>] [--i-accept-old-firmware]",
+  usage: "Usage: yksafe sign '<safe-tx-json>' [--signer 0x<address>] [--i-accept-old-firmware]",
+  /** Help of `yksafe sign --help`: the usage line, what the command does and its options. */
+  help:
+    "Usage: yksafe sign '<safe-tx-json>' [--signer 0x<address>] [--i-accept-old-firmware]\n" +
+    '\n' +
+    'Shows a Safe transaction, asks you to confirm it, and signs its hash with the OpenPGP key of a YubiKey.\n' +
+    '\n' +
+    'Options:\n' +
+    '  --signer 0x<address>      Sign only with the YubiKey whose key has this address\n' +
+    '  --i-accept-old-firmware   Sign even with firmware whose key can be extracted (EUCLEAK)\n' +
+    '  -h, --help                Show this help',
   /** An argument error from `parseArgs`, then the usage line. */
   badOption: (reason: string, usage: string): string => `${reason}. ${usage}`,
   /** No transaction JSON, or more than one; the usage line follows. */
@@ -38,5 +48,5 @@ const EN = {
     `The YubiKey in reader "${readerName}" is not the one selected (serial or address changed); refusing to sign`,
 };
 
-/** The text of `yarn sign`, in the locale of the environment. */
+/** The text of `yksafe sign`, in the locale of the environment. */
 export const SIGN_MESSAGES: typeof EN = localize<typeof EN>({ en: EN });

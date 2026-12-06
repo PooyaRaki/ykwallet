@@ -65,7 +65,7 @@ describe('evaluateCardPolicy', () => {
     expect(violations).toHaveLength(1);
     expect(violations[0]).toContain('PIN hashing (KDF) is off');
     expect(violations[0]).toContain('kdf-setup');
-    expect(violations[0]).not.toContain('yarn setup');
+    expect(violations[0]).not.toContain('yksafe setup');
   });
 
   it('reports every violation at once', () => {

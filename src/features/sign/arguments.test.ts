@@ -7,7 +7,7 @@ const json = JSON.stringify(transactionJson());
 const checksummed = fakeAddress();
 /** The checksummed address with its first lower-case letter upper-cased, which breaks the checksum. */
 const badChecksum = checksummed.replace(/[a-f]/u, (letter) => letter.toUpperCase());
-const usage = "Usage: yarn sign '<safe-tx-json>' [--signer 0x<address>] [--i-accept-old-firmware]";
+const usage = "Usage: yksafe sign '<safe-tx-json>' [--signer 0x<address>] [--i-accept-old-firmware]";
 
 describe('parseCliArguments', () => {
   it('reads the transaction JSON with no options', () => {

@@ -9,7 +9,7 @@ import { firmwareViolation, settingViolations } from '#src/device/card-policy.ts
 
 /**
  * Refuses a card with a blocked PIN, naming the way out: the admin PIN unblocks the user PIN, and a blocked admin PIN
- * leaves only a wipe by `yarn setup`. Nothing can override this.
+ * leaves only a wipe by `yksafe setup`. Nothing can override this.
  *
  * @param {CardInfo} info - What the card reported about its PIN tries.
  *
