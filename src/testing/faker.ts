@@ -123,16 +123,24 @@ export function fakePassphrase(length: number = faker.number.int({ min: 1, max: 
 }
 
 /**
+ * A random valid secp256k1 private key: below 2^255 (so below the curve order) and never zero.
+ *
+ * @returns {Buffer} 32 bytes, big-endian.
+ */
+export function fakeScalar(): Buffer {
+  const scalar = fakeBytes(32);
+  scalar.writeUInt8(fakeByte() & 0x7f, 0);
+  scalar.writeUInt8(fakeByte() | 0x01, 31);
+  return scalar;
+}
+
+/**
  * A random uncompressed secp256k1 public key (a real curve point), from faker bytes so `FAKER_SEED` replays it.
  *
  * @returns {Buffer} 65 bytes, `04 ‖ x ‖ y`.
  */
 export function fakePublicKey(): Buffer {
-  const privateKey = fakeBytes(32);
-  // A valid scalar every time: below 2^255 (so below the curve order) and never zero.
-  privateKey.writeUInt8(fakeByte() & 0x7f, 0);
-  privateKey.writeUInt8(fakeByte() | 0x01, 31);
-  return Buffer.from(secp256k1.getPublicKey(privateKey, false));
+  return Buffer.from(secp256k1.getPublicKey(fakeScalar(), false));
 }
 
 /**
@@ -166,6 +174,19 @@ export function fakeMnemonic(): string {
   return faker.helpers
     .multiple(() => faker.string.alpha({ casing: 'lower', length: { min: 3, max: 8 } }), { count: 24 })
     .join(' ');
+}
+
+/**
+ * Random indices into the BIP-39 English wordlist, without a valid checksum: for showing words, not deriving keys.
+ *
+ * @param {number} [count] - How many words; 24 when left out.
+ *
+ * @returns {Uint16Array} The indices, each 0 to 2047.
+ */
+export function fakeWordIndices(count?: number): Uint16Array {
+  return Uint16Array.from(
+    faker.helpers.multiple(() => faker.number.int({ min: 0, max: 2047 }), { count: count ?? 24 }),
+  );
 }
 
 /**

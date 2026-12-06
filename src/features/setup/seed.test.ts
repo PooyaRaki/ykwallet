@@ -1,55 +1,75 @@
 import { faker } from '@faker-js/faker';
 import { it, expect, describe } from 'vitest';
-import { validateMnemonic } from '@scure/bip39';
 import { mnemonicToAccount } from 'viem/accounts';
-import { asError } from '#src/testing/as-error.ts';
 import { addressOf } from '#src/testing/address-of.ts';
 import { secp256k1 } from '@noble/curves/secp256k1.js';
-import { wordlist } from '@scure/bip39/wordlists/english.js';
+import { createMnemonic } from '#src/features/setup/mnemonic.ts';
 import { fakeBytes, fakePassphrase } from '#src/testing/faker.ts';
-import { createMnemonic, deriveSigningKey } from '#src/features/setup/seed.ts';
+import { wordIndices, mnemonicText } from '#src/testing/mnemonic-words.ts';
+import { deriveBip39Seed, deriveSigningKey } from '#src/features/setup/seed.ts';
+import { PASSPHRASE_NOT_ASCII_MESSAGE } from '#src/features/setup/setup.constants.ts';
+
+/** The whole message of a refused mnemonic, so a test notices if a word is ever added to it. */
+const INVALID_MNEMONIC_ONLY = /^The mnemonic is not a valid English BIP-39 mnemonic\.$/u;
 
 const HARDHAT_MNEMONIC = 'test test test test test test test test test test test junk';
 const HARDHAT_ADDRESS = '0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266';
 
-describe('createMnemonic', () => {
-  it('gives 24 valid English words', () => {
-    const words = createMnemonic(fakeBytes).split(' ');
+/** Published BIP-39 vectors (trezor/python-mnemonic vectors.json), all with the passphrase `TREZOR`. */
+const VECTOR_PASSPHRASE = 'TREZOR';
+const SEED_VECTORS: readonly (readonly [string, string])[] = [
+  [
+    `${'abandon '.repeat(23)}art`,
+    'bda85446c68413707090a52022edd26a1c9462295029f2e60cd7c4f2bbd3097170af7a4d73245cafa9c3cca8d561a7c3de6f5d4a10be8ed2a5e608d68f92fcc8',
+  ],
+  [
+    `${'zoo '.repeat(23)}vote`,
+    'dd48c104698c30cfe2b6142103248622fb7bb0ff692eebb00089b32d22484e1613912f0a5b694407be899ffd31ed3992c456cdf60f5d4564b8ba3f05a69890ad',
+  ],
+];
 
-    expect(words).toHaveLength(24);
-    expect(words.every((word) => wordlist.includes(word))).toBe(true);
-    expect(validateMnemonic(words.join(' '), wordlist)).toBe(true);
+describe('deriveBip39Seed', () => {
+  it.each(SEED_VECTORS)('derives the published seed of %s', (mnemonic, seed) => {
+    const derived = deriveBip39Seed(wordIndices(mnemonic), Buffer.from(VECTOR_PASSPHRASE, 'ascii'));
+
+    expect(derived.toString('hex')).toBe(seed);
   });
 
-  it('zeroes the entropy it asked for', () => {
-    const entropy: Buffer[] = [];
+  it.each([
+    ['a byte above ASCII', 0xc3],
+    ['a control byte', 0x09],
+  ])('refuses a passphrase with %s, which BIP-39 normalisation could change', (_name, byte) => {
+    const passphrase = Buffer.from(fakePassphrase(), 'ascii');
+    passphrase[faker.number.int({ min: 0, max: passphrase.length - 1 })] = byte;
 
-    createMnemonic((length) => {
-      const bytes = fakeBytes(length);
-      entropy.push(bytes);
-      return bytes;
-    });
+    expect(() => deriveBip39Seed(createMnemonic(fakeBytes), passphrase)).toThrow(PASSPHRASE_NOT_ASCII_MESSAGE);
+  });
 
-    expect(entropy).toHaveLength(1);
-    expect(entropy[0]?.every((byte) => byte === 0)).toBe(true);
+  it('leaves the passphrase for the caller to zero', () => {
+    const passphrase = Buffer.from(fakePassphrase(), 'ascii');
+    const copy = Buffer.from(passphrase);
+
+    deriveBip39Seed(createMnemonic(fakeBytes), passphrase);
+
+    expect(passphrase).toEqual(copy);
   });
 });
 
 describe('deriveSigningKey', () => {
   it('derives the published Hardhat address', () => {
-    const derived = deriveSigningKey(HARDHAT_MNEMONIC, undefined, fakeBytes);
+    const derived = deriveSigningKey(wordIndices(HARDHAT_MNEMONIC), undefined, fakeBytes);
 
     expect(addressOf(derived.publicKey)).toBe(HARDHAT_ADDRESS);
   });
 
   it.each([undefined, 1, 256])('applies a passphrase of length %p like viem does', (length) => {
-    const mnemonic = createMnemonic(fakeBytes);
+    const words = createMnemonic(fakeBytes);
     const passphrase = fakePassphrase(length);
 
-    const withPassphrase = deriveSigningKey(mnemonic, Buffer.from(passphrase, 'latin1'), fakeBytes);
-    const without = deriveSigningKey(mnemonic, undefined, fakeBytes);
+    const withPassphrase = deriveSigningKey(words, Buffer.from(passphrase, 'ascii'), fakeBytes);
+    const without = deriveSigningKey(words, undefined, fakeBytes);
 
-    expect(addressOf(withPassphrase.publicKey)).toBe(mnemonicToAccount(mnemonic, { passphrase }).address);
+    expect(addressOf(withPassphrase.publicKey)).toBe(mnemonicToAccount(mnemonicText(words), { passphrase }).address);
     expect(withPassphrase.publicKey).not.toEqual(without.publicKey);
   });
 
@@ -66,17 +86,20 @@ describe('deriveSigningKey', () => {
     privateKey.fill(0);
   });
 
-  it('throws on an invalid mnemonic', () => {
-    const words = faker.helpers.multiple(() => faker.string.alpha(8), { count: 24 }).join(' ');
+  it('leaves the words for the caller to zero', () => {
+    const words = createMnemonic(fakeBytes);
+    const copy = Uint16Array.from(words);
 
-    let failure = new Error('did not throw');
-    try {
-      deriveSigningKey(words, undefined, fakeBytes);
-    } catch (error) {
-      failure = asError(error);
-    }
+    deriveSigningKey(words, undefined, fakeBytes);
 
-    expect(failure.message).toBe('The mnemonic is not a valid English BIP-39 mnemonic.');
-    expect(words.split(' ').some((word) => failure.message.includes(word))).toBe(false);
+    expect(words).toEqual(copy);
+  });
+
+  it('refuses words with a wrong checksum, without naming them', () => {
+    const words = createMnemonic(fakeBytes);
+    const last = words.length - 1;
+    words[last] = (words[last] ?? 0) ^ faker.number.int({ min: 1, max: 255 });
+
+    expect(() => deriveSigningKey(words, undefined, fakeBytes)).toThrow(INVALID_MNEMONIC_ONLY);
   });
 });

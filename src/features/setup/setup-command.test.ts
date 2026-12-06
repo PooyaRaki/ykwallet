@@ -6,6 +6,7 @@ import { errorLine } from '#src/testing/screen-text.ts';
 import { EMOJI } from '#src/terminal/style.constants.ts';
 import { createKdfDo } from '#src/protocol/openpgp/kdf.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
+import { wordIndices } from '#src/testing/mnemonic-words.ts';
 import { wordlist } from '@scure/bip39/wordlists/english.js';
 import { allResetAndReleased } from '#src/testing/sign-run.ts';
 import { deriveSigningKey } from '#src/features/setup/seed.ts';
@@ -60,7 +61,7 @@ describe('runSetupCommand', () => {
     expect(exitCode).toBe(0);
     const address = slotAddress(card);
     expect(stdout).toBe(`${address}\n`);
-    const backup = deriveSigningKey(seedOnScreen(stderr), Buffer.from(passphrase), fakeBytes);
+    const backup = deriveSigningKey(wordIndices(seedOnScreen(stderr)), Buffer.from(passphrase), fakeBytes);
     expect(address).toBe(addressOf(backup.publicKey));
     backup.key.destroy();
     expect(afterClear(stderr)).toContain(`${EMOJI.party} ${ADDRESS_TITLE}`);

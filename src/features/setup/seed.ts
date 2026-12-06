@@ -1,54 +1,77 @@
-import { HDKey } from '@scure/bip32';
-import { secp256k1 } from '@noble/curves/secp256k1.js';
-import { wordlist } from '@scure/bip39/wordlists/english.js';
+// Mnemonic to signing key with no string and no bigint holding a secret: the mnemonic and the passphrase stay in byte
+// buffers, PBKDF2 and the HMACs run in Node's OpenSSL (which clears its copies when it frees them), and every buffer
+// is zeroed as soon as it is used.
+import { pbkdf2Sync } from 'node:crypto';
+import { derivePrivateKey } from '#src/features/setup/bip32.ts';
 import { SealedSecret } from '#src/shared/secrets/sealed-secret.ts';
 import type { DerivedKey } from '#src/features/setup/setup.types.ts';
+import { PRINTABLE_ASCII } from '#src/terminal/terminal.constants.ts';
 import type { RandomBytes } from '#src/shared/secrets/random.types.ts';
-import { validateMnemonic, entropyToMnemonic, mnemonicToSeedSync } from '@scure/bip39';
-import { DERIVATION_PATH, MNEMONIC_ENTROPY_BYTES } from '#src/features/setup/setup.constants.ts';
+import { DERIVATION_PATH } from '#src/features/setup/bip32.constants.ts';
+import { publicKeyOf } from '#src/features/setup/secp256k1-public-key.ts';
+import { PASSPHRASE_NOT_ASCII_MESSAGE } from '#src/features/setup/setup.constants.ts';
+import { encodeMnemonic, assertValidMnemonic } from '#src/features/setup/mnemonic.ts';
+import { BIP39_SEED_BYTES, BIP39_SALT_PREFIX, BIP39_PBKDF2_ROUNDS } from '#src/features/setup/mnemonic.constants.ts';
 
 /**
- * Creates a new 24-word English BIP-39 mnemonic.
+ * Builds the BIP-39 PBKDF2 salt, `mnemonic` followed by the passphrase.
  *
- * @param {RandomBytes} random - Source of the 256 bits of entropy.
+ * @param {Buffer | undefined} passphrase - Printable ASCII, or `undefined` for none; left unchanged.
  *
- * @returns {string} The 24 words separated by single spaces. The caller owns it and must not log or store it.
+ * @returns {Buffer} The salt; the caller zeroes it.
+ * @throws {Error} If the passphrase is not printable ASCII, which NFKD normalisation could change.
  */
-export function createMnemonic(random: RandomBytes): string {
-  const entropy = random(MNEMONIC_ENTROPY_BYTES);
+function passphraseSalt(passphrase: Buffer | undefined): Buffer {
+  const phrase = passphrase ?? Buffer.alloc(0);
+  if (phrase.some((byte) => byte < PRINTABLE_ASCII.FIRST || byte > PRINTABLE_ASCII.LAST)) {
+    throw new Error(PASSPHRASE_NOT_ASCII_MESSAGE);
+  }
+  const salt = Buffer.alloc(BIP39_SALT_PREFIX.length + phrase.length);
+  salt.write(BIP39_SALT_PREFIX, 0, 'ascii');
+  phrase.copy(salt, BIP39_SALT_PREFIX.length);
+  return salt;
+}
+
+/**
+ * Derives the 64-byte BIP-39 seed of a mnemonic and passphrase.
+ *
+ * @param {Uint16Array} words - Indices into the English wordlist; left unchanged, the caller zeroes them.
+ * @param {Buffer | undefined} passphrase - Printable ASCII, or `undefined` for none; left unchanged.
+ *
+ * @returns {Buffer} The seed; the caller zeroes it.
+ * @throws {Error} If the words are not a valid mnemonic, or the passphrase is not printable ASCII.
+ */
+export function deriveBip39Seed(words: Uint16Array, passphrase: Buffer | undefined): Buffer {
+  assertValidMnemonic(words);
+  const salt = passphraseSalt(passphrase);
+  const password = encodeMnemonic(words);
   try {
-    return entropyToMnemonic(entropy, wordlist);
+    return pbkdf2Sync(password, salt, BIP39_PBKDF2_ROUNDS, BIP39_SEED_BYTES, 'sha512');
   } finally {
-    entropy.fill(0);
+    password.fill(0);
+    salt.fill(0);
   }
 }
 
 /**
- * Derives the signing key at `m/44'/60'/0'/0/0` and seals it. No copy of the private key or the seed that this
- * code holds outlives the call (bip32 intermediates and the mnemonic string are out of its reach).
+ * Derives the Ethereum signing key (`m/44'/60'/0'/0/0`) of a mnemonic, and seals it.
  *
- * @param {string} mnemonic - The BIP-39 mnemonic.
- * @param {Buffer | undefined} passphrase - The optional BIP-39 passphrase, printable ASCII; the caller zeroes it.
+ * @param {Uint16Array} words - Indices into the English wordlist; left unchanged, the caller zeroes them.
+ * @param {Buffer | undefined} passphrase - Printable ASCII, or `undefined` for none; left unchanged.
  * @param {RandomBytes} random - Source of the sealing key and nonce.
  *
- * @returns {DerivedKey} The sealed private key and its uncompressed public key.
- * @throws {Error} If the mnemonic is invalid, or if the derived key has no private key.
+ * @returns {DerivedKey} The sealed private key and its 65-byte uncompressed public key.
+ * @throws {Error} If the words are not a valid mnemonic, or the passphrase is not printable ASCII.
  */
-export function deriveSigningKey(mnemonic: string, passphrase: Buffer | undefined, random: RandomBytes): DerivedKey {
-  if (!validateMnemonic(mnemonic, wordlist)) {
-    throw new Error('The mnemonic is not a valid English BIP-39 mnemonic.');
-  }
-  const seed = mnemonicToSeedSync(mnemonic, passphrase?.toString('latin1') ?? '');
-  const root = HDKey.fromMasterSeed(seed);
-  const child = root.derive(DERIVATION_PATH);
-  const privateKey = Uint8Array.from(child.privateKey ?? []); // never empty for a derived key; an empty one fails below
+export function deriveSigningKey(words: Uint16Array, passphrase: Buffer | undefined, random: RandomBytes): DerivedKey {
+  const seed = deriveBip39Seed(words, passphrase);
+  let privateKey: Buffer | undefined;
   try {
-    const publicKey = Buffer.from(secp256k1.getPublicKey(privateKey, false));
+    privateKey = derivePrivateKey(seed, DERIVATION_PATH);
+    const publicKey = publicKeyOf(privateKey, 'uncompressed');
     return { key: SealedSecret.seal(privateKey, random), publicKey };
   } finally {
-    privateKey.fill(0);
-    child.wipePrivateData();
-    root.wipePrivateData();
     seed.fill(0);
+    privateKey?.fill(0);
   }
 }

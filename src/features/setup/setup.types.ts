@@ -5,7 +5,19 @@ import type { KdfParameters } from '#src/protocol/openpgp/card.types.ts';
 import type { SealedSecret } from '#src/shared/secrets/sealed-secret.ts';
 import type { WRITE_STEP } from '#src/features/setup/setup.constants.ts';
 import type { CliDependencies } from '#src/features/common/common.types.ts';
-import type { PromptIo, SignalHandlers, TerminalOutput } from '#src/terminal/terminal.types.ts';
+import type { TerminalIo, SignalHandlers, TerminalOutput } from '#src/terminal/terminal.types.ts';
+
+/** A BIP-32 node: a private key and its chain code. The holder zeroes both buffers once the node is used. */
+export interface ExtendedKey {
+  readonly key: Buffer;
+  readonly chainCode: Buffer;
+}
+
+/** HMAC-SHA512 of data under a key: the 64-byte digest, which the caller zeroes (OpenSSL's in production). */
+export type HmacSha512 = (key: Uint8Array | string, data: Uint8Array) => Buffer;
+
+/** How a secp256k1 public key is serialised: 33 bytes (`02`/`03` and x) or 65 bytes (`04`, x and y). */
+export type PublicKeyFormat = 'compressed' | 'uncompressed';
 
 /** The signing key derived from a mnemonic. */
 export interface DerivedKey {
@@ -172,8 +184,8 @@ export interface SetupSessionContext {
   readonly random: RandomBytes;
   /** The current time in milliseconds since the Unix epoch. */
   readonly now: () => number;
-  /** The raw terminal and stderr, for the prompts. */
-  readonly io: PromptIo;
+  /** The raw terminal and stderr, for the prompts and the seed. */
+  readonly io: TerminalIo;
   /** The YubiKey chosen during discovery. */
   readonly yubiKey: SelectableYubiKey;
   /** Holds termination signals back while the key slot is being rewritten. */

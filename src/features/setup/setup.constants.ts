@@ -16,12 +16,6 @@ import {
   DEFAULT_ADMIN_PIN,
 } from '#src/protocol/openpgp/openpgp.constants.ts';
 
-/** Entropy of the mnemonic in bytes: 32 bytes (256 bits) give 24 words. */
-export const MNEMONIC_ENTROPY_BYTES = 32;
-
-/** BIP-44 path of the Ethereum signing key (first account, first address). */
-export const DERIVATION_PATH = "m/44'/60'/0'/0/0";
-
 /**
  * Shown when every attempt of the key import or generation failed, by where the key is made. A generation whose
  * answer was lost (card unplugged) may still have replaced the key, so the card case does not claim there is none.
@@ -203,6 +197,18 @@ export const NEW_PIN_RULES: Readonly<Record<PinReference, NewPinRules>> = {
 
 /** Words per row of the seed grid. */
 export const SEED_COLUMNS = 4;
+
+/** Letters of the longest word of the English BIP-39 wordlist: the width of a word in the seed grid. */
+export const MAX_WORD_LENGTH = 8;
+
+/**
+ * Stands in for a word while the seed grid is laid out as text, so no string ever holds a word of the seed. The words
+ * are written over these NUL runs in the byte buffer that goes to the screen.
+ */
+export const SEED_WORD_SLOT: string = '\u0000'.repeat(MAX_WORD_LENGTH);
+
+/** Internal error when the laid-out seed grid and the words do not line up; it never names a word. */
+export const SEED_GRID_MISMATCH_MESSAGE = 'The seed grid does not fit the words';
 
 /** Refusal when stderr is redirected: prompts and the seed phrase would go to a file or pipe instead of the screen. */
 export const NOT_A_TERMINAL_MESSAGE =

@@ -32,8 +32,12 @@ export interface TextOutput {
   readonly hasColors?: (() => boolean) | undefined;
 }
 
-/** A text sink that may be a terminal (process.stderr in production). */
+/**
+ * A text sink that may be a terminal (process.stderr in production). It also takes bytes, so a secret can be shown from
+ * a buffer the caller zeroes afterwards instead of from a string, which cannot be zeroed.
+ */
 export interface TerminalOutput extends TextOutput {
+  readonly write: (chunk: string | Uint8Array) => unknown;
   /** `true` only when the stream is a terminal; a redirect to a file or pipe leaves it `false` or unset. */
   readonly isTTY?: boolean | undefined;
 }
@@ -55,6 +59,11 @@ export interface ProcessSignals {
 export interface PromptIo {
   readonly terminal: RawTerminal;
   readonly stderr: TextOutput;
+}
+
+/** A {@link PromptIo} whose stderr may be a terminal and takes bytes, for a step that shows a secret. */
+export interface TerminalIo extends PromptIo {
+  readonly stderr: TerminalOutput;
 }
 
 /**

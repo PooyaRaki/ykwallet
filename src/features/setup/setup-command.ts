@@ -5,12 +5,14 @@ import { painterFor } from '#src/terminal/painter.ts';
 import { EMOJI } from '#src/terminal/style.constants.ts';
 import { bufferToHex } from '#src/shared/encoding/hex.ts';
 import { RawTerminal } from '#src/terminal/raw-terminal.ts';
+import { deriveSigningKey } from '#src/features/setup/seed.ts';
 import { showSeed } from '#src/features/setup/seed-display.ts';
 import { EXIT_CODE } from '#src/terminal/terminal.constants.ts';
 import { checkSetup } from '#src/features/setup/setup-check.ts';
 import { reportFailure } from '#src/terminal/report-failure.ts';
 import { writeSetup } from '#src/features/setup/card-writer.ts';
 import type { Transmit } from '#src/protocol/apdu/apdu.types.ts';
+import { createMnemonic } from '#src/features/setup/mnemonic.ts';
 import { drawBox, sectionHeading } from '#src/terminal/layout.ts';
 import { askSettings } from '#src/features/setup/setup-choices.ts';
 import { withYubiKeySession } from '#src/device/yubikey-session.ts';
@@ -22,7 +24,6 @@ import { showWipeWarning } from '#src/features/setup/wipe-warning.ts';
 import type { InteractivePhase } from '#src/terminal/terminal.types.ts';
 import { readCheckedAdminPin } from '#src/features/setup/admin-pin-entry.ts';
 import { formatFirmware, isFirmwareOlderThan } from '#src/device/firmware.ts';
-import { createMnemonic, deriveSigningKey } from '#src/features/setup/seed.ts';
 import { askKeyOrigin, confirmNoBackup } from '#src/features/setup/key-origin.ts';
 import { readPinPlan, askPassphrase } from '#src/features/setup/setup-secrets.ts';
 import { confirmWipe, confirmOverwrite } from '#src/features/setup/setup-confirm.ts';
@@ -142,7 +143,8 @@ function writeHooks(context: SetupSessionContext): WriteHooks {
 
 /**
  * Offers a passphrase, makes the 24-word mnemonic, derives the key from it (sealed in memory) and shows the words
- * until the user has them on paper. The passphrase buffer is zeroed on every path.
+ * until the user has them on paper. The passphrase buffer and the word indices are zeroed on every path; the words
+ * never exist as a string.
  *
  * @param {SetupSessionContext} context - Random source and terminal.
  *
@@ -152,19 +154,21 @@ function writeHooks(context: SetupSessionContext): WriteHooks {
 async function prepareSeedKey(context: SetupSessionContext): Promise<DerivedKey> {
   const { io, random } = context;
   let passphrase: Buffer | undefined;
+  let words: Uint16Array | undefined;
   let derived: DerivedKey | undefined;
   try {
     passphrase = await askPassphrase(io);
-    const mnemonic = createMnemonic(random);
-    derived = deriveSigningKey(mnemonic, passphrase, random);
+    words = createMnemonic(random);
+    derived = deriveSigningKey(words, passphrase, random);
     passphrase?.fill(0);
-    await showSeed(mnemonic, io);
+    await showSeed(words, io);
     return derived;
   } catch (error) {
     derived?.key.destroy();
     throw error;
   } finally {
     passphrase?.fill(0);
+    words?.fill(0);
   }
 }
 

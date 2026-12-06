@@ -1,11 +1,13 @@
 import type { TerminalOutput } from '#src/terminal/terminal.types.ts';
 
-/** A text sink that records what was written. */
+/** A terminal sink that records what was written, as text and as the byte chunks themselves. */
 export class FakeOutput implements TerminalOutput {
-  /** Everything written. */
+  /** Everything written, bytes decoded as UTF-8 at the moment they were written. */
   text = '';
   /** Whether the sink claims to be a terminal; a test sets it to `false` to act as a redirect. */
   isTTY = true;
+  /** The byte chunks written, by reference: a test can check the writer zeroed them afterwards. */
+  readonly byteChunks: Uint8Array[] = [];
   private readonly onWrite: ((text: string) => void) | undefined;
 
   /**
@@ -18,11 +20,16 @@ export class FakeOutput implements TerminalOutput {
   }
 
   /**
-   * Records text.
+   * Records a chunk of text or bytes.
    *
-   * @param {string} text - The text written.
+   * @param {string | Uint8Array} chunk - The text, or the bytes, written.
    */
-  write(text: string): void {
+  write(chunk: string | Uint8Array): void {
+    let text = chunk;
+    if (typeof text !== 'string') {
+      this.byteChunks.push(text);
+      text = Buffer.from(text).toString('utf8');
+    }
     this.text += text;
     this.onWrite?.(text);
   }

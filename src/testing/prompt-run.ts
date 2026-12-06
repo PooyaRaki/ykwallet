@@ -1,7 +1,7 @@
 import { vi } from 'vitest';
 import { RawTerminal } from '#src/terminal/raw-terminal.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
-import type { PromptIo } from '#src/terminal/terminal.types.ts';
+import type { TerminalIo } from '#src/terminal/terminal.types.ts';
 
 /** What a scripted prompt run produced. */
 export interface PromptRun<T> {
@@ -9,19 +9,21 @@ export interface PromptRun<T> {
   readonly settled: PromiseSettledResult<T>;
   /** Everything the prompts wrote to stderr. */
   readonly screen: string;
+  /** The byte chunks written to stderr, by reference, as the step left them. */
+  readonly screenBytes: readonly Uint8Array[];
 }
 
 /**
  * Runs an interactive step against a fake user who types one answer per prompt.
  *
  * @param {readonly (string | Buffer)[]} answers - The keystrokes for each prompt, in order (end each with `\r`).
- * @param {(io: PromptIo) => Promise<T>} run - The step under test.
+ * @param {(io: TerminalIo) => Promise<T>} run - The step under test.
  *
- * @returns {Promise<PromptRun<T>>} The settled result and the screen text.
+ * @returns {Promise<PromptRun<T>>} The settled result, the screen text and the byte chunks written to it.
  */
 export async function runPrompt<T>(
   answers: readonly (string | Buffer)[],
-  run: (io: PromptIo) => Promise<T>,
+  run: (io: TerminalIo) => Promise<T>,
 ): Promise<PromptRun<T>> {
   const terminal = new FakeTerminal();
   for (const answer of answers) {
@@ -30,7 +32,7 @@ export async function runPrompt<T>(
   const raw = RawTerminal.open(terminal, { onInterrupt: terminal.pause.bind(terminal), drainMs: 0 });
   const [settled] = await Promise.allSettled([run({ terminal: raw, stderr: terminal.screen })]);
   raw.close();
-  return { settled, screen: terminal.screen.text };
+  return { settled, screen: terminal.screen.text, screenBytes: terminal.screen.byteChunks };
 }
 
 /**

@@ -1,16 +1,19 @@
+// The seed words reach the screen without ever being in a string: the grid is laid out with NUL slots in place of the
+// words, copied into a byte buffer, filled with the words there, written as bytes, and zeroed once the user is done.
 import { drawBox } from '#src/terminal/layout.ts';
 import { painterFor } from '#src/terminal/painter.ts';
 import { EMOJI } from '#src/terminal/style.constants.ts';
 import { readVisibleLine } from '#src/terminal/tty-input.ts';
-import type { PromptIo } from '#src/terminal/terminal.types.ts';
+import { gridRows, fillSlots } from '#src/features/setup/seed-grid.ts';
 import { InvalidAnswerError } from '#src/terminal/invalid-answer-error.ts';
+import type { PromptIo, TerminalIo } from '#src/terminal/terminal.types.ts';
 import {
   SEED_NOTE,
   SEED_TITLE,
   CLEAR_SCREEN,
-  SEED_COLUMNS,
   SEED_DONE_ANSWER,
   SEED_DONE_PROMPT,
+  NOT_A_TERMINAL_MESSAGE,
 } from '#src/features/setup/setup.constants.ts';
 
 /**
@@ -31,55 +34,51 @@ function askDone(io: PromptIo): Promise<string> {
 }
 
 /**
- * Lays out the mnemonic as a numbered grid, filled row by row.
+ * Asks for `done` until it is typed, ignoring other answers.
  *
- * @param {string} mnemonic - The words, separated by single spaces.
- *
- * @returns {string} One line per row, each entry `N. word` with the word padded to the longest one; no trailing spaces.
- */
-export function formatSeed(mnemonic: string): string {
-  const words = mnemonic.split(' ');
-  const wordWidth = Math.max(...words.map((word) => word.length));
-  const numberWidth = `${words.length}.`.length;
-  const cells = words.map((word, index) => `${`${index + 1}.`.padEnd(numberWidth)} ${word.padEnd(wordWidth)}`);
-  const rows: string[] = [];
-  for (let start = 0; start < cells.length; start += SEED_COLUMNS) {
-    rows.push(`  ${cells.slice(start, start + SEED_COLUMNS).join('  ')}`.trimEnd());
-  }
-  return rows.join('\n');
-}
-
-/**
- * Shows the seed words, waits until the user types `done`, then erases the screen and the scrollback. The screen is
- * erased also when the wait is cancelled, so the words never stay in the scrollback. Any answer other than `done`
- * (a prefix of it, or a typo) is asked again; Ctrl+C, Ctrl+D or a closed terminal abort.
- *
- * @param {string} mnemonic - The 24 words; it is printed to the terminal only.
  * @param {PromptIo} io - The terminal to read from and the stream to print to.
  *
  * @throws {InputCancelledError} On Ctrl+C or Ctrl+D.
  * @throws {Error} If the terminal input closes.
  */
-export async function showSeed(mnemonic: string, io: PromptIo): Promise<void> {
-  const paint = painterFor(io.stderr);
-  const grid = drawBox(
-    formatSeed(mnemonic).split('\n'),
-    { title: `${EMOJI.seed} ${SEED_TITLE}`, role: 'warning' },
-    paint,
-  );
-  io.stderr.write(`\n${grid}\n${paint(SEED_NOTE, 'warning')}`);
-  try {
-    let confirmed = false;
-    while (!confirmed) {
-      try {
-        confirmed = (await askDone(io)) === SEED_DONE_ANSWER;
-      } catch (error) {
-        if (!(error instanceof InvalidAnswerError)) {
-          throw error;
-        }
+async function waitForDone(io: PromptIo): Promise<void> {
+  let confirmed = false;
+  while (!confirmed) {
+    try {
+      confirmed = (await askDone(io)) === SEED_DONE_ANSWER;
+    } catch (error) {
+      if (!(error instanceof InvalidAnswerError)) {
+        throw error;
       }
     }
+  }
+}
+
+/**
+ * Shows the seed words in a numbered grid until `done` is typed, then clears the screen and scrollback and zeroes the
+ * bytes the words were written from. The words never exist as a string.
+ *
+ * @param {Uint16Array} words - Indices into the English wordlist; left unchanged, the caller zeroes them.
+ * @param {TerminalIo} io - The terminal to read from, and stderr, which must be a terminal.
+ *
+ * @throws {Error} If stderr is not a terminal (nothing is shown), or the terminal input closes.
+ * @throws {InputCancelledError} On Ctrl+C or Ctrl+D.
+ */
+export async function showSeed(words: Uint16Array, io: TerminalIo): Promise<void> {
+  if (io.stderr.isTTY !== true) {
+    throw new Error(NOT_A_TERMINAL_MESSAGE);
+  }
+  const paint = painterFor(io.stderr);
+  const grid = drawBox(gridRows(words.length), { title: `${EMOJI.seed} ${SEED_TITLE}`, role: 'warning' }, paint);
+  const layout = `\n${grid}\n${paint(SEED_NOTE, 'warning')}`;
+  const screen = Buffer.alloc(Buffer.byteLength(layout));
+  try {
+    screen.write(layout);
+    fillSlots(screen, words);
+    io.stderr.write(screen);
+    await waitForDone(io);
   } finally {
     io.stderr.write(CLEAR_SCREEN);
+    screen.fill(0);
   }
 }
