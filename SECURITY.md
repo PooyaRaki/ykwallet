@@ -268,6 +268,8 @@ exchange is a backup: if the YubiKey is lost, the owner key can be restored.
     USB sniffer or anything on the bus could read it.
   - The seed screen is cleared (`ESC[2J ESC[3J ESC[H`) after you type `done`, but a terminal, multiplexer or screen
     recorder may keep what it displayed.
+  - `yarn setup` refuses to start when stderr is not a terminal (redirected to a file or pipe), because the seed would
+    be written there. Redirecting stdout, which gets only the address, is fine.
 - **Run `yarn setup` on a clean, offline machine**, ideally a dedicated one booted from trusted media, with nothing
   else running. A compromised host can read the seed as it is shown.
 - **Admin PIN after the KDF write (unconfirmed).** When setup turns on the KDF, it assumes writing the KDF-DO resets

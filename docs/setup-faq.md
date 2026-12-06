@@ -70,6 +70,14 @@ plugged in, or its CCID (smart card) interface is turned off.
 
 **Fix:** run `yarn setup` directly in a terminal. Redirecting stdout (`yarn setup > address.txt`) is fine.
 
+## `yarn setup must write to a terminal, but its stderr is redirected to a file or pipe`
+
+**Cause:** stderr was redirected (`yarn setup 2> log.txt`, `yarn setup 2>&1 | tee …`) or captured by a tool. Setup
+shows the seed phrase on stderr, so it would land in that file or pipe. Setup stops before it talks to any card.
+
+**Fix:** run `yarn setup` directly in a terminal without redirecting stderr. Redirecting stdout is fine:
+`yarn setup > address.txt` writes only the address there.
+
 ## `Usage: yarn setup`
 
 **Cause:** setup was given an argument. It takes none.
