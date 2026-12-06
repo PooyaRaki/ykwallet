@@ -1,12 +1,15 @@
+import { faker } from '@faker-js/faker';
 import { zeroAddress, type Address } from 'viem';
 import { expect, describe, test as it } from 'vitest';
 import { heading } from '#src/testing/screen-text.ts';
 import { plainPaint } from '#src/terminal/painter.ts';
 import { EMOJI } from '#src/terminal/style.constants.ts';
+import { bufferToHex } from '#src/shared/encoding/hex.ts';
 import { encodeTestCall } from '#src/testing/test-calldata.ts';
 import { request, warningsFor } from '#src/testing/signing-request.ts';
-import { fakeAddress, fakeMultiSendAddress } from '#src/testing/faker.ts';
 import { multiSendData, packMultiSend } from '#src/testing/multisend-fixture.ts';
+import { fakeBytes, fakeAddress, fakeMultiSendAddress } from '#src/testing/faker.ts';
+import { SELECTOR_BYTES, HEX_DUMP_EDGE_BYTES } from '#src/features/sign/safe/safe.constants.ts';
 import { describeTransaction, renderTransactionReport } from '#src/features/sign/safe/transaction-display.ts';
 import {
   NONCE,
@@ -90,11 +93,24 @@ describe('describeTransaction fields', () => {
     expect(lines).toContain('  Call:            none (no calldata)');
   });
 
-  it('shows unknown calldata as the selector plus the full hex', () => {
-    const data = `0xdeadbeef${'01'.repeat(100)}`;
+  it('shows unknown calldata as the selector plus the full hex, up to twice the edge length', () => {
+    const data = `0xdeadbeef${fakeBytes(2 * HEX_DUMP_EDGE_BYTES - SELECTOR_BYTES).toString('hex')}`;
     const { lines } = describeTransaction(request({ data }), signer);
     expect(lines).toContain('  Call:            unknown (selector 0xdeadbeef): unknown function selector');
     expect(lines).toContain(`  Data (hex):      ${data}`);
+  });
+
+  it.each([
+    ['one byte', 1],
+    ['many bytes', faker.number.int({ min: 2, max: 100_000 })],
+  ])('shows only the first and last bytes of unknown calldata %s longer than that', (_, hidden) => {
+    const head = fakeBytes(HEX_DUMP_EDGE_BYTES);
+    const tail = fakeBytes(HEX_DUMP_EDGE_BYTES);
+    const data = bufferToHex(Buffer.concat([head, fakeBytes(hidden), tail]));
+    const { lines } = describeTransaction(request({ data }), signer);
+    expect(lines).toContain(
+      `  Data (hex):      ${bufferToHex(head)}…${tail.toString('hex')} (${hidden} bytes not shown)`,
+    );
   });
 
   it('shows calldata shorter than a selector as unknown, with its hex', () => {
@@ -110,14 +126,13 @@ describe('describeTransaction warnings', () => {
     expect(warningsFor({ to: fakeMultiSendAddress(), data: multiSendData(payload), operation: 1 })).toEqual([]);
   });
 
-  it('shows multiSend calldata sent by CALL as unknown, with its hex and a warning', () => {
+  it('shows multiSend calldata sent by CALL as unknown, with a warning', () => {
     const data = multiSendData(packMultiSend([{ operation: 0, to: TOKEN_ADDRESS, value: 0n, data: TRANSFER_DATA }]));
     const { lines, warnings } = describeTransaction(request({ to: fakeMultiSendAddress(), data }), signer);
     expect(lines).toContain(
       '  Call:            unknown (selector 0x8d80ff0a): multiSend only runs as the Safe through a DELEGATECALL to a ' +
         'canonical MultiSend',
     );
-    expect(lines).toContain(`  Data (hex):      ${data}`);
     expect(warnings).toEqual(['Unknown calldata (selector 0x8d80ff0a): this tool cannot show what the call does']);
   });
 

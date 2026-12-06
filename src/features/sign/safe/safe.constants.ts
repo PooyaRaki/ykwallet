@@ -162,6 +162,12 @@ export const FIELD_INDENT = 2;
 /** Extra indentation per nesting level. */
 export const NEST_INDENT = 2;
 
+/**
+ * Bytes of undecoded calldata shown at each end of its hex dump; longer calldata has its middle left out, so a huge
+ * payload cannot push the other fields off the screen. The safeTxHash still covers every byte.
+ */
+export const HEX_DUMP_EDGE_BYTES = 32;
+
 /** Prefix of each rendered warning, after its emoji. */
 export const WARNING_PREFIX = 'WARNING: ';
 

@@ -2,7 +2,8 @@ import { EMOJI } from '#src/terminal/style.constants.ts';
 import { sectionHeading } from '#src/terminal/layout.ts';
 import type { Paint } from '#src/terminal/style.types.ts';
 import { toPrintable } from '#src/shared/text/printable.ts';
-import { size, type Hex, formatEther, zeroAddress, type Address, isAddressEqual } from 'viem';
+import { HEX_CHARS_PER_BYTE } from '#src/shared/encoding/encoding.constants.ts';
+import { size, slice, type Hex, formatEther, zeroAddress, type Address, isAddressEqual } from 'viem';
 import type {
   CallSite,
   DecodedCall,
@@ -26,6 +27,7 @@ import {
   NATIVE_CURRENCIES,
   TRANSACTION_TITLE,
   UNKNOWN_CHAIN_NAME,
+  HEX_DUMP_EDGE_BYTES,
   SAFE_CONFIG_WARNINGS,
   UNKNOWN_NATIVE_CURRENCY,
   MULTISEND_SELF_TARGET_NOTE,
@@ -75,6 +77,23 @@ function innerTarget(
  */
 function formatValue(wei: bigint, currency: string): string {
   return `${formatEther(wei)} ${currency} (${wei} wei)`;
+}
+
+/**
+ * Formats undecoded calldata for the review. Past twice {@link HEX_DUMP_EDGE_BYTES} only its first and last bytes are
+ * shown, so a huge payload cannot scroll the other fields off the screen; the safeTxHash still covers every byte.
+ *
+ * @param {Hex} data - The raw calldata.
+ *
+ * @returns {string} The whole hex, or `0x<first bytes>…<last bytes> (N bytes not shown)`.
+ */
+function hexDump(data: Hex): string {
+  const hidden = size(data) - 2 * HEX_DUMP_EDGE_BYTES;
+  if (hidden <= 0) {
+    return data;
+  }
+  const tailDigits = data.slice(-HEX_DUMP_EDGE_BYTES * HEX_CHARS_PER_BYTE);
+  return `${slice(data, 0, HEX_DUMP_EDGE_BYTES)}…${tailDigits} (${hidden} bytes not shown)`;
 }
 
 /**
@@ -133,7 +152,7 @@ function callLines(call: DecodedCall, data: Hex, indent: number, context: Displa
       ];
     default: {
       const selector = call.selector === undefined ? '' : ` (selector ${call.selector})`;
-      return [field(indent, 'Call', `unknown${selector}: ${call.reason}`), field(indent, 'Data (hex)', data)];
+      return [field(indent, 'Call', `unknown${selector}: ${call.reason}`), field(indent, 'Data (hex)', hexDump(data))];
     }
   }
 }
