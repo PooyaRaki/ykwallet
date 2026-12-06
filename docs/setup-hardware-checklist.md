@@ -105,6 +105,21 @@ the signature slot and only resets the PINs. Nothing has confirmed this on hardw
 4. If the fingerprint is gone or changed, the assumption is wrong: the advice in `yarn sign` would cost a key. Note it
    and report it.
 
+## 8. The wipe after a blocked admin PIN
+
+The tool assumes a YubiKey accepts TERMINATE DF once the admin PIN is blocked (after the user PIN is blocked too, as
+`ykman` does), and comes back blank after ACTIVATE FILE. Nothing has confirmed this on hardware.
+
+1. Reset the card and run `yarn setup` once with option `1`, so the card holds a key. Note its address.
+2. Run `yarn setup` again. At the admin PIN prompt type wrong PINs: the tries left go down, and before the last one a
+   red box warns that a wrong PIN wipes the card. Type a wrong one.
+3. Expected: `Wiping the OpenPGP app of the YubiKey…`, then one `Error:` line saying the YubiKey was reset, exit code
+   `1`. `ykman openpgp info` shows PIN tries `3/3/3` (or `3/0/3` without a reset code) and no signature key.
+4. Block the admin PIN again with `gpg --card-edit`, `admin`, `passwd`, option 3 and three wrong PINs. Run `yarn setup`:
+   the red box appears at once with `Wipe the card now? (y/N)`. Answer `n`: nothing changes. Run it again and answer
+   `y`: the card is wiped as in step 3.
+5. Run `yarn setup` a last time: it must set the blank card up normally.
+
 ## Result
 
 | Item                                   | Passed | Notes |
@@ -116,5 +131,6 @@ the signature slot and only resets the PINs. Nothing has confirmed this on hardw
 | 5. Unplug during the key import        |        |       |
 | 6. A key generated on the YubiKey      |        |       |
 | 7. KDF on a card that holds a key      |        |       |
+| 8. Wipe after a blocked admin PIN      |        |       |
 
 Only when every item has passed, use `yarn setup` for a real key.

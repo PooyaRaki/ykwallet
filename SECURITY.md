@@ -179,10 +179,10 @@ card.
 ## `yarn setup` writes to the card
 
 `yarn setup` is a separate entry point with its own allowlist: the read commands above (including GET RESPONSE) plus
-the writes below. It has no VERIFY PW1 and no PSO:CDS, so it cannot sign. Its GENERATE (`47 80 00`) accepts only the
-command data `B6 00`, so it can generate the signature key and no other. It has no TERMINATE DF or ACTIVATE FILE, so
-it cannot reset the OpenPGP application. A test asserts that the `yarn sign` list refuses every entry that exists only
-here, GENERATE included.
+the writes below. It has no PSO:CDS, so it cannot sign; its VERIFY PW1 only ever carries random bytes, to block the
+user PIN before a reset. Its GENERATE (`47 80 00`) accepts only the command data `B6 00`, so it can generate the
+signature key and no other. A test asserts that the `yarn sign` list refuses every entry that exists only here,
+GENERATE, TERMINATE DF and ACTIVATE FILE included: `yarn sign` can never wipe a card.
 
 | Command                                    | Header (INS P1 P2)     | Purpose                                                                  |
 | ------------------------------------------ | ---------------------- | ------------------------------------------------------------------------ |
@@ -196,6 +196,21 @@ here, GENERATE included.
 | PUT DATA: fingerprint, generation time     | `DA 00 C7`, `DA 00 CE` | So gpg and ykman see the slot as in use.                                 |
 | PUT DATA: signature touch policy           | `DA 00 D6`             | `02 20`: touch `fixed`.                                                  |
 | PUT DATA: PW status bytes                  | `DA 00 C4`             | PIN valid for one signature.                                             |
+| VERIFY PW1 with random bytes               | `20 00 81`             | Block the user PIN, only right before a reset.                           |
+| TERMINATE DF, ACTIVATE FILE                | `E6 00 00`, `44 00 00` | Reset the OpenPGP application, only once the admin PIN is blocked.       |
+
+**The reset.** `yarn setup` checks the admin PIN with the card as soon as it is typed, so a wrong PIN is caught before
+any seed is shown. The tries come from the card's own counter, which survives a restart. Before the last try a red box
+warns that a wrong PIN wipes the card. When that try fails, or when the admin PIN is already blocked at the start and
+the user answers `y` to `Wipe the card now? (y/N)`, setup resets the OpenPGP application the way `ykman openpgp reset`
+does: it blocks the user PIN with random PINs, then sends TERMINATE DF and ACTIVATE FILE, with signals held back, and
+checks that the card reads back blank with 3 tries on each PIN. It reads the admin PIN counter as 0 before it sends
+anything, and refuses otherwise, so it never wipes a card whose admin PIN still works. If the card reads 0 tries after a
+wrong PIN that was not the warned final try (an odd or hostile card), setup does not wipe at once: it shows the
+blocked warning and asks `(y/N)`, as for a card blocked at the start. The reset deletes every OpenPGP
+key on the card, not just the signature key; FIDO, PIV and the other YubiKey applications are not touched. A thief
+gains nothing from it: the key is destroyed, not revealed. Setup then stops, and the user runs it again on the blank
+card.
 
 A key import or generation replaces whatever key the slot held, so `yarn setup` asks you to type `overwrite` first when
 the slot is not empty, and it writes nothing until you have confirmed the seed backup (option 1) or confirmed that the

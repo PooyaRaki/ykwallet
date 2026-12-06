@@ -19,23 +19,32 @@ Run it with no arguments, in an interactive terminal, on a clean, offline machin
 
 ## Steps
 
-Nothing is written to the card before step 9.
+Nothing is written to the card before step 9, except the wipe described in steps 2 and 6. The admin PIN check in
+step 6 changes only the card's counter: each wrong PIN uses up one of its tries.
 
 1. **Pick a card.** Setup lists the connected YubiKeys, reading them only; an empty slot shows as
    `empty signature slot`. Pick one by number, or confirm the only one with `y`.
-2. **Check the card.** It opens an exclusive session, checks the serial again, and refuses firmware older than 5.7 or a
-   blocked admin PIN.
+2. **Check the card.** It opens an exclusive session, checks the serial again, and refuses firmware older than 5.7. If
+   the admin PIN is already blocked, a red box warns that the card can only be used again once its OpenPGP app is
+   wiped, which deletes every OpenPGP key on it (signature, encryption and authentication) and puts both PINs back to
+   the factory values. `Wipe the card now? (y/N)`: only `y` wipes; `n`, Enter or any other key stops with nothing
+   changed. A wipe also turns PIN hashing (KDF) off; the next setup run turns it back on. After a wipe setup stops:
+   run it again to set up the blank card.
 3. **Confirm an overwrite.** If the slot holds a key, setup shows its address and warns that the key is destroyed for
    good, so any Safe with that owner loses this signer. Type `overwrite` to go on; anything else aborts.
 4. **Choose where to create the key:** `1` or `2` from the table above. There is no default.
 5. **Choose the card settings.** It asks `y/N` for a PIN valid for one signature, unless it is already on. Two
    settings are not asked: setup always turns on PIN hashing (KDF), and always sets touch `fixed` for every signature
    (it cannot be turned off without deleting the key).
-6. **Enter the PINs.** Type the admin PIN (with one try left, type `yes` first). Setup then offers to set a new admin
+6. **Enter the PINs.** Type the admin PIN. The card checks it at once: a wrong PIN is asked again, with the tries the
+   card reports. The count is kept by the card, so closing setup does not give you new tries; only a correct PIN
+   restores them. Before the last try a red box warns that a wrong PIN wipes the card, and the prompt follows with no
+   further question. If that PIN is wrong too, setup wipes the card's OpenPGP app at once (as in step 2) and stops.
+   Ctrl+C at the prompt leaves the card as it is. Setup then offers to set a new admin
    PIN and a new user PIN. A new admin PIN (8 to 127 bytes, not `12345678`) is required if yours is the default or
    setup turns on the KDF in this run; a new user PIN (6 to 127 bytes, not `123456`) is required when setup turns on
    the KDF. The old user PIN is not needed. A refused entry (wrong length, a mismatch, a factory PIN) is asked again at
-   once, up to 3 attempts. A wrong admin PIN is only caught by the card, in step 9.
+   once, up to 3 attempts; such an entry does not use up a card try.
 7. **Add a passphrase (option 1, optional).** It is never stored, not even on the card: without it the 24 words are
    useless, and if you forget it the backup is worthless. Keep it apart from the paper. Printable ASCII, 1 to 256
    bytes.

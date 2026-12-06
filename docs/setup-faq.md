@@ -8,8 +8,9 @@ on stderr and exits with code `1`. Unless the answer says otherwise, nothing was
 - [`This command must be run on an interactive terminal (stdin is not a TTY)`](#this-command-must-be-run-on-an-interactive-terminal-stdin-is-not-a-tty)
 - [`Usage: yarn setup`](#usage-yarn-setup)
 - [`Firmware … is vulnerable to EUCLEAK (YSA-2024-03)`](#firmware--is-vulnerable-to-eucleak-ysa-2024-03)
-- [`The admin PIN is blocked; the card can only be reset (outside this tool)`](#the-admin-pin-is-blocked-the-card-can-only-be-reset-outside-this-tool)
-- [`… failed (SW=63Cx: wrong PIN, n tries left)`](#-failed-sw63cx-wrong-pin-n-tries-left)
+- [`The YubiKey was reset: every OpenPGP key on it is gone …`](#the-yubikey-was-reset-every-openpgp-key-on-it-is-gone-)
+- [`The card reset stopped before anything was deleted …`](#the-card-reset-stopped-before-anything-was-deleted-)
+- [`Setup aborted by user` after `Wipe the card now?`](#setup-aborted-by-user-after-wipe-the-card-now)
 - [`The YubiKey in reader "…" is not the one selected (serial changed)`](#the-yubikey-in-reader--is-not-the-one-selected-serial-changed)
 - [`Setup stopped at the …`](#setup-stopped-at-the-)
 
@@ -83,20 +84,28 @@ firmware cannot be upgraded.
 
 **Fix:** use a YubiKey with firmware 5.7 or later. `ykman info` shows the version.
 
-## `The admin PIN is blocked; the card can only be reset (outside this tool)`
+## `The YubiKey was reset: every OpenPGP key on it is gone …`
 
-**Cause:** the admin PIN (PW3) was entered wrong too many times. Setup needs it to write the key.
+**Cause:** the admin PIN was blocked, either by a wrong last try in this run (after the red warning) or before setup
+started (and you answered `y` to `Wipe the card now?`). Setup wiped the card's OpenPGP app: every OpenPGP key on it is
+deleted, the PINs are the factory defaults (`123456` and `12345678`) and PIN hashing (KDF) is off.
 
-**Fix:** reset the OpenPGP application with `ykman openpgp reset`. This deletes every OpenPGP key on the card and sets
-the PINs back to their defaults (`123456` and `12345678`). Then run setup again.
+**Fix:** run `yarn setup` again to set up the blank card; it turns PIN hashing back on. If the old key was a Safe owner, the Safe has lost that
+signer: replace it with the new address, or restore it from its seed phrase (option 1).
 
-## `… failed (SW=63Cx: wrong PIN, n tries left)`
+## `The card reset stopped before anything was deleted …`
 
-**Cause:** the admin PIN you typed is wrong. The message says how many tries are left.
+**Cause:** setup blocks the user PIN with random PINs before the wipe, as `ykman openpgp reset` does, and the card did
+not answer as expected. The card is unchanged: the key is still on it and the admin PIN is still blocked.
 
-**Fix:** run setup again with the right admin PIN. With one try left, setup asks you to type `yes` before it sends the
-PIN; a further wrong PIN blocks it (see the
-[previous question](#the-admin-pin-is-blocked-the-card-can-only-be-reset-outside-this-tool)).
+**Fix:** run `yarn setup` again to retry. If it stops again, wipe the card with `ykman openpgp reset`.
+
+## `Setup aborted by user` after `Wipe the card now?`
+
+**Cause:** the admin PIN is blocked and you did not answer `y`, so nothing was changed.
+
+**Fix:** the card cannot be set up until it is wiped. Run setup again and answer `y`, or wipe it yourself with
+`ykman openpgp reset`.
 
 ## `The YubiKey in reader "…" is not the one selected (serial changed)`
 
