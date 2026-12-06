@@ -1,0 +1,61 @@
+name: Release
+
+# Publishes a tagged version to npm with provenance, and attaches the tarball and its SHA-256 sums to a GitHub release.
+# Push a tag v<version> that matches package.json; see "Releasing" in docs/development.md.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  # Create the GitHub release.
+  contents: write
+  # Sign the npm provenance statement and publish through npm trusted publishing (OIDC), with no stored token.
+  id-token: write
+
+jobs:
+  release:
+    name: release
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          registry-url: https://registry.npmjs.org
+
+      # Node 26 no longer bundles Corepack; it reads the Yarn version from `packageManager` in package.json.
+      - name: Enable Yarn
+        run: npm install --global corepack@0.36.0 && corepack enable
+
+      # The Linux PC/SC tests load the system libpcsclite through node:ffi.
+      - name: Install PC/SC library
+        run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends libpcsclite1
+
+      - name: Install dependencies
+        run: yarn install --immutable
+
+      # A tag that does not name the version in package.json must not publish anything.
+      - name: Check the tag matches the version
+        run: test "${GITHUB_REF_NAME}" = "v$(node -p "require('./package.json').version")"
+
+      - name: Run checks
+        run: yarn run check
+
+      # Runs prepack, which builds dist/.
+      - name: Pack
+        run: yarn pack --out yksafe.tgz
+
+      - name: Compute checksums
+        run: sha256sum dist/*.js yksafe.tgz > SHA256SUMS
+
+      - name: Publish to npm
+        run: npm publish yksafe.tgz --provenance --access public
+
+      - name: Create the GitHub release
+        run: gh release create "$GITHUB_REF_NAME" yksafe.tgz SHA256SUMS --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
