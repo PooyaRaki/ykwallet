@@ -255,19 +255,27 @@ exchange is a backup: if the YubiKey is lost, the owner key can be restored.
   paper like the key itself: keep it offline and apart from the YubiKey, never type it into a computer or photograph
   it, and keep the passphrase apart from the paper. The passphrase is never stored, not even on the card, so forgetting
   it makes the backup worthless. It must be printable ASCII (1 to 256 bytes) so every wallet derives the same key.
+- **The seed in memory.** The mnemonic never exists as a JavaScript string: it is a `Uint16Array` of word indices,
+  and the passphrase stays a Buffer. Every secret step works on buffers the tool zeroes after use: the BIP-39 password
+  (the words written as bytes), the PBKDF2 salt, the seed, each BIP-32 key and chain code (the key arithmetic is done
+  on bytes, not bigints), and the private key. PBKDF2, HMAC-SHA512 and the secp256k1 point multiplication run in
+  Node's OpenSSL, which keeps its copies in native memory and clears them when it frees them. The words reach the
+  screen from one byte buffer, written once and zeroed when you type `done` (or cancel), and the word indices are
+  zeroed then too.
 - **The key in memory.** Right after derivation, the 32-byte private key is sealed with XChaCha20-Poly1305
   (`@noble/ciphers`) under a random 256-bit key, and the plaintext is zeroed. It is opened only into the key-import
   APDU buffer, and the opened key, that buffer, the wrapping key, the nonce and the ciphertext are zeroed right after
   the import. PIN and passphrase buffers are zeroed after use. This is best effort, and it has limits:
   - The wrapping key sits in the same process as the ciphertext. The sealing keeps the key from lying around readable
     (swap, crash dumps); it does not stop malware that can read the process.
-  - The mnemonic is shown to you, and it is a JavaScript string, which cannot be zeroed. `@scure/bip39` also takes the
-    passphrase as a string, so an unzeroable copy exists while the seed is derived. The `@scure` intermediates are wiped
-    where the library allows.
+  - Zeroing is the strongest wipe a JavaScript process has, but it is not a guarantee. OpenSSL clears its copies
+    when it frees them, which happens at garbage collection, not at once. The sealing uses `@noble/ciphers` on
+    buffers. The kernel may have swapped a page to disk before it was zeroed: disable swap (or encrypt it) and core
+    dumps (`ulimit -c 0`) on the setup machine.
   - The import APDU carries the plaintext key over USB, because YubiKey OpenPGP has no secure messaging. `pcscd`, a
     USB sniffer or anything on the bus could read it.
   - The seed screen is cleared (`ESC[2J ESC[3J ESC[H`) after you type `done`, but a terminal, multiplexer or screen
-    recorder may keep what it displayed.
+    recorder may keep what it displayed: tmux and screen keep their own scrollback, which this does not clear.
   - `yarn setup` refuses to start when stderr is not a terminal (redirected to a file or pipe), because the seed would
     be written there. Redirecting stdout, which gets only the address, is fine.
 - **Run `yarn setup` on a clean, offline machine**, ideally a dedicated one booted from trusted media, with nothing
