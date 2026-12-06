@@ -5,7 +5,16 @@
   },
   "files": {
     "ignoreUnknown": false,
-    "includes": ["**", "!node_modules", "!package-lock.json", "!coverage", "!.superpowers", "!.agents", "!LICENSE.md"]
+    "includes": [
+      "**",
+      "!node_modules",
+      "!package-lock.json",
+      "!coverage",
+      "!.superpowers",
+      "!.agents",
+      "!.claude",
+      "!LICENSE.md"
+    ]
   },
   "formatter": {
     "enabled": true,
