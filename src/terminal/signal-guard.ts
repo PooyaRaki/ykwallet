@@ -29,7 +29,8 @@ async function closeWithin(close: () => Promise<void>, timeoutMs: number): Promi
  * {@link SignalHandlers.deferWhile} holds the first signal back until a critical write settles, then handles it.
  *
  * @param {ProcessSignals} signals - The process signal API (faked in tests).
- * @param {() => void} beforeExit - Runs right before exiting, e.g. to restore the terminal.
+ * @param {() => void} beforeExit - Runs right before exiting, e.g. to restore the terminal; if it throws, the exit still
+ * happens.
  * @param {number} [timeoutMs] - The longest wait for the session to close, in milliseconds.
  *
  * @returns {SignalHandlers} Handles to guard a card session and to remove the handlers.
@@ -45,12 +46,16 @@ export function installSignalHandlers(
   let pendingCode: number | undefined;
 
   /**
-   * Restores the terminal, then exits.
+   * Restores the terminal, then exits, even if the restore throws: on SIGHUP the terminal may be gone already.
    *
    * @param {number} code - The process exit code.
    */
   function exit(code: number): void {
-    beforeExit();
+    try {
+      beforeExit();
+    } catch {
+      // Nothing to restore any more; exiting with the signal's code matters more.
+    }
     signals.exit(code);
   }
 

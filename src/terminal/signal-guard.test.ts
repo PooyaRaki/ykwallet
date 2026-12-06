@@ -96,6 +96,32 @@ describe('installSignalHandlers inside a card session', () => {
   });
 });
 
+describe('installSignalHandlers when beforeExit throws (the terminal is gone)', () => {
+  it('still exits with the signal code', async () => {
+    const signals = new FakeSignals();
+    installSignalHandlers(signals, () => {
+      throw new Error(faker.lorem.sentence());
+    });
+    signals.emit('SIGHUP');
+    expect(await signals.exited).toBe(129);
+  });
+
+  it('closes the card session first, then exits', async () => {
+    const signals = new FakeSignals();
+    const { close, calls } = recordingClose();
+    installSignalHandlers(
+      signals,
+      () => {
+        throw new Error(faker.lorem.sentence());
+      },
+      1000,
+    ).guardSession(close);
+    signals.emit('SIGHUP');
+    expect(await signals.exited).toBe(129);
+    expect(calls).toEqual(['close']);
+  });
+});
+
 describe('installSignalHandlers deferWhile with a signal', () => {
   it('holds a signal until the work resolves, then closes the session and exits', async () => {
     const signals = new FakeSignals();
