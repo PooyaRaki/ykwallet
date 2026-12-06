@@ -8,7 +8,9 @@ import { SETUP_COMMANDS } from '#src/protocol/apdu/apdu.constants.ts';
 import { assertAllowedApdu } from '#src/protocol/apdu/apdu-allowlist.ts';
 import { fakeBytes, fakeNewPin, fakeSerial } from '#src/testing/faker.ts';
 import { applicationRelatedData } from '#src/testing/application-related-data.ts';
+import { terminate, answerTerminated } from '#src/testing/fake-setup-card-reset.ts';
 import { KDF_TAG, FINGERPRINT_LENGTH } from '#src/protocol/openpgp/card.constants.ts';
+import { FAKE_PIN_TRIES, FAKE_CARD_RESPONSE } from '#src/testing/testing.constants.ts';
 import {
   DEFAULT_ADMIN_PIN,
   SECP256K1_KEY_BYTES,
@@ -21,13 +23,16 @@ import type {
   FakeSetupCardOptions,
 } from '#src/testing/testing.types.ts';
 
-const OK = hexBytes('90 00');
-const SECURITY_NOT_SATISFIED = hexBytes('69 82');
-const PIN_BLOCKED = hexBytes('69 83');
-const WRONG_DATA = hexBytes('6A 80');
-const MEMORY_FAILURE = hexBytes('65 81');
-const NOT_FOUND = hexBytes('6A 88');
-const TRIES = 3;
+const {
+  OK,
+  NOT_FOUND,
+  WRONG_DATA,
+  PIN_BLOCKED,
+  MEMORY_FAILURE,
+  SECURITY_NOT_SATISFIED,
+  CONDITIONS_NOT_SATISFIED,
+}: typeof FAKE_CARD_RESPONSE = FAKE_CARD_RESPONSE;
+const TRIES: number = FAKE_PIN_TRIES;
 
 /**
  * Reads the initial PIN hashes (tags 87 and 88) out of a KDF-DO.
@@ -107,6 +112,8 @@ function initialState(options: FakeSetupCardOptions, adminPin: Buffer): FakeSetu
     adminVerifier: hashes.admin,
     userVerifier: hashes.user,
     adminPinTries: options.adminPinTries ?? TRIES,
+    userPinTries: options.userPinTries ?? TRIES,
+    terminated: false,
     adminVerified: false,
     kdfDo: options.kdfDo ?? hexBytes('81 01 00'),
     attributes: undefined,
@@ -137,6 +144,26 @@ function verify(state: FakeSetupCardState, verifier: Buffer): Buffer {
   }
   state.adminPinTries = TRIES;
   state.adminVerified = true;
+  return OK;
+}
+
+/**
+ * Answers VERIFY PW1, counting a wrong PIN against the user PIN tries.
+ *
+ * @param {FakeSetupCardState} state - The card state; updated in place.
+ * @param {Buffer} verifier - The command data.
+ *
+ * @returns {Buffer} The response.
+ */
+function verifyUser(state: FakeSetupCardState, verifier: Buffer): Buffer {
+  if (state.userPinTries === 0) {
+    return PIN_BLOCKED;
+  }
+  if (!verifier.equals(state.userVerifier)) {
+    state.userPinTries -= 1;
+    return Buffer.from([0x63, 0xc0 | state.userPinTries]);
+  }
+  state.userPinTries = TRIES;
   return OK;
 }
 
@@ -235,6 +262,7 @@ function adminWrite(card: FakeSetupCardModel, header: string, data: Buffer): Buf
     '00DA00F9': () => writeKdf(state, data),
     '002C0281': () => {
       state.userVerifier = data;
+      state.userPinTries = TRIES;
     },
   };
   if (header === '00DB3FFF') {
@@ -263,13 +291,17 @@ function adminWrite(card: FakeSetupCardModel, header: string, data: Buffer): Buf
  */
 function answer(card: FakeSetupCardModel, header: string, data: Buffer): Buffer {
   const { options, state } = card;
+  if (state.terminated) {
+    return answerTerminated(state, header);
+  }
   const publicKey = state.publicKey === undefined ? undefined : (options.readBackPublicKey ?? state.publicKey);
   const reads: Record<string, () => Buffer> = {
     '00A40400': () => OK,
     '00CA004F': () => hexBytes(`D2 76 00 01 24 01 03 04 00 06 ${card.serial} 00 00 90 00`),
     '00F10000': () => hexBytes(`${options.firmware ?? '05 07 02'} 90 00`),
     '00CA00D6': () => Buffer.concat([state.uif, OK]),
-    '00CA00C4': () => Buffer.from([state.pinValidity, 0x7f, 0x7f, 0x7f, TRIES, 0x00, state.adminPinTries, 0x90, 0x00]),
+    '00CA00C4': () =>
+      Buffer.from([state.pinValidity, 0x7f, 0x7f, 0x7f, state.userPinTries, 0x00, state.adminPinTries, 0x90, 0x00]),
     '00CA00F9': () => Buffer.concat([state.kdfDo, OK]),
     '00CA006E': () =>
       Buffer.concat([applicationRelatedData(Buffer.concat([state.fingerprint, card.otherFingerprints])), OK]),
@@ -277,6 +309,9 @@ function answer(card: FakeSetupCardModel, header: string, data: Buffer): Buffer 
       publicKey === undefined ? NOT_FOUND : Buffer.concat([hexBytes('7F 49 43 86 41'), publicKey, OK]),
     '00200083': () => verify(state, data),
     '00240083': () => changeAdminPin(state, data),
+    '00200081': () => verifyUser(state, data),
+    '00E60000': () => terminate(state),
+    '00440000': () => CONDITIONS_NOT_SATISFIED,
   };
   const read = reads[header];
   if (read !== undefined) {

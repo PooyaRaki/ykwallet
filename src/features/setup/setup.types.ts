@@ -193,3 +193,12 @@ export interface SetupResult extends SetupCheck {
   /** The first step after the key import or generation that failed, or `undefined` when all succeeded. */
   readonly failedStep: KeySettingStepName | undefined;
 }
+
+/** Which danger box warns that the card is about to be wiped: before the final admin PIN try, or on a blocked card. */
+export type WipeWarningKind = 'lastTry' | 'blocked';
+
+/** How the admin PIN entry ended: the card accepted a PIN (the caller zeroes it), or the PIN is now blocked. */
+export type AdminPinEntry =
+  | { readonly kind: 'verified'; readonly adminPin: Buffer }
+  /** `warned` is `true` only when the try that blocked it was the one shown with the final-try warning. */
+  | { readonly kind: 'blocked'; readonly warned: boolean };

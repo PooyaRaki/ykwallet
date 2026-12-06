@@ -1,28 +1,23 @@
 import { painterFor } from '#src/terminal/painter.ts';
 import { EMOJI } from '#src/terminal/style.constants.ts';
 import { sectionHeading } from '#src/terminal/layout.ts';
-import type { CardInfo } from '#src/device/yubikey.types.ts';
 import { readMaskedInput } from '#src/terminal/tty-input.ts';
 import type { PromptIo } from '#src/terminal/terminal.types.ts';
 import { askYesNo } from '#src/features/setup/setup-confirm.ts';
 import { retryEntry } from '#src/features/setup/entry-retry.ts';
-import { confirmPinTries } from '#src/features/common/pin-tries.ts';
 import { PRINTABLE_ASCII } from '#src/terminal/terminal.constants.ts';
 import type { PinReference } from '#src/protocol/openpgp/card.types.ts';
 import { EntryRefusedError } from '#src/terminal/entry-refused-error.ts';
-import { isValidAdminPinLength } from '#src/protocol/openpgp/openpgp-validators.ts';
-import { PW3_MAX_LENGTH, DEFAULT_ADMIN_PIN } from '#src/protocol/openpgp/openpgp.constants.ts';
+import { DEFAULT_ADMIN_PIN } from '#src/protocol/openpgp/openpgp.constants.ts';
 import type { PinPlan, SettingsPlan, ConfirmedEntryRequest } from '#src/features/setup/setup.types.ts';
 import {
   NEW_PIN_RULES,
-  ADMIN_PIN_PROMPT,
   PASSPHRASE_TITLE,
   PASSPHRASE_REQUEST,
   PASSPHRASE_QUESTION,
   PASSPHRASE_MAX_LENGTH,
   ENTRIES_DIFFER_MESSAGE,
   PASSPHRASE_EXPLANATION,
-  ADMIN_PIN_LENGTH_MESSAGE,
   PASSPHRASE_LENGTH_MESSAGE,
   PASSPHRASE_NOT_ASCII_MESSAGE,
 } from '#src/features/setup/setup.constants.ts';
@@ -100,28 +95,6 @@ async function offerNewPin(reference: PinReference, required: boolean, io: Promp
 }
 
 /**
- * Reads the admin PIN already on the card once and checks its length (nothing is sent to the card).
- *
- * @param {PromptIo} io - The terminal to read from and the stream to print to.
- *
- * @returns {Promise<Buffer>} The admin PIN bytes; the caller must zero them. A refused PIN is zeroed already.
- * @throws {EntryRefusedError} If the PIN is not 8 to 127 bytes.
- * @throws {InputCancelledError} On Ctrl+C or Ctrl+D.
- */
-async function readAdminPin(io: PromptIo): Promise<Buffer> {
-  const adminPin = await readMaskedInput(io.terminal, io.stderr, {
-    prompt: ADMIN_PIN_PROMPT,
-    label: 'Admin PIN',
-    maxBytes: PW3_MAX_LENGTH,
-  });
-  if (!isValidAdminPinLength(adminPin.length)) {
-    adminPin.fill(0);
-    throw new EntryRefusedError(ADMIN_PIN_LENGTH_MESSAGE);
-  }
-  return adminPin;
-}
-
-/**
  * Reads a new PIN twice and checks its length and that it is not the factory PIN.
  *
  * @param {PinReference} reference - Which PIN is being chosen.
@@ -149,23 +122,19 @@ export async function readNewPin(reference: PinReference, io: PromptIo): Promise
 }
 
 /**
- * Collects the PINs: the admin PIN on the card, then a new admin PIN and a new user PIN. Each new PIN is asked for
- * (default yes), or required without asking when the KDF is turned on; a new admin PIN is also required when the
- * factory admin PIN was typed. A refused entry (wrong length, mismatch, factory default) can be typed again, 3
- * attempts in all; a wrong admin PIN is only found by the card, when it is written.
+ * Collects the new PINs, given the admin PIN the card has accepted. Each new PIN is asked for (default yes), or
+ * required without asking when the KDF is turned on; a new admin PIN is also required when the factory admin PIN was
+ * typed. A refused entry (wrong length, mismatch, factory default) can be typed again, 3 attempts in all.
  *
- * @param {CardInfo} info - What the card reports now (admin PIN tries left).
+ * @param {Buffer} adminPin - The admin PIN the card accepted; it becomes part of the plan, or is zeroed on a throw.
  * @param {SettingsPlan} settings - The chosen settings; turning on the KDF forces both new PINs.
  * @param {PromptIo} io - The terminal to read from and the stream to print to.
  *
  * @returns {Promise<PinPlan>} The PINs; the caller must zero every buffer in it. On a throw, all are zeroed already.
- * @throws {Error} If the admin PIN is blocked or the last try is not confirmed, or an entry is refused 3 times (or
- * refused and the user declines to try again).
+ * @throws {Error} If an entry is refused 3 times.
  * @throws {InputCancelledError} On Ctrl+C or Ctrl+D.
  */
-export async function readPinPlan(info: CardInfo, settings: SettingsPlan, io: PromptIo): Promise<PinPlan> {
-  await confirmPinTries(info.adminPinTriesLeft, io, 'admin');
-  const adminPin = await retryEntry(() => readAdminPin(io), io);
+export async function readPinPlan(adminPin: Buffer, settings: SettingsPlan, io: PromptIo): Promise<PinPlan> {
   let newAdminPin: Buffer | undefined;
   try {
     const isFactoryAdminPin = adminPin.equals(Buffer.from(DEFAULT_ADMIN_PIN));

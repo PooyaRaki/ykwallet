@@ -5,6 +5,8 @@ import { EMOJI } from '#src/terminal/style.constants.ts';
 import { readVisibleLine } from '#src/terminal/tty-input.ts';
 import type { PromptIo } from '#src/terminal/terminal.types.ts';
 import { YES_NO_ANSWERS } from '#src/terminal/terminal.constants.ts';
+import { InvalidAnswerError } from '#src/terminal/invalid-answer-error.ts';
+import { WIPE_QUESTION } from '#src/features/setup/card-reset.constants.ts';
 import {
   OVERWRITE_ANSWER,
   OVERWRITE_PROMPT,
@@ -54,5 +56,25 @@ export async function confirmOverwrite(address: Address, io: PromptIo): Promise<
   });
   if (answer !== OVERWRITE_ANSWER) {
     throw new Error(SETUP_ABORTED_MESSAGE);
+  }
+}
+
+/**
+ * Asks whether to wipe a card whose admin PIN is blocked. Only `y` or `Y` wipes; `n`, Enter and any other character
+ * mean no.
+ *
+ * @param {PromptIo} io - The terminal to read from and the stream to print to.
+ *
+ * @returns {Promise<boolean>} `true` only for `y` or `Y`.
+ * @throws {InputCancelledError} On Ctrl+C or Ctrl+D.
+ */
+export async function confirmWipe(io: PromptIo): Promise<boolean> {
+  try {
+    return await askYesNo(WIPE_QUESTION, false, io);
+  } catch (error) {
+    if (error instanceof InvalidAnswerError) {
+      return false;
+    }
+    throw error;
   }
 }

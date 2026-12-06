@@ -38,6 +38,7 @@ describe('runSetupCommand with a key generated on the card', () => {
     expect(stdout).toBe(`${slotAddress(card)}\n`);
     expect(writeHeaders(card.headers)).toEqual([
       VERIFY_PW3,
+      VERIFY_PW3,
       PUT_KDF,
       VERIFY_PW3,
       RESET_PW1,
@@ -82,19 +83,19 @@ describe('runSetupCommand with a key generated on the card, stopped or retried',
     expect(exitCode).toBe(1);
     expect(stdout).toBe('');
     expect(errorLines(stderr)).toEqual(['Error: Setup aborted by user']);
-    expect(writeHeaders(card.headers)).toEqual([]);
+    expect(writeHeaders(card.headers)).toEqual([VERIFY_PW3]);
   });
 
   it.each([
-    ['the origin question', 1],
-    ['the no-backup question', 7],
-  ])('exits 130 with nothing written on Ctrl+C at %s', async (_name, index) => {
+    ['the origin question', 1, []],
+    ['the no-backup question', 7, [VERIFY_PW3]],
+  ])('exits 130 with nothing written on Ctrl+C at %s', async (_name, index, checks) => {
     const { card, reader } = cardInReader();
     const typed = cardSetupAnswers(card.adminPin).with(index, '\u0003');
     const { exitCode, stdout } = await runSetup([], [[reader]], typed);
     expect(exitCode).toBe(130);
     expect(stdout).toBe('');
-    expect(writeHeaders(card.headers)).toEqual([]);
+    expect(writeHeaders(card.headers)).toEqual(checks);
   });
 
   it('generates the key on a retry, without asking, and prints its address', async () => {

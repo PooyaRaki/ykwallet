@@ -62,3 +62,18 @@ export const SETUP_WRITE_HEADER = {
 
 /** A numbered line of the seed grid, e.g. `1. legal`. */
 export const SEED_GRID_LINE = /\b\d+\.\s+[a-z]+/u;
+
+/** Responses (status words) of the fake setup card. */
+export const FAKE_CARD_RESPONSE = {
+  OK: Buffer.from([0x90, 0x00]),
+  SECURITY_NOT_SATISFIED: Buffer.from([0x69, 0x82]),
+  PIN_BLOCKED: Buffer.from([0x69, 0x83]),
+  WRONG_DATA: Buffer.from([0x6a, 0x80]),
+  MEMORY_FAILURE: Buffer.from([0x65, 0x81]),
+  NOT_FOUND: Buffer.from([0x6a, 0x88]),
+  CONDITIONS_NOT_SATISFIED: Buffer.from([0x69, 0x85]),
+  TERMINATED: Buffer.from([0x62, 0x85]),
+} as const;
+
+/** Tries a PIN of the fake setup card starts with, and gets back after a correct entry or a reset. */
+export const FAKE_PIN_TRIES = 3;

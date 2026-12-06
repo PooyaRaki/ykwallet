@@ -1,4 +1,5 @@
 // The `yarn setup` command. Read `runSetupCommand` (at the bottom) first: it lists the whole flow, step by step.
+import type { Hex } from 'viem';
 import { publicKeyToAddress } from 'viem/accounts';
 import { painterFor } from '#src/terminal/painter.ts';
 import { EMOJI } from '#src/terminal/style.constants.ts';
@@ -13,19 +14,22 @@ import type { Transmit } from '#src/protocol/apdu/apdu.types.ts';
 import { drawBox, sectionHeading } from '#src/terminal/layout.ts';
 import { askSettings } from '#src/features/setup/setup-choices.ts';
 import { withYubiKeySession } from '#src/device/yubikey-session.ts';
+import { resetOpenPgpCard } from '#src/features/setup/card-reset.ts';
 import { SETUP_COMMANDS } from '#src/protocol/apdu/apdu.constants.ts';
 import { installSignalHandlers } from '#src/terminal/signal-guard.ts';
 import { selectYubiKey } from '#src/features/common/key-selection.ts';
+import { showWipeWarning } from '#src/features/setup/wipe-warning.ts';
 import type { InteractivePhase } from '#src/terminal/terminal.types.ts';
-import { confirmOverwrite } from '#src/features/setup/setup-confirm.ts';
-import { PIN_TRIES_COPY } from '#src/features/common/common.constants.ts';
+import { readCheckedAdminPin } from '#src/features/setup/admin-pin-entry.ts';
 import { formatFirmware, isFirmwareOlderThan } from '#src/device/firmware.ts';
 import { createMnemonic, deriveSigningKey } from '#src/features/setup/seed.ts';
-import type { CardInfo, SelectableYubiKey } from '#src/device/yubikey.types.ts';
 import { askKeyOrigin, confirmNoBackup } from '#src/features/setup/key-origin.ts';
 import { readPinPlan, askPassphrase } from '#src/features/setup/setup-secrets.ts';
+import { confirmWipe, confirmOverwrite } from '#src/features/setup/setup-confirm.ts';
 import { MIN_SAFE_FIRMWARE, DEFAULT_READER_TIMING } from '#src/device/yubikey.constants.ts';
 import { readSlotIdentity, discoverSetupCandidates } from '#src/device/yubikey-discovery.ts';
+import type { CardInfo, SlotIdentity, SelectableYubiKey } from '#src/device/yubikey.types.ts';
+import { RESET_PROGRESS, CARD_RESET_MESSAGE } from '#src/features/setup/card-reset.constants.ts';
 import type {
   PinPlan,
   KeyOrigin,
@@ -47,13 +51,14 @@ import {
   KEY_ON_CARD_PREFIX,
   SETTING_NOT_ON_ADVICE,
   SETTING_NOT_ON_SUFFIX,
+  SETUP_ABORTED_MESSAGE,
   POLICY_REMINDER_PREFIX,
   MILLISECONDS_PER_SECOND,
 } from '#src/features/setup/setup.constants.ts';
 
 /**
- * Refuses a card that setup must not write: another card than the one selected, firmware older than 5.7.0
- * (EUCLEAK), or a blocked admin PIN.
+ * Refuses a card that setup must not write: another card than the one selected, or firmware older than 5.7.0
+ * (EUCLEAK). A blocked admin PIN is not refused here: setup offers to wipe the card.
  *
  * @param {SelectableYubiKey} yubiKey - The YubiKey selected during discovery.
  * @param {CardInfo} info - What the card in the session reports.
@@ -72,9 +77,41 @@ function assertCardCanBeSetUp(yubiKey: SelectableYubiKey, info: CardInfo): void 
         `YubiKey with firmware ${formatFirmware(MIN_SAFE_FIRMWARE)} or later`,
     );
   }
-  if (info.adminPinTriesLeft === 0) {
-    throw new Error(PIN_TRIES_COPY.admin.blockedMessage);
+}
+
+/**
+ * Wipes the card's OpenPGP app, with signals held back so it cannot stop half way, then ends the run: setup stops and
+ * the user runs it again on the blank card.
+ *
+ * @param {Transmit} transmit - Sends one raw APDU to the card in the session.
+ * @param {SetupSessionContext} context - Random source, terminal and signal deferral.
+ *
+ * @returns {Promise<never>} Never: it always throws.
+ * @throws {Error} `CARD_RESET_MESSAGE` once the card is wiped, or why the reset failed.
+ */
+async function wipeCard(transmit: Transmit, context: SetupSessionContext): Promise<never> {
+  context.io.stderr.write(`  ${EMOJI.step} ${RESET_PROGRESS}\n`);
+  await context.deferWhile(() => resetOpenPgpCard(transmit, context.random));
+  throw new Error(CARD_RESET_MESSAGE);
+}
+
+/**
+ * Shows the blocked-PIN warning and wipes the card only if the user answers `y`.
+ *
+ * @param {Transmit} transmit - Sends one raw APDU to the card in the session.
+ * @param {Hex | undefined} address - Address of the key in the signature slot, or `undefined` for an empty slot.
+ * @param {SetupSessionContext} context - Random source, terminal and signal deferral.
+ *
+ * @returns {Promise<never>} Never: it always throws.
+ * @throws {Error} `SETUP_ABORTED_MESSAGE` on any answer but `y`, else as {@link wipeCard}.
+ * @throws {InputCancelledError} On Ctrl+C or Ctrl+D.
+ */
+async function offerWipe(transmit: Transmit, address: Hex | undefined, context: SetupSessionContext): Promise<never> {
+  showWipeWarning('blocked', address, context.io);
+  if (!(await confirmWipe(context.io))) {
+    throw new Error(SETUP_ABORTED_MESSAGE);
   }
+  return await wipeCard(transmit, context);
 }
 
 /**
@@ -155,7 +192,7 @@ async function prepareKey(origin: KeyOrigin, context: SetupSessionContext): Prom
  *
  * @param {Transmit} transmit - Sends one raw APDU to the card in the session.
  * @param {SetupSessionContext} context - Random source, clock, terminal and signal handlers.
- * @param {CardInfo} info - What the card reported at the start of the session.
+ * @param {SlotIdentity} slot - What the card reported at the start of the session, and the key in its slot.
  * @param {SetupChoices} choices - Where to make the key, and the settings to switch on.
  *
  * @returns {Promise<SetupResult>} The new key's address, the step that failed after the key or the chosen setting
@@ -166,11 +203,16 @@ async function prepareKey(origin: KeyOrigin, context: SetupSessionContext): Prom
 async function createAndWriteKey(
   transmit: Transmit,
   context: SetupSessionContext,
-  info: CardInfo,
+  slot: SlotIdentity,
   choices: SetupChoices,
 ): Promise<SetupResult> {
   const { origin, settings } = choices;
-  const pins = await readPinPlan(info, settings, context.io);
+  const { info } = slot;
+  const entry = await readCheckedAdminPin(transmit, info, slot.address, context.io);
+  if (entry.kind === 'blocked') {
+    return entry.warned ? await wipeCard(transmit, context) : await offerWipe(transmit, slot.address, context);
+  }
+  const pins = await readPinPlan(entry.adminPin, settings, context.io);
   let keySource: KeySource | undefined;
   try {
     keySource = await prepareKey(origin, context);
@@ -200,14 +242,17 @@ async function createAndWriteKey(
  */
 async function setUpInSession(transmit: Transmit, context: SetupSessionContext): Promise<SetupResult> {
   const { io } = context;
-  const { info, address } = await readSlotIdentity(transmit);
-  assertCardCanBeSetUp(context.yubiKey, info);
-  if (address !== undefined) {
-    await confirmOverwrite(address, io);
+  const slot = await readSlotIdentity(transmit);
+  assertCardCanBeSetUp(context.yubiKey, slot.info);
+  if (slot.info.adminPinTriesLeft === 0) {
+    return await offerWipe(transmit, slot.address, context);
+  }
+  if (slot.address !== undefined) {
+    await confirmOverwrite(slot.address, io);
   }
   const origin = await askKeyOrigin(io);
-  const settings = await askSettings(info, io);
-  return await createAndWriteKey(transmit, context, info, { origin, settings });
+  const settings = await askSettings(slot.info, io);
+  return await createAndWriteKey(transmit, context, slot, { origin, settings });
 }
 
 /**

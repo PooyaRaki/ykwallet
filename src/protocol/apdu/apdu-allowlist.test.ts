@@ -84,13 +84,23 @@ describe('per-session allowlists', () => {
     expect(() => assertAllowedApdu(apduFor(entry), SIGN_COMMANDS)).toThrow('APDU not allowed');
   });
 
+  it('setup refuses PSO:CDS', () => {
+    expect(() => assertAllowedApdu(hexBytes('00 2A 9E 9A'), SETUP_COMMANDS)).toThrow('APDU not allowed');
+  });
+
   it.each([
     ['VERIFY PW1', '00 20 00 81'],
-    ['PSO:CDS', '00 2A 9E 9A'],
     ['TERMINATE DF', '00 E6 00 00'],
     ['ACTIVATE FILE', '00 44 00 00'],
-  ])('setup refuses %s', (_name, header) => {
-    expect(() => assertAllowedApdu(hexBytes(header), SETUP_COMMANDS)).toThrow('APDU not allowed');
+  ])('setup allows %s, for the card reset', (_name, header) => {
+    expect(() => assertAllowedApdu(hexBytes(header), SETUP_COMMANDS)).not.toThrow();
+  });
+
+  it.each([
+    ['TERMINATE DF', '00 E6 00 00'],
+    ['ACTIVATE FILE', '00 44 00 00'],
+  ])('sign refuses %s', (_name, header) => {
+    expect(() => assertAllowedApdu(hexBytes(header), SIGN_COMMANDS)).toThrow('APDU not allowed');
   });
 
   it('setup allows GENERATE for the signature key', () => {

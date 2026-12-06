@@ -5,7 +5,7 @@ import { visiblePrompt } from '#src/testing/screen-text.ts';
 import { fakePin, fakeAddress } from '#src/testing/faker.ts';
 import { InputCancelledError } from '#src/terminal/input-cancelled-error.ts';
 import { failureOf, runPrompt, successOf } from '#src/testing/prompt-run.ts';
-import { askYesNo, confirmOverwrite } from '#src/features/setup/setup-confirm.ts';
+import { askYesNo, confirmWipe, confirmOverwrite } from '#src/features/setup/setup-confirm.ts';
 
 describe('askYesNo', () => {
   const question = faker.lorem.sentence();
@@ -64,6 +64,28 @@ describe('confirmOverwrite', () => {
 
   it('cancels on Ctrl+D', async () => {
     const result = await runPrompt(['\u0004'], (io) => confirmOverwrite(address, io));
+    expect(failureOf(result)).toBeInstanceOf(InputCancelledError);
+  });
+});
+
+describe('confirmWipe', () => {
+  it.each(['y', 'Y'])('wipes on %s', async (answer) => {
+    const result = await runPrompt([`${answer}\r`], (io) => confirmWipe(io));
+    expect(successOf(result)).toBe(true);
+    expect(result.screen).toContain('(y/N)');
+  });
+
+  it.each(['n', 'N', ''])('keeps the card on %j', async (answer) => {
+    expect(successOf(await runPrompt([`${answer}\r`], (io) => confirmWipe(io)))).toBe(false);
+  });
+
+  it('keeps the card on any other character', async () => {
+    const other = faker.helpers.arrayElement('abcdefghijklmopqrstuvwxz0123456789'.split(''));
+    expect(successOf(await runPrompt([`${other}\r`], (io) => confirmWipe(io)))).toBe(false);
+  });
+
+  it('cancels on Ctrl+C', async () => {
+    const result = await runPrompt(['\u0003'], (io) => confirmWipe(io));
     expect(failureOf(result)).toBeInstanceOf(InputCancelledError);
   });
 });

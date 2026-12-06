@@ -12,6 +12,8 @@ export const OPENPGP_INS = {
   PUT_DATA_ODD: 0xdb,
   CHANGE_REFERENCE_DATA: 0x24,
   RESET_RETRY_COUNTER: 0x2c,
+  TERMINATE_DF: 0xe6,
+  ACTIVATE_FILE: 0x44,
 } as const;
 
 /** P1/P2 parameters for the OpenPGP commands this tool sends. */
@@ -25,7 +27,11 @@ export const OPENPGP_PARAMS = {
   PUT_DATA_KEY_IMPORT: [0x3f, 0xff],
   CHANGE_PW3: [0x00, 0x83],
   RESET_PW1: [0x02, 0x81],
+  RESET_APPLICATION: [0x00, 0x00],
 } as const;
+
+/** Length in bytes of the random data a deliberately wrong VERIFY sends: a valid length for both PW1 and PW3. */
+export const WRONG_PIN_LENGTH = 8;
 
 /** P1 of GET DATA for a simple data object (P2 carries the tag). */
 export const GET_DATA_P1 = 0x00;

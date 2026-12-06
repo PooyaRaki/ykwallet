@@ -18,13 +18,3 @@ export interface CliDependencies {
   /** Reader wait timings (defaults to the production values). */
   readonly timing?: ReaderTiming;
 }
-
-/** The wording of the PIN tries check for one PIN. */
-export interface PinTriesCopy {
-  /** Label of the line that prints the tries left (a colon and the number follow). */
-  readonly triesLabel: string;
-  /** Refusal when no tries are left. */
-  readonly blockedMessage: string;
-  /** Prompt that asks for `yes` when one try is left. */
-  readonly lastTryPrompt: string;
-}

@@ -105,6 +105,8 @@ export interface FakeSetupCardOptions {
   readonly adminPin?: Buffer;
   /** A KDF-DO already on the card; its initial hashes become the PINs (the factory PINs under that KDF). */
   readonly kdfDo?: Buffer;
+  /** Remaining user PIN tries; 3 by default. */
+  readonly userPinTries?: number;
   /** Remaining admin PIN tries; 3 by default. */
   readonly adminPinTries?: number;
   /** Firmware version bytes (GET VERSION response without the status word), hex; `05 07 02` by default. */
@@ -134,6 +136,9 @@ export interface FakeSetupCardState {
   /** What the user PIN verifier was last set to. */
   userVerifier: Buffer;
   adminPinTries: number;
+  userPinTries: number;
+  /** TERMINATE DF was accepted; only SELECT and ACTIVATE FILE are answered until ACTIVATE FILE. */
+  terminated: boolean;
   /** PW3 has been verified since the last PIN or KDF change. */
   adminVerified: boolean;
   kdfDo: Buffer;

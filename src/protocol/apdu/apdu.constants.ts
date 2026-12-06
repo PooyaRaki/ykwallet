@@ -33,6 +33,12 @@ export const SW = {
   LOW_NIBBLE: 0x0f,
 } as const;
 
+/** Status word 6983: authentication method blocked (the PIN has no tries left). */
+export const PIN_BLOCKED_STATUS_WORD = 0x69_83;
+
+/** Status word 6982: security status not satisfied. Some cards answer a VERIFY on a blocked PIN with it. */
+export const SECURITY_STATUS_NOT_SATISFIED = 0x69_82;
+
 /** Most GET RESPONSE follow-ups accepted for one command; a hostile card could otherwise chain forever. */
 export const MAX_CHAINED_RESPONSES = 8;
 
@@ -84,8 +90,9 @@ export const SIGN_COMMANDS: readonly AllowedCommand[] = [
 ];
 
 /**
- * The commands `setup` may send: the read-only list plus what it takes to provision the signature key and set the
- * PINs. It cannot verify PW1 or sign, and it cannot generate a key, terminate or activate the card.
+ * The commands `setup` may send: the read-only list plus what it takes to provision the signature key, set the PINs
+ * and reset a card whose admin PIN is blocked (VERIFY PW1, TERMINATE DF, ACTIVATE FILE). It cannot sign, and it can
+ * generate only the signature key.
  */
 export const SETUP_COMMANDS: readonly AllowedCommand[] = [
   ...READ_COMMANDS,
@@ -111,6 +118,12 @@ export const SETUP_COMMANDS: readonly AllowedCommand[] = [
   { ins: 0x24, p1: 0x00, p2: 0x83 },
   /** RESET RETRY COUNTER with the admin PIN, setting a new PW1. */
   { ins: 0x2c, p1: 0x02, p2: 0x81 },
+  /** VERIFY PW1, sent only with random data, to block the user PIN before a card reset. */
+  { ins: 0x20, p1: 0x00, p2: 0x81 },
+  /** TERMINATE DF: the first half of the OpenPGP reset, accepted once the admin PIN is blocked. */
+  { ins: 0xe6, p1: 0x00, p2: 0x00 },
+  /** ACTIVATE FILE: the second half of the OpenPGP reset, restoring the factory state. */
+  { ins: 0x44, p1: 0x00, p2: 0x00 },
 ];
 
 /** Offsets of the header bytes in an encoded command APDU. */

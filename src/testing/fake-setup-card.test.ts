@@ -1,6 +1,8 @@
+import { faker } from '@faker-js/faker';
 import { publicKeyToAddress } from 'viem/accounts';
 import { hexBytes } from '#src/testing/hex-bytes.ts';
 import { expect, describe, test as it } from 'vitest';
+import { readCardInfo } from '#src/device/card-info.ts';
 import { bufferToHex } from '#src/shared/encoding/hex.ts';
 import { fakeSetupCard } from '#src/testing/fake-setup-card.ts';
 import { readSlotIdentity } from '#src/device/yubikey-discovery.ts';
@@ -34,7 +36,7 @@ describe('fakeSetupCard', () => {
 
   it('refuses an APDU that is not on the setup allowlist', async () => {
     const card = fakeSetupCard();
-    await expect(card.transmit(apdu('00 20 00 81', fakeBytes(6)))).rejects.toThrow('APDU not allowed');
+    await expect(card.transmit(apdu('00 2A 9E 9A', fakeBytes(32)))).rejects.toThrow('APDU not allowed');
     expect(card.headers).toEqual([]);
   });
 
@@ -88,5 +90,54 @@ describe('fakeSetupCard with a KDF-DO', () => {
 
   it('refuses to start with a KDF-DO that has no initial PIN hashes', () => {
     expect(() => fakeSetupCard({ kdfDo: hexBytes('81 01 00') })).toThrow('initial PIN hashes');
+  });
+});
+
+describe('fakeSetupCard user PIN', () => {
+  it('counts wrong user PINs down to blocked', async () => {
+    const userPinTries = faker.number.int({ min: 1, max: 3 });
+    const card = fakeSetupCard({ userPinTries });
+    for (let left = userPinTries - 1; left >= 0; left -= 1) {
+      expect(await card.transmit(apdu('00 20 00 81', fakeBytes(8)))).toEqual(Buffer.from([0x63, 0xc0 | left]));
+    }
+    expect(await card.transmit(apdu('00 20 00 81', fakeBytes(8)))).toEqual(hexBytes('69 83'));
+    expect((await readCardInfo(card.transmit)).pinTriesLeft).toBe(0);
+  });
+});
+
+describe('fakeSetupCard reset', () => {
+  it('refuses TERMINATE DF while the admin PIN has tries left', async () => {
+    const card = fakeSetupCard({ adminPinTries: faker.number.int({ min: 1, max: 3 }) });
+    expect(await card.transmit(hexBytes('00 E6 00 00'))).toEqual(hexBytes('69 82'));
+  });
+
+  it('refuses ACTIVATE FILE on a card that is not terminated', async () => {
+    const card = fakeSetupCard({ adminPinTries: 0 });
+    expect(await card.transmit(hexBytes('00 44 00 00'))).toEqual(hexBytes('69 85'));
+  });
+
+  it('answers only SELECT and ACTIVATE FILE while terminated', async () => {
+    const card = fakeSetupCard({ adminPinTries: 0 });
+    expect(await card.transmit(hexBytes('00 E6 00 00'))).toEqual(hexBytes('90 00'));
+    expect(await card.transmit(hexBytes('00 CA 00 C4 00'))).toEqual(hexBytes('62 85'));
+    expect(await card.transmit(apdu('00 A4 04 00', hexBytes('D2 76 00 01 24 01')))).toEqual(hexBytes('90 00'));
+  });
+
+  it('comes back in the factory state after TERMINATE DF and ACTIVATE FILE', async () => {
+    const card = fakeSetupCard({
+      adminPinTries: 0,
+      userPinTries: faker.number.int({ min: 0, max: 3 }),
+      publicKey: fakePublicKey(),
+      kdfDo: createKdfDo(fakeBytes).encoded,
+      uif: hexBytes('02 20'),
+      pinOnce: true,
+    });
+    await card.transmit(hexBytes('00 E6 00 00'));
+    expect(await card.transmit(hexBytes('00 44 00 00'))).toEqual(hexBytes('90 00'));
+    const { info, address } = await readSlotIdentity(card.transmit);
+    expect(address).toBeUndefined();
+    expect(info).toMatchObject({ pinTriesLeft: 3, adminPinTriesLeft: 3, kdf: { kind: 'none' } });
+    expect(info).toMatchObject({ signatureTouchPolicy: 'off', pinValidForMultipleSignatures: true });
+    expect(await card.transmit(apdu('00 20 00 83', Buffer.from(DEFAULT_ADMIN_PIN)))).toEqual(hexBytes('90 00'));
   });
 });

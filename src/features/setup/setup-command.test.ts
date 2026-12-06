@@ -22,7 +22,6 @@ import {
   plainSetupAnswers,
 } from '#src/testing/setup-run.ts';
 import {
-  WRITE_STEP,
   SETUP_USAGE,
   ADDRESS_TITLE,
   KDF_ALREADY_ON,
@@ -30,7 +29,6 @@ import {
   SAFE_OWNER_NOTE,
   ADMIN_PIN_PROMPT,
   OVERWRITE_PROMPT,
-  PINS_UNCHANGED_NOTE,
   POLICY_REMINDER_PREFIX,
 } from '#src/features/setup/setup.constants.ts';
 
@@ -85,6 +83,7 @@ describe('runSetupCommand', () => {
     expect(stderr.split(POLICY_REMINDER_PREFIX)).toHaveLength(2);
     expect(card.state.uif).toEqual(Buffer.from([0x02, 0x20]));
     expect(writeHeaders(card.headers)).toEqual([
+      VERIFY_PW3,
       VERIFY_PW3,
       PUT_KDF,
       VERIFY_PW3,
@@ -169,18 +168,6 @@ describe('runSetupCommand refusals before any write', () => {
     expect(contexts).toEqual([]);
   });
 
-  it('refuses a blocked admin PIN before asking anything after the selection', async () => {
-    const { card, reader } = cardInReader({ adminPinTries: 0 });
-    const { exitCode, stderr } = await runSetup([], [[reader]], plainSetupAnswers(card.adminPin));
-    expect(exitCode).toBe(1);
-    expect(stderr).not.toContain(SETTINGS_TITLE);
-    expect(stderr).not.toContain(ADMIN_PIN_PROMPT);
-    expect(errorLines(stderr)).toEqual([
-      'Error: The admin PIN is blocked; the card can only be reset (outside this tool)',
-    ]);
-    expect(writeHeaders(card.headers)).toEqual([]);
-  });
-
   it('refuses firmware older than 5.7.0 before asking anything after the selection', async () => {
     const { card, reader } = cardInReader({ firmware: '05 04 03' });
     const { exitCode, stderr } = await runSetup([], [[reader]], plainSetupAnswers(card.adminPin));
@@ -193,19 +180,14 @@ describe('runSetupCommand refusals before any write', () => {
     expect(writeHeaders(card.headers)).toEqual([]);
   });
 
-  it('stops after a wrong admin PIN with one error line giving the tries left, and no PUT DATA', async () => {
+  it('asks again at once after a wrong admin PIN, before the seed, and sets the card up', async () => {
     const { card, reader } = cardInReader();
-    const typed = plainSetupAnswers(Buffer.from(fakeNewPin('admin')));
+    const typed = plainSetupAnswers(card.adminPin).toSpliced(3, 0, `${fakeNewPin('admin')}\r`);
     const { exitCode, stdout, stderr } = await runSetup([], [[reader]], typed);
-    expect(exitCode).toBe(1);
-    expect(stdout).toBe('');
-    const [line, ...others] = errorLines(stderr);
-    expect(others).toEqual([]);
-    expect(line).toBe(
-      `Error: Setup stopped at the ${WRITE_STEP.verifyAdminPin.name}: Admin PIN failed (SW=63C2: wrong PIN, 2 tries ` +
-        `left). ${PINS_UNCHANGED_NOTE}`,
-    );
-    expect(writeHeaders(card.headers)).toEqual([VERIFY_PW3]);
+    expect(exitCode).toBe(0);
+    expect(stdout).toBe(`${slotAddress(card)}\n`);
+    expect(stderr.indexOf('Wrong admin PIN')).toBeLessThan(stderr.indexOf('Recovery phrase'));
+    expect(card.state.adminPinTries).toBe(3);
   });
 });
 
@@ -216,7 +198,7 @@ describe('runSetupCommand seed display', () => {
     const { exitCode, stdout, stderr } = await runSetup([], [[reader]], typed);
     expect(exitCode).toBe(130);
     expect(stdout).toBe('');
-    expect(writeHeaders(card.headers)).toEqual([]);
+    expect(writeHeaders(card.headers)).toEqual([VERIFY_PW3]);
     expect(afterClear(stderr)).not.toContain(seedOnScreen(stderr));
   });
 
