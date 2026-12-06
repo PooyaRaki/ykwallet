@@ -1,0 +1,6 @@
+{
+  "name": "fsevents",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Empty stand-in for fsevents, the optional macOS file watcher of Vite and Vitest. package.json resolutions point fsevents here so the install drops it and node-gyp, its build tool. Vite falls back to fs.watch without it, and only watch mode uses it."
+}
