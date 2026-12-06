@@ -29,6 +29,11 @@ jobs:
             command: yarn dedupe --check
           - name: test
             command: yarn run coverage
+          # Builds the bundle twice and fails if any byte differs, then checks that it starts and resolves its imports.
+          - name: build
+            command: >-
+              yarn build && sha256sum dist/* > "$RUNNER_TEMP/dist.sha256" && yarn build &&
+              sha256sum -c "$RUNNER_TEMP/dist.sha256" && node dist/yksafe.js --version && node dist/yksafe.js --help
 
     steps:
       - name: Checkout
