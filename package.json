@@ -17,7 +17,7 @@
     "ci:biome": "biome ci --error-on-warnings .",
     "audit": "yarn npm audit --all --recursive --severity high",
     "format": "biome format --write .",
-    "check": "biome check --error-on-warnings . && tsc --noEmit && yarn coverage",
+    "check": "yarn dedupe --check && biome check --error-on-warnings . && tsc --noEmit && yarn coverage",
     "fix": "biome check --write .",
     "test": "vitest run",
     "coverage": "vitest run --coverage"

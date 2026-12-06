@@ -25,6 +25,8 @@ jobs:
             command: yarn run ci:biome
           - name: audit
             command: yarn run audit
+          - name: dedupe
+            command: yarn dedupe --check
           - name: test
             command: yarn run coverage
 
