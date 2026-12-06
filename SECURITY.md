@@ -55,10 +55,11 @@ What the tool does about each:
 
 ## The PIN
 
-The PIN is read from the raw terminal into a Buffer, without echo, and is never turned into a string. It never
-appears in argv, the environment, output or error messages. The tool zeroes the PIN buffer, the KDF intermediates and
-the encoded VERIFY APDU as soon as it has used them. This is best effort: the JavaScript runtime and the native PC/SC
-layers may hold copies that the tool cannot reach.
+The PIN is read from the raw terminal into a Buffer, without echo, and is never turned into a string. A control key
+typed into it (Tab, Esc, an arrow, a Ctrl key) stops the entry before anything is sent, so a stray key cannot turn the
+right PIN into a wrong one that costs a try. It never appears in argv, the environment, output or error messages. The
+tool zeroes the PIN buffer, the KDF intermediates and the encoded VERIFY APDU as soon as it has used them. This is best
+effort: the JavaScript runtime and the native PC/SC layers may hold copies that the tool cannot reach.
 
 **The VERIFY command sends the PIN to the card in plaintext over PC/SC and USB.** If the card has the OpenPGP KDF
 enabled, the tool sends a salted, iterated hash of the PIN instead (iterated and salted S2K, with SHA-256 or SHA-512),
