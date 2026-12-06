@@ -28,14 +28,14 @@ Nothing is written to the card before step 9.
 3. **Confirm an overwrite.** If the slot holds a key, setup shows its address and warns that the key is destroyed for
    good, so any Safe with that owner loses this signer. Type `overwrite` to go on; anything else aborts.
 4. **Choose where to create the key:** `1` or `2` from the table above. There is no default.
-5. **Choose the card settings.** It asks `y/N` for each one not already on: PIN hashing (KDF) and a PIN valid for one
-   signature. Touch `fixed` for every signature is not asked: setup always sets it (it cannot be turned off without
-   deleting the key).
+5. **Choose the card settings.** It asks `y/N` for a PIN valid for one signature, unless it is already on. Two
+   settings are not asked: setup always turns on PIN hashing (KDF), and always sets touch `fixed` for every signature
+   (it cannot be turned off without deleting the key).
 6. **Enter the PINs.** Type the admin PIN (with one try left, type `yes` first). Setup then offers to set a new admin
-   PIN and a new user PIN. A new admin PIN (8 to 127 bytes, not `12345678`) is required if yours is the default or you
-   turned on the KDF; a new user PIN (6 to 127 bytes, not `123456`) is required with the KDF. The old user PIN is not
-   needed. A refused entry (wrong length, a mismatch, a factory PIN) is asked again at once, up to 3 attempts. A wrong admin
-   PIN is only caught by the card, in step 9.
+   PIN and a new user PIN. A new admin PIN (8 to 127 bytes, not `12345678`) is required if yours is the default or
+   setup turns on the KDF in this run; a new user PIN (6 to 127 bytes, not `123456`) is required when setup turns on
+   the KDF. The old user PIN is not needed. A refused entry (wrong length, a mismatch, a factory PIN) is asked again at
+   once, up to 3 attempts. A wrong admin PIN is only caught by the card, in step 9.
 7. **Add a passphrase (option 1, optional).** It is never stored, not even on the card: without it the 24 words are
    useless, and if you forget it the backup is worthless. Keep it apart from the paper. Printable ASCII, 1 to 256
    bytes.

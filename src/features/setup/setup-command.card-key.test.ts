@@ -18,6 +18,9 @@ import {
 } from '#src/features/setup/setup.constants.ts';
 
 const {
+  PUT_KDF,
+  RESET_PW1,
+  CHANGE_PW3,
   VERIFY_PW3,
   PUT_ATTRIBUTES,
   GENERATE,
@@ -34,6 +37,11 @@ describe('runSetupCommand with a key generated on the card', () => {
     expect(card.state.publicKey).toBeDefined();
     expect(stdout).toBe(`${slotAddress(card)}\n`);
     expect(writeHeaders(card.headers)).toEqual([
+      VERIFY_PW3,
+      PUT_KDF,
+      VERIFY_PW3,
+      RESET_PW1,
+      CHANGE_PW3,
       VERIFY_PW3,
       PUT_ATTRIBUTES,
       GENERATE,

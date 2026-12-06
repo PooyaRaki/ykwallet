@@ -7,6 +7,8 @@ import { askYesNo } from '#src/features/setup/setup-confirm.ts';
 import type { SettingCopy, SettingsPlan } from '#src/features/setup/setup.types.ts';
 import {
   SETTING_COPY,
+  KDF_ALREADY_ON,
+  KDF_WILL_BE_ON,
   SETTINGS_TITLE,
   TOUCH_ALREADY_FIXED,
   TOUCH_WILL_BE_FIXED,
@@ -40,8 +42,9 @@ async function offer(isOn: boolean, copy: SettingCopy, io: PromptIo): Promise<bo
 }
 
 /**
- * Collects which card settings to switch on. Settings already on are listed and not asked. The touch policy is never
- * asked: it is set to `fixed` unless the card already has it. Nothing is written yet.
+ * Collects which card settings to switch on. Settings already on are listed and not asked. The KDF and the touch
+ * policy are never asked: the KDF is turned on and the touch policy set to `fixed` unless the card already has them.
+ * Nothing is written yet.
  *
  * @param {CardInfo} info - What the card reports now.
  * @param {PromptIo} io - The terminal to read from and the stream to print to.
@@ -51,7 +54,8 @@ async function offer(isOn: boolean, copy: SettingCopy, io: PromptIo): Promise<bo
  */
 export async function askSettings(info: CardInfo, io: PromptIo): Promise<SettingsPlan> {
   io.stderr.write(sectionHeading(`${EMOJI.settings} ${SETTINGS_TITLE}`, painterFor(io.stderr)));
-  const enableKdf = await offer(info.kdf.kind !== 'none', SETTING_COPY.kdf, io);
+  const enableKdf: boolean = info.kdf.kind === 'none';
+  note(enableKdf ? KDF_WILL_BE_ON : KDF_ALREADY_ON, io);
   const setTouchFixed = info.signatureTouchPolicy !== 'fixed';
   note(setTouchFixed ? TOUCH_WILL_BE_FIXED : TOUCH_ALREADY_FIXED, io);
   const setPinOnce = await offer(!info.pinValidForMultipleSignatures, SETTING_COPY.pinOnce, io);

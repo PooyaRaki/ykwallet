@@ -20,8 +20,8 @@ right after the write it checks that PIN, hashed with the new KDF. Nothing has c
 
 1. Reset the card. Set a **non-default** admin PIN with gpg (`gpg --card-edit`, `admin`, `passwd`, option 3). Write
    it down.
-2. Run `yarn setup`. Choose `y` for the KDF, and answer the other questions as you like. Type the non-default admin PIN
-   when asked. Choose new PINs.
+2. Run `yarn setup`. It turns the KDF on without asking; answer the other questions as you like. Type the
+   non-default admin PIN when asked. Choose new PINs.
 3. Expected if the assumption is right: setup completes, prints the address, exits `0`. `gpg --card-status` shows
    `KDF setting ......: on`, and the new admin and user PINs both work (for example, change one with `gpg`).
 4. If the admin PIN check right after the "Turning on PIN hashing (KDF)…" line fails, the assumption is wrong. Stop:
@@ -30,17 +30,16 @@ right after the write it checks that PIN, hashed with the new KDF. Nothing has c
 
 Record the result here before going on: the admin PIN is the factory default after the KDF write: yes / no.
 
-## 2. An empty card, every setting off
+## 2. An empty card, PIN once off
 
-1. Reset the card. Run `yarn setup`, answer `N` to every setting asked (KDF, PIN once), and `N` to the passphrase.
-   Setup says the touch policy will be set to fixed, without asking.
-   Choose new PINs when asked.
+1. Reset the card. Run `yarn setup`, answer `N` to the PIN once setting and `N` to the passphrase. Setup says the
+   KDF will be turned on and the touch policy set to fixed, without asking. Choose new PINs when asked (both are
+   required).
 2. Expected: the card is listed as `empty signature slot`, no overwrite question appears, and the address goes to
    stdout. Setup reminds you of the policy items that are still off (the PIN once, not the touch policy), and
    `ykman openpgp info` shows the signature touch policy as `Fixed`.
 3. `gpg --card-status` shows a signature key fingerprint (not all zeros) and the key attributes `secp256k1`.
-4. Reset the card first, then run it again from an empty card, this time with every setting on (`y` to KDF and
-   PIN once). Then
+4. Reset the card first, then run it again from an empty card, this time with `y` to PIN once. Then
    `gpg --card-status` shows `Signature PIN ....: forced`, `KDF setting ......: on`, and `ykman openpgp info` shows the
    signature touch policy as `Fixed`.
 5. `yarn sign` with a test transaction signs, and the signature recovers to the address setup printed. Compare the

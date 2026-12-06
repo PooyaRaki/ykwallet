@@ -6,20 +6,26 @@ import type { TouchPolicy } from '#src/protocol/openpgp/card.types.ts';
 import { fakeKdfOn, fakeCardInfo } from '#src/testing/fake-card-info.ts';
 import { InputCancelledError } from '#src/terminal/input-cancelled-error.ts';
 import { failureOf, runPrompt, successOf } from '#src/testing/prompt-run.ts';
-import { TOUCH_ALREADY_FIXED, TOUCH_WILL_BE_FIXED } from '#src/features/setup/setup.constants.ts';
+import {
+  KDF_ALREADY_ON,
+  KDF_WILL_BE_ON,
+  TOUCH_ALREADY_FIXED,
+  TOUCH_WILL_BE_FIXED,
+} from '#src/features/setup/setup.constants.ts';
 
 describe('askSettings', () => {
-  it('asks the KDF and the PIN once on a fresh card, and sets the touch policy without asking', async () => {
-    const result = await runPrompt(['y\r', '\r'], (io) => askSettings(fakeCardInfo(), io));
+  it('asks only the PIN once on a fresh card, and turns on the KDF and the touch policy without asking', async () => {
+    const result = await runPrompt(['\r'], (io) => askSettings(fakeCardInfo(), io));
     expect(successOf(result)).toEqual({ enableKdf: true, setTouchFixed: true, setPinOnce: false });
-    expect(result.screen).toContain('(y/N): y\n');
+    expect(result.screen).toContain(`${EMOJI.success} ${KDF_WILL_BE_ON}\n`);
     expect(result.screen).toContain(`${EMOJI.success} ${TOUCH_WILL_BE_FIXED}\n`);
+    expect(result.screen.match(/\(y\/N\)/gu)).toHaveLength(1);
     expect(result.screen).not.toContain('already on');
   });
 
   it('explains each setting', async () => {
-    const result = await runPrompt(['\r', '\r'], (io) => askSettings(fakeCardInfo(), io));
-    expect(result.screen).toContain('before it crosses USB');
+    const result = await runPrompt(['\r'], (io) => askSettings(fakeCardInfo(), io));
+    expect(result.screen).toContain('both PINs must be set again');
     expect(result.screen).toContain('cannot be turned off again without deleting the key');
     expect(result.screen).toContain('one signature only');
   });
@@ -37,17 +43,17 @@ describe('askSettings', () => {
     expect(result.screen).not.toContain('(y/N)');
   });
 
-  it('asks only for what is still off', async () => {
+  it('asks nothing about the KDF when it is already on', async () => {
     const info = fakeCardInfo({ kdf: fakeKdfOn() });
     const result = await runPrompt(['y\r'], (io) => askSettings(info, io));
     expect(successOf(result)).toEqual({ enableKdf: false, setTouchFixed: true, setPinOnce: true });
-    expect(result.screen.match(/already on/gu)).toHaveLength(1);
+    expect(result.screen).toContain(`${EMOJI.success} ${KDF_ALREADY_ON}\n`);
   });
 
   it('sets the touch policy to fixed whenever the card does not have fixed', async () => {
     const touch = faker.helpers.arrayElement<TouchPolicy>(['off', 'on', 'cached', 'cached-fixed', 'unknown']);
     const info = fakeCardInfo({ signatureTouchPolicy: touch });
-    const result = await runPrompt(['n\r', 'n\r'], (io) => askSettings(info, io));
+    const result = await runPrompt(['n\r'], (io) => askSettings(info, io));
     expect(successOf(result).setTouchFixed).toBe(true);
   });
 

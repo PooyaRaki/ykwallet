@@ -7,9 +7,9 @@ import { FakeReader } from '#src/testing/fake-reader.ts';
 import { FakeSignals } from '#src/testing/fake-signals.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import { fakeSetupCard } from '#src/testing/fake-setup-card.ts';
-import { fakeBytes, fakeReaderName } from '#src/testing/faker.ts';
 import { CLEAR_SCREEN } from '#src/features/setup/setup.constants.ts';
 import { runSetupCommand } from '#src/features/setup/setup-command.ts';
+import { fakeBytes, fakeNewPin, fakeReaderName } from '#src/testing/faker.ts';
 import { timing, SETUP_READ_HEADERS } from '#src/testing/testing.constants.ts';
 import type {
   Run,
@@ -18,6 +18,20 @@ import type {
   SetupCardInReader,
   FakeSetupCardOptions,
 } from '#src/testing/testing.types.ts';
+
+/**
+ * The answers to the PIN prompts on a card without the KDF: the admin PIN, then a random new admin PIN and a random new
+ * user PIN, each typed twice (setup turns the KDF on, so both new PINs are required without asking).
+ *
+ * @param {Buffer} adminPin - The admin PIN to type.
+ *
+ * @returns {string[]} One entry per prompt.
+ */
+function requiredPinAnswers(adminPin: Buffer): string[] {
+  const newAdminPin = fakeNewPin('admin');
+  const newUserPin = fakeNewPin('user');
+  return [`${adminPin}\r`, `${newAdminPin}\r`, `${newAdminPin}\r`, `${newUserPin}\r`, `${newUserPin}\r`];
+}
 
 /**
  * Runs the setup command with fakes; the terminal's screen is stderr, and the clock is a random moment.
@@ -57,27 +71,27 @@ export async function runSetup(
 }
 
 /**
- * The answers of a run that makes the key from a seed, declines both settings asked (KDF, PIN once), keeps both PINs, adds no passphrase and
- * confirms the seed.
+ * The answers of a run on a card without the KDF that makes the key from a seed, declines the PIN once setting, sets
+ * random new PINs, adds no passphrase and confirms the seed.
  *
  * @param {Buffer} adminPin - The admin PIN to type.
  *
  * @returns {string[]} One entry per prompt.
  */
 export function plainSetupAnswers(adminPin: Buffer): string[] {
-  return ['y\r', '1\r', 'n\r', 'n\r', `${adminPin}\r`, 'n\r', 'n\r', 'n\r', 'done\r'];
+  return ['y\r', '1\r', 'n\r', ...requiredPinAnswers(adminPin), 'n\r', 'done\r'];
 }
 
 /**
- * The answers of a run that generates the key on the card, declines both settings asked (KDF, PIN once), keeps both PINs and accepts that
- * the key has no backup.
+ * The answers of a run on a card without the KDF that generates the key on the card, declines the PIN once setting,
+ * sets random new PINs and accepts that the key has no backup.
  *
  * @param {Buffer} adminPin - The admin PIN to type.
  *
  * @returns {string[]} One entry per prompt.
  */
 export function cardSetupAnswers(adminPin: Buffer): string[] {
-  return ['y\r', '2\r', 'n\r', 'n\r', `${adminPin}\r`, 'n\r', 'n\r', 'y\r'];
+  return ['y\r', '2\r', 'n\r', ...requiredPinAnswers(adminPin), 'y\r'];
 }
 
 /**

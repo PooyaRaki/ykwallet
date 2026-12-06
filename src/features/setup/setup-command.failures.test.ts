@@ -36,7 +36,7 @@ describe('runSetupCommand when a write after the import fails', () => {
 
   it('after a failed fingerprint, reminds of the touch and the chosen PIN setting it never wrote', async () => {
     const { card, reader } = cardInReader({ failOn: PUT_FINGERPRINT });
-    const typed = plainSetupAnswers(card.adminPin).with(3, 'y\r');
+    const typed = plainSetupAnswers(card.adminPin).with(2, 'y\r');
     const { exitCode, stdout, stderr } = await runSetup([], [[reader]], typed);
     expect(exitCode).toBe(1);
     expect(stdout).toBe(`${slotAddress(card)}\n`);

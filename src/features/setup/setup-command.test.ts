@@ -4,6 +4,7 @@ import { expect, describe, test as it } from 'vitest';
 import { addressOf } from '#src/testing/address-of.ts';
 import { errorLine } from '#src/testing/screen-text.ts';
 import { EMOJI } from '#src/terminal/style.constants.ts';
+import { createKdfDo } from '#src/protocol/openpgp/kdf.ts';
 import { wordlist } from '@scure/bip39/wordlists/english.js';
 import { allResetAndReleased } from '#src/testing/sign-run.ts';
 import { deriveSigningKey } from '#src/features/setup/seed.ts';
@@ -24,6 +25,7 @@ import {
   WRITE_STEP,
   SETUP_USAGE,
   ADDRESS_TITLE,
+  KDF_ALREADY_ON,
   SETTINGS_TITLE,
   SAFE_OWNER_NOTE,
   ADMIN_PIN_PROMPT,
@@ -32,8 +34,17 @@ import {
   POLICY_REMINDER_PREFIX,
 } from '#src/features/setup/setup.constants.ts';
 
-const { VERIFY_PW3, PUT_ATTRIBUTES, IMPORT, PUT_FINGERPRINT, PUT_GENERATION_TIME, PUT_UIF }: typeof SETUP_WRITE_HEADER =
-  SETUP_WRITE_HEADER;
+const {
+  IMPORT,
+  PUT_KDF,
+  PUT_UIF,
+  RESET_PW1,
+  CHANGE_PW3,
+  VERIFY_PW3,
+  PUT_ATTRIBUTES,
+  PUT_FINGERPRINT,
+  PUT_GENERATION_TIME,
+}: typeof SETUP_WRITE_HEADER = SETUP_WRITE_HEADER;
 
 describe('runSetupCommand', () => {
   it('sets up an empty card with every setting, new PINs and a passphrase, and prints only the address', async () => {
@@ -75,12 +86,32 @@ describe('runSetupCommand', () => {
     expect(card.state.uif).toEqual(Buffer.from([0x02, 0x20]));
     expect(writeHeaders(card.headers)).toEqual([
       VERIFY_PW3,
+      PUT_KDF,
+      VERIFY_PW3,
+      RESET_PW1,
+      CHANGE_PW3,
+      VERIFY_PW3,
       PUT_ATTRIBUTES,
       IMPORT,
       PUT_FINGERPRINT,
       PUT_GENERATION_TIME,
       PUT_UIF,
     ]);
+  });
+});
+
+describe('runSetupCommand on a card with the KDF on', () => {
+  it('keeps the KDF, requires a new admin PIN in place of the factory one and offers a new user PIN', async () => {
+    const { card, reader } = cardInReader({ kdfDo: createKdfDo(fakeBytes).encoded });
+    const newAdminPin = fakeNewPin('admin');
+    const typed = ['y\r', '1\r', 'n\r', `${card.adminPin}\r`, `${newAdminPin}\r`, `${newAdminPin}\r`, 'n\r'];
+    typed.push('n\r', 'done\r');
+    const { exitCode, stdout, stderr } = await runSetup([], [[reader]], typed);
+    expect(exitCode).toBe(0);
+    expect(stdout).toBe(`${slotAddress(card)}\n`);
+    expect(stderr).toContain(KDF_ALREADY_ON);
+    expect(writeHeaders(card.headers)).not.toContain(PUT_KDF);
+    expect(writeHeaders(card.headers)).not.toContain(RESET_PW1);
   });
 });
 

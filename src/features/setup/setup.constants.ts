@@ -175,16 +175,18 @@ export const SETTINGS_TITLE = 'Card settings (nothing is written until the end)'
 export const WRITE_TITLE = 'Writing to the YubiKey';
 
 /** One setting that can be offered. */
-export const SETTING_COPY: Readonly<Record<'kdf' | 'pinOnce', SettingCopy>> = {
-  kdf: {
-    question: 'Hash the PIN on the computer before it crosses USB (KDF, iterated-salted S2K with SHA-256)?',
-    alreadyOn: 'PIN hashing (KDF): already on',
-  },
+export const SETTING_COPY: Readonly<Record<'pinOnce', SettingCopy>> = {
   pinOnce: {
     question: 'Make the PIN valid for one signature only?',
     alreadyOn: 'PIN valid for one signature: already on',
   },
 };
+
+/** Shown in the settings when the card has no KDF yet: setup always turns it on, without asking. */
+export const KDF_WILL_BE_ON = 'PIN hashing (KDF): will be turned on, so both PINs must be set again';
+
+/** Shown in the settings when the card already has the KDF. */
+export const KDF_ALREADY_ON = 'PIN hashing (KDF): already on';
 
 /** Shown in the settings when the card's touch policy is not `fixed` yet: setup always sets it, without asking. */
 export const TOUCH_WILL_BE_FIXED =
