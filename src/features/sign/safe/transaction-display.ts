@@ -9,10 +9,10 @@ import type {
   DisplayContext,
   SigningRequest,
   TransactionReport,
+  MultiSendDeployment,
   MultiSendTransaction,
 } from '#src/features/sign/safe/safe.types.ts';
 import {
-  OPERATION,
   CHAIN_NAMES,
   FIELD_PARTS,
   NEST_INDENT,
@@ -28,8 +28,8 @@ import {
   UNKNOWN_CHAIN_NAME,
   SAFE_CONFIG_WARNINGS,
   UNKNOWN_NATIVE_CURRENCY,
-  MULTISEND_UNVERIFIED_NOTE,
   MULTISEND_SELF_TARGET_NOTE,
+  MULTISEND_ZERO_TARGET_NOTE,
   UNLIMITED_APPROVAL_THRESHOLD,
 } from '#src/features/sign/safe/safe.constants.ts';
 
@@ -47,20 +47,22 @@ function field(indent: number, label: string, value: string): string {
 }
 
 /**
- * Resolves the target of a MultiSend inner transaction: the canonical MultiSend contracts (1.4.1 and later) replace
- * a zero `to` with `address()`, which under the DELEGATECALL is the Safe.
+ * Resolves the target of a MultiSend inner transaction: the 1.5.0 MultiSend contracts replace a zero `to` with
+ * `address()`, which under the DELEGATECALL is the Safe; older ones call the zero address as it is.
  *
  * @param {MultiSendTransaction} transaction - The inner transaction.
  * @param {Address} safeAddress - The Safe that runs the MultiSend.
+ * @param {MultiSendDeployment} deployment - The MultiSend that runs the batch.
  *
  * @returns {{ readonly to: Address; readonly encodedAsZero: boolean }} The real target, and whether `to` was zero.
  */
 function innerTarget(
   transaction: MultiSendTransaction,
   safeAddress: Address,
+  deployment: MultiSendDeployment,
 ): { readonly to: Address; readonly encodedAsZero: boolean } {
   const encodedAsZero = isAddressEqual(transaction.to, zeroAddress);
-  return { to: encodedAsZero ? safeAddress : transaction.to, encodedAsZero };
+  return { to: encodedAsZero && deployment.defaultsZeroToSelf ? safeAddress : transaction.to, encodedAsZero };
 }
 
 /**
@@ -80,12 +82,20 @@ function formatValue(wei: bigint, currency: string): string {
  *
  * @param {MultiSendTransaction} transaction - The inner transaction.
  * @param {Address} safeAddress - The Safe that runs the MultiSend.
+ * @param {MultiSendDeployment} deployment - The MultiSend that runs the batch.
  *
- * @returns {string} The target address, with a note when a zero `to` stands for the Safe.
+ * @returns {string} The target address, with a note when `to` is zero: the Safe (1.5.0) or the zero address itself.
  */
-function innerTargetLabel(transaction: MultiSendTransaction, safeAddress: Address): string {
-  const { to, encodedAsZero } = innerTarget(transaction, safeAddress);
-  return encodedAsZero ? `${to} ${MULTISEND_SELF_TARGET_NOTE}` : to;
+function innerTargetLabel(
+  transaction: MultiSendTransaction,
+  safeAddress: Address,
+  deployment: MultiSendDeployment,
+): string {
+  const { to, encodedAsZero } = innerTarget(transaction, safeAddress, deployment);
+  if (!encodedAsZero) {
+    return to;
+  }
+  return `${to} ${deployment.defaultsZeroToSelf ? MULTISEND_SELF_TARGET_NOTE : MULTISEND_ZERO_TARGET_NOTE}`;
 }
 
 /**
@@ -110,12 +120,12 @@ function callLines(call: DecodedCall, data: Hex, indent: number, context: Displa
       ];
     case 'multiSend':
       return [
-        field(indent, 'Call', `MultiSend with ${call.transactions.length} transactions ${MULTISEND_UNVERIFIED_NOTE}`),
+        field(indent, 'Call', `MultiSend with ${call.transactions.length} transactions (${call.deployment.label})`),
         ...call.transactions.flatMap(({ transaction, call: inner }, index) => [
           field(
             indent + NEST_INDENT,
             `#${index + 1}`,
-            `${OPERATION_NAMES[transaction.operation]} to ${innerTargetLabel(transaction, safeAddress)}, ` +
+            `${OPERATION_NAMES[transaction.operation]} to ${innerTargetLabel(transaction, safeAddress, call.deployment)}, ` +
               `value ${formatValue(transaction.value, currency)}, data ${size(transaction.data)} bytes`,
           ),
           ...callLines(inner, transaction.data, indent + 2 * NEST_INDENT, context),
@@ -155,9 +165,10 @@ function decodedCallWarnings(site: CallSite, safeAddress: Address): string[] {
     }
     case 'multiSend':
       return call.transactions.flatMap(({ transaction, call: inner }, index) =>
-        callWarnings({ ...transaction, to: innerTarget(transaction, safeAddress).to, call: inner }, safeAddress).map(
-          (warning) => `MultiSend #${index + 1}: ${warning}`,
-        ),
+        callWarnings(
+          { ...transaction, to: innerTarget(transaction, safeAddress, call.deployment).to, call: inner },
+          safeAddress,
+        ).map((warning) => `MultiSend #${index + 1}: ${warning}`),
       );
     case 'nestedMultiSend':
       return ['Nested MultiSend not decoded: its transactions are shown as raw hex only'];
@@ -169,7 +180,9 @@ function decodedCallWarnings(site: CallSite, safeAddress: Address): string[] {
 }
 
 /**
- * Lists the risks of a call: DELEGATECALL, a call to the Safe itself, and those of its decoded calldata.
+ * Lists the risks of a call: a call to the Safe itself, and those of its decoded calldata. A DELEGATECALL needs no
+ * warning here: {@link assertDelegateCallAllowed} lets through only a published MultiSend running plain calls, and
+ * those calls are listed and checked one by one.
  *
  * @param {CallSite} site - The call's operation, target, data and decoded calldata.
  * @param {Address} safeAddress - The Safe that signs.
@@ -177,14 +190,10 @@ function decodedCallWarnings(site: CallSite, safeAddress: Address): string[] {
  * @returns {string[]} The warnings, possibly none.
  */
 function callWarnings(site: CallSite, safeAddress: Address): string[] {
-  const warnings: string[] = [];
-  if (site.operation === OPERATION.DELEGATECALL) {
-    warnings.push("DELEGATECALL: the target's code runs as the Safe itself and can take full control of it");
-  }
-  if (isAddressEqual(site.to, safeAddress)) {
-    warnings.push('The transaction calls the Safe itself (a Safe configuration change)');
-  }
-  return [...warnings, ...decodedCallWarnings(site, safeAddress)];
+  const selfCall = isAddressEqual(site.to, safeAddress)
+    ? ['The transaction calls the Safe itself (a Safe configuration change)']
+    : [];
+  return [...selfCall, ...decodedCallWarnings(site, safeAddress)];
 }
 
 /**

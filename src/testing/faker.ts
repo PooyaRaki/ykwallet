@@ -4,6 +4,7 @@ import { type Hex, getAddress, type Address } from 'viem';
 import type { FirmwareVersion } from '#src/device/yubikey.types.ts';
 import { NEW_PIN_RULES } from '#src/features/setup/setup.constants.ts';
 import type { PinReference } from '#src/protocol/openpgp/card.types.ts';
+import { MULTISEND_DEPLOYMENTS } from '#src/features/sign/safe/multisend-deployments.constants.ts';
 import { PRINTABLE_ASCII, LOWER_CASE_HEX_LETTER, UPPER_CASE_HEX_LETTER } from '#src/testing/testing.constants.ts';
 
 /**
@@ -165,4 +166,19 @@ export function fakeMnemonic(): string {
   return faker.helpers
     .multiple(() => faker.string.alpha({ casing: 'lower', length: { min: 3, max: 8 } }), { count: 24 })
     .join(' ');
+}
+
+/**
+ * The address of a random published Safe MultiSend or MultiSendCallOnly deployment, checksummed.
+ *
+ * @param {boolean} [defaultsZeroToSelf] - Pick only among the deployments that do (`true`) or do not (`false`) send a
+ *   zero inner target to the Safe; any deployment when left out.
+ *
+ * @returns {Address} The deployment's address.
+ */
+export function fakeMultiSendAddress(defaultsZeroToSelf?: boolean): Address {
+  const candidates = [...MULTISEND_DEPLOYMENTS].filter(
+    ([, deployment]) => defaultsZeroToSelf === undefined || deployment.defaultsZeroToSelf === defaultsZeroToSelf,
+  );
+  return getAddress(faker.helpers.arrayElement(candidates)[0]);
 }

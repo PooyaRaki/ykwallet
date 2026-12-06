@@ -71,8 +71,9 @@ export const NATIVE_CURRENCIES: ReadonlyMap<number, string> = new Map([
 /** Unit shown for values on any other chain. */
 export const UNKNOWN_NATIVE_CURRENCY = 'native units';
 
-/** Appended to the MultiSend label: the target address is not checked against known MultiSend deployments. */
-export const MULTISEND_UNVERIFIED_NOTE = '(target not verified as a canonical MultiSend deployment)';
+/** Why `multiSend` calldata is not expanded when the Safe does not DELEGATECALL a published MultiSend with it. */
+export const MULTISEND_NOT_RUN_REASON =
+  'multiSend only runs as the Safe through a DELEGATECALL to a canonical MultiSend';
 
 /** An `approve` amount at or above this is flagged as unlimited or excessive. */
 export const UNLIMITED_APPROVAL_THRESHOLD = 2n ** 128n;
@@ -92,10 +93,13 @@ export const MULTISEND_LAYOUT = {
 export const SELECTOR_BYTES = 4;
 
 /**
- * Shown after an inner MultiSend target encoded as the zero address: the canonical MultiSend and MultiSendCallOnly
- * (1.4.1 and later) replace it with `address()`, which under the DELEGATECALL is the Safe itself.
+ * Shown after an inner MultiSend target encoded as the zero address when the MultiSend is a 1.5.0 one: only those
+ * replace it with `address()`, which under the DELEGATECALL is the Safe itself.
  */
 export const MULTISEND_SELF_TARGET_NOTE = '(encoded as 0x0 = the Safe itself)';
+
+/** Shown after an inner target of the zero address when the MultiSend (before 1.5.0) calls that address as it is. */
+export const MULTISEND_ZERO_TARGET_NOTE = '(the zero address: this MultiSend does not send it to the Safe)';
 
 /** Calls this tool decodes: ERC-20 transfers and approvals, Safe (up to 1.5.0) configuration changes and MultiSend. */
 export const KNOWN_FUNCTIONS_ABI = parseAbi([

@@ -4,15 +4,12 @@ import { heading } from '#src/testing/screen-text.ts';
 import { EMOJI } from '#src/terminal/style.constants.ts';
 import { RawTerminal } from '#src/terminal/raw-terminal.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
-import { parseWith } from '#src/shared/validation/validation.ts';
 import { transactionJson } from '#src/testing/safe-tx-fixture.ts';
 import type { AvailableYubiKey } from '#src/device/yubikey.types.ts';
 import { confirmSigningRequest } from '#src/features/sign/confirm.ts';
 import type { SigningRequest } from '#src/features/sign/safe/safe.types.ts';
 import { InputCancelledError } from '#src/terminal/input-cancelled-error.ts';
-import { decodeCalldata } from '#src/features/sign/safe/calldata-decoder.ts';
-import { computeSafeTxHash } from '#src/features/sign/safe/safe-transaction.ts';
-import { safeTransactionSchema } from '#src/features/sign/safe/safe.schemas.ts';
+import { parseSigningRequest } from '#src/features/sign/safe/safe-transaction.ts';
 import { fakePin, fakeSerial, fakeAddress, fakeReaderName } from '#src/testing/faker.ts';
 
 const key: AvailableYubiKey = {
@@ -23,12 +20,7 @@ const key: AvailableYubiKey = {
   address: fakeAddress(),
 };
 
-const transaction = parseWith(safeTransactionSchema, transactionJson({ operation: 1 }), 'transaction');
-const request: SigningRequest = {
-  transaction,
-  hash: computeSafeTxHash(transaction),
-  call: decodeCalldata(transaction.data),
-};
+const request: SigningRequest = parseSigningRequest(JSON.stringify(transactionJson({ gasPrice: '1' })));
 const prompt = 'Type "sign" to sign this transaction with the YubiKey (anything else aborts): ';
 
 /**
@@ -61,7 +53,7 @@ describe('confirmSigningRequest', () => {
     expect(screen).toStartWith(heading(`${EMOJI.transaction} Safe transaction to sign (check every line)`));
     expect(screen).toContain(`  safeTxHash:      ${request.hash}\n`);
     expect(screen).toContain(`  Signer:          ${key.address}\n`);
-    expect(screen).toContain(`${EMOJI.alert} WARNING: DELEGATECALL`);
+    expect(screen).toContain(`${EMOJI.alert} WARNING: Nonzero gasPrice (1)`);
     expect(screen).toEndWith(`${prompt}sign\n`);
   });
 

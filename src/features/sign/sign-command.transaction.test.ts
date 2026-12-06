@@ -10,7 +10,7 @@ import { transactionJson } from '#src/testing/safe-tx-fixture.ts';
 import { computeSafeTxHash } from '#src/features/sign/safe/safe-transaction.ts';
 import { safeTransactionSchema } from '#src/features/sign/safe/safe.schemas.ts';
 import { runSign, signerOf, allResetAndReleased } from '#src/testing/sign-run.ts';
-import { fakePin, fakeHash, fakeUint, fakeReaderName } from '#src/testing/faker.ts';
+import { fakePin, fakeHash, fakeUint, fakeAddress, fakeReaderName, fakeMultiSendAddress } from '#src/testing/faker.ts';
 
 const readerName = fakeReaderName();
 const pin = fakePin();
@@ -29,7 +29,7 @@ function txJsonWith(overrides: Record<string, unknown> = {}): string {
 describe('runSignCommand transaction verification', () => {
   it('signs the locally computed hash, after showing the decoded transaction and warnings', async () => {
     const nonce = fakeUint();
-    const overrides = { operation: 1, nonce };
+    const overrides = { gasPrice: '1', nonce };
     const json = txJsonWith(overrides);
     const hash = computeSafeTxHash(parseWith(safeTransactionSchema, transactionJson(overrides), 'transaction'));
     const card = fakeCard();
@@ -44,7 +44,7 @@ describe('runSignCommand transaction verification', () => {
     expect(stderr).toContain(`  Nonce:           ${nonce}\n`);
     expect(stderr).toContain('  Call:            ERC-20 transfer\n');
     expect(stderr).toContain(`  safeTxHash:      ${hash}\n`);
-    expect(stderr).toContain(`${EMOJI.alert} WARNING: DELEGATECALL`);
+    expect(stderr).toContain(`${EMOJI.alert} WARNING: Nonzero gasPrice (1)`);
   });
 
   it('aborts with exit 1 before the PIN prompt unless the user types exactly "sign"', async () => {
@@ -69,7 +69,27 @@ describe('runSignCommand transaction verification', () => {
   });
 });
 
-describe('runSignCommand transaction JSON refusals', () => {
+describe('runSignCommand DELEGATECALL refusal', () => {
+  it('refuses a DELEGATECALL dressed up as an ERC-20 transfer before discovery, touching no card', async () => {
+    const to = fakeAddress();
+    const json = txJsonWith({ operation: 1, to });
+    const card = fakeCard();
+    const reader = new FakeReader(readerName, { card });
+    const { exitCode, stdout, stderr, contexts } = await runSign([json, '--signer', card.address], [[reader]]);
+    expect(exitCode).toBe(1);
+    expect(stdout).toBe('');
+    expect(stderr).toBe(
+      errorLine(
+        `DELEGATECALL to ${to} refused: only the canonical Safe MultiSend and MultiSendCallOnly contracts may be ` +
+          "DELEGATECALLed, because the target's code runs as the Safe and can take it over",
+      ),
+    );
+    expect(contexts).toEqual([]);
+    expect(card.headers).toEqual([]);
+  });
+});
+
+describe('runSignCommand transaction JSON validation', () => {
   it('refuses an invalid transaction before discovery', async () => {
     const json = txJsonWith({ safeVersion: '1.2.0' });
     const { exitCode, stderr, contexts } = await runSign([json], []);
@@ -91,7 +111,7 @@ describe('runSignCommand transaction JSON refusals', () => {
     ['malformed', '0x0001'],
     ['empty', '0x'],
   ])('refuses a %s MultiSend payload before discovery, touching no card', async (_, payload) => {
-    const json = txJsonWith({ data: multiSendData(payload), operation: 1 });
+    const json = txJsonWith({ to: fakeMultiSendAddress(), data: multiSendData(payload), operation: 1 });
     const card = fakeCard();
     const reader = new FakeReader(readerName, { card });
     const { exitCode, stderr, contexts } = await runSign([json, '--signer', card.address], [[reader]]);

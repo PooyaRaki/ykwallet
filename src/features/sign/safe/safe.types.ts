@@ -15,6 +15,14 @@ export interface SigningObserver {
 /** A Safe version whose EIP-712 domain this tool supports. */
 export type SafeVersion = (typeof SUPPORTED_SAFE_VERSIONS)[number];
 
+/** A published Safe MultiSend or MultiSendCallOnly deployment, the only kind of contract a Safe may DELEGATECALL. */
+export interface MultiSendDeployment {
+  /** Contract and version, e.g. `Safe MultiSendCallOnly 1.4.1`. */
+  readonly label: string;
+  /** Whether it sends an inner transaction whose `to` is `address(0)` to the Safe itself (only 1.5.0 does). */
+  readonly defaultsZeroToSelf: boolean;
+}
+
 /** Safe operation: 0 CALL, 1 DELEGATECALL. */
 export type SafeOperation = 0 | 1;
 
@@ -75,6 +83,8 @@ export type DecodedCall =
   /** `multiSend(bytes)` with its inner transactions, each decoded one level. */
   | {
       readonly kind: 'multiSend';
+      /** The published MultiSend the Safe DELEGATECALLs, which runs the batch. */
+      readonly deployment: MultiSendDeployment;
       readonly transactions: readonly { readonly transaction: MultiSendTransaction; readonly call: DecodedCall }[];
     }
   /** `multiSend(bytes)` inside a MultiSend: not decoded. */

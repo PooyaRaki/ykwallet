@@ -1,8 +1,18 @@
 import { lowerCaseHex } from '#src/shared/encoding/hex.ts';
 import { parseMultiSendTransactions } from '#src/features/sign/safe/multisend.ts';
-import type { KnownCall, DecodedCall, DecodedArgument } from '#src/features/sign/safe/safe.types.ts';
-import { SELECTOR_BYTES, KNOWN_SELECTORS, KNOWN_FUNCTIONS_ABI } from '#src/features/sign/safe/safe.constants.ts';
 import { size, slice, concat, type Hex, type AbiParameter, decodeFunctionData, encodeAbiParameters } from 'viem';
+import type {
+  KnownCall,
+  DecodedCall,
+  DecodedArgument,
+  MultiSendDeployment,
+} from '#src/features/sign/safe/safe.types.ts';
+import {
+  SELECTOR_BYTES,
+  KNOWN_SELECTORS,
+  KNOWN_FUNCTIONS_ABI,
+  MULTISEND_NOT_RUN_REASON,
+} from '#src/features/sign/safe/safe.constants.ts';
 
 /**
  * Looks up the ABI parameters of a known function.
@@ -50,17 +60,16 @@ function nameArguments(call: KnownCall): DecodedArgument[] {
 }
 
 /**
- * Decodes calldata for display: known ERC-20 and Safe functions with their arguments, `multiSend(bytes)` with each
- * inner transaction decoded one level (a nested `multiSend` is not decoded), and anything else as unknown.
+ * Decodes calldata, leaving what to do with a canonical `multiSend(bytes)` to the caller.
  *
- * @param {Hex} data - The transaction calldata.
- * @param {boolean} [nested] - `true` when decoding a MultiSend inner transaction, so another `multiSend` is not
- * expanded.
+ * @param {Hex} data - The calldata.
+ * @param {(payload: Hex, selector: Hex) => DecodedCall} onMultiSend - Turns a canonical `multiSend` payload into what is
+ * shown.
  *
  * @returns {DecodedCall} What the calldata does, for display.
- * @throws {Error} If a canonical `multiSend` payload is malformed or has too many transactions.
+ * @throws {Error} If `onMultiSend` throws (a malformed payload).
  */
-export function decodeCalldata(data: Hex, nested?: boolean): DecodedCall {
+function decodeWith(data: Hex, onMultiSend: (payload: Hex, selector: Hex) => DecodedCall): DecodedCall {
   const calldata = lowerCaseHex(data);
   if (size(calldata) === 0) {
     return { kind: 'none' };
@@ -76,16 +85,44 @@ export function decodeCalldata(data: Hex, nested?: boolean): DecodedCall {
   if (call === undefined) {
     return { kind: 'unknown', selector, reason: 'arguments are not a canonical ABI encoding for this selector' };
   }
-  if (call.functionName !== 'multiSend') {
-    return { kind: 'function', name: call.functionName, args: nameArguments(call) };
+  if (call.functionName === 'multiSend') {
+    return onMultiSend(call.args[0], selector);
   }
-  if (nested) {
-    return { kind: 'nestedMultiSend' };
-  }
-  const [payload] = call.args;
-  const transactions = parseMultiSendTransactions(payload);
-  return {
-    kind: 'multiSend',
-    transactions: transactions.map((transaction) => ({ transaction, call: decodeCalldata(transaction.data, true) })),
-  };
+  return { kind: 'function', name: call.functionName, args: nameArguments(call) };
+}
+
+/**
+ * Decodes the calldata of a MultiSend inner transaction, where another `multiSend` is not expanded.
+ *
+ * @param {Hex} data - The inner transaction's calldata.
+ *
+ * @returns {DecodedCall} What the inner call does, for display.
+ */
+function decodeInner(data: Hex): DecodedCall {
+  return decodeWith(data, () => ({ kind: 'nestedMultiSend' }));
+}
+
+/**
+ * Decodes calldata for display: known ERC-20 and Safe functions with their arguments, and anything else as unknown.
+ * `multiSend(bytes)` is expanded into its inner transactions (one level) only for a verified MultiSend deployment the
+ * Safe DELEGATECALLs: anywhere else the batch does not run as the Safe, so listing it would mislead, and it is unknown.
+ *
+ * @param {Hex} data - The transaction calldata.
+ * @param {MultiSendDeployment} [deployment] - The published MultiSend the Safe DELEGATECALLs; `undefined` otherwise.
+ *
+ * @returns {DecodedCall} What the calldata does, for display.
+ * @throws {Error} If the `multiSend` payload of a verified deployment is malformed or has too many transactions.
+ */
+export function decodeCalldata(data: Hex, deployment?: MultiSendDeployment): DecodedCall {
+  return decodeWith(data, (payload, selector) => {
+    if (deployment === undefined) {
+      return { kind: 'unknown', selector, reason: MULTISEND_NOT_RUN_REASON };
+    }
+    const transactions = parseMultiSendTransactions(payload);
+    return {
+      kind: 'multiSend',
+      deployment,
+      transactions: transactions.map((transaction) => ({ transaction, call: decodeInner(transaction.data) })),
+    };
+  });
 }

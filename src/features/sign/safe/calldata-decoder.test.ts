@@ -1,8 +1,10 @@
+import { faker } from '@faker-js/faker';
 import { expect, describe, test as it } from 'vitest';
 import { size, slice, type Hex, type Address } from 'viem';
 import { fakeUint, fakeAddress } from '#src/testing/faker.ts';
 import { encodeTestCall } from '#src/testing/test-calldata.ts';
 import { decodeCalldata } from '#src/features/sign/safe/calldata-decoder.ts';
+import type { MultiSendDeployment } from '#src/features/sign/safe/safe.types.ts';
 import { multiSendData, packMultiSend } from '#src/testing/multisend-fixture.ts';
 import {
   RECIPIENT,
@@ -15,6 +17,7 @@ import {
 const owner: Address = RECIPIENT;
 const sentinel = fakeAddress();
 const transferFromAmount = BigInt(fakeUint());
+const deployment: MultiSendDeployment = { label: faker.lorem.words(3), defaultsZeroToSelf: faker.datatype.boolean() };
 
 /** Known calls: function, arguments, and the named arguments the decoder must return. */
 const KNOWN_CALLS = [
@@ -140,11 +143,12 @@ describe('decodeCalldata unknown and non-canonical calldata', () => {
 });
 
 describe('decodeCalldata MultiSend', () => {
-  it('decodes each inner transaction one level deep', () => {
+  it('decodes each inner transaction one level deep, for a verified MultiSend deployment', () => {
     const first = { operation: 0, to: TOKEN_ADDRESS, value: 0n, data: TRANSFER_DATA } as const;
     const second = { operation: 1, to: RECIPIENT, value: 1n, data: '0xdeadbeef' } as const;
-    expect(decodeCalldata(multiSendData(packMultiSend([first, second])))).toEqual({
+    expect(decodeCalldata(multiSendData(packMultiSend([first, second])), deployment)).toEqual({
       kind: 'multiSend',
+      deployment,
       transactions: [
         {
           transaction: first,
@@ -165,14 +169,23 @@ describe('decodeCalldata MultiSend', () => {
     });
   });
 
+  it('reports multiSend calldata as unknown when no verified MultiSend deployment runs it', () => {
+    const data = multiSendData(packMultiSend([{ operation: 0, to: TOKEN_ADDRESS, value: 0n, data: TRANSFER_DATA }]));
+    expect(decodeCalldata(data)).toEqual({
+      kind: 'unknown',
+      selector: '0x8d80ff0a',
+      reason: 'multiSend only runs as the Safe through a DELEGATECALL to a canonical MultiSend',
+    });
+  });
+
   it('does not decode a nested MultiSend', () => {
     const nested = multiSendData(packMultiSend([{ operation: 0, to: TOKEN_ADDRESS, value: 0n, data: TRANSFER_DATA }]));
     const outer = multiSendData(packMultiSend([{ operation: 1, to: RECIPIENT, value: 0n, data: nested }]));
-    const decoded = decodeCalldata(outer);
+    const decoded = decodeCalldata(outer, deployment);
     expect(decoded.kind === 'multiSend' && decoded.transactions[0]?.call).toEqual({ kind: 'nestedMultiSend' });
   });
 
   it('throws on a malformed packed payload', () => {
-    expect(() => decodeCalldata(multiSendData('0x00'))).toThrow('Malformed MultiSend payload');
+    expect(() => decodeCalldata(multiSendData('0x00'), deployment)).toThrow('Malformed MultiSend payload');
   });
 });

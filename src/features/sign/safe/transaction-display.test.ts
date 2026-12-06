@@ -1,16 +1,11 @@
 import { zeroAddress, type Address } from 'viem';
-import { fakeAddress } from '#src/testing/faker.ts';
 import { expect, describe, test as it } from 'vitest';
 import { heading } from '#src/testing/screen-text.ts';
 import { plainPaint } from '#src/terminal/painter.ts';
 import { EMOJI } from '#src/terminal/style.constants.ts';
 import { encodeTestCall } from '#src/testing/test-calldata.ts';
-import { parseWith } from '#src/shared/validation/validation.ts';
-import { transactionJson } from '#src/testing/safe-tx-fixture.ts';
-import type { SigningRequest } from '#src/features/sign/safe/safe.types.ts';
-import { decodeCalldata } from '#src/features/sign/safe/calldata-decoder.ts';
-import { computeSafeTxHash } from '#src/features/sign/safe/safe-transaction.ts';
-import { safeTransactionSchema } from '#src/features/sign/safe/safe.schemas.ts';
+import { request, warningsFor } from '#src/testing/signing-request.ts';
+import { fakeAddress, fakeMultiSendAddress } from '#src/testing/faker.ts';
 import { multiSendData, packMultiSend } from '#src/testing/multisend-fixture.ts';
 import { describeTransaction, renderTransactionReport } from '#src/features/sign/safe/transaction-display.ts';
 import {
@@ -23,29 +18,6 @@ import {
 } from '#src/testing/safe-tx-fixture.constants.ts';
 
 const signer: Address = fakeAddress();
-
-/**
- * Builds a signing request from fixture overrides.
- *
- * @param {Record<string, unknown>} [overrides] - Fields to replace or add.
- *
- * @returns {SigningRequest} The transaction, its hash and the decoded calldata.
- */
-function request(overrides: Record<string, unknown> = {}): SigningRequest {
-  const transaction = parseWith(safeTransactionSchema, transactionJson(overrides), 'transaction');
-  return { transaction, hash: computeSafeTxHash(transaction), call: decodeCalldata(transaction.data) };
-}
-
-/**
- * Lists the warnings for a transaction.
- *
- * @param {Record<string, unknown>} [overrides] - Fields to replace or add.
- *
- * @returns {readonly string[]} The warnings.
- */
-function warningsFor(overrides: Record<string, unknown> = {}): readonly string[] {
-  return describeTransaction(request(overrides), signer).warnings;
-}
 
 describe('describeTransaction display', () => {
   it('shows every field of an ERC-20 transfer, the computed hash and the signer, with no warnings', () => {
@@ -92,7 +64,13 @@ describe('describeTransaction chain names', () => {
   ])('names chain %d as %s and its native currency %s', (chainId, name, currency) => {
     const payload = packMultiSend([{ operation: 0, to: RECIPIENT, value: 10n ** 18n, data: '0x' }]);
     const { lines } = describeTransaction(
-      request({ chainId, value: '1500000000000000000', data: multiSendData(payload) }),
+      request({
+        chainId,
+        to: fakeMultiSendAddress(),
+        value: '1500000000000000000',
+        data: multiSendData(payload),
+        operation: 1,
+      }),
       signer,
     );
     expect(lines).toContain(`  Chain:           ${chainId} (${name})`);
@@ -104,13 +82,10 @@ describe('describeTransaction chain names', () => {
 });
 
 describe('describeTransaction fields', () => {
-  it('shows the value in ETH and wei, plain value transfers and DELEGATECALL', () => {
-    const { lines } = describeTransaction(
-      request({ to: RECIPIENT, value: '1500000000000000000', data: '0x', operation: 1 }),
-      signer,
-    );
+  it('shows the value in ETH and wei, and plain value transfers', () => {
+    const { lines } = describeTransaction(request({ to: RECIPIENT, value: '1500000000000000000', data: '0x' }), signer);
     expect(lines).toContain('  Value:           1.5 ETH (1500000000000000000 wei)');
-    expect(lines).toContain('  Operation:       DELEGATECALL');
+    expect(lines).toContain('  Operation:       CALL');
     expect(lines).toContain('  Data:            0 bytes');
     expect(lines).toContain('  Call:            none (no calldata)');
   });
@@ -129,55 +104,21 @@ describe('describeTransaction fields', () => {
   });
 });
 
-describe('describeTransaction MultiSend display', () => {
-  it('lists each inner transaction with its operation, target, value, size and decoded call', () => {
-    const payload = packMultiSend([
-      { operation: 0, to: TOKEN_ADDRESS, value: 0n, data: TRANSFER_DATA },
-      { operation: 1, to: RECIPIENT, value: 10n ** 18n, data: '0xdeadbeef' },
-    ]);
-    const { lines } = describeTransaction(request({ data: multiSendData(payload), operation: 1 }), signer);
-    const label = 'MultiSend with 2 transactions (target not verified as a canonical MultiSend deployment)';
-    const start = lines.indexOf(`  Call:            ${label}`);
-    expect(lines.slice(start, start + 10)).toEqual([
-      `  Call:            ${label}`,
-      `    #1:            CALL to ${TOKEN_ADDRESS}, value 0 ETH (0 wei), data 68 bytes`,
-      '      Call:        ERC-20 transfer',
-      `        to:        ${RECIPIENT}`,
-      `        amount:    ${TRANSFER_AMOUNT}`,
-      `    #2:            DELEGATECALL to ${RECIPIENT}, value 1 ETH (1000000000000000000 wei), data 4 bytes`,
-      '      Call:        unknown (selector 0xdeadbeef): unknown function selector',
-      '      Data (hex):  0xdeadbeef',
-      '  safeTxGas:       0',
-      '  baseGas:         0',
-    ]);
-  });
-
-  it('shows an inner target encoded as 0x0 as the Safe address, which MultiSend substitutes for it', () => {
-    const payload = packMultiSend([
-      { operation: 0, to: zeroAddress, value: 0n, data: encodeTestCall('setModuleGuard', [RECIPIENT]) },
-    ]);
-    const { lines } = describeTransaction(request({ data: multiSendData(payload), operation: 1 }), signer);
-    expect(lines).toContain(
-      `    #1:            CALL to ${SAFE_ADDRESS} (encoded as 0x0 = the Safe itself), value 0 ETH (0 wei), data 36 bytes`,
-    );
-    expect(lines).toContain('      Call:        Safe setModuleGuard');
-    expect(lines).toContain(`        moduleGuard: ${RECIPIENT}`);
-  });
-
-  it('shows a nested MultiSend raw', () => {
-    const nested = multiSendData(packMultiSend([{ operation: 0, to: TOKEN_ADDRESS, value: 0n, data: TRANSFER_DATA }]));
-    const outer = packMultiSend([{ operation: 0, to: RECIPIENT, value: 0n, data: nested }]);
-    const { lines } = describeTransaction(request({ data: multiSendData(outer) }), signer);
-    expect(lines).toContain('      Call:        nested MultiSend (not decoded)');
-    expect(lines).toContain(`      Data (hex):  ${nested}`);
-  });
-});
-
 describe('describeTransaction warnings', () => {
-  it('warns about DELEGATECALL', () => {
-    expect(warningsFor({ operation: 1, data: '0x' })).toEqual([
-      "DELEGATECALL: the target's code runs as the Safe itself and can take full control of it",
-    ]);
+  it('gives no DELEGATECALL warning for a batch DELEGATECALLed to a canonical MultiSend', () => {
+    const payload = packMultiSend([{ operation: 0, to: TOKEN_ADDRESS, value: 0n, data: TRANSFER_DATA }]);
+    expect(warningsFor({ to: fakeMultiSendAddress(), data: multiSendData(payload), operation: 1 })).toEqual([]);
+  });
+
+  it('shows multiSend calldata sent by CALL as unknown, with its hex and a warning', () => {
+    const data = multiSendData(packMultiSend([{ operation: 0, to: TOKEN_ADDRESS, value: 0n, data: TRANSFER_DATA }]));
+    const { lines, warnings } = describeTransaction(request({ to: fakeMultiSendAddress(), data }), signer);
+    expect(lines).toContain(
+      '  Call:            unknown (selector 0x8d80ff0a): multiSend only runs as the Safe through a DELEGATECALL to a ' +
+        'canonical MultiSend',
+    );
+    expect(lines).toContain(`  Data (hex):      ${data}`);
+    expect(warnings).toEqual(['Unknown calldata (selector 0x8d80ff0a): this tool cannot show what the call does']);
   });
 
   it('warns when the Safe calls itself', () => {
@@ -239,52 +180,13 @@ describe('describeTransaction refund and calldata warnings', () => {
   });
 });
 
-describe('describeTransaction MultiSend warnings', () => {
-  it('prefixes warnings of inner transactions with their number', () => {
-    const payload = packMultiSend([
-      { operation: 1, to: RECIPIENT, value: 0n, data: '0x' },
-      { operation: 0, to: SAFE_ADDRESS, value: 0n, data: encodeTestCall('enableModule', [RECIPIENT]) },
-      { operation: 0, to: TOKEN_ADDRESS, value: 0n, data: encodeTestCall('approve', [RECIPIENT, 2n ** 256n - 1n]) },
-      { operation: 0, to: TOKEN_ADDRESS, value: 0n, data: '0xdeadbeef' },
-      { operation: 0, to: TOKEN_ADDRESS, value: 0n, data: multiSendData('0x') },
-    ]);
-    expect(warningsFor({ data: multiSendData(payload), operation: 1 })).toEqual([
-      "DELEGATECALL: the target's code runs as the Safe itself and can take full control of it",
-      "MultiSend #1: DELEGATECALL: the target's code runs as the Safe itself and can take full control of it",
-      'MultiSend #2: The transaction calls the Safe itself (a Safe configuration change)',
-      'MultiSend #2: Safe configuration change: enableModule enables a Safe module, which can execute any ' +
-        'transaction without the owners',
-      `MultiSend #3: Unlimited/excessive approval: ${RECIPIENT} may spend ${2n ** 256n - 1n} units of ${TOKEN_ADDRESS}`,
-      'MultiSend #4: Unknown calldata (selector 0xdeadbeef): this tool cannot show what the call does',
-      'MultiSend #5: Nested MultiSend not decoded: its transactions are shown as raw hex only',
-    ]);
-  });
-
-  it('treats an inner target encoded as 0x0 as a call to the Safe itself', () => {
-    const payload = packMultiSend([
-      { operation: 0, to: zeroAddress, value: 0n, data: encodeTestCall('setModuleGuard', [RECIPIENT]) },
-    ]);
-    expect(warningsFor({ data: multiSendData(payload), operation: 1 })).toEqual([
-      "DELEGATECALL: the target's code runs as the Safe itself and can take full control of it",
-      'MultiSend #1: The transaction calls the Safe itself (a Safe configuration change)',
-      'MultiSend #1: Safe configuration change: setModuleGuard sets the Safe module guard, which can block or allow ' +
-        'every future module transaction',
-    ]);
-  });
-
-  it('does not substitute the Safe for a top-level target of 0x0', () => {
-    expect(warningsFor({ to: zeroAddress, data: '0x' })).toEqual([]);
-  });
-
+describe('describeTransaction report', () => {
   it('renders warnings prominently, after the details', () => {
-    const text = renderTransactionReport(
-      describeTransaction(request({ operation: 1, data: '0x' }), signer),
-      plainPaint,
-    );
+    const text = renderTransactionReport(describeTransaction(request({ gasPrice: '1' }), signer), plainPaint);
     expect(text).toEndWith(
       `│   Signer:          ${signer}\n` +
         `${EMOJI.alert} WARNING: ` +
-        "DELEGATECALL: the target's code runs as the Safe itself and can take full control of it\n",
+        'Nonzero gasPrice (1): the Safe pays the executor a gas refund, which can drain funds\n',
     );
   });
 });

@@ -1,8 +1,8 @@
-import { fakeHash } from '#src/testing/faker.ts';
 import { expect, describe, test as it } from 'vitest';
 import { parseWith } from '#src/shared/validation/validation.ts';
 import { multiSendData } from '#src/testing/multisend-fixture.ts';
 import { transactionJson } from '#src/testing/safe-tx-fixture.ts';
+import { fakeHash, fakeMultiSendAddress } from '#src/testing/faker.ts';
 import type { SafeTransaction } from '#src/features/sign/safe/safe.types.ts';
 import { safeTransactionSchema } from '#src/features/sign/safe/safe.schemas.ts';
 import { concat, toBytes, type Hex, keccak256, encodeAbiParameters } from 'viem';
@@ -148,7 +148,9 @@ describe('parseSigningRequest', () => {
   });
 
   it('refuses a malformed MultiSend payload while parsing', () => {
-    const json = JSON.stringify(transactionJson({ data: multiSendData('0x00') }));
+    const json = JSON.stringify(
+      transactionJson({ to: fakeMultiSendAddress(), data: multiSendData('0x00'), operation: 1 }),
+    );
     expect(() => parseSigningRequest(json)).toThrow('Malformed MultiSend payload');
   });
 

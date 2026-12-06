@@ -4,8 +4,10 @@ import { parseWith } from '#src/shared/validation/validation.ts';
 import { findDuplicateKey } from '#src/shared/validation/json-keys.ts';
 import { decodeCalldata } from '#src/features/sign/safe/calldata-decoder.ts';
 import { safeTransactionSchema } from '#src/features/sign/safe/safe.schemas.ts';
+import { findMultiSendDeployment } from '#src/features/sign/safe/multisend-deployment.ts';
+import { assertDelegateCallAllowed } from '#src/features/sign/safe/delegatecall-policy.ts';
 import type { SigningRequest, SafeTransaction } from '#src/features/sign/safe/safe.types.ts';
-import { SAFE_TX_TYPES, MAX_TRANSACTION_JSON_BYTES } from '#src/features/sign/safe/safe.constants.ts';
+import { OPERATION, SAFE_TX_TYPES, MAX_TRANSACTION_JSON_BYTES } from '#src/features/sign/safe/safe.constants.ts';
 
 /**
  * Refuses JSON text larger than {@link MAX_TRANSACTION_JSON_BYTES} (UTF-8 encoded) before it is parsed.
@@ -73,13 +75,14 @@ export function computeSafeTxHash(transaction: SafeTransaction): Hex {
 /**
  * Parses the transaction JSON given on the command line: refuses more than 1 MiB, parses the JSON
  * (refusing duplicate keys), validates it with the strict schema, computes the safeTxHash locally and decodes the
- * calldata. If the JSON carries a `safeTxHash`, it must match. All of this happens before any card is touched.
+ * calldata. If the JSON carries a `safeTxHash`, it must match. A DELEGATECALL must go to a published MultiSend with a
+ * batch of plain calls (see {@link assertDelegateCallAllowed}). All of this happens before any card is touched.
  *
  * @param {string} json - The transaction JSON given on the command line.
  *
  * @returns {SigningRequest} The transaction, its computed hash and the decoded calldata.
- * @throws {Error} If the JSON is too large or invalid, its `safeTxHash` differs from the computed one, or a MultiSend payload
- * is malformed.
+ * @throws {Error} If the JSON is too large or invalid, its `safeTxHash` differs from the computed one, a MultiSend payload
+ * is malformed, or the DELEGATECALL policy refuses it.
  */
 export function parseSigningRequest(json: string): SigningRequest {
   const transaction = parseWith(safeTransactionSchema, parseJson(json), 'transaction');
@@ -90,5 +93,9 @@ export function parseSigningRequest(json: string): SigningRequest {
         `fields (${hash}); refusing to sign`,
     );
   }
-  return { transaction, hash, call: decodeCalldata(transaction.data) };
+  const deployment =
+    transaction.operation === OPERATION.DELEGATECALL ? findMultiSendDeployment(transaction.to) : undefined;
+  const call = decodeCalldata(transaction.data, deployment);
+  assertDelegateCallAllowed(transaction, call);
+  return { transaction, hash, call };
 }
