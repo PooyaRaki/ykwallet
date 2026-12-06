@@ -53,8 +53,13 @@ strings, a `null` `data` as `"0x"`, and leave out the other fields.
 
 - ERC-20 `transfer`, `approve` and `transferFrom`.
 - Safe owner, threshold, module, guard, module guard (Safe 1.5.0) and fallback-handler changes.
-- One level of MultiSend. An inner transaction to `0x0` is shown as a call to the Safe itself, because the canonical
-  MultiSend contracts (1.4.1 and later) send it there.
+- One level of MultiSend, DELEGATECALLed to a published Safe MultiSend or MultiSendCallOnly (1.3.0, 1.4.1 or 1.5.0).
+  An inner transaction to `0x0` is shown as a call to the Safe itself for the 1.5.0 contracts, which send it there, and
+  as the zero address for the older ones, which call it as it is.
 
-⚠️ The tool warns about DELEGATECALL, calls to the Safe itself, configuration changes, unlimited approvals, gas refunds
-and calldata it cannot decode.
+⛔ `operation: 1` (DELEGATECALL) is refused unless `to` is one of those MultiSend deployments and `data` is a
+`multiSend` batch with no DELEGATECALL inside. A DELEGATECALL runs the target's code as the Safe, so no decoding could
+show what it does. A `multiSend` sent with `operation: 0` is shown as unknown calldata, since the Safe does not run it.
+
+⚠️ The tool warns about calls to the Safe itself, configuration changes, unlimited approvals, gas refunds and calldata
+it cannot decode.

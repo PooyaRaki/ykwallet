@@ -26,9 +26,15 @@ What the tool does about each:
   visible to other local users (`ps`, `/proc`) and may land in shell history; the transaction is not secret, but use a
   dedicated machine. The tool computes the
   `safeTxHash` from the fields and never signs a hash it was given. An included `safeTxHash` must match. The tool
-  decodes the calldata (ERC-20, Safe configuration changes, one level of MultiSend) and warns about DELEGATECALL,
-  calls to the Safe itself, configuration changes, unlimited approvals, gas refunds and unknown calldata. Compare the
-  `safeTxHash` it shows with the one in Safe{Wallet} before you type `sign`.
+  decodes the calldata (ERC-20, Safe configuration changes, one level of MultiSend) and warns about calls to the Safe
+  itself, configuration changes, unlimited approvals, gas refunds and unknown calldata. Compare the `safeTxHash` it
+  shows with the one in Safe{Wallet} before you type `sign`.
+- **DELEGATECALL.** A DELEGATECALL runs the target's code as the Safe, so the target decides what happens and decoded
+  calldata proves nothing (a DELEGATECALL "ERC-20 transfer" can rewrite the owners). The tool refuses every
+  DELEGATECALL except one to a published Safe MultiSend or MultiSendCallOnly deployment (1.3.0, 1.4.1 or 1.5.0, from
+  safe-global/safe-deployments) whose calldata is a canonical `multiSend` batch, and it refuses any DELEGATECALL inside
+  that batch. It refuses before any card is touched, and there is no override. A `multiSend` sent by plain CALL is
+  not run as the Safe, so it is shown as unknown calldata, not as a batch.
 - **Card answers.** BER-TLV, chained responses (bounded in count and size), the public key (which must lie on
   secp256k1), the KDF-DO (which must be well-formed and within an iteration limit) and status words are all parsed
   defensively. Text from the card or from PC/SC is made printable before it is shown. The signature is normalised to
