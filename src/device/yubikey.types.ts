@@ -50,7 +50,7 @@ export interface PcscReaderStatus {
   readonly state: number;
 }
 
-/** The subset of a `@pokusew/pcsclite` card reader this tool uses. */
+/** A PC/SC card reader, as the PC/SC worker adapter (`src/device/pcsc/`) exposes it. */
 export interface PcscReader {
   /** Reader name, e.g. `Yubico YubiKey OTP+FIDO+CCID 00 00`. */
   readonly name: string;
@@ -81,7 +81,7 @@ export interface PcscReader {
   };
 }
 
-/** The subset of a `@pokusew/pcsclite` context this tool uses. */
+/** A PC/SC context, as the PC/SC worker adapter (`src/device/pcsc/`) exposes it. */
 export interface PcscContext {
   readonly on: {
     (event: 'reader', listener: (reader: PcscReader) => void): unknown;
@@ -94,7 +94,7 @@ export interface PcscContext {
   readonly close: () => void;
 }
 
-/** Creates a PC/SC context (the real one is `@pokusew/pcsclite`; tests inject fakes). */
+/** Creates a PC/SC context (the real one is `createFfiPcscContext`; tests inject fakes). */
 export type PcscFactory = () => PcscContext;
 
 /** How long to wait for readers. */

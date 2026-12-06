@@ -1,8 +1,8 @@
-// Entry point: wires the process streams, signals and PC/SC binding into runSignCommand.
+// Entry point: wires the process streams, signals and PC/SC worker into runSignCommand.
 import process from 'node:process';
-import pcsclite from '@pokusew/pcsclite';
 import { runSignCommand } from '#src/features/sign/sign-command.ts';
 import { createProcessSignals } from '#src/terminal/process-signals.ts';
+import { createFfiPcscContext } from '#src/device/pcsc/ffi-pcsc-factory.ts';
 
 process.exitCode = await runSignCommand({
   args: process.argv.slice(2),
@@ -10,5 +10,5 @@ process.exitCode = await runSignCommand({
   stdout: process.stdout,
   stderr: process.stderr,
   signals: createProcessSignals(),
-  createPcscContext: pcsclite,
+  createPcscContext: createFfiPcscContext,
 });
