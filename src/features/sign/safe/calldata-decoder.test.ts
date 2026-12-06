@@ -178,11 +178,15 @@ describe('decodeCalldata MultiSend', () => {
     });
   });
 
-  it('does not decode a nested MultiSend', () => {
+  it('reports a nested multiSend as unknown, since an inner CALL does not run it as the Safe', () => {
     const nested = multiSendData(packMultiSend([{ operation: 0, to: TOKEN_ADDRESS, value: 0n, data: TRANSFER_DATA }]));
-    const outer = multiSendData(packMultiSend([{ operation: 1, to: RECIPIENT, value: 0n, data: nested }]));
+    const outer = multiSendData(packMultiSend([{ operation: 0, to: RECIPIENT, value: 0n, data: nested }]));
     const decoded = decodeCalldata(outer, deployment);
-    expect(decoded.kind === 'multiSend' && decoded.transactions[0]?.call).toEqual({ kind: 'nestedMultiSend' });
+    expect(decoded.kind === 'multiSend' && decoded.transactions[0]?.call).toEqual({
+      kind: 'unknown',
+      selector: '0x8d80ff0a',
+      reason: 'multiSend only runs as the Safe through a DELEGATECALL to a canonical MultiSend',
+    });
   });
 
   it('throws on a malformed packed payload', () => {

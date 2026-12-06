@@ -87,8 +87,6 @@ export type DecodedCall =
       readonly deployment: MultiSendDeployment;
       readonly transactions: readonly { readonly transaction: MultiSendTransaction; readonly call: DecodedCall }[];
     }
-  /** `multiSend(bytes)` inside a MultiSend: not decoded. */
-  | { readonly kind: 'nestedMultiSend' }
   /** Anything else. */
   | { readonly kind: 'unknown'; readonly selector: Hex | undefined; readonly reason: string };
 

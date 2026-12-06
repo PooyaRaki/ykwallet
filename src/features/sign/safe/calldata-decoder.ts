@@ -60,16 +60,19 @@ function nameArguments(call: KnownCall): DecodedArgument[] {
 }
 
 /**
- * Decodes calldata, leaving what to do with a canonical `multiSend(bytes)` to the caller.
+ * Decodes calldata for display: known ERC-20 and Safe functions with their arguments, and anything else as unknown.
+ * `multiSend(bytes)` is expanded into its inner transactions (one level) only for a verified MultiSend deployment the
+ * Safe DELEGATECALLs: anywhere else the batch does not run as the Safe, so listing it would mislead, and it is unknown.
+ * That includes a `multiSend` inside the batch, which can only be a CALL ({@link assertDelegateCallAllowed} refuses an
+ * inner DELEGATECALL).
  *
- * @param {Hex} data - The calldata.
- * @param {(payload: Hex, selector: Hex) => DecodedCall} onMultiSend - Turns a canonical `multiSend` payload into what is
- * shown.
+ * @param {Hex} data - The transaction calldata.
+ * @param {MultiSendDeployment} [deployment] - The published MultiSend the Safe DELEGATECALLs; `undefined` otherwise.
  *
  * @returns {DecodedCall} What the calldata does, for display.
- * @throws {Error} If `onMultiSend` throws (a malformed payload).
+ * @throws {Error} If the `multiSend` payload of a verified deployment is malformed or has too many transactions.
  */
-function decodeWith(data: Hex, onMultiSend: (payload: Hex, selector: Hex) => DecodedCall): DecodedCall {
+export function decodeCalldata(data: Hex, deployment?: MultiSendDeployment): DecodedCall {
   const calldata = lowerCaseHex(data);
   if (size(calldata) === 0) {
     return { kind: 'none' };
@@ -85,44 +88,16 @@ function decodeWith(data: Hex, onMultiSend: (payload: Hex, selector: Hex) => Dec
   if (call === undefined) {
     return { kind: 'unknown', selector, reason: 'arguments are not a canonical ABI encoding for this selector' };
   }
-  if (call.functionName === 'multiSend') {
-    return onMultiSend(call.args[0], selector);
+  if (call.functionName !== 'multiSend') {
+    return { kind: 'function', name: call.functionName, args: nameArguments(call) };
   }
-  return { kind: 'function', name: call.functionName, args: nameArguments(call) };
-}
-
-/**
- * Decodes the calldata of a MultiSend inner transaction, where another `multiSend` is not expanded.
- *
- * @param {Hex} data - The inner transaction's calldata.
- *
- * @returns {DecodedCall} What the inner call does, for display.
- */
-function decodeInner(data: Hex): DecodedCall {
-  return decodeWith(data, () => ({ kind: 'nestedMultiSend' }));
-}
-
-/**
- * Decodes calldata for display: known ERC-20 and Safe functions with their arguments, and anything else as unknown.
- * `multiSend(bytes)` is expanded into its inner transactions (one level) only for a verified MultiSend deployment the
- * Safe DELEGATECALLs: anywhere else the batch does not run as the Safe, so listing it would mislead, and it is unknown.
- *
- * @param {Hex} data - The transaction calldata.
- * @param {MultiSendDeployment} [deployment] - The published MultiSend the Safe DELEGATECALLs; `undefined` otherwise.
- *
- * @returns {DecodedCall} What the calldata does, for display.
- * @throws {Error} If the `multiSend` payload of a verified deployment is malformed or has too many transactions.
- */
-export function decodeCalldata(data: Hex, deployment?: MultiSendDeployment): DecodedCall {
-  return decodeWith(data, (payload, selector) => {
-    if (deployment === undefined) {
-      return { kind: 'unknown', selector, reason: MULTISEND_NOT_RUN_REASON };
-    }
-    const transactions = parseMultiSendTransactions(payload);
-    return {
-      kind: 'multiSend',
-      deployment,
-      transactions: transactions.map((transaction) => ({ transaction, call: decodeInner(transaction.data) })),
-    };
-  });
+  if (deployment === undefined) {
+    return { kind: 'unknown', selector, reason: MULTISEND_NOT_RUN_REASON };
+  }
+  const transactions = parseMultiSendTransactions(call.args[0]);
+  return {
+    kind: 'multiSend',
+    deployment,
+    transactions: transactions.map((transaction) => ({ transaction, call: decodeCalldata(transaction.data) })),
+  };
 }

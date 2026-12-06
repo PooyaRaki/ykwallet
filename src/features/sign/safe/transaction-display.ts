@@ -131,8 +131,6 @@ function callLines(call: DecodedCall, data: Hex, indent: number, context: Displa
           ...callLines(inner, transaction.data, indent + 2 * NEST_INDENT, context),
         ]),
       ];
-    case 'nestedMultiSend':
-      return [field(indent, 'Call', 'nested MultiSend (not decoded)'), field(indent, 'Data (hex)', data)];
     default: {
       const selector = call.selector === undefined ? '' : ` (selector ${call.selector})`;
       return [field(indent, 'Call', `unknown${selector}: ${call.reason}`), field(indent, 'Data (hex)', data)];
@@ -170,8 +168,6 @@ function decodedCallWarnings(site: CallSite, safeAddress: Address): string[] {
           safeAddress,
         ).map((warning) => `MultiSend #${index + 1}: ${warning}`),
       );
-    case 'nestedMultiSend':
-      return ['Nested MultiSend not decoded: its transactions are shown as raw hex only'];
     case 'unknown':
       return [`Unknown calldata (selector ${call.selector ?? 'none'}): this tool cannot show what the call does`];
     default:

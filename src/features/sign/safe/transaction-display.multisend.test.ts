@@ -63,13 +63,15 @@ describe('describeTransaction MultiSend display', () => {
     );
   });
 
-  it('shows a nested MultiSend raw', () => {
+  it('shows a nested multiSend as unknown calldata', () => {
     const nested = multiSendData(packMultiSend([{ operation: 0, to: TOKEN_ADDRESS, value: 0n, data: TRANSFER_DATA }]));
     const outer = packMultiSend([{ operation: 0, to: RECIPIENT, value: 0n, data: nested }]);
     const to = fakeMultiSendAddress();
     const { lines } = describeTransaction(request({ to, data: multiSendData(outer), operation: 1 }), signer);
-    expect(lines).toContain('      Call:        nested MultiSend (not decoded)');
-    expect(lines).toContain(`      Data (hex):  ${nested}`);
+    expect(lines).toContain(
+      '      Call:        unknown (selector 0x8d80ff0a): multiSend only runs as the Safe through a DELEGATECALL to a ' +
+        'canonical MultiSend',
+    );
   });
 });
 
@@ -87,7 +89,7 @@ describe('describeTransaction MultiSend warnings', () => {
         'transaction without the owners',
       `MultiSend #2: Unlimited/excessive approval: ${RECIPIENT} may spend ${2n ** 256n - 1n} units of ${TOKEN_ADDRESS}`,
       'MultiSend #3: Unknown calldata (selector 0xdeadbeef): this tool cannot show what the call does',
-      'MultiSend #4: Nested MultiSend not decoded: its transactions are shown as raw hex only',
+      'MultiSend #4: Unknown calldata (selector 0x8d80ff0a): this tool cannot show what the call does',
     ]);
   });
 
