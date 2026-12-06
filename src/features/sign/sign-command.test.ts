@@ -1,5 +1,6 @@
 import type { Hex } from 'viem';
 import { fakeCard } from '#src/testing/fake-card.ts';
+import { hexBytes } from '#src/testing/hex-bytes.ts';
 import { expect, describe, test as it } from 'vitest';
 import { char, escaped } from '#src/testing/unicode.ts';
 import { EMOJI } from '#src/terminal/style.constants.ts';
@@ -7,6 +8,7 @@ import { FakeOutput } from '#src/testing/fake-output.ts';
 import { FakeReader } from '#src/testing/fake-reader.ts';
 import { FakeSignals } from '#src/testing/fake-signals.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
+import { derivePinVerifier } from '#src/protocol/openpgp/kdf.ts';
 import { transactionJson } from '#src/testing/safe-tx-fixture.ts';
 import { runSignCommand } from '#src/features/sign/sign-command.ts';
 import { CODE_POINT as CP } from '#src/testing/testing.constants.ts';
@@ -65,7 +67,7 @@ describe('runSignCommand', () => {
     );
     expect(stderr).toContain('Touch your YubiKey');
     expect(stderr).not.toContain(pin);
-    expect(card.verifiedPins).toEqual([Buffer.from(pin)]);
+    expect(card.verifiedPins).toEqual([derivePinVerifier(Buffer.from(pin), card.kdf)]);
     expect(terminal.rawModes).toEqual([true, false]);
     expect(terminal.listenerCount('data')).toBe(0);
     expect(contexts).toHaveLength(2);
@@ -121,6 +123,31 @@ describe('runSignCommand card policy', () => {
     expect(exitCode).toBe(0);
     expect(await signerOfHash(stdout)).toBe(card.address);
     expect(stderr).toContain(`${EMOJI.alert} WARNING`);
+  });
+});
+
+describe('runSignCommand without the KDF', () => {
+  const kdfOff: Buffer = hexBytes('81 01 00');
+
+  it('refuses a card without the KDF before asking for the PIN', async () => {
+    const card = fakeCard({ kdfDo: kdfOff });
+    const reader = new FakeReader(readerName, { card });
+    const { exitCode, stdout, stderr } = await runSign([txJson, '--signer', card.address], [[reader]]);
+    expect(exitCode).toBe(1);
+    expect(stdout).toBe('');
+    expect(stderr).toContain('Policy violation: PIN hashing (KDF) is off');
+    expect(card.headers).not.toContain('00200081');
+  });
+
+  it('signs a card without the KDF when the override is given, sending the raw PIN', async () => {
+    const card = fakeCard({ kdfDo: kdfOff });
+    const reader = new FakeReader(readerName, { card });
+    const args = [txJson, '--signer', card.address, '--i-accept-insecure-card'];
+    const { exitCode, stdout, stderr } = await runSign(args, [[reader]], ['sign\r', `${pin}\r`]);
+    expect(exitCode).toBe(0);
+    expect(await signerOfHash(stdout)).toBe(card.address);
+    expect(stderr).toContain(`${EMOJI.alert} WARNING`);
+    expect(card.verifiedPins).toEqual([Buffer.from(pin)]);
   });
 });
 
@@ -268,7 +295,7 @@ describe('runSignCommand PIN tries', () => {
     expect(exitCode).toBe(0);
     expect(await signerOfHash(stdout)).toBe(card.address);
     expect(stderr).toContain(`PIN tries left: 1\n${visiblePrompt('Only 1 PIN try left')}`);
-    expect(card.verifiedPins).toEqual([Buffer.from(pin)]);
+    expect(card.verifiedPins).toEqual([derivePinVerifier(Buffer.from(pin), card.kdf)]);
   });
 
   it('aborts on the last try without "yes", sending no VERIFY', async () => {

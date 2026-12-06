@@ -5,6 +5,7 @@ import { FakeReader } from '#src/testing/fake-reader.ts';
 import { FakeSignals } from '#src/testing/fake-signals.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import { fakePin, fakeReaderName } from '#src/testing/faker.ts';
+import { derivePinVerifier } from '#src/protocol/openpgp/kdf.ts';
 import { transactionJson } from '#src/testing/safe-tx-fixture.ts';
 import { parseSigningRequest } from '#src/features/sign/safe/safe-transaction.ts';
 import { runSign, signerOf, allResetAndReleased } from '#src/testing/sign-run.ts';
@@ -115,7 +116,7 @@ describe('runSignCommand terminal input', () => {
     const { exitCode, stdout, stderr } = await pending;
     expect(exitCode).toBe(0);
     expect(await signerOfHash(stdout)).toBe(card.address);
-    expect(card.verifiedPins).toEqual([Buffer.from(pin)]);
+    expect(card.verifiedPins).toEqual([derivePinVerifier(Buffer.from(pin), card.kdf)]);
     expect(stderr).not.toContain(earlyTypeAhead);
     expect(stderr).not.toContain(lateTypeAhead);
     expect(terminal.chunks.every((chunk) => chunk.every((byte) => byte === 0))).toBe(true);

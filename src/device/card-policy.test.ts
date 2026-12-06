@@ -1,7 +1,7 @@
 import { expect, describe, test as it } from 'vitest';
 import type { CardInfo } from '#src/device/yubikey.types.ts';
 import { fakeBytes, fakeSerial } from '#src/testing/faker.ts';
-import { evaluateCardPolicy, describeCardRecommendations } from '#src/device/card-policy.ts';
+import { evaluateCardPolicy } from '#src/device/card-policy.ts';
 
 const secure: CardInfo = {
   serial: fakeSerial(),
@@ -60,7 +60,15 @@ describe('evaluateCardPolicy', () => {
     expect(violations[0]).toContain('multiple signatures');
   });
 
-  it('reports every violation at once and ignores KDF', () => {
+  it('flags a card without the KDF', () => {
+    const violations = evaluateCardPolicy({ ...secure, kdf: { kind: 'none' } });
+    expect(violations).toHaveLength(1);
+    expect(violations[0]).toContain('PIN hashing (KDF) is off');
+    expect(violations[0]).toContain('kdf-setup');
+    expect(violations[0]).not.toContain('yarn setup');
+  });
+
+  it('reports every violation at once', () => {
     const insecure: CardInfo = {
       ...secure,
       firmwareVersion: { major: 5, minor: 2, patch: 7 },
@@ -68,18 +76,6 @@ describe('evaluateCardPolicy', () => {
       pinValidForMultipleSignatures: true,
       kdf: { kind: 'none' },
     };
-    expect(evaluateCardPolicy(insecure)).toHaveLength(3);
-  });
-});
-
-describe('describeCardRecommendations', () => {
-  it('recommends enabling KDF when it is off', () => {
-    const recommendations = describeCardRecommendations({ ...secure, kdf: { kind: 'none' } });
-    expect(recommendations).toHaveLength(1);
-    expect(recommendations[0]).toContain('KDF');
-  });
-
-  it('has nothing to recommend when KDF is on', () => {
-    expect(describeCardRecommendations(secure)).toEqual([]);
+    expect(evaluateCardPolicy(insecure)).toHaveLength(4);
   });
 });

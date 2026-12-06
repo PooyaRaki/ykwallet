@@ -1,17 +1,20 @@
+import type { Hex } from 'viem';
 import { publicKeyToAddress } from 'viem/accounts';
 import { hexBytes } from '#src/testing/hex-bytes.ts';
 import { secp256k1 } from '@noble/curves/secp256k1.js';
+import { createKdfDo } from '#src/protocol/openpgp/kdf.ts';
 import { fakeBytes, fakeSerial } from '#src/testing/faker.ts';
+import { parseKdfDo } from '#src/protocol/openpgp/card-data.ts';
 import type { Transmit } from '#src/protocol/apdu/apdu.types.ts';
 import { FINGERPRINT_LENGTH } from '#src/protocol/openpgp/card.constants.ts';
 import type { FakeCard, FakeCardOptions } from '#src/testing/testing.types.ts';
 import { applicationRelatedData } from '#src/testing/application-related-data.ts';
 
 /**
- * Builds a fake YubiKey OpenPGP card (KDF off) that signs with a deterministic key.
+ * Builds a fake YubiKey OpenPGP card that signs with a deterministic key.
  *
  * @param {FakeCardOptions} [options] - Card settings; defaults are a random key, serial and signature fingerprint,
- * firmware 5.7.2, touch fixed, PIN valid once, a key in the signature slot.
+ * firmware 5.7.2, touch fixed, PIN valid once, the KDF on, a key in the signature slot.
  *
  * @returns {FakeCard} The card's transmit function, what it recorded, its signer address and serial.
  */
@@ -25,6 +28,7 @@ export function fakeCard(options: FakeCardOptions = {}): FakeCard {
       : (options.fingerprint ?? fakeBytes(FINGERPRINT_LENGTH)),
     fakeBytes(2 * FINGERPRINT_LENGTH),
   ]);
+  const kdfDo = options.kdfDo ?? createKdfDo(fakeBytes).encoded;
   const adminTries = (options.adminPinTries ?? 3).toString(16).padStart(2, '0');
   const headers: string[] = [];
   const verifiedPins: Buffer[] = [];
@@ -41,7 +45,7 @@ export function fakeCard(options: FakeCardOptions = {}): FakeCard {
     ['00CA006E', Buffer.concat([applicationRelatedData(fingerprints), hexBytes('90 00')])],
     ['00CA00D6', hexBytes(`${options.uif ?? '02 20'} 90 00`)],
     ['00CA00C4', hexBytes(`${options.pwStatus ?? `00 7F 7F 7F 03 00 ${adminTries}`} 90 00`)],
-    ['00CA00F9', hexBytes('81 01 00 90 00')],
+    ['00CA00F9', Buffer.concat([kdfDo, hexBytes('90 00')])],
     ['00200081', hexBytes(options.verifyResponse ?? '90 00')],
   ]);
   /**
@@ -67,5 +71,6 @@ export function fakeCard(options: FakeCardOptions = {}): FakeCard {
     const response = responses.get(header);
     return response === undefined ? Promise.reject(new Error(`unexpected ${header}`)) : Promise.resolve(response);
   };
-  return { transmit, headers, verifiedPins, address: publicKeyToAddress(`0x${publicKey.toString('hex')}`), serial };
+  const address: Hex = publicKeyToAddress(`0x${publicKey.toString('hex')}`);
+  return { transmit, headers, verifiedPins, address, serial, kdf: parseKdfDo(kdfDo) };
 }

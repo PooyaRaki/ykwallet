@@ -3,7 +3,7 @@ import { formatFirmware, isFirmwareOlderThan } from '#src/device/firmware.ts';
 import { MIN_SAFE_FIRMWARE, REQUIRED_TOUCH_POLICIES } from '#src/device/yubikey.constants.ts';
 
 /**
- * Lists the ways a card falls short of the signing policy. KDF absence is not a violation.
+ * Lists the ways a card falls short of the signing policy.
  *
  * @param {CardInfo} info - What the card reported.
  *
@@ -26,21 +26,11 @@ export function evaluateCardPolicy(info: CardInfo): readonly string[] {
   if (info.pinValidForMultipleSignatures) {
     violations.push('PIN stays valid for multiple signatures: make it valid for one signature only');
   }
+  if (info.kdf.kind === 'none') {
+    violations.push(
+      'PIN hashing (KDF) is off: the PIN crosses USB in plaintext; turn it on with gpg --card-edit, then admin and ' +
+        'kdf-setup, and set new PINs right after (it resets them)',
+    );
+  }
   return violations;
-}
-
-/**
- * Lists recommended (but not required) card settings.
- *
- * @param {CardInfo} info - What the card reported.
- *
- * @returns {readonly string[]} One message per recommendation; empty when nothing is recommended.
- */
-export function describeCardRecommendations(info: CardInfo): readonly string[] {
-  return info.kdf.kind === 'none'
-    ? [
-        'KDF is off: the PIN crosses USB in plaintext. Enable it with gpg --card-edit, then admin and ' +
-          'kdf-setup (best done before setting the PINs, since it resets them).',
-      ]
-    : [];
 }

@@ -6,6 +6,7 @@ import type { Transmit } from '#src/protocol/apdu/apdu.types.ts';
 import type { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import type { WriteHooks } from '#src/features/setup/setup.types.ts';
 import type { RandomBytes } from '#src/shared/secrets/random.types.ts';
+import type { KdfParameters } from '#src/protocol/openpgp/card.types.ts';
 
 /** The transaction JSON, as JSON values. */
 export type TransactionJson = Record<string, unknown>;
@@ -38,6 +39,8 @@ export interface FakeCardOptions {
   readonly adminPinTries?: number;
   /** VERIFY response, hex. */
   readonly verifyResponse?: string;
+  /** The KDF-DO (GET DATA F9 answer, without the status word); KDF on with random salts by default. */
+  readonly kdfDo?: Buffer;
   /** Awaited before answering PSO:CDS (simulates the touch wait); a rejection fails the command. */
   readonly beforeSign?: () => Promise<void>;
 }
@@ -53,6 +56,8 @@ export interface FakeCard {
   readonly address: Hex;
   /** Serial the card reports. */
   readonly serial: string;
+  /** The KDF the card reports, to derive the PIN verifier a test expects in VERIFY. */
+  readonly kdf: KdfParameters;
 }
 
 /** Behaviour of a fake reader. */

@@ -32,11 +32,12 @@ describe('enforceCardPolicy', () => {
     expect(stderr.text).toBe('');
   });
 
-  it('prints the recommendations', () => {
+  it('refuses a card without the KDF unless overridden', () => {
     const stderr = new FakeOutput();
-    enforceCardPolicy({ ...compliant, kdf: { kind: 'none' } }, false, stderr);
-    expect(stderr.text).toStartWith(`${EMOJI.hint} Recommendation: KDF is off`);
-    expect(stderr.text).toEndWith('\n');
+    expect(() => enforceCardPolicy({ ...compliant, kdf: { kind: 'none' } }, false, stderr)).toThrow(
+      'The card does not meet the signing policy; refusing to sign (override with --i-accept-insecure-card)',
+    );
+    expect(stderr.text).toStartWith(`${EMOJI.error} Policy violation: PIN hashing (KDF) is off`);
   });
 
   it('prints the violations and refuses without the override', () => {

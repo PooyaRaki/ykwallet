@@ -92,6 +92,19 @@ Record the result here before going on: the admin PIN is the factory default aft
    exit code `1`, no address on stdout. Plug the card back in and record what `gpg --card-status` and `yarn sign`'s key list
    show (no key, or a new key). Then run setup again: it must succeed on that card.
 
+## 7. Turning on the KDF on a card that already holds a key
+
+`yarn sign` tells the owner of a card without the KDF to turn it on with `gpg`. The tool assumes this keeps the key in
+the signature slot and only resets the PINs. Nothing has confirmed this on hardware.
+
+1. Reset the card. Put a key on it with gpg, for example `gpg --card-edit`, `admin`, `generate`, or a throw-away key
+   with `keytocard`. Note the signature key fingerprint from `gpg --card-status`.
+2. Turn on the KDF: `gpg --card-edit`, `admin`, `kdf-setup`. It asks for the admin PIN; nothing changes without it.
+3. Expected: `gpg --card-status` shows `KDF setting ......: on` and the same signature key fingerprint. The PINs are
+   now the factory defaults: set new ones right away with `passwd`.
+4. If the fingerprint is gone or changed, the assumption is wrong: the advice in `yarn sign` would cost a key. Note it
+   and report it.
+
 ## Result
 
 | Item                                   | Passed | Notes |
@@ -102,5 +115,6 @@ Record the result here before going on: the admin PIN is the factory default aft
 | 4. The seed restores the same address  |        |       |
 | 5. Unplug during the key import        |        |       |
 | 6. A key generated on the YubiKey      |        |       |
+| 7. KDF on a card that holds a key      |        |       |
 
 Only when every item has passed, use `yarn setup` for a real key.

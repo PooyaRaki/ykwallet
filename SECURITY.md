@@ -75,8 +75,8 @@ gpg/card> kdf-setup
 ```
 
 Do this before you set the PINs: switching the KDF on can return the PINs to their defaults (`123456` and
-`12345678`), so set or change them right after. The tool prints a recommendation when the KDF is off. `yarn setup` can
-turn the KDF on for you.
+`12345678`), so set or change them right after. `yarn sign` refuses a card without the KDF (see [Card policy](#card-policy)), and
+`yarn setup` always turns it on.
 
 ## Card policy
 
@@ -87,11 +87,12 @@ A blocked user PIN (no PIN tries left) is always refused, right after the card i
 before the transaction is shown; `--i-accept-insecure-card` does not override this. With one try left, the tool asks
 you to type `yes` right before the PIN prompt.
 
-| Requirement                            | Why                                                                                                                         | How to set it                                     |
-| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| Firmware 5.7 or later                  | Earlier firmware is vulnerable to EUCLEAK (YSA-2024-03, see below).                                                         | Firmware cannot be upgraded: use a newer YubiKey. |
-| Signature touch policy `on` or `fixed` | Malware cannot sign silently. Each signature needs a physical touch. `fixed` cannot be turned off without deleting the key. | `ykman openpgp keys set-touch sig fixed`          |
-| PIN valid for one signature            | A verified PIN cannot be reused for a second signature.                                                                     | `gpg --card-edit`, then `admin`, then `forcesig`. |
+| Requirement                            | Why                                                                                                                         | How to set it                                                                          |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| Firmware 5.7 or later                  | Earlier firmware is vulnerable to EUCLEAK (YSA-2024-03, see below).                                                         | Firmware cannot be upgraded: use a newer YubiKey.                                      |
+| Signature touch policy `on` or `fixed` | Malware cannot sign silently. Each signature needs a physical touch. `fixed` cannot be turned off without deleting the key. | `ykman openpgp keys set-touch sig fixed`                                               |
+| PIN valid for one signature            | A verified PIN cannot be reused for a second signature.                                                                     | `gpg --card-edit`, then `admin`, then `forcesig`.                                      |
+| PIN hashing (KDF) on                   | The PIN does not cross USB in plaintext (see [The PIN](#the-pin)).                                                          | `gpg --card-edit`, then `admin`, then `kdf-setup`, then set new PINs (it resets them). |
 
 `forcesig` toggles the setting, so check the result: `gpg --card-status` must show `Signature PIN ....: forced`. The
 tool reads the setting from the card's PW status bytes.

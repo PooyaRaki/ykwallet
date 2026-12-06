@@ -58,7 +58,7 @@ describe('checkSetup', () => {
     const card = fakeSetupCard({ publicKey });
     const result = await checkSetup(card.transmit, address, KEY_ONLY_CHECK, 'seed');
     expect(result.settingOff).toBeUndefined();
-    expect(result.policyGaps).toHaveLength(2);
+    expect(result.policyGaps).toHaveLength(3);
   });
 
   it('names the card case when a key generated on the card reads back as another one', async () => {
