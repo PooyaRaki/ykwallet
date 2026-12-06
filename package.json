@@ -29,7 +29,7 @@
     "@pokusew/pcsclite": "0.6.0",
     "@scure/bip32": "2.4.0",
     "@scure/bip39": "2.4.0",
-    "viem": "2.57.19",
+    "viem": "2.58.4",
     "zod": "4.6.7"
   },
   "devDependencies": {
