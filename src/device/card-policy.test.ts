@@ -1,7 +1,7 @@
 import { expect, describe, test as it } from 'vitest';
 import type { CardInfo } from '#src/device/yubikey.types.ts';
 import { fakeBytes, fakeSerial } from '#src/testing/faker.ts';
-import { evaluateCardPolicy } from '#src/device/card-policy.ts';
+import { firmwareViolation, settingViolations, evaluateCardPolicy } from '#src/device/card-policy.ts';
 
 const secure: CardInfo = {
   serial: fakeSerial(),
@@ -77,5 +77,20 @@ describe('evaluateCardPolicy', () => {
       kdf: { kind: 'none' },
     };
     expect(evaluateCardPolicy(insecure)).toHaveLength(4);
+  });
+});
+
+describe('firmwareViolation and settingViolations', () => {
+  const oldOnly: CardInfo = { ...secure, firmwareVersion: { major: 5, minor: 6, patch: 9 } };
+
+  it('reports old firmware apart from the settings', () => {
+    expect(firmwareViolation(oldOnly)).toContain('EUCLEAK');
+    expect(settingViolations(oldOnly)).toEqual([]);
+  });
+
+  it('reports a setting apart from the firmware', () => {
+    const touchOff: CardInfo = { ...secure, signatureTouchPolicy: 'off' };
+    expect(firmwareViolation(touchOff)).toBeUndefined();
+    expect(settingViolations(touchOff)).toHaveLength(1);
   });
 });

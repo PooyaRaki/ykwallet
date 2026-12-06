@@ -58,7 +58,7 @@ async function signInSession(transmit: Transmit, context: SessionContext): Promi
 
   const identity = await readKeyIdentity(transmit);
   assertSameKey(key, identity);
-  enforceCardPolicy(identity.info, context.acceptInsecureCard, deps.stderr);
+  enforceCardPolicy(identity.info, context.acceptOldFirmware, deps.stderr);
   await confirmSigningRequest(request, key, io);
 
   return await signSafeTxHash({
@@ -107,7 +107,7 @@ async function signInteractively(deps: CliDependencies, args: CliArguments, phas
     guard: phase.signalHandlers.guardSession,
   };
   return await withYubiKeySession(session, (connection) =>
-    signInSession(connection.transmit, { deps, terminal, key, request, acceptInsecureCard: args.acceptInsecureCard }),
+    signInSession(connection.transmit, { deps, terminal, key, request, acceptOldFirmware: args.acceptOldFirmware }),
   );
 }
 

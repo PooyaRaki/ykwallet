@@ -7,18 +7,18 @@ const json = JSON.stringify(transactionJson());
 const checksummed = fakeAddress();
 /** The checksummed address with its first lower-case letter upper-cased, which breaks the checksum. */
 const badChecksum = checksummed.replace(/[a-f]/u, (letter) => letter.toUpperCase());
-const usage = "Usage: yarn sign '<safe-tx-json>' [--signer 0x<address>] [--i-accept-insecure-card]";
+const usage = "Usage: yarn sign '<safe-tx-json>' [--signer 0x<address>] [--i-accept-old-firmware]";
 
 describe('parseCliArguments', () => {
   it('reads the transaction JSON with no options', () => {
-    expect(parseCliArguments([json])).toEqual({ transactionJson: json, signer: undefined, acceptInsecureCard: false });
+    expect(parseCliArguments([json])).toEqual({ transactionJson: json, signer: undefined, acceptOldFirmware: false });
   });
 
-  it('reads --signer (checksummed or lower case) and the insecure-card override', () => {
-    expect(parseCliArguments([json, '--signer', checksummed, '--i-accept-insecure-card'])).toEqual({
+  it('reads --signer (checksummed or lower case) and the old-firmware override', () => {
+    expect(parseCliArguments([json, '--signer', checksummed, '--i-accept-old-firmware'])).toEqual({
       transactionJson: json,
       signer: checksummed,
-      acceptInsecureCard: true,
+      acceptOldFirmware: true,
     });
     expect(parseCliArguments([`--signer=${checksummed.toLowerCase()}`, json]).signer).toBe(checksummed);
   });
@@ -33,7 +33,7 @@ describe('parseCliArguments', () => {
     ['an empty argument', ['']],
     ['two arguments', [json, json]],
     ['an unknown option', [json, '--force']],
-    ['a value for a boolean option', [json, '--i-accept-insecure-card=yes']],
+    ['a value for a boolean option', [json, '--i-accept-old-firmware=yes']],
     ['a missing option value', [json, '--signer']],
   ])('rejects %s, showing the usage', (_name, args) => {
     expect(() => parseCliArguments(args)).toThrow(usage);

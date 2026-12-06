@@ -14,7 +14,7 @@ import { addressSchema } from '#src/shared/validation/address.schemas.ts';
  * @throws {Error} With the usage line appended, on any malformed option.
  */
 function parseOptions(args: readonly string[]): {
-  values: { signer?: string | undefined; 'i-accept-insecure-card'?: boolean | undefined };
+  values: { signer?: string | undefined; 'i-accept-old-firmware'?: boolean | undefined };
   positionals: string[];
 } {
   try {
@@ -24,7 +24,7 @@ function parseOptions(args: readonly string[]): {
       allowPositionals: true,
       options: {
         signer: { type: 'string' },
-        'i-accept-insecure-card': { type: 'boolean' },
+        'i-accept-old-firmware': { type: 'boolean' },
       },
     });
   } catch (error) {
@@ -34,7 +34,7 @@ function parseOptions(args: readonly string[]): {
 
 /**
  * Parses and validates the command-line arguments: exactly one transaction JSON, plus the optional `--signer`
- * address and `--i-accept-insecure-card` flag.
+ * address and `--i-accept-old-firmware` flag.
  *
  * @param {readonly string[]} args - Arguments after the script name (`process.argv.slice(2)`).
  *
@@ -50,6 +50,6 @@ export function parseCliArguments(args: readonly string[]): CliArguments {
   return {
     transactionJson,
     signer: values.signer === undefined ? undefined : parseWith(addressSchema, values.signer, '--signer'),
-    acceptInsecureCard: values['i-accept-insecure-card'] === true,
+    acceptOldFirmware: values['i-accept-old-firmware'] === true,
   };
 }

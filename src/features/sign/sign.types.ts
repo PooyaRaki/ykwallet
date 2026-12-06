@@ -10,8 +10,8 @@ export interface CliArguments {
   readonly transactionJson: string;
   /** Pins the signing key to this address, if given. */
   readonly signer: Hex | undefined;
-  /** Allow signing with a card that violates the card policy. */
-  readonly acceptInsecureCard: boolean;
+  /** Allow signing with firmware older than 5.7.0 (EUCLEAK); every other policy gap is still refused. */
+  readonly acceptOldFirmware: boolean;
 }
 
 /** What the signing session needs. */
@@ -20,5 +20,5 @@ export interface SessionContext {
   readonly terminal: RawTerminal;
   readonly key: AvailableYubiKey;
   readonly request: SigningRequest;
-  readonly acceptInsecureCard: boolean;
+  readonly acceptOldFirmware: boolean;
 }

@@ -35,7 +35,7 @@ describe('confirmPinTries', () => {
   it('refuses a blocked PIN (0 tries left) without prompting', async () => {
     const { outcome, screen } = await check(0);
     expect(asError(outcome).message).toBe(
-      'The user PIN is blocked; unblock it with the reset code or admin PIN (outside this tool)',
+      'The user PIN is blocked; unblock it with the admin PIN: gpg --card-edit, then admin, passwd and option 2',
     );
     expect(screen).toBe(`${EMOJI.tries} PIN tries left: 0\n`);
   });

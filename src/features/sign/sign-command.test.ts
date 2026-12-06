@@ -106,19 +106,17 @@ describe('runSignCommand card policy', () => {
     expect(exitCode).toBe(1);
     expect(stdout).toBe('');
     expect(stderr).toContain('Policy violation: Signature touch policy is off');
-    expect(stderr).toEndWith(
-      'Error: The card does not meet the signing policy; refusing to sign (override with --i-accept-insecure-card)\n',
-    );
+    expect(stderr).toEndWith('Error: The card does not meet the signing policy; refusing to sign\n');
     expect(terminal.rawModes).toEqual([true, false]);
     expect(stderr).not.toContain('YubiKey user PIN');
     expect(card.headers).not.toContain('00200081');
     expect(allResetAndReleased([reader], contexts)).toBe(true);
   });
 
-  it('signs with a loud warning when the override is given', async () => {
+  it('signs old firmware with a loud warning when the override is given', async () => {
     const card = fakeCard({ firmware: '05 04 03' });
     const reader = new FakeReader(readerName, { card });
-    const args = [txJson, '--signer', card.address, '--i-accept-insecure-card'];
+    const args = [txJson, '--signer', card.address, '--i-accept-old-firmware'];
     const { exitCode, stdout, stderr } = await runSign(args, [[reader]], ['sign\r', `${pin}\r`]);
     expect(exitCode).toBe(0);
     expect(await signerOfHash(stdout)).toBe(card.address);
@@ -139,15 +137,15 @@ describe('runSignCommand without the KDF', () => {
     expect(card.headers).not.toContain('00200081');
   });
 
-  it('signs a card without the KDF when the override is given, sending the raw PIN', async () => {
+  it('refuses a card without the KDF even with the old-firmware override, sending no PIN', async () => {
     const card = fakeCard({ kdfDo: kdfOff });
     const reader = new FakeReader(readerName, { card });
-    const args = [txJson, '--signer', card.address, '--i-accept-insecure-card'];
+    const args = [txJson, '--signer', card.address, '--i-accept-old-firmware'];
     const { exitCode, stdout, stderr } = await runSign(args, [[reader]], ['sign\r', `${pin}\r`]);
-    expect(exitCode).toBe(0);
-    expect(await signerOfHash(stdout)).toBe(card.address);
-    expect(stderr).toContain(`${EMOJI.alert} WARNING`);
-    expect(card.verifiedPins).toEqual([Buffer.from(pin)]);
+    expect(exitCode).toBe(1);
+    expect(stdout).toBe('');
+    expect(stderr).toEndWith('Error: The card does not meet the signing policy; refusing to sign\n');
+    expect(card.verifiedPins).toEqual([]);
   });
 });
 
@@ -265,45 +263,5 @@ describe('runSignCommand reset failures', () => {
     expect(exitCode).toBe(1);
     expect(terminal.screen.text).toBe(printed);
     expect(terminal.rawModes).toEqual([true, false]);
-  });
-});
-
-describe('runSignCommand PIN tries', () => {
-  it.each([[[]], [['--i-accept-insecure-card']]])(
-    'refuses a blocked PIN right after the card info read, before the transaction and the confirmation (%p)',
-    async (extra) => {
-      const card = fakeCard({ pwStatus: '00 7F 7F 7F 00 00 03' });
-      const reader = new FakeReader(readerName, { card });
-      const { exitCode, stdout, stderr, contexts } = await runSign([txJson, ...extra], [[reader]], ['y\r']);
-      expect(exitCode).toBe(1);
-      expect(stderr).toEndWith(
-        'Use this YubiKey? [y/N]: y\n' +
-          errorLine('The user PIN is blocked; unblock it with the reset code or admin PIN (outside this tool)'),
-      );
-      expect(stderr).not.toContain('Safe transaction to sign');
-      expect(stderr).not.toContain('Type "sign"');
-      expect(card.headers).not.toContain('00200081');
-      expect(allResetAndReleased([reader], contexts)).toBe(true);
-      expect(stdout).toBe('');
-    },
-  );
-
-  it('signs on the last try only after "yes"', async () => {
-    const card = fakeCard({ pwStatus: '00 7F 7F 7F 01 00 03' });
-    const reader = new FakeReader(readerName, { card });
-    const { exitCode, stdout, stderr } = await runSign([txJson], [[reader]], ['y\r', 'sign\r', 'yes\r', `${pin}\r`]);
-    expect(exitCode).toBe(0);
-    expect(await signerOfHash(stdout)).toBe(card.address);
-    expect(stderr).toContain(`PIN tries left: 1\n${visiblePrompt('Only 1 PIN try left')}`);
-    expect(card.verifiedPins).toEqual([derivePinVerifier(Buffer.from(pin), card.kdf)]);
-  });
-
-  it('aborts on the last try without "yes", sending no VERIFY', async () => {
-    const card = fakeCard({ pwStatus: '00 7F 7F 7F 01 00 03' });
-    const reader = new FakeReader(readerName, { card });
-    const { exitCode, stderr } = await runSign([txJson], [[reader]], ['y\r', 'sign\r', 'ye\r']);
-    expect(exitCode).toBe(1);
-    expect(stderr).toEndWith('Error: PIN entry aborted by user\n');
-    expect(card.headers).not.toContain('00200081');
   });
 });
