@@ -1702,9 +1702,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"viem@npm:2.58.4":
-  version: 2.58.4
-  resolution: "viem@npm:2.58.4"
+"viem@npm:2.58.10":
+  version: 2.58.10
+  resolution: "viem@npm:2.58.10"
   dependencies:
     "@noble/curves": "npm:1.9.1"
     "@noble/hashes": "npm:1.8.0"
@@ -1713,7 +1713,7 @@ __metadata:
     abitype: "npm:1.2.3"
     isows: "npm:1.0.7"
     ox: "npm:0.14.67"
-    ws: "npm:8.21.0"
+    ws: "npm:8.23.1"
   peerDependencies:
     mppx: ">=0.17.0"
     typescript: ">=5.0.4"
@@ -1722,7 +1722,7 @@ __metadata:
       optional: true
     typescript:
       optional: true
-  checksum: 10c0/9f969d65f9a56d94128a7b16ea3f169c01d72d7b121096857fdb446c0e90bc9ad18fb617119a32ccf1002b5b02f945c6c1299fc8423a37532fc9d6552d2508e0
+  checksum: 10c0/db4bd0e377c46ff6a0efcca6e436f47d06933b3fe802f69df79af9f2d3cfd52c82ef3c73448b954725680bf8160a2ab68535f4d49e1b1822be5c1ca46d035592
   languageName: node
   linkType: hard
 
@@ -1864,9 +1864,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"ws@npm:8.21.0":
-  version: 8.21.0
-  resolution: "ws@npm:8.21.0"
+"ws@npm:8.23.1":
+  version: 8.23.1
+  resolution: "ws@npm:8.23.1"
   peerDependencies:
     bufferutil: ^4.0.1
     utf-8-validate: ">=5.0.2"
@@ -1875,7 +1875,7 @@ __metadata:
       optional: true
     utf-8-validate:
       optional: true
-  checksum: 10c0/ef4a243476283fc49bc7550966c4af4aa0eef56273837211e700de3b664e08604a760cdddcb5ba43c049140e74ccfec5b0ee0bb439e08c2adf9138902fdde5f9
+  checksum: 10c0/32af99bf5f81d55a76446de997d4335e4a2597f2d70ed6e1955fad2df397f48ed076ccc26595980890b71da68e72bfa87f7a99f7a8d2e8f65f2a998ea32b8c68
   languageName: node
   linkType: hard
 
@@ -1901,7 +1901,7 @@ __metadata:
     "@types/node": "npm:26.6.11"
     "@vitest/coverage-istanbul": "npm:5.1.2"
     typescript: "npm:7.0.2"
-    viem: "npm:2.58.4"
+    viem: "npm:2.58.10"
     vite: "npm:8.3.8"
     vitest: "npm:5.1.2"
     zod: "npm:4.6.7"
