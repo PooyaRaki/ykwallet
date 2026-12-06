@@ -4,6 +4,7 @@ import { asError } from '#src/testing/as-error.ts';
 import { expect, describe, test as it } from 'vitest';
 import { RawTerminal } from '#src/terminal/raw-terminal.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
+import { EntryRefusedError } from '#src/terminal/entry-refused-error.ts';
 import { maskedPrompt, visiblePrompt } from '#src/testing/screen-text.ts';
 import { InvalidAnswerError } from '#src/terminal/invalid-answer-error.ts';
 import { InputCancelledError } from '#src/terminal/input-cancelled-error.ts';
@@ -75,8 +76,8 @@ describe('readMaskedInput', () => {
   });
 
   it('keeps the bytes exactly as typed, without trimming', async () => {
-    const { result } = typeMasked(' 1 2 \t\r');
-    expect(await result).toEqual(Buffer.from(' 1 2 \t'));
+    const { result } = typeMasked(' 1 2 \r');
+    expect(await result).toEqual(Buffer.from(' 1 2 '));
   });
 
   it('stops at the first Enter and ignores what follows', async () => {
@@ -124,6 +125,20 @@ describe('readMaskedInput limits', () => {
     expect(asError(error).message).toBe('PIN entry cancelled');
     expect(terminal.screen.text).toBe(`${maskedPrompt(masked.prompt)}\n`);
     expect(terminalState(terminal)).toEqual(idle);
+  });
+
+  it.each([
+    ['Tab', '\t'],
+    ['Esc', '\u001b'],
+    ['an arrow key', '\u001b[A'],
+    ['Ctrl+U', '\u0015'],
+  ])('refuses %s, so a stray key never reaches the card as part of the PIN', async (_name, key) => {
+    const { terminal, result } = typeMasked(`12${key}34\r`);
+    const error = await result.catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(EntryRefusedError);
+    expect(asError(error).message).toBe('PIN contains a control key (Tab, Esc, an arrow or a Ctrl key); type it again');
+    expect(terminalState(terminal)).toEqual(idle);
+    expect(terminal.chunks[0]?.every((byte) => byte === 0)).toBe(true);
   });
 
   it('returns a copy that does not share memory with the working buffer', async () => {

@@ -62,6 +62,21 @@ function assertNotCancelled(byte: number, label: string): void {
 }
 
 /**
+ * Stops a masked entry on a control key (Tab, Esc, an arrow, Ctrl+U, ...), which a terminal user means as editing,
+ * not as part of the secret. Refusing it keeps a stray key from turning a right PIN into a wrong one that costs a try.
+ *
+ * @param {number} byte - The byte typed, after Enter, backspace and the cancel keys were handled.
+ * @param {string} label - The prompt's name, used in the error message.
+ *
+ * @throws {EntryRefusedError} If the byte is a C0 control character.
+ */
+function assertNotControlKey(byte: number, label: string): void {
+  if (byte < PRINTABLE_ASCII.FIRST) {
+    throw new EntryRefusedError(`${label} contains a control key (Tab, Esc, an arrow or a Ctrl key); type it again`);
+  }
+}
+
+/**
  * Drops the last UTF-8 character from a buffer: trailing continuation bytes plus their lead byte.
  *
  * @param {Buffer} buffer - Working buffer (the removed bytes are zeroed).
@@ -153,7 +168,10 @@ export async function readMaskedInput(
       }
       if (isBackspace(byte)) {
         length = removeLastCharacter(working, length);
-      } else if (length < maxBytes) {
+        return false;
+      }
+      assertNotControlKey(byte, label);
+      if (length < maxBytes) {
         working[length] = byte;
         length += 1;
       } else {
