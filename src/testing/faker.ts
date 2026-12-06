@@ -203,3 +203,26 @@ export function fakeMultiSendAddress(defaultsZeroToSelf?: boolean): Address {
   );
   return getAddress(faker.helpers.arrayElement(candidates)[0]);
 }
+
+/**
+ * A random POSIX locale name for a language: a region, and sometimes a codeset and a modifier.
+ *
+ * @param {string} language - The language part, e.g. `en`.
+ *
+ * @returns {string} E.g. `en_GB`, `en_US.UTF-8` or `en_IE.UTF-8@euro`.
+ */
+export function fakeLocaleName(language: string): string {
+  const codeset = faker.helpers.maybe(() => `.${faker.helpers.arrayElement(['UTF-8', 'utf8', 'ISO-8859-1'])}`) ?? '';
+  const modifier = faker.helpers.maybe(() => `@${faker.string.alpha({ casing: 'lower', length: 4 })}`) ?? '';
+  return `${language}_${faker.location.countryCode()}${codeset}${modifier}`;
+}
+
+/**
+ * A random two-letter language code the tool has no text for.
+ *
+ * @returns {string} Two lower-case letters other than `en`.
+ */
+export function fakeUnsupportedLanguage(): string {
+  const language = faker.string.alpha({ casing: 'lower', length: 2 });
+  return language === 'en' ? fakeUnsupportedLanguage() : language;
+}
