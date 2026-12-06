@@ -78,7 +78,7 @@ Rules for any agent (or human) changing this repository. They are mandatory.
 
 ## Before finishing
 
-Run `yarn run check` (Biome, `tsc --noEmit`, and Vitest with coverage) and make sure it passes.
+Run `yarn run check` (`yarn dedupe --check`, Biome, `tsc --noEmit`, and Vitest with coverage) and make sure it passes. After changing dependencies, run `yarn dedupe` first.
 
 ## Commits
 
