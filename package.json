@@ -33,7 +33,7 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.7",
+    "@biomejs/biome": "2.6.9",
     "@faker-js/faker": "10.6.0",
     "@types/node": "26.6.6",
     "@vitest/coverage-istanbul": "5.1.0",
