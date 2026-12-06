@@ -1,5 +1,6 @@
 {
   "name": "yubikey-safe-signer",
+  "version": "0.1.0",
   "private": true,
   "license": "PolyForm-Noncommercial-1.0.0",
   "type": "module",
@@ -10,8 +11,9 @@
     "#src/*": "./src/*"
   },
   "scripts": {
-    "sign": "node src/bin/sign.ts",
-    "setup": "node src/bin/setup.ts",
+    "yksafe": "node src/bin/yksafe.ts",
+    "sign": "node src/bin/yksafe.ts sign",
+    "setup": "node src/bin/yksafe.ts setup",
     "typecheck": "tsc --noEmit",
     "lint": "biome lint --error-on-warnings .",
     "ci:biome": "biome ci --error-on-warnings .",

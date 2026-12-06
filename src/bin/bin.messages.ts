@@ -1,0 +1,32 @@
+import { localize } from '#src/shared/i18n/localize.ts';
+import type { CommandSummary } from '#src/bin/bin.types.ts';
+
+/** The English text of the `yksafe` command itself: the reference every other locale follows. */
+const EN = {
+  /** The overview of `yksafe`, `yksafe help` and `yksafe --help`: usage, the commands, the options. */
+  overview: (commands: readonly CommandSummary[]): string => {
+    const width = Math.max(...commands.map((command) => command.name.length));
+    const lines = commands.map((command) => `  ${command.name.padEnd(width)}   ${command.summary}`);
+    return [
+      'Usage: yksafe <command> [options]',
+      '',
+      'Commands:',
+      ...lines,
+      '',
+      'Options:',
+      '  -h, --help      Show this help',
+      '  -V, --version   Show the version',
+      '',
+      'Run yksafe help <command> for the help of one command.',
+    ].join('\n');
+  },
+  /** The first argument names no command; the name follows. */
+  unknownCommand: (name: string): string => `Unknown command "${name}". Run yksafe --help to see the commands.`,
+  /** One line on `yksafe setup`, for the overview. */
+  setupSummary: 'Set up a YubiKey for signing (writes to the card)',
+  /** One line on `yksafe sign`, for the overview. */
+  signSummary: 'Sign a Safe transaction with a YubiKey',
+};
+
+/** The text of the `yksafe` command itself, in the locale of the environment. */
+export const BIN_MESSAGES: typeof EN = localize<typeof EN>({ en: EN });
