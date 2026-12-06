@@ -27,8 +27,10 @@ What the tool does about each:
   dedicated machine. The tool computes the
   `safeTxHash` from the fields and never signs a hash it was given. An included `safeTxHash` must match. The tool
   decodes the calldata (ERC-20, Safe configuration changes, one level of MultiSend) and warns about calls to the Safe
-  itself, configuration changes, unlimited approvals, gas refunds and unknown calldata. Compare the `safeTxHash` it
-  shows with the one in Safe{Wallet} before you type `sign`.
+  itself, configuration changes, unlimited approvals, gas refunds and unknown calldata. Calldata it cannot decode is
+  shown as hex, and past 64 bytes only its first and last 32 bytes, so a huge payload cannot scroll the other fields
+  off the screen. Compare the `safeTxHash` it shows, which covers every byte, with the one in Safe{Wallet} before you
+  type `sign`.
 - **DELEGATECALL.** A DELEGATECALL runs the target's code as the Safe, so the target decides what happens and decoded
   calldata proves nothing (a DELEGATECALL "ERC-20 transfer" can rewrite the owners). The tool refuses every
   DELEGATECALL except one to a published Safe MultiSend or MultiSendCallOnly deployment (1.3.0, 1.4.1 or 1.5.0, from
