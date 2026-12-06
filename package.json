@@ -1,9 +1,37 @@
 {
-  "name": "yubikey-safe-signer",
+  "name": "yksafe",
   "version": "0.1.0",
-  "private": true,
+  "description": "Sign Safe multisig transactions offline with a YubiKey's OpenPGP key. Not affiliated with or endorsed by Yubico or Safe Ecosystem Foundation.",
+  "keywords": [
+    "yubikey",
+    "safe",
+    "multisig",
+    "openpgp",
+    "pcsc",
+    "ethereum",
+    "signing",
+    "cli"
+  ],
   "license": "PolyForm-Noncommercial-1.0.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/PooyaRaki/yubikey-safe-signer.git"
+  },
+  "homepage": "https://github.com/PooyaRaki/yubikey-safe-signer#readme",
+  "bugs": {
+    "url": "https://github.com/PooyaRaki/yubikey-safe-signer/issues"
+  },
   "type": "module",
+  "bin": "dist/yksafe.js",
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE.md",
+    "SECURITY.md"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
   "engines": {
     "node": ">=26.13.1"
   },
@@ -14,6 +42,8 @@
     "yksafe": "node src/bin/yksafe.ts",
     "sign": "node src/bin/yksafe.ts sign",
     "setup": "node src/bin/yksafe.ts setup",
+    "build": "vite build --config vite.build.config.ts",
+    "prepack": "yarn build",
     "typecheck": "tsc --noEmit",
     "lint": "biome lint --error-on-warnings .",
     "ci:biome": "biome ci --error-on-warnings .",

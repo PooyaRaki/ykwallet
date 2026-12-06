@@ -979,16 +979,16 @@ __metadata:
   languageName: node
   linkType: hard
 
-"fsevents@file:./stubs/fsevents::locator=yubikey-safe-signer%40workspace%3A.":
+"fsevents@file:./stubs/fsevents::locator=yksafe%40workspace%3A.":
   version: 0.0.0
-  resolution: "fsevents@file:./stubs/fsevents#./stubs/fsevents::hash=c9d626&locator=yubikey-safe-signer%40workspace%3A."
+  resolution: "fsevents@file:./stubs/fsevents#./stubs/fsevents::hash=c9d626&locator=yksafe%40workspace%3A."
   checksum: 10c0/eeb2af5b878de2cd71135f32f2db3cbf0d17e930fae9bd04511c42a94c1b8f1b7f44e48722c980edd7269722aedcb7535834022281ef280215bdd26c78cb7cdd
   languageName: node
   linkType: hard
 
-"fsevents@patch:fsevents@file%3A./stubs/fsevents%3A%3Alocator=yubikey-safe-signer%2540workspace%253A.#optional!builtin<compat/fsevents>":
+"fsevents@patch:fsevents@file%3A./stubs/fsevents%3A%3Alocator=yksafe%2540workspace%253A.#optional!builtin<compat/fsevents>":
   version: 0.0.0
-  resolution: "fsevents@patch:fsevents@file%3A./stubs/fsevents%23./stubs/fsevents%3A%3Ahash=c9d626&locator=yubikey-safe-signer%2540workspace%253A.#optional!builtin<compat/fsevents>::version=0.0.0&hash=3bafbf"
+  resolution: "fsevents@patch:fsevents@file%3A./stubs/fsevents%23./stubs/fsevents%3A%3Ahash=c9d626&locator=yksafe%2540workspace%253A.#optional!builtin<compat/fsevents>::version=0.0.0&hash=3bafbf"
   checksum: 10c0/eeb2af5b878de2cd71135f32f2db3cbf0d17e930fae9bd04511c42a94c1b8f1b7f44e48722c980edd7269722aedcb7535834022281ef280215bdd26c78cb7cdd
   languageName: node
   linkType: hard
@@ -1693,9 +1693,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"yubikey-safe-signer@workspace:.":
+"yksafe@workspace:.":
   version: 0.0.0-use.local
-  resolution: "yubikey-safe-signer@workspace:."
+  resolution: "yksafe@workspace:."
   dependencies:
     "@biomejs/biome": "npm:2.6.9"
     "@faker-js/faker": "npm:10.6.0"
@@ -1711,6 +1711,8 @@ __metadata:
     vite: "npm:8.3.8"
     vitest: "npm:5.1.2"
     zod: "npm:4.6.7"
+  bin:
+    yksafe: dist/yksafe.js
   languageName: unknown
   linkType: soft
 

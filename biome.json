@@ -10,6 +10,7 @@
       "!node_modules",
       "!package-lock.json",
       "!coverage",
+      "!dist",
       "!.superpowers",
       "!.agents",
       "!.claude",
@@ -129,7 +130,7 @@
       }
     },
     {
-      "includes": ["vitest.config.ts"],
+      "includes": ["vitest.config.ts", "vite.build.config.ts"],
       "linter": {
         "rules": {
           "style": {
