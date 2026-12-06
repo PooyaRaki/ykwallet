@@ -25,13 +25,16 @@ YubiKey sign it over PC/SC. The result is a 65-byte owner signature (`r‖s‖v`
 
 - Node.js 26.13.1+ and Yarn 4.18.1 through Corepack: `npm install --global corepack && corepack enable`.
 - A YubiKey with firmware 5.7+.
-- `pcscd`, plus a C/C++ toolchain and the pcsc-lite headers to build the native `@pokusew/pcsclite` addon. On
-  Debian/Ubuntu:
+- The system smart card (PC/SC) service, which the tool calls through `node:ffi`; no compiler is needed.
+  - Linux: `pcscd`. On Debian/Ubuntu:
 
-  ```sh
-  sudo apt install pcscd build-essential python3 libpcsclite-dev
-  sudo systemctl enable --now pcscd.socket
-  ```
+    ```sh
+    sudo apt install pcscd
+    sudo systemctl enable --now pcscd.socket
+    ```
+
+  - macOS: nothing to install.
+  - Windows: the Smart Card service, which is on by default.
 
 ## Quick start
 

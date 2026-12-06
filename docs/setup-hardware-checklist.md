@@ -120,6 +120,21 @@ The tool assumes a YubiKey accepts TERMINATE DF once the admin PIN is blocked (a
    `y`: the card is wiped as in step 3.
 5. Run `yarn setup` a last time: it must set the blank card up normally.
 
+## 9. The PC/SC transport, on each operating system
+
+The tool calls the system PC/SC library through `node:ffi`, with a separate struct layout per operating system. CI
+tests the layouts byte for byte but runs only on Linux, so run this item on Linux, macOS and Windows before a release.
+It does not write to the card.
+
+1. Run `yarn sign "$(cat tx.json)"` with the spare YubiKey plugged in. Expected: the YubiKey is listed, the transaction
+   is shown, and no `ExperimentalWarning` appears.
+2. Sign: type `sign`, the PIN, and touch the key. Expected: a 65-byte signature on stdout.
+3. Run it again and press Ctrl+C while it waits for the touch. Expected: within 2 seconds (the card reset waits for the
+   pending command, at most that long) the terminal is restored and the exit code is `130`.
+4. Run it with no YubiKey plugged in, and plug it in while it waits. Expected: it is found.
+5. Linux only: stop the service (`sudo systemctl stop pcscd.socket pcscd`) and run it. Expected: one `Error:` line that
+   says how to start pcscd. Start the service again.
+
 ## Result
 
 | Item                                   | Passed | Notes |
@@ -132,5 +147,8 @@ The tool assumes a YubiKey accepts TERMINATE DF once the admin PIN is blocked (a
 | 6. A key generated on the YubiKey      |        |       |
 | 7. KDF on a card that holds a key      |        |       |
 | 8. Wipe after a blocked admin PIN      |        |       |
+| 9. PC/SC transport: Linux              |        |       |
+| 9. PC/SC transport: macOS              |        |       |
+| 9. PC/SC transport: Windows            |        |       |
 
 Only when every item has passed, use `yarn setup` for a real key.

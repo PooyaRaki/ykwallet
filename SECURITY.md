@@ -15,7 +15,7 @@ the Security tab). Do not open a public issue. Include the version (commit), wha
 | ------------------------------------------- | ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
 | Card (YubiKey)                              | For the private key and the touch requirement. | Its answers are still parsed as untrusted input (see below).                                                                             |
 | USB link                                    | No.                                            | Anything on the bus can read the APDUs, including the PIN unless the KDF is on.                                                          |
-| `pcscd` and the pcsclite addon              | Partly.                                        | They run with your privileges or as root and see every APDU. A malicious `pcscd` can read the PIN and ask the card for other signatures. |
+| `pcscd` and the system PC/SC library        | Partly.                                        | They run with your privileges or as root and see every APDU. A malicious `pcscd` can read the PIN and ask the card for other signatures. |
 | Host (OS, Node.js, this code, the terminal) | Yes.                                           | A compromised host can show you one transaction and sign another, and can read the PIN. Use a clean, dedicated machine.                  |
 | Transaction JSON                            | No.                                            | Validated strictly. The hash is computed locally from its fields.                                                                        |
 
@@ -323,7 +323,8 @@ exchange is a backup: if the YubiKey is lost, the owner key can be restored.
   composite actions in `.github/actions/`.
 - `yarn sign` and `yarn setup` run `node` on the sources in `src/bin/`. Node never installs anything at run time, so
   only the locked dependencies in `node_modules` can be loaded.
-- The runtime dependencies are `@noble/curves`, `@noble/hashes`, `viem`, `zod` and `@pokusew/pcsclite`.
-  `@pokusew/pcsclite` is a native addon. It is the only package marked `built: true` in `dependenciesMeta`, so it is the only one
-  that runs an install script (to compile against the system pcsc-lite). Review changes to it with particular care:
-  it runs native code with access to every APDU.
+- The runtime dependencies are `@noble/ciphers`, `@noble/curves`, `@noble/hashes`, `@scure/bip39`, `viem` and
+  `zod`, all plain JavaScript. None runs an install script (`enableScripts: false`, no exception).
+- The card is reached through the operating system's own PC/SC library (`libpcsclite`, `PCSC.framework` or
+  `winscard.dll`), loaded with Node's `node:ffi` in a worker thread (`src/device/pcsc/`). Review changes there with
+  particular care: they handle every APDU, the PIN included, and a wrong struct layout corrupts memory.

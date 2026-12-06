@@ -33,13 +33,14 @@ never does.
 
 | Folder                | What it holds                                                                                          |
 | --------------------- | ------------------------------------------------------------------------------------------------------ |
-| `bin/`                | `sign.ts` and `setup.ts`. Nothing else: they pass the real process and PC/SC binding to a command.     |
+| `bin/`                | `sign.ts` and `setup.ts`. Nothing else: they pass the real process and PC/SC worker to a command.      |
 | `features/sign/`      | `yarn sign`: arguments, card policy gate, transaction confirmation and the signing session.            |
 | `features/sign/safe/` | The Safe transaction: schema, EIP-712 hash, calldata and MultiSend decoding, display, owner signature. |
 | `features/setup/`     | `yarn setup`: prompts, seed phrase, key origin, the card writer and the check after writing.           |
 | `features/common/`    | The key list prompt and the PIN tries check, used by both commands.                                    |
 | `terminal/`           | Raw mode, line input, signals, failure reporting, and the styling (colours, headings, boxes, emojis).  |
 | `device/`             | PC/SC reader discovery and waiting, card probing, firmware and card policy, the card session.          |
+| `device/pcsc/`        | The PC/SC transport: the system library through `node:ffi`, run by a worker thread behind an adapter.  |
 | `protocol/apdu/`      | APDU framing, chained responses, status words, the command allowlist and BER-TLV.                      |
 | `protocol/openpgp/`   | OpenPGP card commands, data objects, KDF, fingerprints and key import.                                 |
 | `protocol/signature/` | ECDSA helpers for secp256k1 signatures (low-s scalars, recovery id).                                   |
