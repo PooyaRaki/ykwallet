@@ -5,14 +5,6 @@ import type { KdfParameters } from '#src/protocol/openpgp/card.types.ts';
 import { DATA_OBJECT_TAG } from '#src/protocol/openpgp/card.constants.ts';
 import { computeFingerprint, encodeCreationTime } from '#src/protocol/openpgp/fingerprint.ts';
 import { DEFAULT_ADMIN_PIN, SECP256K1_ATTRIBUTES } from '#src/protocol/openpgp/openpgp.constants.ts';
-import {
-  putData,
-  resetUserPin,
-  changeAdminPin,
-  verifyAdminPin,
-  importSignatureKey,
-  generateSignatureKey,
-} from '#src/protocol/openpgp/openpgp-admin-commands.ts';
 import type {
   PinStep,
   PinStates,
@@ -23,6 +15,14 @@ import type {
   KeySettingWrite,
   KeySettingStepName,
 } from '#src/features/setup/setup.types.ts';
+import {
+  putData,
+  resetUserPin,
+  changeAdminPin,
+  verifyAdminPin,
+  importSignatureKey,
+  generateSignatureKey,
+} from '#src/protocol/openpgp/openpgp-admin-commands.ts';
 import {
   WRITE_STEP,
   PIN_STATE_TEXT,

@@ -1,9 +1,9 @@
 import { expect, describe, test as it } from 'vitest';
 import { EMOJI } from '#src/terminal/style.constants.ts';
+import { runPrompt, successOf } from '#src/testing/prompt-run.ts';
 import { fakeNewPin, fakePassphrase } from '#src/testing/faker.ts';
 import type { SettingsPlan } from '#src/features/setup/setup.types.ts';
 import { readPinPlan, askPassphrase } from '#src/features/setup/setup-secrets.ts';
-import { runPrompt, successOf } from '#src/testing/prompt-run.ts';
 
 const noSettings: SettingsPlan = { enableKdf: false, setTouchFixed: false, setPinOnce: false };
 

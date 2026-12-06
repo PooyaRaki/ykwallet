@@ -5,15 +5,15 @@ import type { CardInfo } from '#src/device/yubikey.types.ts';
 import type { TextOutput } from '#src/terminal/terminal.types.ts';
 import { firmwareViolation, settingViolations } from '#src/device/card-policy.ts';
 import {
-  PIN_BLOCKED_MESSAGE,
-  ADMIN_PIN_BLOCKED_MESSAGE,
-  BOTH_PINS_BLOCKED_MESSAGE,
-} from '#src/features/common/common.constants.ts';
-import {
   OLD_FIRMWARE_WARNING,
   POLICY_REFUSAL_MESSAGE,
   OLD_FIRMWARE_OVERRIDE_HINT,
 } from '#src/features/sign/sign.constants.ts';
+import {
+  PIN_BLOCKED_MESSAGE,
+  ADMIN_PIN_BLOCKED_MESSAGE,
+  BOTH_PINS_BLOCKED_MESSAGE,
+} from '#src/features/common/common.constants.ts';
 
 /**
  * Refuses a card with a blocked PIN, naming the way out: the admin PIN unblocks the user PIN, and a blocked admin PIN
