@@ -1,9 +1,11 @@
-import type { TextOutput } from '#src/terminal/terminal.types.ts';
+import type { TerminalOutput } from '#src/terminal/terminal.types.ts';
 
 /** A text sink that records what was written. */
-export class FakeOutput implements TextOutput {
+export class FakeOutput implements TerminalOutput {
   /** Everything written. */
   text = '';
+  /** Whether the sink claims to be a terminal; a test sets it to `false` to act as a redirect. */
+  isTTY = true;
   private readonly onWrite: ((text: string) => void) | undefined;
 
   /**

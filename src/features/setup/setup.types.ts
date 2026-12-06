@@ -5,7 +5,7 @@ import type { KdfParameters } from '#src/protocol/openpgp/card.types.ts';
 import type { SealedSecret } from '#src/shared/secrets/sealed-secret.ts';
 import type { WRITE_STEP } from '#src/features/setup/setup.constants.ts';
 import type { CliDependencies } from '#src/features/common/common.types.ts';
-import type { PromptIo, SignalHandlers } from '#src/terminal/terminal.types.ts';
+import type { PromptIo, SignalHandlers, TerminalOutput } from '#src/terminal/terminal.types.ts';
 
 /** The signing key derived from a mnemonic. */
 export interface DerivedKey {
@@ -162,6 +162,8 @@ export interface SetupDependencies extends CliDependencies {
   readonly random: RandomBytes;
   /** The current time in milliseconds since the Unix epoch, for the key creation time (`Date.now` in production). */
   readonly now: () => number;
+  /** Where prompts and the seed go: must be a terminal, so the seed never lands in a file or pipe. */
+  readonly stderr: TerminalOutput;
 }
 
 /** What the setup session needs. */

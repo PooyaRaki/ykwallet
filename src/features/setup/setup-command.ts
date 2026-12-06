@@ -52,6 +52,7 @@ import {
   SETTING_NOT_ON_ADVICE,
   SETTING_NOT_ON_SUFFIX,
   SETUP_ABORTED_MESSAGE,
+  NOT_A_TERMINAL_MESSAGE,
   POLICY_REMINDER_PREFIX,
   MILLISECONDS_PER_SECOND,
 } from '#src/features/setup/setup.constants.ts';
@@ -364,6 +365,9 @@ export async function runSetupCommand(deps: SetupDependencies): Promise<number> 
   try {
     if (deps.args.length > 0) {
       throw new Error(SETUP_USAGE);
+    }
+    if (deps.stderr.isTTY !== true) {
+      throw new Error(NOT_A_TERMINAL_MESSAGE);
     }
     const terminal = RawTerminal.open(deps.terminal, { onInterrupt: () => deps.signals.raise('SIGINT') });
     const signalHandlers = installSignalHandlers(deps.signals, () => terminal.close());

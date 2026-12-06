@@ -204,6 +204,11 @@ export const NEW_PIN_RULES: Readonly<Record<PinReference, NewPinRules>> = {
 /** Words per row of the seed grid. */
 export const SEED_COLUMNS = 4;
 
+/** Refusal when stderr is redirected: prompts and the seed phrase would go to a file or pipe instead of the screen. */
+export const NOT_A_TERMINAL_MESSAGE =
+  'yarn setup must write to a terminal, but its stderr is redirected to a file or pipe, where the seed phrase would ' +
+  'end up; run it again without redirecting stderr';
+
 /** Usage line of `yarn setup`, which takes no arguments. */
 export const SETUP_USAGE = 'Usage: yarn setup';
 

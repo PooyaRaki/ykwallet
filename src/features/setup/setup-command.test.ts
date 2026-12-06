@@ -5,6 +5,7 @@ import { addressOf } from '#src/testing/address-of.ts';
 import { errorLine } from '#src/testing/screen-text.ts';
 import { EMOJI } from '#src/terminal/style.constants.ts';
 import { createKdfDo } from '#src/protocol/openpgp/kdf.ts';
+import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import { wordlist } from '@scure/bip39/wordlists/english.js';
 import { allResetAndReleased } from '#src/testing/sign-run.ts';
 import { deriveSigningKey } from '#src/features/setup/seed.ts';
@@ -29,6 +30,7 @@ import {
   SAFE_OWNER_NOTE,
   ADMIN_PIN_PROMPT,
   OVERWRITE_PROMPT,
+  NOT_A_TERMINAL_MESSAGE,
   POLICY_REMINDER_PREFIX,
 } from '#src/features/setup/setup.constants.ts';
 
@@ -192,6 +194,19 @@ describe('runSetupCommand refusals before any write', () => {
 });
 
 describe('runSetupCommand seed display', () => {
+  it('refuses to start when stderr is not a terminal, before it talks to any card', async () => {
+    const { card, reader } = cardInReader();
+    const terminal = new FakeTerminal();
+    terminal.screen.isTTY = false;
+    const { exitCode, stdout, stderr, contexts } = await runSetup([], [[reader]], [], { terminal });
+    expect(exitCode).toBe(1);
+    expect(stdout).toBe('');
+    expect(stderr).toBe(errorLine(NOT_A_TERMINAL_MESSAGE));
+    expect(contexts).toEqual([]);
+    expect(card.headers).toEqual([]);
+    expect(terminal.rawModes).toEqual([]);
+  });
+
   it('exits 130 with nothing written on Ctrl+C at the seed confirmation, and clears the screen', async () => {
     const { card, reader } = cardInReader();
     const typed = plainSetupAnswers(card.adminPin).with(-1, '\u0003');

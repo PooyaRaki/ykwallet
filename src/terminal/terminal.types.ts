@@ -32,6 +32,12 @@ export interface TextOutput {
   readonly hasColors?: (() => boolean) | undefined;
 }
 
+/** A text sink that may be a terminal (process.stderr in production). */
+export interface TerminalOutput extends TextOutput {
+  /** `true` only when the stream is a terminal; a redirect to a file or pipe leaves it `false` or unset. */
+  readonly isTTY?: boolean | undefined;
+}
+
 /** Termination signals the sign command handles (interactive phase and card session). */
 export type TerminationSignal = 'SIGINT' | 'SIGTERM' | 'SIGHUP';
 
