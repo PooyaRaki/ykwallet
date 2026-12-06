@@ -46,5 +46,8 @@
     "@pokusew/pcsclite@0.6.0": {
       "built": true
     }
+  },
+  "resolutions": {
+    "node-gyp@npm:latest": "https://github.com/nodejs/node-gyp.git#commit=2fa51a3c4de3353195ff9f3bf37965365314110b"
   }
 }
