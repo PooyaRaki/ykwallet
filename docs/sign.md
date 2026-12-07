@@ -17,10 +17,11 @@ several lines), or from a file with `yksafe sign "$(cat tx.json)"`. Run it in an
 ## Steps
 
 1. **Validate.** It checks the JSON and computes the `safeTxHash`. A `safeTxHash` in the JSON must match.
-2. **Pick a card.** It lists the connected YubiKeys (serial, firmware, signer address), reading them only. Pick one by
+2. **Pick a card.** It lists the connected YubiKeys (serial, firmware, signer address), reading them only, and applies
+   the card policy to each: a card that breaks it is listed as unavailable, with the reason, and cannot be picked. Only
+   old firmware can be let through, with `--i-accept-old-firmware`; a blocked PIN is always refused. Pick one by
    number, or confirm the only one with `y`. With `--signer`, exactly one key must have that address.
-3. **Check the card.** It opens an exclusive session, checks that the serial and address are unchanged, and applies the
-   card policy; only old firmware can be let through, with `--i-accept-old-firmware`. A blocked PIN is always refused.
+3. **Check the card.** It opens an exclusive session and checks that the serial and address are unchanged.
    A blocked user PIN: unblock it with the admin PIN (`gpg --card-edit`, then `admin`, `passwd` and option 2). A
    blocked admin PIN, alone or with the user PIN, may mean someone tried to guess it, and the card can only be wiped:
    run `yksafe setup`, which offers to wipe it (this destroys the key). `yksafe sign` itself never changes the card.

@@ -19,8 +19,9 @@ YubiKey sign it over PC/SC. The result is a 65-byte owner signature (`r‖s‖v`
 - 🧮 **Computes the hash itself.** A `safeTxHash` given in the JSON must match it.
 - 🔍 **Shows what you sign.** Decodes ERC-20 calls, Safe configuration changes and MultiSend batches, and warns about
   risky calls. Refuses any DELEGATECALL except a MultiSend batch to a published Safe MultiSend contract.
-- 🛡️ **Enforces a [card policy](SECURITY.md#card-policy).** A card that breaks it is refused, and so is a card with a
-  blocked user or admin PIN. Only firmware older than 5.7 can be let through, with `--i-accept-old-firmware`.
+- 🛡️ **Enforces a [card policy](SECURITY.md#card-policy).** Checked once, right after the cards are found: `yksafe sign`
+  and `yksafe address` never offer a card that breaks it or has a blocked user or admin PIN. Only firmware older than
+  5.7 can be let through, by `yksafe sign --i-accept-old-firmware`.
 - 🔒 **Read-only signing.** `yksafe sign` never writes to the card. Only `yksafe setup` does.
 
 ## Requirements

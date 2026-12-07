@@ -35,7 +35,7 @@ never does.
 | Folder                | What it holds                                                                                          |
 | --------------------- | ------------------------------------------------------------------------------------------------------ |
 | `bin/`                | `yksafe.ts`, the entry point, and the router that picks the command and prints help and the version.   |
-| `features/sign/`      | `yksafe sign`: arguments, card policy gate, transaction confirmation and the signing session.          |
+| `features/sign/`      | `yksafe sign`: arguments, the old-firmware warning, transaction confirmation and the signing session.  |
 | `features/sign/safe/` | The Safe transaction: schema, EIP-712 hash, calldata and MultiSend decoding, display, owner signature. |
 | `features/setup/`     | `yksafe setup`: prompts, seed phrase, key origin, the card writer and the check after writing.         |
 | `features/common/`    | The key list prompt and the PIN tries check, used by both commands.                                    |

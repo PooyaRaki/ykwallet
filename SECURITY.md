@@ -89,16 +89,17 @@ Do this before you set the PINs: switching the KDF on can return the PINs to the
 
 ## Card policy
 
-The tool refuses to sign with a card that does not meet this policy. Every setting below can be fixed on the card, so
-nothing overrides a refusal for one of them. Firmware cannot be upgraded, so old firmware is the one exception:
-`--i-accept-old-firmware` lets such a card sign after a loud warning, as long as every setting is right. Do not use it
-for real funds.
+`yksafe sign` and `yksafe address` apply this policy once, to every card, right after discovery: a card that does not
+meet it is listed as unavailable with the reason and cannot be chosen, so neither command reaches a prompt with it.
+Every setting below can be fixed on the card, so nothing overrides a refusal for one of them. Firmware cannot be
+upgraded, so old firmware is the one exception: `yksafe sign --i-accept-old-firmware` lets such a card sign after a
+loud warning, as long as every setting is right (`yksafe address` has no override). Do not use it for real funds.
 
-A blocked PIN is always refused, right after the card is read in the signing session and before the transaction is
-shown; no flag overrides this. A blocked user PIN points to unblocking it with the admin PIN (`gpg --card-edit`, then
-`admin`, `passwd` and option 2), which keeps the key. A blocked admin PIN may mean someone tried to guess it, and the
-only way out is a wipe, so `yksafe sign` points to `yksafe setup`, which offers it; this destroys the key. With one user
-PIN try left, the tool asks you to type `yes` right before the PIN prompt.
+A blocked PIN is always refused, at discovery, before a key is chosen or the transaction is shown; no flag overrides
+this. A blocked user PIN points to unblocking it with the admin PIN (`gpg --card-edit`, then `admin`, `passwd` and
+option 2), which keeps the key. A blocked admin PIN may mean someone tried to guess it, and the only way out is a wipe,
+so `yksafe sign` points to `yksafe setup`, which offers it; this destroys the key. With one user PIN try left, the tool
+asks you to type `yes` right before the PIN prompt.
 
 | Requirement                            | Why                                                                                                                         | How to set it                                                                          |
 | -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
