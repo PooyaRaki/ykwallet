@@ -31,12 +31,6 @@ const EN = {
   /** Shown in a danger box when `--i-accept-old-firmware` lets a card with EUCLEAK-vulnerable firmware sign. */
   oldFirmwareWarning:
     '--i-accept-old-firmware given: signing with firmware whose key can be extracted with physical access',
-  /** Starts the line of each card policy violation; the violation follows. */
-  policyViolation: (violation: string): string => `Policy violation: ${violation}`,
-  /** Refusal when the card falls short of the signing policy. */
-  policyRefusal: 'The card does not meet the signing policy; refusing to sign',
-  /** Added to the policy refusal when old firmware is the only gap. */
-  oldFirmwareOverrideHint: ' (override with --i-accept-old-firmware)',
   /** The card in the reader changed between the key choice and the signature; the reader name follows. */
   keyChanged: (readerName: string): string =>
     `The YubiKey in reader "${readerName}" is not the one selected (serial or address changed); refusing to sign`,

@@ -154,7 +154,17 @@ export type DiscoveredYubiKey<K extends SelectableYubiKey = AvailableYubiKey> =
       readonly readerName: string;
       /** One-line reason the reader could not be used. */
       readonly reason: string;
+      /** `true` when the card was read but the caller's {@link CardCheck} refused it (the card policy). */
+      readonly refused?: true;
     };
+
+/**
+ * Decides during discovery whether a card that was read may be offered at all.
+ *
+ * @param info - What the card reported.
+ * @returns The one-line reason the card is refused, or `undefined` to offer it.
+ */
+export type CardCheck = (info: CardInfo) => string | undefined;
 
 /** What to wait for. */
 export interface ReaderWait {

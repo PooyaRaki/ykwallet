@@ -20,5 +20,4 @@ export interface SessionContext {
   readonly terminal: RawTerminal;
   readonly key: AvailableYubiKey;
   readonly request: SigningRequest;
-  readonly acceptOldFirmware: boolean;
 }

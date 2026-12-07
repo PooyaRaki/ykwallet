@@ -24,10 +24,16 @@ const EN = {
   keyChoiceLabel: 'YubiKey choice',
   /** The only key was declined. */
   noKeySelected: 'No YubiKey selected',
+  /** A card that breaks the card policy, in the key list; its violations follow, separated by `; `. */
+  policyRefused: (violations: string): string => `card policy: ${violations}`,
+  /** Added to the policy refusal when old firmware is the only gap and the command takes the override. */
+  oldFirmwareOverrideHint: ' (override with --i-accept-old-firmware)',
+  /** No key could be chosen because the card policy refused every card that was read. */
+  noCompliantKey: 'No connected YubiKey meets the card policy; the list above says why',
   /** Refusal when the PW1 retry counter is 0 and the admin PIN still works. */
   pinBlocked:
     'The user PIN is blocked; unblock it with the admin PIN: gpg --card-edit, then admin, passwd and option 2',
-  /** Refusal by `yksafe sign` when the PW3 retry counter is 0: it may mean someone tried to guess the admin PIN. */
+  /** Refusal when the PW3 retry counter is 0: it may mean someone tried to guess the admin PIN. */
   adminPinBlocked:
     'The admin PIN is blocked, so someone may have tried to guess it; the card can only be wiped: run yksafe setup, ' +
     'which offers to wipe it',

@@ -9,6 +9,7 @@ import { DATA_OBJECT_TAG } from '#src/protocol/openpgp/card.constants.ts';
 import { parseSignatureFingerprint } from '#src/protocol/openpgp/card-data.ts';
 import { getData, selectOpenPgp, readSignaturePublicKey } from '#src/protocol/openpgp/openpgp-commands.ts';
 import type {
+  CardCheck,
   KeyIdentity,
   PcscFactory,
   ReaderTiming,
@@ -117,21 +118,31 @@ export async function discoverSetupCandidates(
 
 /**
  * Discovers every connected YubiKey, read-only: serial, firmware and signer address. Each card is read in its own
- * exclusive connection that ends with a reset; readers that cannot be read are listed as unavailable.
+ * exclusive connection that ends with a reset; readers that cannot be read, and cards that `check` refuses, are listed
+ * as unavailable.
  *
  * @param {PcscFactory} createContext - Creates a PC/SC context.
  * @param {ReaderTiming} timing - How long to wait for readers, and how long to collect more after the first.
+ * @param {CardCheck} check - Refuses a card that was read (the card policy); a refused card is marked `refused`.
  *
  * @returns {Promise<DiscoveredYubiKey[]>} The YubiKeys, sorted by reader name.
  * @throws {Error} If no YubiKey with a card shows up in time.
  */
-export async function discoverYubiKeys(createContext: PcscFactory, timing: ReaderTiming): Promise<DiscoveredYubiKey[]> {
+export async function discoverYubiKeys(
+  createContext: PcscFactory,
+  timing: ReaderTiming,
+  check: CardCheck,
+): Promise<DiscoveredYubiKey[]> {
   const results = await probeYubiKeyReaders(createContext, readKeyIdentity, timing);
   return results.map((result): DiscoveredYubiKey => {
     if (!result.available) {
       return result;
     }
     const { info, address } = result.value;
+    const refusal = check(info);
+    if (refusal !== undefined) {
+      return { available: false, readerName: result.readerName, reason: refusal, refused: true };
+    }
     return {
       available: true,
       readerName: result.readerName,

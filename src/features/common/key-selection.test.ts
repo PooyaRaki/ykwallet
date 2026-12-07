@@ -1,4 +1,5 @@
 import type { Hex } from 'viem';
+import { faker } from '@faker-js/faker';
 import { asError } from '#src/testing/as-error.ts';
 import { expect, describe, test as it } from 'vitest';
 import { char, escaped } from '#src/testing/unicode.ts';
@@ -141,6 +142,12 @@ describe('selectYubiKey without --signer', () => {
     const { outcome, stderr } = await select([keyA, keyB], undefined, '123456\r');
     expect(asError(outcome).message).toBe('Invalid YubiKey choice: not an accepted answer');
     expect(stderr).toEndWith('Select a YubiKey [1-2]: 1*****\n');
+  });
+
+  it('names the card policy when it refused the only card that was read', async () => {
+    const refused: DiscoveredYubiKey = { ...busy, reason: faker.lorem.sentence(), refused: true };
+    const { outcome } = await select([refused, busy], undefined);
+    expect(asError(outcome).message).toBe(COMMON_MESSAGES.noCompliantKey);
   });
 
   it('fails with a hint when no key is usable', async () => {

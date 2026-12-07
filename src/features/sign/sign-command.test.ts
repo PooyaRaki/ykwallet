@@ -12,6 +12,7 @@ import { derivePinVerifier } from '#src/protocol/openpgp/kdf.ts';
 import { transactionJson } from '#src/testing/safe-tx-fixture.ts';
 import { runSignCommand } from '#src/features/sign/sign-command.ts';
 import { CODE_POINT as CP } from '#src/testing/testing.constants.ts';
+import { COMMON_MESSAGES } from '#src/features/common/common.messages.ts';
 import { parseSigningRequest } from '#src/features/sign/safe/safe-transaction.ts';
 import { runSign, signerOf, allResetAndReleased } from '#src/testing/sign-run.ts';
 import { errorLine, maskedPrompt, visiblePrompt } from '#src/testing/screen-text.ts';
@@ -96,7 +97,7 @@ describe('runSignCommand', () => {
 });
 
 describe('runSignCommand card policy', () => {
-  it('refuses a card that violates the policy before asking for the PIN', async () => {
+  it('refuses a card that violates the policy at discovery, listing why, without opening a session', async () => {
     const card = fakeCard({ uif: '00 20' });
     const reader = new FakeReader(readerName, { card });
     const { exitCode, stdout, stderr, terminal, contexts } = await runSign(
@@ -105,12 +106,23 @@ describe('runSignCommand card policy', () => {
     );
     expect(exitCode).toBe(1);
     expect(stdout).toBe('');
-    expect(stderr).toContain('Policy violation: Signature touch policy is off');
-    expect(stderr).toEndWith('Error: The card does not meet the signing policy; refusing to sign\n');
+    expect(stderr).toContain(`  -) ${EMOJI.unavailable} unavailable: card policy: Signature touch policy is off`);
+    expect(stderr).toEndWith(errorLine(COMMON_MESSAGES.noCompliantKey));
     expect(terminal.rawModes).toEqual([true, false]);
     expect(stderr).not.toContain('YubiKey user PIN');
+    expect(contexts).toHaveLength(1);
     expect(card.headers).not.toContain('00200081');
     expect(allResetAndReleased([reader], contexts)).toBe(true);
+  });
+
+  it('refuses old firmware at discovery without the override, naming it', async () => {
+    const card = fakeCard({ firmware: '05 04 03' });
+    const reader = new FakeReader(readerName, { card });
+    const { exitCode, stderr } = await runSign([txJson], [[reader]]);
+    expect(exitCode).toBe(1);
+    expect(stderr).toContain('Firmware 5.4.3 is vulnerable to EUCLEAK');
+    expect(stderr).toContain('(override with --i-accept-old-firmware)');
+    expect(stderr).not.toContain(`${EMOJI.alert} WARNING`);
   });
 
   it('signs old firmware with a loud warning when the override is given', async () => {
@@ -133,7 +145,7 @@ describe('runSignCommand without the KDF', () => {
     const { exitCode, stdout, stderr } = await runSign([txJson, '--signer', card.address], [[reader]]);
     expect(exitCode).toBe(1);
     expect(stdout).toBe('');
-    expect(stderr).toContain('Policy violation: PIN hashing (KDF) is off');
+    expect(stderr).toContain('unavailable: card policy: PIN hashing (KDF) is off');
     expect(card.headers).not.toContain('00200081');
   });
 
@@ -144,7 +156,7 @@ describe('runSignCommand without the KDF', () => {
     const { exitCode, stdout, stderr } = await runSign(args, [[reader]], ['sign\r', `${pin}\r`]);
     expect(exitCode).toBe(1);
     expect(stdout).toBe('');
-    expect(stderr).toEndWith('Error: The card does not meet the signing policy; refusing to sign\n');
+    expect(stderr).toEndWith(errorLine(COMMON_MESSAGES.noCompliantKey));
     expect(card.verifiedPins).toEqual([]);
   });
 });
@@ -232,12 +244,13 @@ describe('runSignCommand reset failures', () => {
   });
 
   it('reports the original error when the reset also fails', async () => {
-    const card = fakeCard({ uif: '00 20' });
-    const reader = new FakeReader(readerName, { card, disconnectError: new Error('reset failed') });
+    const card = fakeCard();
+    const swapped = fakeCard({ serial: card.serial });
+    const reader = new FakeReader(readerName, { card: swapped, disconnectError: new Error('reset failed') });
     const discovery = new FakeReader(readerName, { card });
     const { exitCode, stderr } = await runSign([txJson, '--signer', card.address], [[discovery], [reader]]);
     expect(exitCode).toBe(1);
-    expect(stderr).toContain('Error: The card does not meet the signing policy');
+    expect(stderr).toContain('is not the one selected');
     expect(stderr).not.toContain('reset failed');
   });
 

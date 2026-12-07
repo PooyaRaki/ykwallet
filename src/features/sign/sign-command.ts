@@ -5,6 +5,7 @@ import { isSameKey } from '#src/features/common/same-key.ts';
 import { EXIT_CODE } from '#src/terminal/terminal.constants.ts';
 import { reportFailure } from '#src/terminal/report-failure.ts';
 import type { Transmit } from '#src/protocol/apdu/apdu.types.ts';
+import { readKeyIdentity } from '#src/device/yubikey-discovery.ts';
 import { signWithCard } from '#src/features/common/card-signer.ts';
 import { SIGN_MESSAGES } from '#src/features/sign/sign.messages.ts';
 import { parseCliArguments } from '#src/features/sign/arguments.ts';
@@ -15,12 +16,12 @@ import { installSignalHandlers } from '#src/terminal/signal-guard.ts';
 import { selectYubiKey } from '#src/features/common/key-selection.ts';
 import type { InteractivePhase } from '#src/terminal/terminal.types.ts';
 import { DEFAULT_READER_TIMING } from '#src/device/yubikey.constants.ts';
-import { enforceCardPolicy } from '#src/features/sign/card-policy-gate.ts';
 import type { CliDependencies } from '#src/features/common/common.types.ts';
 import type { KeyIdentity, AvailableYubiKey } from '#src/device/yubikey.types.ts';
 import { parseSigningRequest } from '#src/features/sign/safe/safe-transaction.ts';
+import { warnAboutOldFirmware } from '#src/features/sign/old-firmware-warning.ts';
 import type { CliArguments, SessionContext } from '#src/features/sign/sign.types.ts';
-import { readKeyIdentity, discoverYubiKeys } from '#src/device/yubikey-discovery.ts';
+import { discoverCompliantYubiKeys } from '#src/features/common/card-policy-gate.ts';
 import { announceTouch, readSigningPin } from '#src/features/common/signing-prompts.ts';
 
 /**
@@ -45,7 +46,7 @@ function assertSameKey(key: AvailableYubiKey, identity: KeyIdentity): void {
  * @param {SessionContext} context - The dependencies, terminal, selected key, request and override flag.
  *
  * @returns {Promise<Hex>} The 65-byte Safe signature.
- * @throws {Error} If the card changed, violates the policy, or any prompt or card command fails.
+ * @throws {Error} If the card changed, or any prompt or card command fails.
  */
 async function signInSession(transmit: Transmit, context: SessionContext): Promise<Hex> {
   const { deps, terminal, key, request } = context;
@@ -53,7 +54,6 @@ async function signInSession(transmit: Transmit, context: SessionContext): Promi
 
   const identity = await readKeyIdentity(transmit);
   assertSameKey(key, identity);
-  enforceCardPolicy(identity.info, context.acceptOldFirmware, deps.stderr);
   await confirmSigningRequest(request, key, io);
 
   return await signWithCard({
@@ -81,8 +81,10 @@ async function signInteractively(deps: CliDependencies, args: CliArguments, phas
   const timing = deps.timing ?? DEFAULT_READER_TIMING;
 
   const request = parseSigningRequest(args.transactionJson);
-  const keys = await discoverYubiKeys(deps.createPcscContext, timing);
+  const oldFirmware = args.acceptOldFirmware ? 'accept' : 'overridable';
+  const keys = await discoverCompliantYubiKeys(deps.createPcscContext, timing, oldFirmware);
   const key = await selectYubiKey(keys, args.signer, { terminal, stderr: deps.stderr });
+  warnAboutOldFirmware(key, deps.stderr);
 
   const session = {
     createContext: deps.createPcscContext,
@@ -92,7 +94,7 @@ async function signInteractively(deps: CliDependencies, args: CliArguments, phas
     guard: phase.signalHandlers.guardSession,
   };
   return await withYubiKeySession(session, (connection) =>
-    signInSession(connection.transmit, { deps, terminal, key, request, acceptOldFirmware: args.acceptOldFirmware }),
+    signInSession(connection.transmit, { deps, terminal, key, request }),
   );
 }
 
@@ -101,9 +103,10 @@ async function signInteractively(deps: CliDependencies, args: CliArguments, phas
  *
  * 1. Parse the arguments, put the terminal in raw mode (fails at once without a TTY) and install the signal handlers.
  * 2. Validate the Safe transaction JSON and compute its safeTxHash locally. No card has been touched yet.
- * 3. Discover the connected YubiKeys, read-only.
- * 4. Pick one: the `--signer` match, or the user's choice.
- * 5. Open one exclusive session to it, check it is still the same key and apply the card policy.
+ * 3. Discover the connected YubiKeys, read-only, and apply the card policy to each: a card that breaks it (a blocked
+ *    PIN included) is listed as unavailable; old firmware passes only with `--i-accept-old-firmware`.
+ * 4. Pick one: the `--signer` match, or the user's choice; warn loudly if it has old firmware.
+ * 5. Open one exclusive session to it and check it is still the same key.
  * 6. Show the decoded transaction and require the user to type `sign`.
  * 7. Show the PIN tries left, read the PIN and verify it.
  * 8. Sign the locally computed hash (the card waits for a touch), and close the session with a card reset.

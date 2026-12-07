@@ -23,6 +23,12 @@ export interface CliDependencies {
 }
 
 /**
+ * How the card policy treats firmware older than 5.7.0 (EUCLEAK): `refuse` it, refuse it naming the
+ * `--i-accept-old-firmware` override (`overridable`), or `accept` it once the override was given.
+ */
+export type OldFirmwareRule = 'refuse' | 'overridable' | 'accept';
+
+/**
  * Receives progress notifications from the signing step.
  * Keeps user-facing output out of the signing logic.
  */

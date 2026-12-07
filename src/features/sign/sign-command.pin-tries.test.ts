@@ -6,6 +6,7 @@ import { fakePin, fakeReaderName } from '#src/testing/faker.ts';
 import { derivePinVerifier } from '#src/protocol/openpgp/kdf.ts';
 import { transactionJson } from '#src/testing/safe-tx-fixture.ts';
 import { errorLine, visiblePrompt } from '#src/testing/screen-text.ts';
+import { COMMON_MESSAGES } from '#src/features/common/common.messages.ts';
 import { parseSigningRequest } from '#src/features/sign/safe/safe-transaction.ts';
 import { runSign, signerOf, allResetAndReleased } from '#src/testing/sign-run.ts';
 
@@ -27,18 +28,19 @@ function signerOfHash(stdout: string): Promise<Hex | undefined> {
 
 describe('runSignCommand PIN tries', () => {
   it.each([[[]], [['--i-accept-old-firmware']]])(
-    'refuses a blocked PIN right after the card info read, before the transaction and the confirmation (%p)',
+    'refuses a blocked PIN at discovery, before the key choice, the transaction and the confirmation (%p)',
     async (extra) => {
       const card = fakeCard({ pwStatus: '00 7F 7F 7F 00 00 03' });
       const reader = new FakeReader(readerName, { card });
       const { exitCode, stdout, stderr, contexts } = await runSign([txJson, ...extra], [[reader]], ['y\r']);
       expect(exitCode).toBe(1);
-      expect(stderr).toEndWith(
-        'Use this YubiKey? [y/N]: y\n' +
-          errorLine(
-            'The user PIN is blocked; unblock it with the admin PIN: gpg --card-edit, then admin, passwd and option 2',
-          ),
+      expect(stderr).toContain(
+        'unavailable: The user PIN is blocked; unblock it with the admin PIN: gpg --card-edit, then admin, passwd and ' +
+          'option 2',
       );
+      expect(stderr).toEndWith(errorLine(COMMON_MESSAGES.noCompliantKey));
+      expect(stderr).not.toContain('Use this YubiKey?');
+      expect(contexts).toHaveLength(1);
       expect(stderr).not.toContain('Safe transaction to sign');
       expect(stderr).not.toContain('Type "sign"');
       expect(card.headers).not.toContain('00200081');
@@ -53,12 +55,11 @@ describe('runSignCommand PIN tries', () => {
     const { exitCode, stdout, stderr } = await runSign([txJson, '--i-accept-old-firmware'], [[reader]], ['y\r']);
     expect(exitCode).toBe(1);
     expect(stdout).toBe('');
-    expect(stderr).toEndWith(
-      errorLine(
-        'The admin PIN is blocked, so someone may have tried to guess it; the card can only be wiped: run yksafe ' +
-          'setup, which offers to wipe it',
-      ),
+    expect(stderr).toContain(
+      'unavailable: The admin PIN is blocked, so someone may have tried to guess it; the card can only be wiped: run ' +
+        'yksafe setup, which offers to wipe it',
     );
+    expect(stderr).toEndWith(errorLine(COMMON_MESSAGES.noCompliantKey));
     expect(card.headers).not.toContain('00200081');
   });
 

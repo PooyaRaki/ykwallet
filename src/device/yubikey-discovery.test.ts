@@ -1,9 +1,11 @@
+import { faker } from '@faker-js/faker';
 import { fakeCard } from '#src/testing/fake-card.ts';
 import { expect, describe, test as it } from 'vitest';
 import { fakeReaderNames } from '#src/testing/faker.ts';
 import { FakeReader } from '#src/testing/fake-reader.ts';
 import { FakeContext } from '#src/testing/fake-context.ts';
 import { YUBIKEY_MESSAGES } from '#src/device/yubikey.messages.ts';
+import type { CardInfo, CardCheck } from '#src/device/yubikey.types.ts';
 import {
   readKeyIdentity,
   discoverYubiKeys,
@@ -12,6 +14,13 @@ import {
 } from '#src/device/yubikey-discovery.ts';
 
 const timing = { timeoutMs: 60, settleMs: 5 } as const;
+
+/**
+ * A card check that offers every card.
+ *
+ * @returns {undefined} Never a refusal.
+ */
+const acceptAll: CardCheck = (): undefined => undefined;
 
 describe('readKeyIdentity', () => {
   it('selects OpenPGP, reads the card info and then the signature key, read-only', async () => {
@@ -85,7 +94,7 @@ describe('discoverYubiKeys', () => {
     const [firstReader = '', busyReader = '', secondReader = ''] = fakeReaderNames(3);
     const first = fakeCard();
     const second = fakeCard({ firmware: '05 04 03' });
-    const pending = discoverYubiKeys(() => context, timing);
+    const pending = discoverYubiKeys(() => context, timing, acceptAll);
     context.attach(new FakeReader(firstReader, { card: first }));
     context.attach(new FakeReader(busyReader, { connectError: new Error('Sharing violation') }));
     context.attach(new FakeReader(secondReader, { card: second }));
@@ -111,13 +120,43 @@ describe('discoverYubiKeys', () => {
   });
 });
 
+describe('discoverYubiKeys card check', () => {
+  it('lists a card the check refuses as unavailable and refused, with the reason, and passes it the card info', async () => {
+    const context = new FakeContext();
+    const [refusedReader = '', acceptedReader = ''] = fakeReaderNames(2);
+    const refusedCard = fakeCard();
+    const acceptedCard = fakeCard();
+    const reason = faker.lorem.sentence();
+    const checked: string[] = [];
+    /**
+     * Refuses the first card by serial, and records every serial it is shown.
+     *
+     * @param {CardInfo} info - The card info discovery read.
+     *
+     * @returns {string | undefined} The reason for the refused card, `undefined` for the other.
+     */
+    const check: CardCheck = (info: CardInfo): string | undefined => {
+      checked.push(info.serial);
+      return info.serial === refusedCard.serial ? reason : undefined;
+    };
+    const pending = discoverYubiKeys(() => context, timing, check);
+    context.attach(new FakeReader(refusedReader, { card: refusedCard }));
+    context.attach(new FakeReader(acceptedReader, { card: acceptedCard }));
+    expect(await pending).toMatchObject([
+      { available: false, readerName: refusedReader, reason, refused: true },
+      { available: true, readerName: acceptedReader, address: acceptedCard.address },
+    ]);
+    expect(new Set(checked)).toEqual(new Set([refusedCard.serial, acceptedCard.serial]));
+  });
+});
+
 describe('empty cards in discovery', () => {
   it('discoverYubiKeys lists an empty card as unavailable, and a key without a fingerprint with its address', async () => {
     const context = new FakeContext();
     const [emptyReader = '', keyedReader = ''] = fakeReaderNames(2);
     const empty = fakeCard({ emptySlot: true });
     const keyed = fakeCard({ fingerprint: Buffer.alloc(20) });
-    const pending = discoverYubiKeys(() => context, timing);
+    const pending = discoverYubiKeys(() => context, timing, acceptAll);
     context.attach(new FakeReader(emptyReader, { card: empty }));
     context.attach(new FakeReader(keyedReader, { card: keyed }));
     expect(await pending).toMatchObject([
