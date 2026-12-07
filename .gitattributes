@@ -1,0 +1,4 @@
+# Check every text file out with LF endings, Windows included. Yarn hashes the contents of stubs/fsevents into
+# yarn.lock, so CRLF endings there change the hash and `yarn install --immutable` fails; LF everywhere also keeps the
+# build and the formatter byte for byte the same on every platform.
+* text=auto eol=lf
