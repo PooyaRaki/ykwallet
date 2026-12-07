@@ -8,11 +8,12 @@ PC/SC service from the [README](../README.md#requirements).
 ```sh
 yarn install --immutable                         # never changes the lockfile
 yarn setup                                       # the same as yksafe setup
+yarn address                                     # the same as yksafe address
 yarn sign "$(cat tx.json)" --signer 0x<address>  # the same as yksafe sign
 ```
 
-`yarn yksafe <command>` runs any command from the source (`yarn yksafe --help` lists them); `yarn sign` and
-`yarn setup` are short for `yarn yksafe sign` and `yarn yksafe setup`.
+`yarn yksafe <command>` runs any command from the source (`yarn yksafe --help` lists them); `yarn sign`, `yarn setup`
+and `yarn address` are short for `yarn yksafe sign`, `yarn yksafe setup` and `yarn yksafe address`.
 
 ## Commands
 
@@ -32,8 +33,9 @@ yarn sign "$(cat tx.json)" --signer 0x<address>  # the same as yksafe sign
   give the same bytes. `yarn pack` builds first.
 - **Entry point.** [src/bin/yksafe.ts](../src/bin/yksafe.ts) only connects the real process streams and the PC/SC
   worker (`createFfiPcscContext`) to the router, `runCli` ([cli-router.ts](../src/bin/cli-router.ts)), and gives it
-  the two commands: `runSetupCommand` ([setup-command.ts](../src/features/setup/setup-command.ts)) and
-  `runSignCommand` ([sign-command.ts](../src/features/sign/sign-command.ts)). The router answers help and
+  the three commands: `runSetupCommand` ([setup-command.ts](../src/features/setup/setup-command.ts)),
+  `runSignCommand` ([sign-command.ts](../src/features/sign/sign-command.ts)) and `runAddressCommand`
+  ([address-command.ts](../src/features/address/address-command.ts)). The router answers help and
   `--version` and runs a command. No test imports `yksafe.ts`, so it is not in the coverage report. Everything else is
   tested with fakes.
 - **Installs.** `.yarnrc.yml` freezes the lockfile, pins exact versions and refuses releases younger than 7 days.

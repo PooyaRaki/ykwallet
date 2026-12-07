@@ -22,7 +22,9 @@ YubiKey sign it over PC/SC. The result is a 65-byte owner signature (`r‖s‖v`
 - 🛡️ **Enforces a [card policy](SECURITY.md#card-policy).** Checked once, right after the cards are found: `yksafe sign`
   and `yksafe address` never offer a card that breaks it or has a blocked user or admin PIN. Only firmware older than
   5.7 can be let through, by `yksafe sign --i-accept-old-firmware`.
-- 🔒 **Read-only signing.** `yksafe sign` never writes to the card. Only `yksafe setup` does.
+- 🔒 **Read-only signing.** `yksafe sign` and `yksafe address` never write to the card. Only `yksafe setup` does.
+- 🪪 **Proven addresses.** `yksafe address` prints a key's signer address only after the card signs a random challenge
+  with the user PIN that recovers to it, so a device cannot report an address whose key it does not hold.
 
 ## Requirements
 
@@ -55,11 +57,12 @@ instead, see [Development](docs/development.md).
 
 ```sh
 yksafe setup                                       # once per YubiKey: creates the key, prints its address
+yksafe address                                     # any time: proves the key with the user PIN, prints its address
 yksafe sign "$(cat tx.json)" --signer 0x<address>  # prints the signature
 ```
 
 Add the address `yksafe setup` prints as an owner of your Safe. [Transaction JSON](docs/transaction-json.md) shows
-what goes in `tx.json`. Both commands need an interactive terminal, and only the result (the address or the signature)
+what goes in `tx.json`. Every command needs an interactive terminal, and only the result (the address or the signature)
 goes to stdout, so `> file` captures it.
 
 > [!WARNING]

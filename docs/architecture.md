@@ -5,15 +5,15 @@ How `src/` is organized, and the rules that keep it that way.
 ## Layers
 
 The code is split into layers. A file may import from its own layer or from a layer below it, never from a layer
-above. `yksafe sign` and `yksafe setup` are two features on top; they share `features/common` but never import each
-other.
+above. `yksafe sign`, `yksafe setup` and `yksafe address` are three features on top; they share `features/common` but
+never import each other.
 
 ```text
  bin                    the yksafe entry point and its router: wire the process into a command
   │
- features/sign  features/setup     the two commands; each folder holds the whole flow
-  │                    │
-  └── features/common ─┘           code both commands use (key selection, PIN tries)
+ features/sign  features/setup  features/address   the commands; each folder holds the whole flow
+  │                    │                │
+  └────────── features/common ──────────┘          code the commands share (key selection, PIN, card signing)
          │
  terminal               raw TTY input, prompts, process signals, exit codes
   │
@@ -38,7 +38,8 @@ never does.
 | `features/sign/`      | `yksafe sign`: arguments, the old-firmware warning, transaction confirmation and the signing session.  |
 | `features/sign/safe/` | The Safe transaction: schema, EIP-712 hash, calldata and MultiSend decoding, display, owner signature. |
 | `features/setup/`     | `yksafe setup`: prompts, seed phrase, key origin, the card writer and the check after writing.         |
-| `features/common/`    | The key list prompt and the PIN tries check, used by both commands.                                    |
+| `features/address/`   | `yksafe address`: proves the key with a signed random challenge, then prints its address.              |
+| `features/common/`    | Discovery with the card policy, the key list, the PIN tries check and prompt, signing with the card.   |
 | `terminal/`           | Raw mode, line input, signals, failure reporting, and the styling (colours, headings, boxes, emojis).  |
 | `device/`             | PC/SC reader discovery and waiting, card probing, firmware and card policy, the card session.          |
 | `device/pcsc/`        | The PC/SC transport: the system library through `node:ffi`, run by a worker thread behind an adapter.  |

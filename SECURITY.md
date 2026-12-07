@@ -1,8 +1,9 @@
 # Security
 
-This tool signs Safe transactions with the OpenPGP signature key of a YubiKey (`yksafe sign`) and can put a seed-backed
-key on a YubiKey (`yksafe setup`). A signature it produces can move everything the Safe holds, so this document says what
-the tool protects against, what it does not, and how to set up the card.
+This tool signs Safe transactions with the OpenPGP signature key of a YubiKey (`yksafe sign`), can put a seed-backed
+key on a YubiKey (`yksafe setup`), and can prove which address a YubiKey's key has (`yksafe address`). A signature it
+produces can move everything the Safe holds, so this document says what the tool protects against, what it does not,
+and how to set up the card.
 
 ## Reporting a vulnerability
 
@@ -53,6 +54,12 @@ What the tool does about each:
   could replay the identity of your YubiKey, alone, and the tool would show it as that key. It still cannot sign for
   that key (the signature must recover to the chosen address), but it could capture the PIN and whatever you confirm.
   Only connect devices you trust.
+- **Address proof.** Reading a card's address needs no PIN, so a device can report any address. `yksafe address`
+  prints one only after the card, unlocked with the user PIN, signs 32 random bytes from the host's CSPRNG and the
+  signature recovers to that address. The challenge is made on the host and the signature is thrown away, so the
+  signature cannot be used as a Safe owner signature. This proves the device holds the key, not that it is a genuine
+  YubiKey (attest that with `ykman`, as in M2). The [card policy](#card-policy) applies as for `yksafe sign`, without
+  the old-firmware override, so the PIN never crosses USB in plaintext.
 - **Terminal.** The terminal stays in raw mode for the whole command. Keys typed before a prompt are discarded, so
   type-ahead never becomes an answer. The tool only signs after you type `sign`. A visible prompt echoes a typed character in
   clear only if the text so far, including that character, is a prefix of a valid answer: `1` to `N` for the key
@@ -149,7 +156,7 @@ on-chain. The old key is removed only in the last step.
    (`ykman openpgp certificates export att <file>`), which chains to Yubico's root CA. Verify the whole chain, and
    check that the attested public key is the new key. Verify these ykman commands against your ykman version.
 4. Apply the card settings above (touch `fixed`, PIN once, KDF) to the second YubiKey.
-5. Get the new key's address (this tool shows it when it lists the YubiKeys).
+5. Get the new key's address with `yksafe address`, which also has the card prove it holds the key.
 6. Add that address as an owner of the Safe, in a transaction signed by the current owners (the old key still
    signs here).
 7. Check on-chain that the new address is an owner (in Safe{Wallet} or on a block explorer), and that the new key
@@ -167,11 +174,11 @@ owner signature. Keeping the key for Safe only means that this tool, which shows
 only thing that asks it to sign. Stop scdaemon while signing (`gpgconf --kill scdaemon`): it would otherwise hold the
 card, and the exclusive session would fail.
 
-## `yksafe sign` never writes to the card
+## `yksafe sign` and `yksafe address` never write to the card
 
 Every command APDU goes through an allowlist before it is sent. Anything not on it is refused before it reaches
-PC/SC. The class byte must be `00`. The allowlist is fixed when the session opens: `yksafe sign` opens its session with
-the list below, and has no way to ask for the `yksafe setup` list.
+PC/SC. The class byte must be `00`. The allowlist is fixed when the session opens: `yksafe sign` and `yksafe address`
+open their sessions with the list below, and have no way to ask for the `yksafe setup` list.
 
 | Command                                                   | Header (INS P1 P2)                     | Command data                                                         |
 | --------------------------------------------------------- | -------------------------------------- | -------------------------------------------------------------------- |
@@ -180,10 +187,10 @@ the list below, and has no way to ask for the `yksafe setup` list.
 | Yubico GET VERSION                                        | `F1 00 00`                             | —                                                                    |
 | READ PUBLIC KEY of the signature key                      | `47 81 00`                             | Exactly `B6 00` (P1 `81` only reads the key, it never generates one) |
 | VERIFY PW1 for signing                                    | `20 00 81`                             | The PIN, or its KDF hash                                             |
-| PSO: COMPUTE DIGITAL SIGNATURE                            | `2A 9E 9A`                             | The 32-byte `safeTxHash`                                             |
+| PSO: COMPUTE DIGITAL SIGNATURE                            | `2A 9E 9A`                             | The 32-byte `safeTxHash`, or `address`'s 32-byte random challenge    |
 | GET RESPONSE                                              | `C0 00 00`                             | —                                                                    |
 
-So `yksafe sign` cannot generate or import keys, change PINs or settings, write any data object, or select another
+So neither command can generate or import keys, change PINs or settings, write any data object, or select another
 application. The only commands that change card state are VERIFY PW1 (which sets the PIN verification state, cleared
 by the reset at the end) and PSO:CDS (which increments the signature counter). GET DATA `6E` (application related
 data) and READ PUBLIC KEY are read to find out whether the signature slot is empty: it is empty only when the

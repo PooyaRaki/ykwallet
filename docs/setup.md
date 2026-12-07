@@ -77,5 +77,5 @@ Only the address goes to stdout, so `yksafe setup > address.txt` works. Exit cod
   - Generation time failed: cosmetic only.
 - **Interrupted** (Ctrl+C, SIGTERM or SIGHUP) while the key is imported or generated: the signal waits until that step
   is done, then setup exits `130` (`143`, `129`) without printing the address. The new key is on the card, and
-  `yksafe sign` lists the card with its address. With option 2 the old key is gone, so check that list before you rely
-  on the card.
+  `yksafe address` proves the key and prints its address. With option 2 the old key is gone, so check that address
+  before you rely on the card.
