@@ -2,8 +2,8 @@
 
 [![CI](https://github.com/PooyaRaki/yubikey-safe-signer/actions/workflows/ci.yml/badge.svg)](https://github.com/PooyaRaki/yubikey-safe-signer/actions/workflows/ci.yml)
 [![License: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-blue)](LICENSE.md)
-[![Node.js 26.13.1](https://img.shields.io/badge/node.js-26.13.1-green?logo=nodedotjs)](https://nodejs.org)
-[![Yarn 4.18.1](https://img.shields.io/badge/yarn-4.18.1-blue?logo=yarn)](https://yarnpkg.com)
+[![Node.js 26.13.1](https://img.shields.io/badge/node-26.13.1-green?logo=nodedotjs&logoColor=white)](https://nodejs.org)
+[![Yarn 4.18.1](https://img.shields.io/badge/yarn-4.18.1-blue?logo=yarn&logoColor=white)](https://yarnpkg.com)
 
 Sign [Safe](https://safe.global) multisig transactions offline, from the command line, with the OpenPGP signature key
 of a YubiKey.
