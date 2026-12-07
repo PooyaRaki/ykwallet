@@ -2,7 +2,7 @@
 // unminified and with source maps, so the code users run reads like the reviewed source. Every runtime dependency and
 // every Node builtin stays an import, installed from npm as a normal dependency, never inlined.
 import { defineConfig } from 'vite';
-import { resolve, dirname } from 'node:path';
+import { dirname, resolve } from 'node:path';
 import type { Plugin, UserConfig } from 'vite';
 import packageJson from './package.json' with { type: 'json' };
 
@@ -12,12 +12,12 @@ const DEPENDENCIES: readonly string[] = Object.keys(packageJson.dependencies);
 /** The absolute path of this package's `package.json`, which `src/bin/yksafe.ts` imports for its version. */
 const PACKAGE_JSON_PATH: string = resolve(import.meta.dirname, 'package.json');
 
-/** The module id the `package.json` import is bundled as: the version only. */
+/** The module id the `package.json` import is bundled as: the version and the supported Node.js only. */
 const PACKAGE_VERSION_ID = '\0yksafe-package-version';
 
 /**
- * Bundles the import of `package.json` as an object holding only `version`, so the rest of the file (scripts, dev
- * dependencies, resolutions) stays out of the bundle. Running from a clone still reads the whole file.
+ * Bundles the import of `package.json` as an object holding only `version` and `engines`, so the rest of the file
+ * (scripts, dev dependencies, resolutions) stays out of the bundle. Running from a clone still reads the whole file.
  *
  * @returns {Plugin} The Vite plugin.
  */
@@ -30,7 +30,9 @@ function packageVersionOnly(): Plugin {
         ? PACKAGE_VERSION_ID
         : undefined,
     load: (id: string): string | undefined =>
-      id === PACKAGE_VERSION_ID ? `export default ${JSON.stringify({ version: packageJson.version })};` : undefined,
+      id === PACKAGE_VERSION_ID
+        ? `export default ${JSON.stringify({ version: packageJson.version, engines: packageJson.engines })};`
+        : undefined,
   };
 }
 

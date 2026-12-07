@@ -1,4 +1,5 @@
 import type { TextOutput } from '#src/terminal/terminal.types.ts';
+import type { Version } from '#src/shared/version/version.types.ts';
 
 /** The name of a `yksafe` subcommand. */
 export type CommandName = 'setup' | 'sign';
@@ -16,6 +17,14 @@ export interface CliCommand {
   readonly help: string;
   /** Runs the command. */
   readonly run: CommandRunner;
+}
+
+/** The running Node.js and the oldest one the package supports. */
+export interface NodeVersions {
+  /** The running Node.js. */
+  readonly current: Version;
+  /** The oldest supported Node.js, from `engines.node` in `package.json`. */
+  readonly minimum: Version;
 }
 
 /** Everything the router needs from the process. */

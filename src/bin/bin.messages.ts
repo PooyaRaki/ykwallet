@@ -22,6 +22,9 @@ const EN = {
   },
   /** The first argument names no command; the name follows. */
   unknownCommand: (name: string): string => `Unknown command "${name}". Run yksafe --help to see the commands.`,
+  /** The running Node.js is older than the package supports; the running and the oldest supported versions follow. */
+  nodeTooOld: (current: string, minimum: string): string =>
+    `yksafe needs Node.js ${minimum} or later, and this is Node.js ${current}. Install a newer Node.js and run it again.`,
   /** One line on `yksafe setup`, for the overview. */
   setupSummary: 'Set up a YubiKey for signing (writes to the card)',
   /** One line on `yksafe sign`, for the overview. */
