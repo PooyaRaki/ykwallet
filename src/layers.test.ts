@@ -80,6 +80,7 @@ describe('layers', () => {
     const module = faker.system.commonFileName('ts');
     expect(violations(`protocol/${module}`, [`device/${module}`])).toHaveLength(1);
     expect(violations(`features/setup/${module}`, [`features/sign/${module}`])).toHaveLength(1);
+    expect(violations(`features/address/${module}`, [`features/sign/${module}`])).toHaveLength(1);
     expect(violations(`device/${module}`, [`testing/${module}`])).toHaveLength(1);
   });
 

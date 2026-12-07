@@ -14,7 +14,7 @@ import { timing, SETUP_READ_HEADERS } from '#src/testing/testing.constants.ts';
 import type {
   Run,
   FakeSetupCard,
-  SetupRunFakes,
+  RandomRunFakes,
   SetupCardInReader,
   FakeSetupCardOptions,
 } from '#src/testing/testing.types.ts';
@@ -39,7 +39,7 @@ function requiredPinAnswers(adminPin: Buffer): string[] {
  * @param {readonly string[]} args - The command-line arguments.
  * @param {FakeReader[][]} readerSets - Readers per PC/SC context, as for {@link fakePcsc}.
  * @param {readonly string[]} [typed] - Keystrokes for each prompt, in order.
- * @param {SetupRunFakes} [fakes] - Signals, terminal and random source to use instead of fresh ones.
+ * @param {RandomRunFakes} [fakes] - Signals, terminal and random source to use instead of fresh ones.
  *
  * @returns {Promise<Run>} The exit code, both outputs, and the fakes for further checks.
  */
@@ -47,7 +47,7 @@ export async function runSetup(
   args: readonly string[],
   readerSets: FakeReader[][],
   typed: readonly string[] = [],
-  fakes: SetupRunFakes = {},
+  fakes: RandomRunFakes = {},
 ): Promise<Run> {
   const { signals = new FakeSignals(), terminal = new FakeTerminal(), random = fakeBytes } = fakes;
   for (const keys of typed) {

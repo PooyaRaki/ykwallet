@@ -4,7 +4,7 @@ import type { KdfParameters } from '#src/protocol/openpgp/card.types.ts';
 import type { PcscFactory, ReaderTiming } from '#src/device/yubikey.types.ts';
 import type { TextOutput, TerminalInput, ProcessSignals } from '#src/terminal/terminal.types.ts';
 
-/** Everything the sign and setup commands need from the outside world. */
+/** Everything the commands need from the outside world. */
 export interface CliDependencies {
   /** Command-line arguments after the script name. */
   readonly args: readonly string[];
@@ -12,7 +12,7 @@ export interface CliDependencies {
   readonly terminal: TerminalInput;
   /** Prompts, progress, warnings and errors. */
   readonly stderr: TextOutput;
-  /** Only the final signature. */
+  /** Only the command's result (the signature, the address). */
   readonly stdout: TextOutput;
   /** Signal handling, so a signal during the card session still resets the card. */
   readonly signals: ProcessSignals;

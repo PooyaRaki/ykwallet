@@ -14,7 +14,7 @@ import { applicationRelatedData } from '#src/testing/application-related-data.ts
  * Builds a fake YubiKey OpenPGP card that signs with a deterministic key.
  *
  * @param {FakeCardOptions} [options] - Card settings; defaults are a random key, serial and signature fingerprint,
- * firmware 5.7.2, touch fixed, PIN valid once, the KDF on, a key in the signature slot.
+ * firmware 5.7.2, touch fixed, PIN valid once, the KDF on, a key in the signature slot that also signs.
  *
  * @returns {FakeCard} The card's transmit function, what it recorded, its signer address and serial.
  */
@@ -65,7 +65,10 @@ export function fakeCard(options: FakeCardOptions = {}): FakeCard {
       const digest = Buffer.from(apdu.subarray(5, 5 + 32));
       const touched = options.beforeSign?.() ?? Promise.resolve();
       return touched.then(() =>
-        Buffer.concat([Buffer.from(secp256k1.sign(digest, privateKey, { prehash: false })), hexBytes('90 00')]),
+        Buffer.concat([
+          Buffer.from(secp256k1.sign(digest, options.signingKey ?? privateKey, { prehash: false })),
+          hexBytes('90 00'),
+        ]),
       );
     }
     const response = responses.get(header);

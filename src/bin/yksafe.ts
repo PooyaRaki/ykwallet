@@ -1,5 +1,5 @@
 // Entry point of the yksafe command: refuses a Node.js older than `engines.node` first, then wires the process streams,
-// signals, PC/SC worker, random source and clock into the router and its two commands.
+// signals, PC/SC worker, random source and clock into the router and its commands.
 import process from 'node:process';
 import { randomBytes } from 'node:crypto';
 import { runCli } from '#src/bin/cli-router.ts';
@@ -14,6 +14,8 @@ import { runSetupCommand } from '#src/features/setup/setup-command.ts';
 import { versionSchema } from '#src/shared/version/version.schemas.ts';
 import { createProcessSignals } from '#src/terminal/process-signals.ts';
 import { createFfiPcscContext } from '#src/device/pcsc/ffi-pcsc-factory.ts';
+import { ADDRESS_MESSAGES } from '#src/features/address/address.messages.ts';
+import { runAddressCommand } from '#src/features/address/address-command.ts';
 import { minimumNodeSchema, packageVersionSchema } from '#src/bin/bin.schemas.ts';
 
 // First of all: on a Node.js older than `engines.node`, stop with one error line, whatever the arguments.
@@ -58,6 +60,21 @@ process.exitCode =
             stderr: process.stderr,
             signals: createProcessSignals(),
             createPcscContext: createFfiPcscContext,
+          }),
+      },
+      {
+        name: 'address',
+        summary: BIN_MESSAGES.addressSummary,
+        help: ADDRESS_MESSAGES.help,
+        run: (args: readonly string[]): Promise<number> =>
+          runAddressCommand({
+            args,
+            terminal: process.stdin,
+            stdout: process.stdout,
+            stderr: process.stderr,
+            signals: createProcessSignals(),
+            createPcscContext: createFfiPcscContext,
+            random: randomBytes,
           }),
       },
     ],

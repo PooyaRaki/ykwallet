@@ -29,6 +29,8 @@ const EN = {
   setupSummary: 'Set up a YubiKey for signing (writes to the card)',
   /** One line on `yksafe sign`, for the overview. */
   signSummary: 'Sign a Safe transaction with a YubiKey',
+  /** One line on `yksafe address`, for the overview. */
+  addressSummary: 'Print the signer address of a YubiKey, proven with the user PIN',
 };
 
 /** The text of the `yksafe` command itself, in the locale of the environment. */

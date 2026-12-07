@@ -2,7 +2,7 @@ import type { TextOutput } from '#src/terminal/terminal.types.ts';
 import type { Version } from '#src/shared/version/version.types.ts';
 
 /** The name of a `yksafe` subcommand. */
-export type CommandName = 'setup' | 'sign';
+export type CommandName = 'setup' | 'sign' | 'address';
 
 /** Runs one subcommand with the arguments after its name, and resolves its exit code. */
 export type CommandRunner = (args: readonly string[]) => Promise<number>;

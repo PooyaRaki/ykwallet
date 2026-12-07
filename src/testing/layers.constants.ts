@@ -11,6 +11,7 @@ export const LAYER_RANK: ReadonlyMap<string, number> = new Map([
   ['features/common', 4],
   ['features/setup', 5],
   ['features/sign', 5],
+  ['features/address', 5],
   ['bin', 6],
   ['testing', 7],
 ]);

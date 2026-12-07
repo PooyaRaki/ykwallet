@@ -41,6 +41,8 @@ export interface FakeCardOptions {
   readonly verifyResponse?: string;
   /** The KDF-DO (GET DATA F9 answer, without the status word); KDF on with random salts by default. */
   readonly kdfDo?: Buffer;
+  /** The key PSO:CDS signs with, when it is not the key the card reports (a counterfeit card); `privateKey` by default. */
+  readonly signingKey?: Buffer;
   /** Awaited before answering PSO:CDS (simulates the touch wait); a rejection fails the command. */
   readonly beforeSign?: () => Promise<void>;
 }
@@ -86,8 +88,8 @@ export interface RunFakes {
   readonly terminal?: FakeTerminal;
 }
 
-/** Fakes a setup test wants to control itself. */
-export interface SetupRunFakes extends RunFakes {
+/** Fakes a test of a command that draws random bytes wants to control itself. */
+export interface RandomRunFakes extends RunFakes {
   /** Source of the random bytes; faker bytes by default. */
   readonly random?: RandomBytes;
 }
