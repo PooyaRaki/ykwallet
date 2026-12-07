@@ -25,7 +25,8 @@ YubiKey sign it over PC/SC. The result is a 65-byte owner signature (`r‖s‖v`
 
 ## Requirements
 
-- Node.js 26.13.1+.
+- Node.js 26.13.1+. The tool reaches the card through `node:ffi`, which Node still marks experimental, so a later
+  Node release may break it. On an older Node, `yksafe` refuses to run and says which version it needs.
 - A YubiKey with firmware 5.7+.
 - The system smart card (PC/SC) service, which the tool calls through `node:ffi`; no compiler is needed.
   - Linux: `pcscd`. On Debian/Ubuntu:
