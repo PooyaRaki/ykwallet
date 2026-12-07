@@ -1,6 +1,6 @@
 import type { CardInfo } from '#src/device/yubikey.types.ts';
 import { YUBIKEY_MESSAGES } from '#src/device/yubikey.messages.ts';
-import { formatFirmware, isFirmwareOlderThan } from '#src/device/firmware.ts';
+import { formatVersion, isVersionOlderThan } from '#src/shared/version/version.ts';
 import { MIN_SAFE_FIRMWARE, REQUIRED_TOUCH_POLICIES } from '#src/device/yubikey.constants.ts';
 
 /**
@@ -12,10 +12,10 @@ import { MIN_SAFE_FIRMWARE, REQUIRED_TOUCH_POLICIES } from '#src/device/yubikey.
  * @returns {string | undefined} The violation, or `undefined` when the firmware is 5.7.0 or later.
  */
 export function firmwareViolation(info: CardInfo): string | undefined {
-  if (!isFirmwareOlderThan(info.firmwareVersion, MIN_SAFE_FIRMWARE)) {
+  if (!isVersionOlderThan(info.firmwareVersion, MIN_SAFE_FIRMWARE)) {
     return undefined;
   }
-  return YUBIKEY_MESSAGES.oldFirmware(formatFirmware(info.firmwareVersion), formatFirmware(MIN_SAFE_FIRMWARE));
+  return YUBIKEY_MESSAGES.oldFirmware(formatVersion(info.firmwareVersion), formatVersion(MIN_SAFE_FIRMWARE));
 }
 
 /**

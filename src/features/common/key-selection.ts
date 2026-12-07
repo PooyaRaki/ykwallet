@@ -1,11 +1,11 @@
 import { type Hex, isAddressEqual } from 'viem';
 import { painterFor } from '#src/terminal/painter.ts';
 import { EMOJI } from '#src/terminal/style.constants.ts';
-import { formatFirmware } from '#src/device/firmware.ts';
 import { sectionHeading } from '#src/terminal/layout.ts';
 import type { Paint } from '#src/terminal/style.types.ts';
 import { toPrintable } from '#src/shared/text/printable.ts';
 import { readVisibleLine } from '#src/terminal/tty-input.ts';
+import { formatVersion } from '#src/shared/version/version.ts';
 import { parseWith } from '#src/shared/validation/validation.ts';
 import { YUBIKEY_MESSAGES } from '#src/device/yubikey.messages.ts';
 import { listChoiceSchema } from '#src/terminal/terminal.schemas.ts';
@@ -33,7 +33,7 @@ function formatKey(key: DiscoveredYubiKey<SelectableYubiKey>, marker: string, pa
     );
   }
   const slot = key.address === undefined ? COMMON_MESSAGES.emptySlot : paint(key.address, 'value');
-  return `  ${marker}) ${EMOJI.card} ${COMMON_MESSAGES.keyDetails(key.serial, formatFirmware(key.firmwareVersion))}  ${slot}  (${reader})`;
+  return `  ${marker}) ${EMOJI.card} ${COMMON_MESSAGES.keyDetails(key.serial, formatVersion(key.firmwareVersion))}  ${slot}  (${reader})`;
 }
 
 /**

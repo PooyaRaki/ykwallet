@@ -1,6 +1,6 @@
 import { faker } from '@faker-js/faker';
 import type { CardInfo } from '#src/device/yubikey.types.ts';
-import { fakeBytes, fakeSerial, fakeFirmwareVersion } from '#src/testing/faker.ts';
+import { fakeBytes, fakeSerial, fakeVersion } from '#src/testing/faker.ts';
 
 /**
  * Card facts for a card that is not set up: no KDF, touch not on, PIN valid for many signatures, and 2 or 3 tries left.
@@ -12,7 +12,7 @@ import { fakeBytes, fakeSerial, fakeFirmwareVersion } from '#src/testing/faker.t
 export function fakeCardInfo(overrides: Partial<CardInfo> = {}): CardInfo {
   return {
     serial: fakeSerial(),
-    firmwareVersion: fakeFirmwareVersion(),
+    firmwareVersion: fakeVersion(),
     signatureTouchPolicy: faker.helpers.arrayElement(['off', 'cached', 'cached-fixed']),
     kdf: { kind: 'none' },
     pinValidForMultipleSignatures: true,

@@ -1,7 +1,7 @@
 import { faker } from '@faker-js/faker';
 import { secp256k1 } from '@noble/curves/secp256k1.js';
 import { type Hex, getAddress, type Address } from 'viem';
-import type { FirmwareVersion } from '#src/device/yubikey.types.ts';
+import type { Version } from '#src/shared/version/version.types.ts';
 import { NEW_PIN_RULES } from '#src/features/setup/setup.constants.ts';
 import type { PinReference } from '#src/protocol/openpgp/card.types.ts';
 import { MULTISEND_DEPLOYMENTS } from '#src/features/sign/safe/multisend-deployments.constants.ts';
@@ -99,11 +99,11 @@ export function fakeUint(max: bigint = 2n ** 64n): string {
 }
 
 /**
- * A random firmware version whose parts are all at least 1, so a lower version exists in each part.
+ * A random version whose parts are all at least 1, so a lower version exists in each part.
  *
- * @returns {FirmwareVersion} Major, minor and patch from 1 to 9.
+ * @returns {Version} Major, minor and patch from 1 to 9.
  */
-export function fakeFirmwareVersion(): FirmwareVersion {
+export function fakeVersion(): Version {
   return {
     major: faker.number.int({ min: 1, max: 9 }),
     minor: faker.number.int({ min: 1, max: 9 }),

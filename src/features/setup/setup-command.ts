@@ -24,10 +24,10 @@ import { showWipeWarning } from '#src/features/setup/wipe-warning.ts';
 import { SETUP_MESSAGES } from '#src/features/setup/setup.messages.ts';
 import type { InteractivePhase } from '#src/terminal/terminal.types.ts';
 import { readCheckedAdminPin } from '#src/features/setup/admin-pin-entry.ts';
-import { formatFirmware, isFirmwareOlderThan } from '#src/device/firmware.ts';
 import { CARD_RESET_MESSAGES } from '#src/features/setup/card-reset.messages.ts';
 import { askKeyOrigin, confirmNoBackup } from '#src/features/setup/key-origin.ts';
 import { readPinPlan, askPassphrase } from '#src/features/setup/setup-secrets.ts';
+import { formatVersion, isVersionOlderThan } from '#src/shared/version/version.ts';
 import { confirmWipe, confirmOverwrite } from '#src/features/setup/setup-confirm.ts';
 import { MIN_SAFE_FIRMWARE, DEFAULT_READER_TIMING } from '#src/device/yubikey.constants.ts';
 import { readSlotIdentity, discoverSetupCandidates } from '#src/device/yubikey-discovery.ts';
@@ -58,10 +58,8 @@ function assertCardCanBeSetUp(yubiKey: SelectableYubiKey, info: CardInfo): void 
   if (info.serial !== yubiKey.serial) {
     throw new Error(SETUP_MESSAGES.keyChanged(yubiKey.readerName));
   }
-  if (isFirmwareOlderThan(info.firmwareVersion, MIN_SAFE_FIRMWARE)) {
-    throw new Error(
-      SETUP_MESSAGES.oldFirmware(formatFirmware(info.firmwareVersion), formatFirmware(MIN_SAFE_FIRMWARE)),
-    );
+  if (isVersionOlderThan(info.firmwareVersion, MIN_SAFE_FIRMWARE)) {
+    throw new Error(SETUP_MESSAGES.oldFirmware(formatVersion(info.firmwareVersion), formatVersion(MIN_SAFE_FIRMWARE)));
   }
 }
 

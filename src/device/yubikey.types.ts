@@ -1,13 +1,10 @@
 import type { Hex } from 'viem';
+import type { Version } from '#src/shared/version/version.types.ts';
 import type { Transmit, AllowedCommand } from '#src/protocol/apdu/apdu.types.ts';
 import type { PwStatus, TouchPolicy, KdfParameters } from '#src/protocol/openpgp/card.types.ts';
 
 /** Yubico firmware version (major.minor.patch). */
-export interface FirmwareVersion {
-  readonly major: number;
-  readonly minor: number;
-  readonly patch: number;
-}
+export type FirmwareVersion = Version;
 
 /** Read-only facts about a YubiKey OpenPGP card, used for key selection and the card policy. */
 export interface CardInfo extends PwStatus {

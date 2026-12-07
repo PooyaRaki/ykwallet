@@ -45,7 +45,7 @@ never does.
 | `protocol/apdu/`      | APDU framing, chained responses, status words, the command allowlist and BER-TLV.                      |
 | `protocol/openpgp/`   | OpenPGP card commands, data objects, KDF, fingerprints and key import.                                 |
 | `protocol/signature/` | ECDSA helpers for secp256k1 signatures (low-s scalars, recovery id).                                   |
-| `shared/`             | Hex and byte encoding, printable text, zod validation helpers, sealed secret buffers.                  |
+| `shared/`             | Hex and byte encoding, printable text, zod validation helpers, sealed secret buffers, versions.        |
 | `testing/`            | Fakes for the card, reader, terminal and signals; faker generators; fixtures.                          |
 
 ## Inside a folder
