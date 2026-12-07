@@ -9,8 +9,8 @@ import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import { fakeSetupCard } from '#src/testing/fake-setup-card.ts';
 import { CLEAR_SCREEN } from '#src/features/setup/setup.constants.ts';
 import { runSetupCommand } from '#src/features/setup/setup-command.ts';
-import { fakeBytes, fakeNewPin, fakeReaderName } from '#src/testing/faker.ts';
 import { timing, SETUP_READ_HEADERS } from '#src/testing/testing.constants.ts';
+import { fakeBytes, fakeNewPin, fakePassphrase, fakeReaderName } from '#src/testing/faker.ts';
 import type {
   Run,
   FakeSetupCard,
@@ -72,14 +72,15 @@ export async function runSetup(
 
 /**
  * The answers of a run on a card without the KDF that makes the key from a seed, declines the PIN once setting, sets
- * random new PINs, adds no passphrase and confirms the seed.
+ * random new PINs, types a random passphrase twice and confirms the seed.
  *
  * @param {Buffer} adminPin - The admin PIN to type.
  *
  * @returns {string[]} One entry per prompt.
  */
 export function plainSetupAnswers(adminPin: Buffer): string[] {
-  return ['y\r', '1\r', 'n\r', ...requiredPinAnswers(adminPin), 'n\r', 'done\r'];
+  const passphrase = fakePassphrase();
+  return ['y\r', '1\r', 'n\r', ...requiredPinAnswers(adminPin), `${passphrase}\r`, `${passphrase}\r`, 'done\r'];
 }
 
 /**

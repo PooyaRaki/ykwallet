@@ -131,12 +131,10 @@ const EN = {
   entriesDiffer: 'The two entries do not match',
   /** Heading of the passphrase section. */
   passphraseTitle: 'Passphrase',
-  /** The two lines shown before the passphrase question. */
+  /** The two lines shown before the passphrase prompts. */
   passphraseExplanation:
-    'A passphrase is never stored, not even on the card: with it the 24 words alone are useless, and if you forget it the backup is worthless.\n' +
+    'A passphrase is required. It is never stored, not even on the card: with it the 24 words alone are useless, and if you forget it the backup is worthless.\n' +
     'Keep it apart from the paper with the words.\n',
-  /** Prompt that asks whether to add a passphrase. */
-  passphraseQuestion: 'Add a passphrase?',
   /** Prompts for the passphrase, entered twice. */
   passphraseRequest: { prompt: 'Passphrase: ', repeatPrompt: 'Repeat the passphrase: ', label: 'Passphrase' },
   /** Refusal for a passphrase with a byte outside printable ASCII. */

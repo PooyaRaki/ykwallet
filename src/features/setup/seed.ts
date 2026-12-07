@@ -16,19 +16,18 @@ import { BIP39_SEED_BYTES, BIP39_SALT_PREFIX, BIP39_PBKDF2_ROUNDS } from '#src/f
 /**
  * Builds the BIP-39 PBKDF2 salt, `mnemonic` followed by the passphrase.
  *
- * @param {Buffer | undefined} passphrase - Printable ASCII, or `undefined` for none; left unchanged.
+ * @param {Buffer} passphrase - Printable ASCII; left unchanged.
  *
  * @returns {Buffer} The salt; the caller zeroes it.
  * @throws {Error} If the passphrase is not printable ASCII, which NFKD normalisation could change.
  */
-function passphraseSalt(passphrase: Buffer | undefined): Buffer {
-  const phrase = passphrase ?? Buffer.alloc(0);
-  if (phrase.some((byte) => byte < PRINTABLE_ASCII.FIRST || byte > PRINTABLE_ASCII.LAST)) {
+function passphraseSalt(passphrase: Buffer): Buffer {
+  if (passphrase.some((byte) => byte < PRINTABLE_ASCII.FIRST || byte > PRINTABLE_ASCII.LAST)) {
     throw new Error(SETUP_MESSAGES.passphraseNotAscii);
   }
-  const salt = Buffer.alloc(BIP39_SALT_PREFIX.length + phrase.length);
+  const salt = Buffer.alloc(BIP39_SALT_PREFIX.length + passphrase.length);
   salt.write(BIP39_SALT_PREFIX, 0, 'ascii');
-  phrase.copy(salt, BIP39_SALT_PREFIX.length);
+  passphrase.copy(salt, BIP39_SALT_PREFIX.length);
   return salt;
 }
 
@@ -36,12 +35,12 @@ function passphraseSalt(passphrase: Buffer | undefined): Buffer {
  * Derives the 64-byte BIP-39 seed of a mnemonic and passphrase.
  *
  * @param {Uint16Array} words - Indices into the English wordlist; left unchanged, the caller zeroes them.
- * @param {Buffer | undefined} passphrase - Printable ASCII, or `undefined` for none; left unchanged.
+ * @param {Buffer} passphrase - Printable ASCII; left unchanged.
  *
  * @returns {Buffer} The seed; the caller zeroes it.
  * @throws {Error} If the words are not a valid mnemonic, or the passphrase is not printable ASCII.
  */
-export function deriveBip39Seed(words: Uint16Array, passphrase: Buffer | undefined): Buffer {
+export function deriveBip39Seed(words: Uint16Array, passphrase: Buffer): Buffer {
   assertValidMnemonic(words);
   const salt = passphraseSalt(passphrase);
   const password = encodeMnemonic(words);
@@ -57,13 +56,13 @@ export function deriveBip39Seed(words: Uint16Array, passphrase: Buffer | undefin
  * Derives the Ethereum signing key (`m/44'/60'/0'/0/0`) of a mnemonic, and seals it.
  *
  * @param {Uint16Array} words - Indices into the English wordlist; left unchanged, the caller zeroes them.
- * @param {Buffer | undefined} passphrase - Printable ASCII, or `undefined` for none; left unchanged.
+ * @param {Buffer} passphrase - Printable ASCII; left unchanged.
  * @param {RandomBytes} random - Source of the sealing key and nonce.
  *
  * @returns {DerivedKey} The sealed private key and its 65-byte uncompressed public key.
  * @throws {Error} If the words are not a valid mnemonic, or the passphrase is not printable ASCII.
  */
-export function deriveSigningKey(words: Uint16Array, passphrase: Buffer | undefined, random: RandomBytes): DerivedKey {
+export function deriveSigningKey(words: Uint16Array, passphrase: Buffer, random: RandomBytes): DerivedKey {
   const seed = deriveBip39Seed(words, passphrase);
   let privateKey: Buffer | undefined;
   try {

@@ -146,24 +146,21 @@ export async function readPinPlan(adminPin: Buffer, settings: SettingsPlan, io: 
 }
 
 /**
- * Explains the optional BIP-39 passphrase and, if the user wants one, reads it twice, offering to type it again each
- * time it is refused (3 attempts in all).
+ * Explains the BIP-39 passphrase, which every seed-backed key requires, and reads it twice, offering to type it again
+ * each time it is refused (3 attempts in all). There is no way to skip it.
  *
  * @param {PromptIo} io - The terminal to read from and the stream to print to.
  *
- * @returns {Promise<Buffer | undefined>} The passphrase bytes (the caller must zero them), or `undefined` for none.
+ * @returns {Promise<Buffer>} The passphrase bytes; the caller must zero them.
  * @throws {Error} If the passphrase is refused 3 times (entries differ, empty, too long or not printable ASCII), or
  * refused and the user declines to try again.
  * @throws {InputCancelledError} On Ctrl+C or Ctrl+D.
  */
-export async function askPassphrase(io: PromptIo): Promise<Buffer | undefined> {
+export async function askPassphrase(io: PromptIo): Promise<Buffer> {
   const paint = painterFor(io.stderr);
   io.stderr.write(
     `${sectionHeading(`${EMOJI.passphrase} ${SETUP_MESSAGES.passphraseTitle}`, paint)}${paint(SETUP_MESSAGES.passphraseExplanation, 'muted')}`,
   );
-  if (!(await askYesNo(SETUP_MESSAGES.passphraseQuestion, false, io))) {
-    return undefined;
-  }
   return await retryEntry(
     () =>
       readConfirmed(

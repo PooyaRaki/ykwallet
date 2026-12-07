@@ -22,8 +22,8 @@ describe('readPinPlan retries', () => {
 describe('askPassphrase retries', () => {
   it('reads the passphrase again after a mismatch', async () => {
     const passphrase = fakePassphrase(32);
-    const answers = ['y\r', `${passphrase}\r`, `${passphrase}x\r`, `${passphrase}\r`, `${passphrase}\r`];
+    const answers = [`${passphrase}\r`, `${passphrase}x\r`, `${passphrase}\r`, `${passphrase}\r`];
     const result = await runPrompt(answers, (io) => askPassphrase(io));
-    expect(successOf(result)?.toString()).toBe(passphrase);
+    expect(successOf(result).toString()).toBe(passphrase);
   });
 });

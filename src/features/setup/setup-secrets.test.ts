@@ -3,6 +3,7 @@ import { asError } from '#src/testing/as-error.ts';
 import { expect, describe, test as it } from 'vitest';
 import { fakeNewPin, fakePassphrase } from '#src/testing/faker.ts';
 import type { SettingsPlan } from '#src/features/setup/setup.types.ts';
+import { SETUP_MESSAGES } from '#src/features/setup/setup.messages.ts';
 import { InputCancelledError } from '#src/terminal/input-cancelled-error.ts';
 import { readNewPin, readPinPlan, askPassphrase } from '#src/features/setup/setup-secrets.ts';
 import { DEFAULT_USER_PIN, DEFAULT_ADMIN_PIN } from '#src/protocol/openpgp/openpgp.constants.ts';
@@ -180,29 +181,29 @@ describe('readPinPlan zeroing on failure', () => {
 });
 
 describe('askPassphrase', () => {
-  it('explains, and returns undefined on the default answer', async () => {
-    const result = await runPrompt(['\r'], (io) => askPassphrase(io));
-    expect(successOf(result)).toBeUndefined();
-    expect(result.screen).toContain('never stored, not even on the card');
-    expect(result.screen).toContain('Keep it apart from the paper');
-    expect(result.screen).toContain('Add a passphrase? (y/N): ');
+  it('explains, and reads the passphrase without asking whether to add one', async () => {
+    const passphrase = fakePassphrase();
+    const result = await runPrompt([`${passphrase}\r`, `${passphrase}\r`], (io) => askPassphrase(io));
+    expect(successOf(result).toString()).toBe(passphrase);
+    expect(result.screen).toContain(SETUP_MESSAGES.passphraseExplanation);
+    expect(result.screen).not.toContain('(y/N)');
   });
 
   it('returns the passphrase typed twice and zeroes the rest', async () => {
-    const passphrase = fakePassphrase();
+    const passphrase = fakePassphrase(faker.number.int({ min: 12, max: 64 }));
     const { value: result, buffers } = await withAllocations(() =>
-      runPrompt(['y\r', `${passphrase}\r`, `${passphrase}\r`], (io) => askPassphrase(io)),
+      runPrompt([`${passphrase}\r`, `${passphrase}\r`], (io) => askPassphrase(io)),
     );
     const bytes = successOf(result);
-    expect(bytes?.toString()).toBe(passphrase);
+    expect(bytes.toString()).toBe(passphrase);
     expect(result.screen).not.toContain(passphrase);
-    expect(buffers.filter((buffer) => buffer.some((byte) => byte !== 0))).toEqual(bytes === undefined ? [] : [bytes]);
+    expect(buffers.filter((buffer) => buffer.some((byte) => byte !== 0))).toEqual([bytes]);
   });
 
   it('rejects a mismatch and zeroes everything', async () => {
     const passphrase = fakePassphrase(faker.number.int({ min: 1, max: 255 }));
     const { value: result, buffers } = await withAllocations(() =>
-      runPrompt(['y\r', `${passphrase}\r`, `${passphrase}x\r`, '\u0003'], (io) => askPassphrase(io)),
+      runPrompt([`${passphrase}\r`, `${passphrase}x\r`, '\u0003'], (io) => askPassphrase(io)),
     );
     expect(failureOf(result)).toBeInstanceOf(InputCancelledError);
     expect(result.screen).toContain('The two entries do not match');
@@ -214,7 +215,7 @@ describe('askPassphrase refusals', () => {
   it('refuses a byte outside printable ASCII (0x80) and zeroes everything', async () => {
     const bad = Buffer.from([...Buffer.from(fakePassphrase(3)), 0x80, 0x0d]);
     const { value: result, buffers } = await withAllocations(() =>
-      runPrompt(['y\r', bad, bad, '\u0003'], (io) => askPassphrase(io)),
+      runPrompt([bad, bad, '\u0003'], (io) => askPassphrase(io)),
     );
     expect(failureOf(result)).toBeInstanceOf(InputCancelledError);
     expect(result.screen).toContain('printable ASCII');
@@ -222,22 +223,22 @@ describe('askPassphrase refusals', () => {
   });
 
   it('refuses an empty passphrase', async () => {
-    const result = await runPrompt(['y\r', '\r', '\r', '\u0003'], (io) => askPassphrase(io));
+    const result = await runPrompt(['\r', '\r', '\u0003'], (io) => askPassphrase(io));
     expect(failureOf(result)).toBeInstanceOf(InputCancelledError);
     expect(result.screen).toContain('The passphrase must be 1 to 256 bytes');
   });
 
   it('accepts 256 bytes and refuses 257', async () => {
     const longest = fakePassphrase(256);
-    const accepted = await runPrompt(['y\r', `${longest}\r`, `${longest}\r`], (io) => askPassphrase(io));
-    expect(successOf(accepted)?.length).toBe(256);
-    const refused = await runPrompt(['y\r', `${fakePassphrase(257)}\r`, '\u0003'], (io) => askPassphrase(io));
+    const accepted = await runPrompt([`${longest}\r`, `${longest}\r`], (io) => askPassphrase(io));
+    expect(successOf(accepted).length).toBe(256);
+    const refused = await runPrompt([`${fakePassphrase(257)}\r`, '\u0003'], (io) => askPassphrase(io));
     expect(failureOf(refused)).toBeInstanceOf(InputCancelledError);
     expect(refused.screen).toContain('Passphrase is longer than 256 bytes');
   });
 
   it('cancels on Ctrl+C at the passphrase prompt', async () => {
-    const result = await runPrompt(['y\r', '\u0003'], (io) => askPassphrase(io));
+    const result = await runPrompt(['\u0003'], (io) => askPassphrase(io));
     expect(failureOf(result)).toBeInstanceOf(InputCancelledError);
   });
 });

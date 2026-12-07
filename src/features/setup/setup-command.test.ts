@@ -45,7 +45,7 @@ describe('runSetupCommand', () => {
     const passphrase = fakePassphrase(faker.number.int({ min: 12, max: 64 }));
     const typed = ['y\r', '1\r', 'y\r', 'y\r', `${card.adminPin}\r`];
     typed.push(`${newAdminPin}\r`, `${newAdminPin}\r`, `${newUserPin}\r`, `${newUserPin}\r`);
-    typed.push('y\r', `${passphrase}\r`, `${passphrase}\r`, 'done\r');
+    typed.push(`${passphrase}\r`, `${passphrase}\r`, 'done\r');
     const { exitCode, stdout, stderr, terminal, contexts, signals } = await runSetup([], [[reader]], typed);
 
     expect(exitCode).toBe(0);
@@ -97,7 +97,8 @@ describe('runSetupCommand on a card with the KDF on', () => {
     const { card, reader } = cardInReader({ kdfDo: createKdfDo(fakeBytes).encoded });
     const newAdminPin = fakeNewPin('admin');
     const typed = ['y\r', '1\r', 'n\r', `${card.adminPin}\r`, `${newAdminPin}\r`, `${newAdminPin}\r`, 'n\r'];
-    typed.push('n\r', 'done\r');
+    const passphrase = fakePassphrase();
+    typed.push(`${passphrase}\r`, `${passphrase}\r`, 'done\r');
     const { exitCode, stdout, stderr } = await runSetup([], [[reader]], typed);
     expect(exitCode).toBe(0);
     expect(stdout).toBe(`${slotAddress(card)}\n`);
@@ -109,7 +110,8 @@ describe('runSetupCommand on a card with the KDF on', () => {
   it('keeps the KDF and the PINs when the admin PIN is not the factory one, offering both new PINs', async () => {
     const adminPin = Buffer.from(fakeNewPin('admin'));
     const { card, reader } = cardInReader({ kdfDo: createKdfDo(fakeBytes).encoded, adminPin });
-    const typed = ['y\r', '1\r', 'n\r', `${adminPin}\r`, 'n\r', 'n\r', 'n\r', 'done\r'];
+    const passphrase = fakePassphrase();
+    const typed = ['y\r', '1\r', 'n\r', `${adminPin}\r`, 'n\r', 'n\r', `${passphrase}\r`, `${passphrase}\r`, 'done\r'];
     const { exitCode, stdout, stderr } = await runSetup([], [[reader]], typed);
     expect(exitCode).toBe(0);
     expect(stdout).toBe(`${slotAddress(card)}\n`);

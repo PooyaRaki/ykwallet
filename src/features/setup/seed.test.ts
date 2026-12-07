@@ -57,7 +57,7 @@ describe('deriveBip39Seed', () => {
 
 describe('deriveSigningKey', () => {
   it('derives the published Hardhat address', () => {
-    const derived = deriveSigningKey(wordIndices(HARDHAT_MNEMONIC), undefined, fakeBytes);
+    const derived = deriveSigningKey(wordIndices(HARDHAT_MNEMONIC), Buffer.alloc(0), fakeBytes);
 
     expect(addressOf(derived.publicKey)).toBe(HARDHAT_ADDRESS);
   });
@@ -67,14 +67,14 @@ describe('deriveSigningKey', () => {
     const passphrase = fakePassphrase(length);
 
     const withPassphrase = deriveSigningKey(words, Buffer.from(passphrase, 'ascii'), fakeBytes);
-    const without = deriveSigningKey(words, undefined, fakeBytes);
+    const without = deriveSigningKey(words, Buffer.alloc(0), fakeBytes);
 
     expect(addressOf(withPassphrase.publicKey)).toBe(mnemonicToAccount(mnemonicText(words), { passphrase }).address);
     expect(withPassphrase.publicKey).not.toEqual(without.publicKey);
   });
 
   it('seals the private key that belongs to the public key', () => {
-    const derived = deriveSigningKey(createMnemonic(fakeBytes), undefined, fakeBytes);
+    const derived = deriveSigningKey(createMnemonic(fakeBytes), Buffer.from(fakePassphrase(), 'ascii'), fakeBytes);
     const privateKey = Buffer.alloc(derived.key.length);
 
     derived.key.openInto(privateKey, 0);
@@ -90,7 +90,7 @@ describe('deriveSigningKey', () => {
     const words = createMnemonic(fakeBytes);
     const copy = Uint16Array.from(words);
 
-    deriveSigningKey(words, undefined, fakeBytes);
+    deriveSigningKey(words, Buffer.from(fakePassphrase(), 'ascii'), fakeBytes);
 
     expect(words).toEqual(copy);
   });
@@ -100,6 +100,8 @@ describe('deriveSigningKey', () => {
     const last = words.length - 1;
     words[last] = (words[last] ?? 0) ^ faker.number.int({ min: 1, max: 255 });
 
-    expect(() => deriveSigningKey(words, undefined, fakeBytes)).toThrow(INVALID_MNEMONIC_ONLY);
+    expect(() => deriveSigningKey(words, Buffer.from(fakePassphrase(), 'ascii'), fakeBytes)).toThrow(
+      INVALID_MNEMONIC_ONLY,
+    );
   });
 });

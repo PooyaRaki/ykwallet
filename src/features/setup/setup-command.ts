@@ -124,7 +124,7 @@ function writeHooks(context: SetupSessionContext): WriteHooks {
 }
 
 /**
- * Offers a passphrase, makes the 24-word mnemonic, derives the key from it (sealed in memory) and shows the words
+ * Reads the passphrase, makes the 24-word mnemonic, derives the key from it (sealed in memory) and shows the words
  * until the user has them on paper. The passphrase buffer and the word indices are zeroed on every path; the words
  * never exist as a string.
  *
@@ -333,7 +333,7 @@ function reportResult(result: SetupResult, deps: SetupDependencies): void {
  *    cannot). There is no default.
  * 6. Offer each setting that is not on yet (PIN valid for one signature; the KDF and touch `fixed` are set without asking); nothing is written yet.
  * 7. Read the admin PIN, then offer a new admin PIN and a new user PIN (each required, not asked, where needed).
- * 8. For a seed: offer a passphrase, make the 24-word mnemonic, derive the key (sealed in memory), and show the words
+ * 8. For a seed: read the required passphrase, make the 24-word mnemonic, derive the key (sealed in memory), and show the words
  *    until the user types `done`, then clear the screen and the scrollback. For the YubiKey: confirm once more that
  *    the key has no backup.
  * 9. Write the card: PINs and KDF, the key (imported, or generated on the card; signals held back, up to 3 tries),
