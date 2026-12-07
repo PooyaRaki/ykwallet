@@ -1,0 +1,21 @@
+name: Pack yksafe
+description: >-
+  Builds dist/ and packs yksafe.tgz, with the fields of package.json that only a clone uses left out. Run it after
+  every other yarn command: it edits package.json in the working tree.
+
+runs:
+  using: composite
+  steps:
+    - name: Build
+      shell: bash
+      run: yarn build
+
+    # An install needs none of these, and two of them point at files the tarball does not hold: `imports` at src/ and
+    # `resolutions` at stubs/. Without `scripts`, packing runs no prepack, so dist/ is the one built above.
+    - name: Drop the fields only a clone uses
+      shell: bash
+      run: npm pkg delete scripts devDependencies resolutions packageManager imports
+
+    - name: Pack
+      shell: bash
+      run: npm pack --ignore-scripts && mv yksafe-*.tgz yksafe.tgz
