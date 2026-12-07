@@ -56,7 +56,7 @@ instead, see [Development](docs/development.md).
 ## Quick start
 
 ```sh
-yksafe setup                                       # once per YubiKey: creates the key, prints its address
+yksafe setup                                       # once per YubiKey: creates or restores the key, prints its address
 yksafe address                                     # any time: proves the key with the user PIN, prints its address
 yksafe sign "$(cat tx.json)" --signer 0x<address>  # prints the signature
 ```

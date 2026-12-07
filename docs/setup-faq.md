@@ -99,7 +99,8 @@ started (and you answered `y` to `Wipe the card now?`). Setup wiped the card's O
 deleted, the PINs are the factory defaults (`123456` and `12345678`) and PIN hashing (KDF) is off.
 
 **Fix:** run `yksafe setup` again to set up the blank card; it turns PIN hashing back on. If the old key was a Safe owner, the Safe has lost that
-signer: replace it with the new address, or restore it from its seed phrase (option 1).
+signer: replace it with the new address, or, if it was made with option 1, put it back with option 3 (restore from its
+seed phrase and passphrase).
 
 ## `The card reset stopped before anything was deleted …`
 
@@ -121,6 +122,21 @@ not answer as expected. The card is unchanged: the key is still on it and the ad
 unplugged and another plugged in.
 
 **Fix:** leave the YubiKeys plugged in and run setup again.
+
+## `These 24 words are not a valid seed phrase …`
+
+**Cause:** with option 3, the 24 words you typed are all in the BIP-39 list, but their checksum is wrong: a word is
+mistyped as another word of the list, two words are swapped, or a word is missing. Nothing was written to the card.
+
+**Fix:** check the paper and run `yksafe setup` again, typing the words in order. Setup never says which word is wrong,
+so that no word of your phrase is shown.
+
+## `Gave up after 3 failed attempts: That is not a word of the BIP-39 English list`
+
+**Cause:** with option 3, one word was typed 3 times in a row as something that is not in the BIP-39 English list. Words
+must match exactly, in lower case, and be at most 8 letters. Nothing was written to the card.
+
+**Fix:** run `yksafe setup` again and type that word as it is on the paper, in lower case.
 
 ## `Setup stopped at the …`
 

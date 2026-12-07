@@ -37,7 +37,7 @@ never does.
 | `bin/`                | `yksafe.ts`, the entry point, and the router that picks the command and prints help and the version.   |
 | `features/sign/`      | `yksafe sign`: arguments, the old-firmware warning, transaction confirmation and the signing session.  |
 | `features/sign/safe/` | The Safe transaction: schema, EIP-712 hash, calldata and MultiSend decoding, display, owner signature. |
-| `features/setup/`     | `yksafe setup`: prompts, seed phrase, key origin, the card writer and the check after writing.         |
+| `features/setup/`     | `yksafe setup`: prompts, seed phrase and its entry, key origin, the card writer, the check after it.   |
 | `features/address/`   | `yksafe address`: proves the key with a signed random challenge, then prints its address.              |
 | `features/common/`    | Discovery with the card policy, the key list, the PIN tries check and prompt, signing with the card.   |
 | `terminal/`           | Raw mode, line input, signals, failure reporting, and the styling (colours, headings, boxes, emojis).  |

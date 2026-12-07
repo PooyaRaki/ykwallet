@@ -32,8 +32,8 @@ Record the result here before going on: the admin PIN is the factory default aft
 
 ## 2. An empty card, PIN once off
 
-1. Reset the card. Run `yksafe setup`, answer `N` to the PIN once setting and `N` to the passphrase. Setup says the
-   KDF will be turned on and the touch policy set to fixed, without asking. Choose new PINs when asked (both are
+1. Reset the card. Run `yksafe setup`, choose option `1`, answer `N` to the PIN once setting and type a passphrase.
+   Setup says the KDF will be turned on and the touch policy set to fixed, without asking. Choose new PINs when asked (both are
    required).
 2. Expected: the card is listed as `empty signature slot`, no overwrite question appears, and the address goes to
    stdout. Setup reminds you of the policy items that are still off (the PIN once, not the touch policy), and
@@ -57,14 +57,18 @@ Record the result here before going on: the admin PIN is the factory default aft
    a `fixed` policy blocks a key import. Record the outcome and, if the import fails, whether setup said so clearly
    and whether the old key is still on the card.
 
-## 4. The seed restores the same address
+## 4. The seed restores the same address, in a wallet and on a card
 
 1. Reset the card and run `yksafe setup` with a passphrase. Write the 24 words on paper and note the passphrase.
 2. In a wallet that supports a BIP-39 passphrase (for example a hardware wallet or MetaMask with an extra word),
    restore from the 24 words and the passphrase, at the path `m/44'/60'/0'/0/0`. The first Ethereum address must equal
    the address setup printed.
-3. Restore from the 24 words **without** the passphrase: the address must differ. Repeat step 1 without a passphrase
-   and check that the words alone give the address.
+3. Restore from the 24 words **without** the passphrase: the address must differ.
+4. Wipe the card (or take a second spare YubiKey), run `yksafe setup`, choose option `3` and type the same 24 words and
+   passphrase. Expected: nothing you type is shown, and the printed address equals the one from step 1. `yksafe sign`
+   with a test transaction signs, and the signature recovers to that address.
+5. Run option `3` again with one word swapped for another word of the list. Expected: setup stops with
+   `These 24 words are not a valid seed phrase …` before asking for the passphrase, and nothing is written.
 
 ## 5. Unplug during "Importing the key…"
 

@@ -1,6 +1,7 @@
 # Setting up a YubiKey
 
-`yksafe setup` puts a new secp256k1 key in the OpenPGP signature slot of a YubiKey, turns on the card settings
+`yksafe setup` puts a secp256k1 key in the OpenPGP signature slot of a YubiKey (a new one, or one restored from its
+seed phrase), turns on the card settings
 `yksafe sign` needs, and prints the key's Ethereum address.
 
 > [!WARNING]
@@ -16,6 +17,11 @@ Run it with no arguments, in an interactive terminal, on a clean, offline machin
 | ----------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------ |
 | **1. On this computer** | A 24-word seed phrase on paper. It restores the key if the YubiKey is lost. | Anyone who gets the words can sign without the YubiKey.      |
 | **2. On the YubiKey**   | None. The key never leaves the card.                                        | Lose the YubiKey and the other Safe owners must replace you. |
+| **3. Restore**          | The 24 words and passphrase you already have, from an earlier option 1.     | The same as option 1: the words and passphrase can sign.     |
+
+Option 3 is for getting the same Safe owner back on a card, for example after a blocked PIN wiped the YubiKey, or on a
+new YubiKey after the old one was lost. It prints the same address as before only if the words and the passphrase are
+the ones used when the key was made.
 
 ## Steps
 
@@ -32,7 +38,7 @@ step 6 changes only the card's counter: each wrong PIN uses up one of its tries.
    run it again to set up the blank card.
 3. **Confirm an overwrite.** If the slot holds a key, setup shows its address and warns that the key is destroyed for
    good, so any Safe with that owner loses this signer. Type `overwrite` to go on; anything else aborts.
-4. **Choose where to create the key:** `1` or `2` from the table above. There is no default.
+4. **Choose where the key comes from:** `1`, `2` or `3` from the table above. There is no default.
 5. **Choose the card settings.** It asks `y/N` for a PIN valid for one signature, unless it is already on. Two
    settings are not asked: setup always turns on PIN hashing (KDF), and always sets touch `fixed` for every signature
    (it cannot be turned off without deleting the key).
@@ -45,19 +51,26 @@ step 6 changes only the card's counter: each wrong PIN uses up one of its tries.
    setup turns on the KDF in this run; a new user PIN (6 to 127 bytes, not `123456`) is required when setup turns on
    the KDF. The old user PIN is not needed. A refused entry (wrong length, a mismatch, a factory PIN) is asked again at
    once, up to 3 attempts; such an entry does not use up a card try.
-7. **Add a passphrase (option 1, optional).** It is never stored, not even on the card: without it the 24 words are
-   useless, and if you forget it the backup is worthless. Keep it apart from the paper. Printable ASCII, 1 to 256
-   bytes.
+7. **Enter the passphrase (option 1).** It is required: there is no way to skip it. It is never stored, not even on
+   the card: without it the 24 words are useless, and if you forget it the backup is worthless. Keep it apart from the
+   paper. Printable ASCII, 1 to 256 bytes, typed twice.
 8. **Back up or confirm.**
-   - Option 1: write the 24 words on paper, in order, then type `done`. Never type them into a computer or photograph
-     them. The screen and scrollback are then cleared.
+   - Option 1: write the 24 words on paper, in order, then type `done`. Never type them into a computer (except into
+     `yksafe setup` option 3, to restore the key) or photograph them. The screen and scrollback are then cleared.
    - Option 2: answer `y` to `Generate the key on the YubiKey? It cannot be backed up.`; anything else aborts.
+   - Option 3: type the 24 words in order, one per prompt (`Word 3 of 24:`). Nothing you type is shown. A word that is
+     not in the BIP-39 English list (it must match exactly, in lower case) is asked again, up to 3 attempts. Once all
+     24 are in, setup checks the phrase: if its checksum is wrong, setup stops before writing anything. Then type the
+     passphrase you used when the key was made, twice. A different passphrase gives a different address, without an
+     error.
 9. **Write the card.** Setup imports or generates the key, trying again by itself if that fails (up to 3 attempts),
-   then reads the public key back and checks it. If every import attempt fails, no key was written: destroy the
-   paper. If every generation attempt fails, the card may hold no key or a new one: run setup again before using it.
-10. **Get the address.** ✅ Add the printed address as an owner of your Safe.
+   then reads the public key back and checks it. If every import attempt fails, no key was written: with option 1,
+   destroy the paper; with option 3, keep it, since it is still your backup. If every generation attempt fails, the card may hold no key or a new one: run setup again before using it.
+10. **Get the address.** ✅ Options 1 and 2: add the printed address as an owner of your Safe. Option 3: check that it
+    is the owner address your Safe already has; if it is not, a word or the passphrase differs, so do not use the
+    card.
 
-With option 1, keep the paper (and the passphrase, apart from it) safe: anyone who has both can sign as this owner
+With option 1 or 3, keep the paper (and the passphrase, apart from it) safe: anyone who has both can sign as this owner
 without the YubiKey. If you declined a setting `yksafe sign` requires, setup says so, and `yksafe sign` refuses the card
 until you turn it on.
 
@@ -73,7 +86,8 @@ Only the address goes to stdout, so `yksafe setup > address.txt` works. Exit cod
   PIN-once writes were not attempted.
   - Touch or PIN setting off: `yksafe sign` refuses the card until you fix it with `gpg` or `ykman`.
   - Fingerprint failed: `yksafe sign` still works, but `gpg` and `ykman` show the slot as empty (or with the old
-    fingerprint of a replaced key). Running setup again makes a new key and a new address.
+    fingerprint of a replaced key). Running setup again makes a new key and a new address with options 1 and 2, and
+    puts back the same key and address with option 3.
   - Generation time failed: cosmetic only.
 - **Interrupted** (Ctrl+C, SIGTERM or SIGHUP) while the key is imported or generated: the signal waits until that step
   is done, then setup exits `130` (`143`, `129`) without printing the address. The new key is on the card, and

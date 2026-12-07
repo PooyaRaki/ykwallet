@@ -234,36 +234,37 @@ gains nothing from it: the key is destroyed, not revealed. Setup then stops, and
 card.
 
 A key import or generation replaces whatever key the slot held, so `yksafe setup` asks you to type `overwrite` first when
-the slot is not empty, and it writes nothing until you have confirmed the seed backup (option 1) or confirmed that the
-key has no backup (option 2). From the key attributes to the end of the key import or generation, SIGINT, SIGTERM and
+the slot is not empty, and it writes nothing until you have confirmed the seed backup (option 1), typed a seed phrase
+with a valid checksum and its passphrase (option 3), or confirmed that the key has no backup (option 2). From the key attributes to the end of the key import or generation, SIGINT, SIGTERM and
 SIGHUP are deferred, not ignored, and handled right after, so a Ctrl+C cannot leave the slot half-written by itself.
 A signal held back this way exits once the key is on the card, before the fingerprint is written and the address is
 printed; `yksafe sign` lists the card with the new key's address.
 
 After the write, setup reads the public key back and requires its address to equal the key it put there (the derived
 one, or the one the card returned from GENERATE); if not, it exits with `1`, prints no address, and tells you not to
-use the card (and, with option 1, to destroy the backup you wrote). If the import or generation fails it offers to
-retry in the same run. If you stop after a failed import, it says that no key was written and the seed you wrote down
-is on no card. If you stop after a failed generation, it says the generation did not finish: a generation whose answer
+use the card (and, with option 1, to destroy the backup you wrote; with option 3, to keep it). If the import or
+generation fails it offers to retry in the same run. If you stop after a failed import, it says that no key was written:
+with option 1 the seed you wrote down is on no card, with option 3 the paper is still the backup of the key. If you stop after a failed generation, it says the generation did not finish: a generation whose answer
 was lost (for example, the card was unplugged) may still have replaced the key, so it does not claim the slot is
 empty.
 
 ## Seed-backed keys
 
-This section is about option 1 of `yksafe setup`. With option 2 the key is generated on the card: there is no seed, no
+This section is about options 1 and 3 of `yksafe setup`: option 1 makes a new seed, option 3 restores a key from a seed
+made earlier. With option 2 the key is generated on the card: there is no seed, no
 passphrase and no backup, and none of the in-memory points below apply, since the private key never leaves the card.
-The partial-failure and KDF points apply to both options.
+The partial-failure and KDF points apply to every option.
 
-The key `yksafe setup` option 1 writes is derived on the host from a BIP-39 seed (256-bit entropy, 24 English words, and an
-optional passphrase) at the path `m/44'/60'/0'/0/0`, so a standard wallet restores the same address. **It is an
-imported key in the M1 sense above.** It existed outside the card, in the memory of the machine that ran setup, and
+The key `yksafe setup` options 1 and 3 write is derived on the host from a BIP-39 seed (256-bit entropy, 24 English
+words, and a required passphrase) at the path `m/44'/60'/0'/0/0`, so a standard wallet, or option 3 on another card,
+restores the same address. **It is an imported key in the M1 sense above.** It existed outside the card, in the memory of the machine that ran setup, and
 the card cannot prove it is the only holder. You cannot produce an on-device attestation for it. What you get in
 exchange is a backup: if the YubiKey is lost, the owner key can be restored.
 
-- **Anyone with the seed can sign without the YubiKey.** Anyone who gets the 24 words, and the passphrase if you used
-  one, can sign as that Safe owner without the card, the PIN or a touch. The card policy cannot stop it. Treat the
-  paper like the key itself: keep it offline and apart from the YubiKey, never type it into a computer or photograph
-  it, and keep the passphrase apart from the paper. The passphrase is never stored, not even on the card, so forgetting
+- **Anyone with the seed can sign without the YubiKey.** Anyone who gets the 24 words and the passphrase can
+  sign as that Safe owner without the card, the PIN or a touch. The card policy cannot stop it. Treat the paper like
+  the key itself: keep it offline and apart from the YubiKey, never type it into a computer (except into `yksafe setup`
+  option 3, to restore the key onto a card) or photograph it, and keep the passphrase apart from the paper. The passphrase is never stored, not even on the card, so forgetting
   it makes the backup worthless. It must be printable ASCII (1 to 256 bytes) so every wallet derives the same key.
 - **The seed in memory.** The mnemonic never exists as a JavaScript string: it is a `Uint16Array` of word indices,
   and the passphrase stays a Buffer. Every secret step works on buffers the tool zeroes after use: the BIP-39 password
@@ -284,6 +285,10 @@ exchange is a backup: if the YubiKey is lost, the owner key can be restored.
     dumps (`ulimit -c 0`) on the setup machine.
   - The import APDU carries the plaintext key over USB, because YubiKey OpenPGP has no secure messaging. `pcscd`, a
     USB sniffer or anything on the bus could read it.
+  - With option 3 the words are typed on this machine. Each word is read into a fixed buffer with no echo, matched to
+    its index in the wordlist byte by byte, and the buffer is zeroed at once; the words never become a string, and no
+    error names a word. A keylogger, or anything that reads keystrokes, still sees them: type the words only into
+    `yksafe setup`, on a clean, offline machine, and never into anything else.
   - The seed screen is cleared (`ESC[2J ESC[3J ESC[H`) after you type `done`, but a terminal, multiplexer or screen
     recorder may keep what it displayed: tmux and screen keep their own scrollback, which this does not clear.
   - `yksafe setup` refuses to start when stderr is not a terminal (redirected to a file or pipe), because the seed would
