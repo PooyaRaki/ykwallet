@@ -50,19 +50,47 @@ yarn sign "$(cat tx.json)" --signer 0x<address>  # the same as yksafe sign
 
 ## Releasing
 
-The [release workflow](../.github/workflows/release.yml) publishes to npm when a `v<version>` tag is pushed. It refuses
-a tag that does not match `version` in `package.json`, runs `yarn run check`, packs the tarball, publishes it with
-provenance through npm trusted publishing, and attaches the tarball and `SHA256SUMS` to a GitHub release.
-[verify.md](verify.md) shows users how to check a release.
+The [release workflow](../.github/workflows/release.yml) publishes to npm when a `v<version>` tag is pushed. Its
+`build` job refuses a tag that does not match `version` in `package.json` or is not on `main`, runs `yarn run check`,
+and packs the tarball with the [pack action](../.github/actions/pack/action.yml), which leaves out the `package.json`
+fields only a clone uses. The `publish` job waits for approval in the `npm` environment, then publishes the tarball with
+provenance through npm trusted publishing. The `github-release` job attaches the tarball and `SHA256SUMS` to a GitHub
+release. [verify.md](verify.md) shows users how to check a release.
 
-The first time only:
+### The first time only
 
-1. Publish `0.1.0` by hand, because npm needs the package to exist before a trusted publisher can be set up:
-   `yarn pack --out yksafe.tgz`, then `npm publish yksafe.tgz --access public`.
-2. On npmjs.com, in the package settings, add this GitHub repository and the workflow `release.yml` as a trusted
-   publisher. The workflow then publishes with no stored token.
+npm needs a package to exist before a trusted publisher can be set up. Publish an empty placeholder by hand, so that
+every real version, `0.1.0` included, comes from the workflow with provenance and checksums:
 
-From then on:
+1. Reserve the name with a placeholder that holds no code, then deprecate it:
 
-1. Bump `version` in `package.json` and commit.
-2. Push a tag named after it: `git tag v<version> && git push origin v<version>`.
+   ```sh
+   mkdir yksafe-placeholder && cd yksafe-placeholder
+   echo '{}' > package.json
+   npm pkg set name=yksafe version=0.0.0 license=PolyForm-Noncommercial-1.0.0 \
+     description='Placeholder with no code: install yksafe 0.1.0 or later.'
+   npm publish --access public
+   npm deprecate yksafe@0.0.0 'Placeholder with no code: install yksafe 0.1.0 or later.'
+   ```
+
+2. On GitHub, in Settings → Environments, create the environment `npm` before the first tag (GitHub would otherwise
+   create it unprotected): add yourself as a required reviewer, and allow deployments only from tags matching `v*`.
+3. On GitHub, in Settings → Rules, add a tag ruleset for `v*` that only you can bypass, so nobody else can create,
+   move or delete a release tag.
+4. On npmjs.com, in the package settings, add a trusted publisher: this GitHub repository, the workflow `release.yml`
+   and the environment `npm`.
+5. Still in the package settings, under Publishing access, choose "Require two-factor authentication and disallow
+   tokens". From then on only the workflow can publish. Make sure your npm account itself uses 2FA, ideally with a
+   security key.
+6. On GitHub, in Settings → Security, check that private vulnerability reporting is on: [SECURITY.md](../SECURITY.md)
+   sends reports there.
+
+### Each release
+
+1. Run the [hardware checklist](setup-hardware-checklist.md), section 9 on Linux, macOS and Windows.
+2. Bump `version` in `package.json`, commit, and push to `main`. Wait for CI, including the `package` jobs on all three
+   operating systems.
+3. Push a tag named after the version: `git tag v<version> && git push origin v<version>`.
+4. Approve the `publish` job in the workflow run.
+5. Once it is out, follow [verify.md](verify.md) against the published version, all three ways, and check on npmjs.com
+   that the README's links lead to the repository.

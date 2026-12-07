@@ -322,8 +322,8 @@ exchange is a backup: if the YubiKey is lost, the owner key can be restored.
   and GitHub Actions. Security updates are not delayed. Every action is pinned to a commit SHA, including the
   composite actions in `.github/actions/`.
 - Installed from npm, `yksafe` runs the bundle in `dist/`, which the [release workflow](.github/workflows/release.yml)
-  builds from a tag of this repository and publishes with npm provenance; [docs/verify.md](docs/verify.md) shows three
-  ways to check it. The bundle is not minified, ships its source map, and inlines no dependency. npm installs the exact
+  builds from a tag on `main` and publishes with npm provenance, only after a maintainer approves the publish job;
+  [docs/verify.md](docs/verify.md) shows three ways to check it. The bundle is not minified, ships its source map, and inlines no dependency. npm installs the exact
   versions in `dependencies`, but resolves their own dependencies without `yarn.lock` and without the age gate above.
 - From a clone, `yarn sign` and `yarn setup` run `node` on the sources in `src/bin/`, with the locked dependencies in
   `node_modules`. Node never installs anything at run time.

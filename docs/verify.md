@@ -32,6 +32,10 @@ grep ' dist/' /tmp/SHA256SUMS | sha256sum -c
 
 To check the tarball itself, download `yksafe.tgz` from the same release and run `sha256sum -c` on its line.
 
+The `package.json` in the tarball is the one in the repository without the fields only a clone uses (`scripts`,
+`devDependencies`, `resolutions`, `packageManager` and `imports`): the [pack action](../.github/actions/pack/action.yml)
+removes them. Everything else in it, and every file in `dist/`, is as built.
+
 ## 3. Rebuild from the tag
 
 The build is reproducible: the same tag gives the same bytes. Rebuild it and compare with the release:
