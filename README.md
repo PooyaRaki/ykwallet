@@ -57,8 +57,9 @@ yksafe setup                                       # once per YubiKey: creates t
 yksafe sign "$(cat tx.json)" --signer 0x<address>  # prints the signature
 ```
 
-Add the address `yksafe setup` prints as an owner of your Safe. Both commands need an interactive terminal, and only the
-result (the address or the signature) goes to stdout, so `> file` captures it.
+Add the address `yksafe setup` prints as an owner of your Safe. [Transaction JSON](docs/transaction-json.md) shows
+what goes in `tx.json`. Both commands need an interactive terminal, and only the result (the address or the signature)
+goes to stdout, so `> file` captures it.
 
 > [!WARNING]
 > `yksafe setup` **writes to the card**. Read [Seed-backed keys](SECURITY.md#seed-backed-keys) and pass the
@@ -69,21 +70,26 @@ result (the address or the signature) goes to stdout, so `> file` captures it.
 
 ## Documentation
 
-| Guide                                                  | Covers                                                        |
-| ------------------------------------------------------ | ------------------------------------------------------------- |
-| [Setting up a YubiKey](docs/setup.md)                  | Seed or on-card key, the setup steps, failures and interrupts |
-| [Setup FAQ](docs/setup-faq.md)                         | The errors `yksafe setup` can stop with, and their fixes      |
-| [Hardware checklist](docs/setup-hardware-checklist.md) | Manual checks of `yksafe setup` on a spare YubiKey            |
-| [Signing a transaction](docs/sign.md)                  | The signing steps, options and exit codes                     |
-| [Transaction JSON](docs/transaction-json.md)           | The fields, where to copy them from, and what gets decoded    |
-| [Security](SECURITY.md)                                | Threat model, card policy, supply chain, reporting a flaw     |
-| [Verify a release](docs/verify.md)                     | Provenance, checksums, and rebuilding from the tag            |
+Read these in order the first time:
+
+1. [Hardware checklist](docs/setup-hardware-checklist.md): manual checks of `yksafe setup` on a spare YubiKey
+2. [Setting up a YubiKey](docs/setup.md): seed or on-card key, the setup steps, failures and interrupts
+3. [Signing a transaction](docs/sign.md): the signing steps, options and exit codes
+4. [Verify a release](docs/verify.md): provenance, checksums, and rebuilding from the tag
+
+Reference:
+
+| Guide                                        | Covers                                                     |
+| -------------------------------------------- | ---------------------------------------------------------- |
+| [Transaction JSON](docs/transaction-json.md) | The fields, where to copy them from, and what gets decoded |
+| [Setup FAQ](docs/setup-faq.md)               | The errors `yksafe setup` can stop with, and their fixes   |
+| [Security](SECURITY.md)                      | Threat model, card policy, supply chain, reporting a flaw  |
 
 ## Development
 
 `yarn test` runs the unit tests (no hardware needed). `yarn run check` checks the lockfile is deduplicated and runs
-Biome, `tsc` and the tests with coverage, and must pass before a change lands. See [Development](docs/development.md) and [Architecture](docs/architecture.md);
-contributors (human or agent) follow [AGENTS.md](AGENTS.md).
+Biome, `tsc` and the tests with coverage, and must pass before a change lands. See [Development](docs/development.md) and
+[Architecture](docs/architecture.md); contributors (human or agent) follow [AGENTS.md](AGENTS.md).
 
 ## License
 
