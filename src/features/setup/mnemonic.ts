@@ -156,3 +156,18 @@ export function encodeMnemonic(words: Uint16Array): Buffer {
   }
   return encoded;
 }
+
+/**
+ * Finds the English wordlist index of a typed word, comparing bytes, so the entry never becomes a string. Only an
+ * exact match counts: no other case, no prefix.
+ *
+ * @param {Buffer} entry - The typed bytes; left unchanged, the caller zeroes them.
+ *
+ * @returns {number | undefined} The index, or `undefined` if the entry is not a word of the list.
+ */
+export function wordIndexOf(entry: Buffer): number | undefined {
+  const index = wordlist.findIndex(
+    (word) => word.length === entry.length && entry.every((byte, position) => byte === word.charCodeAt(position)),
+  );
+  return index < 0 ? undefined : index;
+}

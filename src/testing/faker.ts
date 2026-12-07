@@ -1,6 +1,10 @@
 import { faker } from '@faker-js/faker';
+import { validateMnemonic } from '@scure/bip39';
 import { secp256k1 } from '@noble/curves/secp256k1.js';
 import { type Hex, getAddress, type Address } from 'viem';
+import { wordlist } from '@scure/bip39/wordlists/english.js';
+import { mnemonicText } from '#src/testing/mnemonic-words.ts';
+import { createMnemonic } from '#src/features/setup/mnemonic.ts';
 import type { Version } from '#src/shared/version/version.types.ts';
 import { NEW_PIN_RULES } from '#src/features/setup/setup.constants.ts';
 import type { PinReference } from '#src/protocol/openpgp/card.types.ts';
@@ -225,4 +229,33 @@ export function fakeLocaleName(language: string): string {
 export function fakeUnsupportedLanguage(): string {
   const language = faker.string.alpha({ casing: 'lower', length: 2 });
   return language === 'en' ? fakeUnsupportedLanguage() : language;
+}
+
+/**
+ * A random word of the BIP-39 English wordlist.
+ *
+ * @returns {string} The word, lower case, 3 to 8 letters.
+ */
+export function fakeSeedWord(): string {
+  return faker.helpers.arrayElement(wordlist);
+}
+
+/**
+ * A random valid 24-word English BIP-39 phrase, from random entropy.
+ *
+ * @returns {string} 24 words separated by single spaces.
+ */
+export function fakeSeedPhrase(): string {
+  return mnemonicText(createMnemonic(fakeBytes));
+}
+
+/**
+ * A random 24-word phrase of English BIP-39 words whose checksum is wrong: a valid phrase with its last word replaced.
+ *
+ * @returns {string} 24 words separated by single spaces.
+ */
+export function fakeInvalidSeedPhrase(): string {
+  const words = fakeSeedPhrase().split(' ').slice(0, -1);
+  const lastWords = wordlist.filter((word) => !validateMnemonic([...words, word].join(' '), wordlist));
+  return [...words, faker.helpers.arrayElement(lastWords)].join(' ');
 }

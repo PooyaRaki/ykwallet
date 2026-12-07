@@ -1,10 +1,10 @@
 import { faker } from '@faker-js/faker';
 import { it, expect, describe } from 'vitest';
-import { fakeBytes } from '#src/testing/faker.ts';
 import { wordlist } from '@scure/bip39/wordlists/english.js';
+import { fakeBytes, fakeSeedWord } from '#src/testing/faker.ts';
 import { validateMnemonic, entropyToMnemonic } from '@scure/bip39';
 import { wordIndices, mnemonicText } from '#src/testing/mnemonic-words.ts';
-import { createMnemonic, encodeMnemonic, assertValidMnemonic } from '#src/features/setup/mnemonic.ts';
+import { wordIndexOf, createMnemonic, encodeMnemonic, assertValidMnemonic } from '#src/features/setup/mnemonic.ts';
 
 /** The whole message of a refused mnemonic, so a test notices if a word is ever added to it. */
 const INVALID_MNEMONIC_ONLY = /^The mnemonic is not a valid English BIP-39 mnemonic\.$/u;
@@ -126,5 +126,36 @@ describe('encodeMnemonic', () => {
     const encoded = encodeMnemonic(createMnemonic(fakeBytes));
 
     expect(encoded.buffer.byteLength).toBe(encoded.length);
+  });
+});
+
+describe('wordIndexOf', () => {
+  it('finds the index of a word of the list', () => {
+    const word = fakeSeedWord();
+
+    expect(wordIndexOf(Buffer.from(word, 'ascii'))).toBe(wordlist.indexOf(word));
+  });
+
+  it('refuses a word in another case', () => {
+    expect(wordIndexOf(Buffer.from(fakeSeedWord().toUpperCase(), 'ascii'))).toBeUndefined();
+  });
+
+  it('refuses a prefix of a word that is not a word itself', () => {
+    const word = faker.helpers.arrayElement(wordlist.filter((entry) => !wordlist.includes(entry.slice(0, 3))));
+
+    expect(wordIndexOf(Buffer.from(word.slice(0, 3), 'ascii'))).toBeUndefined();
+  });
+
+  it('refuses an empty entry', () => {
+    expect(wordIndexOf(Buffer.alloc(0))).toBeUndefined();
+  });
+
+  it('leaves the entry unchanged', () => {
+    const entry = Buffer.from(fakeSeedWord(), 'ascii');
+    const copy = Buffer.from(entry);
+
+    wordIndexOf(entry);
+
+    expect(entry).toEqual(copy);
   });
 });

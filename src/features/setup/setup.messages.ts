@@ -129,6 +129,19 @@ const EN = {
   newPinIsFactory: (name: string): string => `The new ${name} must not be the factory default`,
   /** The mismatch refusal; it never shows what was typed. */
   entriesDiffer: 'The two entries do not match',
+  /** Heading of the section where the words of a seed phrase are typed in. */
+  seedEntryTitle: 'Your seed phrase',
+  /** Explanation shown before the words are typed in. */
+  seedEntryExplanation: 'Type the 24 words in order, one per prompt. Nothing you type is shown.\n',
+  /** Prompt for one word of the seed phrase. */
+  seedWordPrompt: (position: number, count: number): string => `Word ${position} of ${count}: `,
+  /** Names a seed phrase word in input refusals. */
+  seedWordLabel: 'Word',
+  /** Refusal of 24 typed words whose checksum is wrong; it never names a word. */
+  invalidSeedPhrase:
+    'These 24 words are not a valid seed phrase. Check the paper and run setup again; nothing was written.',
+  /** Refusal for a typed word that is not in the list; it never repeats the word. */
+  seedWordUnknown: 'That is not a word of the BIP-39 English list',
   /** Heading of the passphrase section. */
   passphraseTitle: 'Passphrase',
   /** The two lines shown before the passphrase prompts. */

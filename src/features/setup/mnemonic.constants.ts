@@ -24,3 +24,9 @@ export const BIP39_PBKDF2_ROUNDS = 2048;
 
 /** Bytes of a BIP-39 seed. */
 export const BIP39_SEED_BYTES = 64;
+
+/** Bytes of the longest English BIP-39 word: a typed word longer than this is refused while it is typed. */
+export const SEED_WORD_MAX_BYTES = 8;
+
+/** Words of a phrase setup restores: only 24, the length it creates. */
+export const RESTORED_WORD_COUNT = 24;
