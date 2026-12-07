@@ -183,16 +183,24 @@ describe('readPinPlan zeroing on failure', () => {
 describe('askPassphrase', () => {
   it('explains, and reads the passphrase without asking whether to add one', async () => {
     const passphrase = fakePassphrase();
-    const result = await runPrompt([`${passphrase}\r`, `${passphrase}\r`], (io) => askPassphrase(io));
+    const result = await runPrompt([`${passphrase}\r`, `${passphrase}\r`], (io) => askPassphrase('seed', io));
     expect(successOf(result).toString()).toBe(passphrase);
-    expect(result.screen).toContain(SETUP_MESSAGES.passphraseExplanation);
+    expect(result.screen).toContain(SETUP_MESSAGES.passphraseExplanation.seed);
     expect(result.screen).not.toContain('(y/N)');
+  });
+
+  it('explains a restore as the passphrase used when the key was made', async () => {
+    const passphrase = fakePassphrase();
+    const result = await runPrompt([`${passphrase}\r`, `${passphrase}\r`], (io) => askPassphrase('restore', io));
+    expect(successOf(result).toString()).toBe(passphrase);
+    expect(result.screen).toContain(SETUP_MESSAGES.passphraseExplanation.restore);
+    expect(result.screen).not.toContain(SETUP_MESSAGES.passphraseExplanation.seed);
   });
 
   it('returns the passphrase typed twice and zeroes the rest', async () => {
     const passphrase = fakePassphrase(faker.number.int({ min: 12, max: 64 }));
     const { value: result, buffers } = await withAllocations(() =>
-      runPrompt([`${passphrase}\r`, `${passphrase}\r`], (io) => askPassphrase(io)),
+      runPrompt([`${passphrase}\r`, `${passphrase}\r`], (io) => askPassphrase('seed', io)),
     );
     const bytes = successOf(result);
     expect(bytes.toString()).toBe(passphrase);
@@ -203,7 +211,7 @@ describe('askPassphrase', () => {
   it('rejects a mismatch and zeroes everything', async () => {
     const passphrase = fakePassphrase(faker.number.int({ min: 1, max: 255 }));
     const { value: result, buffers } = await withAllocations(() =>
-      runPrompt([`${passphrase}\r`, `${passphrase}x\r`, '\u0003'], (io) => askPassphrase(io)),
+      runPrompt([`${passphrase}\r`, `${passphrase}x\r`, '\u0003'], (io) => askPassphrase('seed', io)),
     );
     expect(failureOf(result)).toBeInstanceOf(InputCancelledError);
     expect(result.screen).toContain('The two entries do not match');
@@ -215,7 +223,7 @@ describe('askPassphrase refusals', () => {
   it('refuses a byte outside printable ASCII (0x80) and zeroes everything', async () => {
     const bad = Buffer.from([...Buffer.from(fakePassphrase(3)), 0x80, 0x0d]);
     const { value: result, buffers } = await withAllocations(() =>
-      runPrompt([bad, bad, '\u0003'], (io) => askPassphrase(io)),
+      runPrompt([bad, bad, '\u0003'], (io) => askPassphrase('seed', io)),
     );
     expect(failureOf(result)).toBeInstanceOf(InputCancelledError);
     expect(result.screen).toContain('printable ASCII');
@@ -223,22 +231,22 @@ describe('askPassphrase refusals', () => {
   });
 
   it('refuses an empty passphrase', async () => {
-    const result = await runPrompt(['\r', '\r', '\u0003'], (io) => askPassphrase(io));
+    const result = await runPrompt(['\r', '\r', '\u0003'], (io) => askPassphrase('seed', io));
     expect(failureOf(result)).toBeInstanceOf(InputCancelledError);
     expect(result.screen).toContain('The passphrase must be 1 to 256 bytes');
   });
 
   it('accepts 256 bytes and refuses 257', async () => {
     const longest = fakePassphrase(256);
-    const accepted = await runPrompt([`${longest}\r`, `${longest}\r`], (io) => askPassphrase(io));
+    const accepted = await runPrompt([`${longest}\r`, `${longest}\r`], (io) => askPassphrase('seed', io));
     expect(successOf(accepted).length).toBe(256);
-    const refused = await runPrompt([`${fakePassphrase(257)}\r`, '\u0003'], (io) => askPassphrase(io));
+    const refused = await runPrompt([`${fakePassphrase(257)}\r`, '\u0003'], (io) => askPassphrase('seed', io));
     expect(failureOf(refused)).toBeInstanceOf(InputCancelledError);
     expect(refused.screen).toContain('Passphrase is longer than 256 bytes');
   });
 
   it('cancels on Ctrl+C at the passphrase prompt', async () => {
-    const result = await runPrompt(['\u0003'], (io) => askPassphrase(io));
+    const result = await runPrompt(['\u0003'], (io) => askPassphrase('seed', io));
     expect(failureOf(result)).toBeInstanceOf(InputCancelledError);
   });
 });

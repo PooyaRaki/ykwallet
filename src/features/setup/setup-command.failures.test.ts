@@ -23,7 +23,7 @@ describe('runSetupCommand when a write after the import fails', () => {
       expect(others).toEqual([]);
       expect(line).toContain(SETUP_MESSAGES.writeStep[step].name);
       expect(line).toContain(SETUP_MESSAGES.failedStepAdvice[step]);
-      expect(stderr).not.toContain(SETUP_MESSAGES.safeOwnerNote);
+      expect(stderr).not.toContain(SETUP_MESSAGES.safeOwnerNote.seed);
     },
   );
 
@@ -47,7 +47,7 @@ describe('runSetupCommand when a write after the import fails', () => {
     const [line, ...others] = errorLines(stderr);
     expect(others).toEqual([]);
     expect(line).toContain(SETUP_MESSAGES.settingNotOn(SETUP_MESSAGES.writeStep.touch.name));
-    expect(stderr).not.toContain(SETUP_MESSAGES.safeOwnerNote);
+    expect(stderr).not.toContain(SETUP_MESSAGES.safeOwnerNote.seed);
   });
 });
 

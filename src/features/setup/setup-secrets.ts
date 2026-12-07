@@ -11,7 +11,7 @@ import type { PinReference } from '#src/protocol/openpgp/card.types.ts';
 import { EntryRefusedError } from '#src/terminal/entry-refused-error.ts';
 import { DEFAULT_ADMIN_PIN } from '#src/protocol/openpgp/openpgp.constants.ts';
 import { NEW_PIN_RULES, PASSPHRASE_MAX_LENGTH } from '#src/features/setup/setup.constants.ts';
-import type { PinPlan, SettingsPlan, ConfirmedEntryRequest } from '#src/features/setup/setup.types.ts';
+import type { PinPlan, SeedOrigin, SettingsPlan, ConfirmedEntryRequest } from '#src/features/setup/setup.types.ts';
 
 /**
  * Reads a secret twice and checks it. Every buffer that is not returned is zeroed, also when a read or a check throws.
@@ -149,6 +149,7 @@ export async function readPinPlan(adminPin: Buffer, settings: SettingsPlan, io: 
  * Explains the BIP-39 passphrase, which every seed-backed key requires, and reads it twice, offering to type it again
  * each time it is refused (3 attempts in all). There is no way to skip it.
  *
+ * @param {SeedOrigin} origin - A new seed or a restored one; picks the explanation.
  * @param {PromptIo} io - The terminal to read from and the stream to print to.
  *
  * @returns {Promise<Buffer>} The passphrase bytes; the caller must zero them.
@@ -156,10 +157,10 @@ export async function readPinPlan(adminPin: Buffer, settings: SettingsPlan, io: 
  * refused and the user declines to try again.
  * @throws {InputCancelledError} On Ctrl+C or Ctrl+D.
  */
-export async function askPassphrase(io: PromptIo): Promise<Buffer> {
+export async function askPassphrase(origin: SeedOrigin, io: PromptIo): Promise<Buffer> {
   const paint = painterFor(io.stderr);
   io.stderr.write(
-    `${sectionHeading(`${EMOJI.passphrase} ${SETUP_MESSAGES.passphraseTitle}`, paint)}${paint(SETUP_MESSAGES.passphraseExplanation, 'muted')}`,
+    `${sectionHeading(`${EMOJI.passphrase} ${SETUP_MESSAGES.passphraseTitle}`, paint)}${paint(SETUP_MESSAGES.passphraseExplanation[origin], 'muted')}`,
   );
   return await retryEntry(
     () =>

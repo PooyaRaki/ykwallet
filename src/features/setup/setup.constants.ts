@@ -49,7 +49,11 @@ export const MAX_WORD_LENGTH = 8;
 export const SEED_WORD_SLOT: string = '\u0000'.repeat(MAX_WORD_LENGTH);
 
 /** The key origin of each accepted answer. */
-export const KEY_ORIGIN_ANSWERS: Readonly<Record<'1' | '2', KeyOrigin>> = { '1': 'seed', '2': 'card' };
+export const KEY_ORIGIN_ANSWERS: Readonly<Record<'1' | '2' | '3', KeyOrigin>> = {
+  '1': 'seed',
+  '2': 'card',
+  '3': 'restore',
+};
 
 /** Converts the clock's milliseconds to the key creation time's seconds. */
 export const MILLISECONDS_PER_SECOND = 1000;

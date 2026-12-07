@@ -10,7 +10,7 @@ import { InvalidAnswerError } from '#src/terminal/invalid-answer-error.ts';
 import { KEY_ORIGIN_ANSWERS } from '#src/features/setup/setup.constants.ts';
 
 /**
- * Asks once for `1` or `2`.
+ * Asks once for `1`, `2` or `3`.
  *
  * @param {PromptIo} io - The terminal to read from and the stream to print to.
  *
@@ -28,12 +28,13 @@ async function askOnce(io: PromptIo): Promise<KeyOrigin | undefined> {
 }
 
 /**
- * Shows the two places the key can be made, with what each means for the backup, and asks until the user picks one.
+ * Shows where the key can come from, with what each means for the backup, and asks until the user picks one.
  * There is no default: an empty line or any other answer is asked again.
  *
  * @param {PromptIo} io - The terminal to read from and the stream to print to.
  *
- * @returns {Promise<KeyOrigin>} `seed` for a key made on this computer, `card` for one generated on the YubiKey.
+ * @returns {Promise<KeyOrigin>} `seed` for a new key made on this computer, `card` for one generated on the YubiKey,
+ * `restore` for a key restored from its seed phrase.
  * @throws {InputCancelledError} On Ctrl+C or Ctrl+D.
  * @throws {Error} If the terminal input closes.
  */

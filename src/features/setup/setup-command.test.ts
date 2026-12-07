@@ -56,7 +56,7 @@ describe('runSetupCommand', () => {
     backup.key.destroy();
     expect(afterClear(stderr)).toContain(`${EMOJI.party} ${SETUP_MESSAGES.addressTitle}`);
     expect(afterClear(stderr)).toContain(`│   ${address}   │`);
-    expect(afterClear(stderr)).toContain(`${EMOJI.safe} ${SETUP_MESSAGES.safeOwnerNote}`);
+    expect(afterClear(stderr)).toContain(`${EMOJI.safe} ${SETUP_MESSAGES.safeOwnerNote.seed}`);
     expect(stderr).not.toContain(SETUP_MESSAGES.policyReminder(''));
     for (const secret of [card.adminPin.toString(), newAdminPin, newUserPin, passphrase]) {
       expect(stderr).not.toContain(secret);

@@ -23,7 +23,7 @@ describe('askPassphrase retries', () => {
   it('reads the passphrase again after a mismatch', async () => {
     const passphrase = fakePassphrase(32);
     const answers = [`${passphrase}\r`, `${passphrase}x\r`, `${passphrase}\r`, `${passphrase}\r`];
-    const result = await runPrompt(answers, (io) => askPassphrase(io));
+    const result = await runPrompt(answers, (io) => askPassphrase('seed', io));
     expect(successOf(result).toString()).toBe(passphrase);
   });
 });

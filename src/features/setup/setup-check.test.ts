@@ -67,6 +67,14 @@ describe('checkSetup', () => {
     expect(result.policyGaps).toHaveLength(3);
   });
 
+  it('names the restore case, without telling to destroy the paper, when a restored key reads back as another one', async () => {
+    const card = fakeSetupCard({ ...allOn(), publicKey: fakePublicKey() });
+    await expect(checkSetup(card.transmit, fakeAddress(), ALL_ON, 'restore')).rejects.toThrow(
+      SETUP_MESSAGES.keyMismatch.restore,
+    );
+    expect(SETUP_MESSAGES.keyMismatch.restore).not.toContain('Destroy');
+  });
+
   it('names the card case when a key generated on the card reads back as another one', async () => {
     const card = fakeSetupCard({ ...allOn(), publicKey: fakePublicKey() });
     await expect(checkSetup(card.transmit, fakeAddress(), ALL_ON, 'card')).rejects.toThrow(

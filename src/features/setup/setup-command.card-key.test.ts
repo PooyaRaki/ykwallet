@@ -44,10 +44,10 @@ describe('runSetupCommand with a key generated on the card', () => {
       PUT_GENERATION_TIME,
       PUT_UIF,
     ]);
-    expect(stderr).not.toContain(SETUP_MESSAGES.passphraseExplanation);
+    expect(stderr).not.toContain(SETUP_MESSAGES.passphraseTitle);
     expect(stderr).not.toContain(SETUP_MESSAGES.seedNote);
     expect(stderr).not.toMatch(SEED_GRID_LINE);
-    expect(stderr).toContain(SETUP_MESSAGES.safeOwnerNote);
+    expect(stderr).toContain(SETUP_MESSAGES.safeOwnerNote.card);
   });
 
   it('replaces the key in the slot once the user types "overwrite"', async () => {
@@ -106,6 +106,6 @@ describe('runSetupCommand with a key generated on the card, stopped or retried',
     expect(exitCode).toBe(1);
     expect(stdout).toBe('');
     expect(errorLines(stderr)).toEqual([`Error: ${SETUP_MESSAGES.keyAbandoned.card}`]);
-    expect(stderr).not.toContain('seed phrase');
+    expect(stderr.split(SETUP_MESSAGES.keyOriginOptions)[1]).not.toContain('seed phrase');
   });
 });

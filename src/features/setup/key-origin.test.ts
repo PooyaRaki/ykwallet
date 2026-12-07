@@ -11,7 +11,8 @@ describe('askKeyOrigin', () => {
   it.each([
     ['1', 'seed'],
     ['2', 'card'],
-  ] as const)('answers %p with %p, after showing both options once', async (typed, origin) => {
+    ['3', 'restore'],
+  ] as const)('answers %p with %p, after showing the options once', async (typed, origin) => {
     const result = await runPrompt([`${typed}\r`], (io) => askKeyOrigin(io));
     expect(successOf(result)).toBe(origin);
     expect(result.screen.split(SETUP_MESSAGES.keyOriginOptions)).toHaveLength(2);
@@ -23,7 +24,7 @@ describe('askKeyOrigin', () => {
   it.each([
     ['an empty line', '\r'],
     ['two digits', '12\r'],
-    ['another digit', '3\r'],
+    ['another digit', '4\r'],
     ['a word', 'card\r'],
   ])('asks again after %s', async (_name, typed) => {
     const result = await runPrompt([typed, '2\r'], (io) => askKeyOrigin(io));

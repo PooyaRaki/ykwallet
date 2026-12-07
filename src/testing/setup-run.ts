@@ -96,6 +96,21 @@ export function cardSetupAnswers(adminPin: Buffer): string[] {
 }
 
 /**
+ * The answers of a run on a card without the KDF that restores the key from a seed phrase, declines the PIN once
+ * setting, sets random new PINs, types the 24 words and then the passphrase twice.
+ *
+ * @param {Buffer} adminPin - The admin PIN to type.
+ * @param {string} phrase - The words, separated by single spaces.
+ * @param {string} passphrase - The passphrase to type.
+ *
+ * @returns {string[]} One entry per prompt.
+ */
+export function restoreSetupAnswers(adminPin: Buffer, phrase: string, passphrase: string): string[] {
+  const words = phrase.split(' ').map((word) => `${word}\r`);
+  return ['y\r', '3\r', 'n\r', ...requiredPinAnswers(adminPin), ...words, `${passphrase}\r`, `${passphrase}\r`];
+}
+
+/**
  * Finds every run of consecutive mnemonic words that shows up in a text, ignoring case and anything between words.
  *
  * @param {string} text - What was written, e.g. stdout.

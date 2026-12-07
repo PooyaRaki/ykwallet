@@ -26,11 +26,17 @@ export interface DerivedKey {
   publicKey: Buffer;
 }
 
-/** Where the new key is made: on the host from a seed (it can be backed up), or on the card (it cannot). */
-export type KeyOrigin = 'seed' | 'card';
+/**
+ * Where the key comes from: a new seed made on the host (it can be backed up), an existing seed phrase typed in to
+ * restore a key, or the card (it cannot be backed up).
+ */
+export type KeyOrigin = 'seed' | 'restore' | 'card';
+
+/** The origins whose key is derived on the host from a seed phrase and imported. */
+export type SeedOrigin = Exclude<KeyOrigin, 'card'>;
 
 /** The key setup puts on the card: one derived from a seed, to import, or one the card generates itself. */
-export type KeySource = { readonly origin: 'seed'; readonly key: DerivedKey } | { readonly origin: 'card' };
+export type KeySource = { readonly origin: SeedOrigin; readonly key: DerivedKey } | { readonly origin: 'card' };
 
 /** The settings this run switches on (settings already on are never asked, so they are `false`). */
 export interface SettingsPlan {
@@ -200,6 +206,8 @@ export interface SetupResult extends SetupCheck {
   readonly address: Address;
   /** The first step after the key import or generation that failed, or `undefined` when all succeeded. */
   readonly failedStep: KeySettingStep | undefined;
+  /** Where the key came from; picks the note under the address. */
+  readonly origin: KeyOrigin;
 }
 
 /** Which danger box warns that the card is about to be wiped: before the final admin PIN try, or on a blocked card. */

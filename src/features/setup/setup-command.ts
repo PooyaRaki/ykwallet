@@ -15,6 +15,7 @@ import type { Transmit } from '#src/protocol/apdu/apdu.types.ts';
 import { createMnemonic } from '#src/features/setup/mnemonic.ts';
 import { drawBox, sectionHeading } from '#src/terminal/layout.ts';
 import { askSettings } from '#src/features/setup/setup-choices.ts';
+import { readSeedPhrase } from '#src/features/setup/seed-entry.ts';
 import { withYubiKeySession } from '#src/device/yubikey-session.ts';
 import { resetOpenPgpCard } from '#src/features/setup/card-reset.ts';
 import { SETUP_COMMANDS } from '#src/protocol/apdu/apdu.constants.ts';
@@ -139,7 +140,7 @@ async function prepareSeedKey(context: SetupSessionContext): Promise<DerivedKey>
   let words: Uint16Array | undefined;
   let derived: DerivedKey | undefined;
   try {
-    passphrase = await askPassphrase(io);
+    passphrase = await askPassphrase('seed', io);
     words = createMnemonic(random);
     derived = deriveSigningKey(words, passphrase, random);
     passphrase?.fill(0);
@@ -155,8 +156,32 @@ async function prepareSeedKey(context: SetupSessionContext): Promise<DerivedKey>
 }
 
 /**
- * Step 8 of {@link runSetupCommand}: a seed-backed key and its paper backup, or the confirmation that a key
- * generated on the card has no backup. Nothing is written to the card here.
+ * Reads the 24 words of an existing seed phrase, then its passphrase, and derives the key from them (sealed in
+ * memory). The words come first, so a phrase with a wrong checksum stops setup before the passphrase is typed. The
+ * passphrase buffer and the word indices are zeroed on every path; the words never exist as a string.
+ *
+ * @param {SetupSessionContext} context - Random source and terminal.
+ *
+ * @returns {Promise<DerivedKey>} The restored key; the caller destroys it.
+ * @throws {Error} If the phrase is invalid, or a prompt is refused or cancelled; nothing is derived then.
+ */
+async function prepareRestoredKey(context: SetupSessionContext): Promise<DerivedKey> {
+  const { io, random } = context;
+  let words: Uint16Array | undefined;
+  let passphrase: Buffer | undefined;
+  try {
+    words = await readSeedPhrase(io);
+    passphrase = await askPassphrase('restore', io);
+    return deriveSigningKey(words, passphrase, random);
+  } finally {
+    words?.fill(0);
+    passphrase?.fill(0);
+  }
+}
+
+/**
+ * Step 8 of {@link runSetupCommand}: a new seed-backed key and its paper backup, a key restored from its seed phrase,
+ * or the confirmation that a key generated on the card has no backup. Nothing is written to the card here.
  *
  * @param {KeyOrigin} origin - Where the user chose to make the key.
  * @param {SetupSessionContext} context - Random source and terminal.
@@ -169,7 +194,10 @@ async function prepareKey(origin: KeyOrigin, context: SetupSessionContext): Prom
     await confirmNoBackup(context.io);
     return { origin: 'card' };
   }
-  return { origin: 'seed', key: await prepareSeedKey(context) };
+  if (origin === 'restore') {
+    return { origin, key: await prepareRestoredKey(context) };
+  }
+  return { origin, key: await prepareSeedKey(context) };
 }
 
 /**
@@ -211,10 +239,10 @@ async function createAndWriteKey(
     const { publicKey, failedStep } = await writeSetup(transmit, plan, writeHooks(context));
     const address = publicKeyToAddress(bufferToHex(publicKey));
     const check = await checkSetup(transmit, address, failedStep === undefined ? settings : KEY_ONLY_CHECK, origin);
-    return { address, failedStep, ...check };
+    return { address, failedStep, origin, ...check };
   } finally {
     zeroPins(pins);
-    if (keySource?.origin === 'seed') {
+    if (keySource !== undefined && keySource.origin !== 'card') {
       keySource.key.key.destroy();
     }
   }
@@ -311,7 +339,7 @@ function reportResult(result: SetupResult, deps: SetupDependencies): void {
   deps.stdout.write(`${result.address}\n`);
   const problem = problemAfterKey(result);
   if (problem === undefined) {
-    deps.stderr.write(`${paint(`${EMOJI.safe} ${SETUP_MESSAGES.safeOwnerNote}`, 'success')}\n`);
+    deps.stderr.write(`${paint(`${EMOJI.safe} ${SETUP_MESSAGES.safeOwnerNote[result.origin]}`, 'success')}\n`);
   }
   for (const gap of result.policyGaps) {
     deps.stderr.write(`${paint(`${EMOJI.alert} ${SETUP_MESSAGES.policyReminder(gap)}`, 'warning')}\n`);
@@ -329,13 +357,14 @@ function reportResult(result: SetupResult, deps: SetupDependencies): void {
  * 3. Open one exclusive session to it (setup allowlist), check it is still the same card, and refuse firmware older
  *    than 5.7.0 or a blocked admin PIN.
  * 4. If the slot holds a key, show its address and require the user to type `overwrite`.
- * 5. Ask where to make the key: on this computer from a seed (`1`, it can be backed up) or on the YubiKey (`2`, it
- *    cannot). There is no default.
+ * 5. Ask where the key comes from: on this computer from a new seed (`1`, it can be backed up), on the YubiKey (`2`,
+ *    it cannot), or restored from an existing seed phrase (`3`). There is no default.
  * 6. Offer each setting that is not on yet (PIN valid for one signature; the KDF and touch `fixed` are set without asking); nothing is written yet.
  * 7. Read the admin PIN, then offer a new admin PIN and a new user PIN (each required, not asked, where needed).
- * 8. For a seed: read the required passphrase, make the 24-word mnemonic, derive the key (sealed in memory), and show the words
- *    until the user types `done`, then clear the screen and the scrollback. For the YubiKey: confirm once more that
- *    the key has no backup.
+ * 8. For a new seed: read the required passphrase, make the 24-word mnemonic, derive the key (sealed in memory), and
+ *    show the words until the user types `done`, then clear the screen and the scrollback. For a restore: read the 24
+ *    words (hidden, checksum checked) and then the passphrase, and derive the key. For the YubiKey: confirm once more
+ *    that the key has no backup.
  * 9. Write the card: PINs and KDF, the key (imported, or generated on the card; signals held back, up to 3 tries),
  *    its fingerprint and time, settings.
  * 10. Check the key read back from the card (a mismatch is fatal: no address), read back the chosen settings, and close

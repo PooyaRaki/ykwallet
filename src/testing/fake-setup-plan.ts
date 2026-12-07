@@ -52,13 +52,13 @@ export function fullSetupPlan(adminPin: Buffer): SetupPlan {
 /**
  * Gives the host-made key of a plan whose key comes from a seed.
  *
- * @param {SetupPlan} plan - A plan with a `seed` key source.
+ * @param {SetupPlan} plan - A plan whose key comes from a seed (new or restored).
  *
  * @returns {DerivedKey} The key the plan imports.
  * @throws {Error} If the plan generates its key on the card.
  */
 export function seedKeyOf(plan: SetupPlan): DerivedKey {
-  if (plan.keySource.origin !== 'seed') {
+  if (plan.keySource.origin === 'card') {
     throw new Error('The plan generates its key on the card');
   }
   return plan.keySource.key;

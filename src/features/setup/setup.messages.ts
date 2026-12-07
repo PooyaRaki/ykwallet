@@ -16,8 +16,8 @@ const EN = {
     'Usage: yksafe setup\n' +
     '\n' +
     'Sets up a YubiKey for signing: makes its signing key (from a new seed phrase on this computer, or on the\n' +
-    'YubiKey itself), sets the PINs and the signing policy, and prints the address. It writes to the card, and\n' +
-    'replaces a key already there only after you type overwrite.\n' +
+    'YubiKey itself) or restores one from its seed phrase, sets the PINs and the signing policy, and prints the\n' +
+    'address. It writes to the card, and replaces a key already there only after you type overwrite.\n' +
     '\n' +
     'Options:\n' +
     '  -h, --help   Show this help',
@@ -78,6 +78,7 @@ const EN = {
    */
   keyAbandoned: {
     seed: 'No key was written. Destroy the seed phrase you wrote down; it is on no card.',
+    restore: 'No key was written. Keep your seed phrase: it is still the backup of this key.',
     card:
       'The key generation did not finish. The card may hold no key, or a new key it could not report; do not use ' +
       'it until setup is run again.',
@@ -87,6 +88,9 @@ const EN = {
     seed:
       'The key on the card does not match the generated key. Destroy the seed phrase you wrote down, and do not ' +
       'use this card until setup is run again.',
+    restore:
+      'The key on the card does not match the restored key. Keep your seed phrase, and do not use this card until ' +
+      'setup is run again.',
     card: 'The key on the card does not match the key it generated. Do not use this card until setup is run again.',
   },
   /** The answer that lets setup destroy the key in the slot; printable ASCII. */
@@ -144,10 +148,13 @@ const EN = {
   seedWordUnknown: 'That is not a word of the BIP-39 English list',
   /** Heading of the passphrase section. */
   passphraseTitle: 'Passphrase',
-  /** The two lines shown before the passphrase prompts. */
-  passphraseExplanation:
-    'A passphrase is required. It is never stored, not even on the card: with it the 24 words alone are useless, and if you forget it the backup is worthless.\n' +
-    'Keep it apart from the paper with the words.\n',
+  /** The lines shown before the passphrase prompts, by where the seed comes from. */
+  passphraseExplanation: {
+    seed:
+      'A passphrase is required. It is never stored, not even on the card: with it the 24 words alone are useless, and if you forget it the backup is worthless.\n' +
+      'Keep it apart from the paper with the words.\n',
+    restore: 'Type the passphrase you used when this key was made. A different passphrase gives a different address.\n',
+  },
   /** Prompts for the passphrase, entered twice. */
   passphraseRequest: { prompt: 'Passphrase: ', repeatPrompt: 'Repeat the passphrase: ', label: 'Passphrase' },
   /** Refusal for a passphrase with a byte outside printable ASCII. */
@@ -183,19 +190,26 @@ const EN = {
   touchAlreadyFixed: 'Touch for every signature: already fixed',
   /** Heading of the question that offers where the key is made. */
   keyOriginTitle: 'Where should the key be created?',
-  /** The two places the key can be made, shown once before the prompt; the answers are `1` and `2`. */
+  /** Where the key can come from, shown once before the prompt; the answers are `1`, `2` and `3`. */
   keyOriginOptions:
     '  1) On this computer: you write down 24 words and can restore the key if the YubiKey is lost.\n' +
     "  2) On the YubiKey: the key never leaves the card. It can't be backed up; if the YubiKey is lost, this Safe " +
-    'owner is gone.\n',
+    'owner is gone.\n' +
+    '  3) Restore from your seed phrase: put back a key you made with option 1, from its 24 words and passphrase.\n',
   /** Prompt for the key origin answer. */
-  keyOriginPrompt: 'Choose 1 or 2: ',
+  keyOriginPrompt: 'Choose 1, 2 or 3: ',
   /** Asked once more before the key is generated on the card. */
   noBackupQuestion: 'Generate the key on the YubiKey? It cannot be backed up.',
   /** Title of the box around the new address. */
   addressTitle: 'Your Safe owner address',
-  /** Shown on stderr under the address box. */
-  safeOwnerNote: 'Add this address as a Safe owner.',
+  /** Shown on stderr under the address box, by where the key came from. */
+  safeOwnerNote: {
+    seed: 'Add this address as a Safe owner.',
+    card: 'Add this address as a Safe owner.',
+    restore:
+      'Check that this is the owner address your Safe already has. If it is not, a word or the passphrase differs: ' +
+      'do not use this card.',
+  },
   /** Reminds of a `yksafe sign` policy item the user chose to leave off; the item follows. */
   policyReminder: (gap: string): string => `Still off, so yksafe sign refuses this card until it is on: ${gap}`,
   /** A write after the key failed: the step name, then what to do. */
