@@ -18,10 +18,6 @@ const EN = {
   badOption: (reason: string, usage: string): string => `${reason}. ${usage}`,
   /** No transaction JSON, or more than one; the usage line follows. */
   oneTransaction: (usage: string): string => `Expected exactly one transaction JSON argument. ${usage}`,
-  /** Prompt for the user PIN. */
-  pinPrompt: 'YubiKey user PIN: ',
-  /** Name of the user PIN, in errors about it. */
-  pinLabel: 'PIN',
   /** Prompt for the explicit confirmation of the transaction; it names {@link EN.confirmAnswer}. */
   confirmPrompt: 'Type "sign" to sign this transaction with the YubiKey (anything else aborts): ',
   /** The only confirmation that proceeds to the PIN prompt; printable ASCII. */
@@ -41,8 +37,6 @@ const EN = {
   policyRefusal: 'The card does not meet the signing policy; refusing to sign',
   /** Added to the policy refusal when old firmware is the only gap. */
   oldFirmwareOverrideHint: ' (override with --i-accept-old-firmware)',
-  /** Shown when the card waits for the touch that approves the signature. */
-  touchRequest: 'Touch your YubiKey…',
   /** The card in the reader changed between the key choice and the signature; the reader name follows. */
   keyChanged: (readerName: string): string =>
     `The YubiKey in reader "${readerName}" is not the one selected (serial or address changed); refusing to sign`,

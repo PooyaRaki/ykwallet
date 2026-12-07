@@ -1,14 +1,12 @@
 // The `yksafe sign` command. Read `runSignCommand` (at the bottom) first: it lists the whole flow, step by step.
-import { type Hex, isAddressEqual } from 'viem';
-import { painterFor } from '#src/terminal/painter.ts';
-import { EMOJI } from '#src/terminal/style.constants.ts';
+import type { Hex } from 'viem';
 import { RawTerminal } from '#src/terminal/raw-terminal.ts';
-import { readMaskedInput } from '#src/terminal/tty-input.ts';
+import { isSameKey } from '#src/features/common/same-key.ts';
 import { EXIT_CODE } from '#src/terminal/terminal.constants.ts';
 import { reportFailure } from '#src/terminal/report-failure.ts';
 import type { Transmit } from '#src/protocol/apdu/apdu.types.ts';
+import { signWithCard } from '#src/features/common/card-signer.ts';
 import { SIGN_MESSAGES } from '#src/features/sign/sign.messages.ts';
-import { confirmPinTries } from '#src/features/common/pin-tries.ts';
 import { parseCliArguments } from '#src/features/sign/arguments.ts';
 import { withYubiKeySession } from '#src/device/yubikey-session.ts';
 import { SIGN_COMMANDS } from '#src/protocol/apdu/apdu.constants.ts';
@@ -16,15 +14,14 @@ import { confirmSigningRequest } from '#src/features/sign/confirm.ts';
 import { installSignalHandlers } from '#src/terminal/signal-guard.ts';
 import { selectYubiKey } from '#src/features/common/key-selection.ts';
 import type { InteractivePhase } from '#src/terminal/terminal.types.ts';
-import { signSafeTxHash } from '#src/features/sign/safe/safe-signer.ts';
 import { DEFAULT_READER_TIMING } from '#src/device/yubikey.constants.ts';
 import { enforceCardPolicy } from '#src/features/sign/card-policy-gate.ts';
 import type { CliDependencies } from '#src/features/common/common.types.ts';
-import { PW1_MAX_LENGTH } from '#src/protocol/openpgp/openpgp.constants.ts';
 import type { KeyIdentity, AvailableYubiKey } from '#src/device/yubikey.types.ts';
 import { parseSigningRequest } from '#src/features/sign/safe/safe-transaction.ts';
 import type { CliArguments, SessionContext } from '#src/features/sign/sign.types.ts';
 import { readKeyIdentity, discoverYubiKeys } from '#src/device/yubikey-discovery.ts';
+import { announceTouch, readSigningPin } from '#src/features/common/signing-prompts.ts';
 
 /**
  * Checks that the card in the session is the one the user selected during discovery (it could have been swapped in
@@ -36,7 +33,7 @@ import { readKeyIdentity, discoverYubiKeys } from '#src/device/yubikey-discovery
  * @throws {Error} If the serial or the address differs.
  */
 function assertSameKey(key: AvailableYubiKey, identity: KeyIdentity): void {
-  if (identity.info.serial !== key.serial || !isAddressEqual(identity.address, key.address)) {
+  if (!isSameKey(key, identity)) {
     throw new Error(SIGN_MESSAGES.keyChanged(key.readerName));
   }
 }
@@ -59,23 +56,13 @@ async function signInSession(transmit: Transmit, context: SessionContext): Promi
   enforceCardPolicy(identity.info, context.acceptOldFirmware, deps.stderr);
   await confirmSigningRequest(request, key, io);
 
-  return await signSafeTxHash({
+  return await signWithCard({
     transmit,
     hash: request.hash,
     signer: key.address,
     kdf: identity.info.kdf,
-    readPin: async () => {
-      await confirmPinTries(identity.info.pinTriesLeft, io);
-      return await readMaskedInput(terminal, deps.stderr, {
-        prompt: SIGN_MESSAGES.pinPrompt,
-        label: SIGN_MESSAGES.pinLabel,
-        maxBytes: PW1_MAX_LENGTH,
-      });
-    },
-    observer: {
-      onAwaitingTouch: () =>
-        deps.stderr.write(`${painterFor(deps.stderr)(`${EMOJI.touch} ${SIGN_MESSAGES.touchRequest}`, 'prompt')}\n`),
-    },
+    readPin: () => readSigningPin(identity.info.pinTriesLeft, io),
+    observer: { onAwaitingTouch: () => announceTouch(deps.stderr) },
   });
 }
 

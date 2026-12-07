@@ -2,17 +2,17 @@ import { type Hex, recoverAddress } from 'viem';
 import { fakeCard } from '#src/testing/fake-card.ts';
 import { expect, describe, test as it } from 'vitest';
 import { fakePin, fakeHash } from '#src/testing/faker.ts';
-import { signSafeTxHash } from '#src/features/sign/safe/safe-signer.ts';
+import { signWithCard } from '#src/features/common/card-signer.ts';
 
 const hash: Hex = fakeHash();
 
-describe('Safe hash signing', () => {
+describe('signWithCard', () => {
   it('reads the PIN, verifies it, zeroes it, then signs and returns a low-s signature recovering to the signer', async () => {
     const card = fakeCard();
     const typed = fakePin();
     const pin = Buffer.from(typed);
     const events: string[] = [];
-    const signature = await signSafeTxHash({
+    const signature = await signWithCard({
       transmit: card.transmit,
       hash,
       signer: card.address,
@@ -34,7 +34,7 @@ describe('Safe hash signing', () => {
   it('zeroes the PIN and does not sign when VERIFY fails', async () => {
     const card = fakeCard({ verifyResponse: '63 C2' });
     const pin = Buffer.from(fakePin());
-    const pending = signSafeTxHash({
+    const pending = signWithCard({
       transmit: card.transmit,
       hash,
       signer: card.address,
@@ -49,7 +49,7 @@ describe('Safe hash signing', () => {
 
   it('refuses a signature that does not recover to the chosen signer', async () => {
     const card = fakeCard();
-    const pending = signSafeTxHash({
+    const pending = signWithCard({
       transmit: card.transmit,
       hash,
       signer: fakeCard().address,

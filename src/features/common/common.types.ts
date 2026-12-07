@@ -1,3 +1,6 @@
+import type { Hex } from 'viem';
+import type { Transmit } from '#src/protocol/apdu/apdu.types.ts';
+import type { KdfParameters } from '#src/protocol/openpgp/card.types.ts';
 import type { PcscFactory, ReaderTiming } from '#src/device/yubikey.types.ts';
 import type { TextOutput, TerminalInput, ProcessSignals } from '#src/terminal/terminal.types.ts';
 
@@ -17,4 +20,33 @@ export interface CliDependencies {
   readonly createPcscContext: PcscFactory;
   /** Reader wait timings (defaults to the production values). */
   readonly timing?: ReaderTiming;
+}
+
+/**
+ * Receives progress notifications from the signing step.
+ * Keeps user-facing output out of the signing logic.
+ */
+export interface SigningObserver {
+  /** Called right before the card waits for a touch to confirm the signature. */
+  readonly onAwaitingTouch: () => void;
+}
+
+/** Inputs for signing a 32-byte hash in an open, already checked card session. */
+export interface CardSigningRequest {
+  /** Sends APDUs to the connected card (OpenPGP already selected). */
+  readonly transmit: Transmit;
+  /** The 32-byte hash to sign. */
+  readonly hash: Hex;
+  /** Address of the chosen key; the signature must recover to it. */
+  readonly signer: Hex;
+  /** KDF configured on the card. */
+  readonly kdf: KdfParameters;
+  /**
+   * Reads the user PIN (PW1).
+   *
+   * @returns The PIN bytes; ownership passes to the signer, which zeroes them after VERIFY.
+   */
+  readonly readPin: () => Promise<Buffer>;
+  /** Receives progress notifications. */
+  readonly observer: SigningObserver;
 }

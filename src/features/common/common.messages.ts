@@ -45,6 +45,12 @@ const EN = {
   lastPinTryLabel: 'Last PIN try confirmation',
   /** The last try prompt was declined. */
   pinEntryAborted: 'PIN entry aborted by user',
+  /** Prompt for the user PIN. */
+  pinPrompt: 'YubiKey user PIN: ',
+  /** Name of the user PIN, in errors about it. */
+  pinLabel: 'PIN',
+  /** Shown when the card waits for the touch that approves the signature. */
+  touchRequest: 'Touch your YubiKey…',
 };
 
 /** The text both commands share, in the locale of the environment. */

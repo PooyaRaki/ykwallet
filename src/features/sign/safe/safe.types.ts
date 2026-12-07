@@ -1,16 +1,5 @@
-import type { Transmit } from '#src/protocol/apdu/apdu.types.ts';
 import type { Hex, Address, DecodeFunctionDataReturnType } from 'viem';
-import type { KdfParameters } from '#src/protocol/openpgp/card.types.ts';
 import type { KNOWN_FUNCTIONS_ABI, SUPPORTED_SAFE_VERSIONS } from '#src/features/sign/safe/safe.constants.ts';
-
-/**
- * Receives progress notifications from the signing step.
- * Keeps user-facing output out of the signing logic.
- */
-export interface SigningObserver {
-  /** Called right before the card waits for a touch to confirm the signature. */
-  readonly onAwaitingTouch: () => void;
-}
 
 /** A Safe version whose EIP-712 domain this tool supports. */
 export type SafeVersion = (typeof SUPPORTED_SAFE_VERSIONS)[number];
@@ -89,26 +78,6 @@ export type DecodedCall =
     }
   /** Anything else. */
   | { readonly kind: 'unknown'; readonly selector: Hex | undefined; readonly reason: string };
-
-/** Inputs for signing a Safe transaction hash in an open, already checked card session. */
-export interface SignSafeTxHashRequest {
-  /** Sends APDUs to the connected card (OpenPGP already selected). */
-  readonly transmit: Transmit;
-  /** The 32-byte safeTxHash to sign. */
-  readonly hash: Hex;
-  /** Address of the chosen key; the signature must recover to it. */
-  readonly signer: Hex;
-  /** KDF configured on the card. */
-  readonly kdf: KdfParameters;
-  /**
-   * Reads the user PIN (PW1).
-   *
-   * @returns The PIN bytes; ownership passes to the signer, which zeroes them after VERIFY.
-   */
-  readonly readPin: () => Promise<Buffer>;
-  /** Receives progress notifications. */
-  readonly observer: SigningObserver;
-}
 
 /** What the user is shown before confirming. */
 export interface TransactionReport {
