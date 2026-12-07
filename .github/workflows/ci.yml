@@ -100,9 +100,11 @@ jobs:
         with:
           node-version-file: .node-version
 
-      # Node 26 no longer bundles Corepack; it reads the Yarn version from `packageManager` in package.json.
+      # Node 26 no longer bundles Corepack; it reads the Yarn version from `packageManager` in package.json. The Windows
+      # image has Yarn 1 installed globally with npm, whose `yarn` command blocks Corepack's: remove it first (a no-op
+      # where it is not installed).
       - name: Enable Yarn
-        run: npm install --global corepack@0.36.0 && corepack enable
+        run: npm uninstall --global yarn && npm install --global corepack@0.36.0 && corepack enable
 
       # macOS and Windows ship their PC/SC library; Linux needs libpcsclite.
       - name: Install PC/SC library
