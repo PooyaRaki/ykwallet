@@ -1,10 +1,12 @@
 import { getAddress, zeroAddress } from 'viem';
 import { expect, describe, test as it } from 'vitest';
-import { fakeHash, fakeUint } from '#src/testing/faker.ts';
 import { parseWith } from '#src/shared/validation/validation.ts';
 import { transactionJson } from '#src/testing/safe-tx-fixture.ts';
+import type { SafeTxFixture } from '#src/testing/testing.types.ts';
+import { fakeHash, fakeUint, fakeSafeTxFixture } from '#src/testing/faker.ts';
 import { safeTransactionSchema } from '#src/modules/sign/safe/safe.schemas.ts';
-import { NONCE, SAFE_ADDRESS, TOKEN_ADDRESS, TRANSFER_DATA } from '#src/testing/safe-tx-fixture.constants.ts';
+
+const fixture: SafeTxFixture = fakeSafeTxFixture();
 
 /**
  * Validates a transaction JSON object.
@@ -18,30 +20,30 @@ function parse(json: unknown): ReturnType<typeof safeTransactionSchema.parse> {
 }
 
 /** The checksummed fixture Safe with its first lower-case letter upper-cased, which breaks the checksum. */
-const badChecksum = SAFE_ADDRESS.replace(/[a-f]/u, (letter) => letter.toUpperCase());
+const badChecksum = fixture.safeAddress.replace(/[a-f]/u, (letter) => letter.toUpperCase());
 
 describe('safeTransactionSchema accepts', () => {
   it('a complete transaction, turning numbers into bigints and addresses into their checksummed form', () => {
     const value = fakeUint(2n ** 256n - 1n);
-    expect(parse(transactionJson({ to: TOKEN_ADDRESS.toLowerCase(), value }))).toEqual({
-      safeAddress: SAFE_ADDRESS,
+    expect(parse(transactionJson(fixture, { to: fixture.tokenAddress.toLowerCase(), value }))).toEqual({
+      safeAddress: fixture.safeAddress,
       chainId: 1,
       safeVersion: '1.4.1',
-      to: TOKEN_ADDRESS,
+      to: fixture.tokenAddress,
       value: BigInt(value),
-      data: TRANSFER_DATA,
+      data: fixture.transferData,
       operation: 0,
       safeTxGas: 0n,
       baseGas: 0n,
       gasPrice: 0n,
       gasToken: zeroAddress,
       refundReceiver: zeroAddress,
-      nonce: BigInt(NONCE),
+      nonce: BigInt(fixture.nonce),
     });
   });
 
   it.each(['1.3.0', '1.4.1', '1.5.0'])('Safe version %s', (safeVersion) => {
-    expect(parse(transactionJson({ safeVersion })).safeVersion).toBe(safeVersion);
+    expect(parse(transactionJson(fixture, { safeVersion })).safeVersion).toBe(safeVersion);
   });
 
   it('empty data, DELEGATECALL, upper-case hex data and a safeTxHash (lower-cased)', () => {
@@ -55,17 +57,26 @@ describe('safeTransactionSchema accepts', () => {
      * @returns {string} The same value with upper-case digits.
      */
     const upperCase = (hex: string): string => `0x${hex.slice(2).toUpperCase()}`;
-    const parsed = parse(transactionJson({ data: upperCase(data), operation: 1, safeTxHash: upperCase(hash) }));
+    const parsed = parse(
+      transactionJson(fixture, { data: upperCase(data), operation: 1, safeTxHash: upperCase(hash) }),
+    );
     expect(parsed.data).toBe(data);
     expect(parsed.operation).toBe(1);
     expect(parsed.safeTxHash).toBe(hash);
-    expect(parse(transactionJson({ data: '0x' })).data).toBe('0x');
+    expect(parse(transactionJson(fixture, { data: '0x' })).data).toBe('0x');
   });
 
   it('2^256 - 1 in every number field', () => {
     const max = (2n ** 256n - 1n).toString();
     const parsed = parse(
-      transactionJson({ value: max, safeTxGas: max, baseGas: max, gasPrice: max, nonce: max, chainId: 2 ** 53 - 1 }),
+      transactionJson(fixture, {
+        value: max,
+        safeTxGas: max,
+        baseGas: max,
+        gasPrice: max,
+        nonce: max,
+        chainId: 2 ** 53 - 1,
+      }),
     );
     expect(parsed.value).toBe(2n ** 256n - 1n);
     expect(parsed.nonce).toBe(2n ** 256n - 1n);
@@ -101,15 +112,15 @@ describe('safeTransactionSchema rejects', () => {
     ['a string operation', { operation: '0' }, 'operation'],
     ['a short safeTxHash', { safeTxHash: '0x1234' }, 'safeTxHash'],
   ])('%s', (_name, override, field) => {
-    expect(() => parse(transactionJson(override))).toThrow(field);
+    expect(() => parse(transactionJson(fixture, override))).toThrow(field);
   });
 
   it('unknown keys', () => {
-    expect(() => parse(transactionJson({ signatures: '0x' }))).toThrow('signatures');
+    expect(() => parse(transactionJson(fixture, { signatures: '0x' }))).toThrow('signatures');
   });
 
   it('a missing field', () => {
-    const { nonce: _nonce, ...withoutNonce } = transactionJson();
+    const { nonce: _nonce, ...withoutNonce } = transactionJson(fixture);
     expect(() => parse(withoutNonce)).toThrow('nonce');
   });
 
@@ -118,8 +129,8 @@ describe('safeTransactionSchema rejects', () => {
   });
 
   it('upper-case-only addresses that are not checksummed', () => {
-    expect(() => parse(transactionJson({ to: getAddress(TOKEN_ADDRESS).toUpperCase().replace('0X', '0x') }))).toThrow(
-      'to',
-    );
+    expect(() =>
+      parse(transactionJson(fixture, { to: getAddress(fixture.tokenAddress).toUpperCase().replace('0X', '0x') })),
+    ).toThrow('to');
   });
 });

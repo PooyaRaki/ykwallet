@@ -5,37 +5,32 @@ import { heading } from '#src/testing/screen-text.ts';
 import { bufferToHex } from '#src/shared/encoding/hex.ts';
 import { plainPaint } from '#src/core/terminal/painter.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
-import { fakeBytes, fakeAddress, fakeMultiSendAddress } from '#src/testing/faker.ts';
+import type { SafeTxFixture } from '#src/testing/testing.types.ts';
 import { SELECTOR_BYTES, HEX_DUMP_EDGE_BYTES } from '#src/modules/sign/safe/safe.constants.ts';
+import { fakeBytes, fakeAddress, fakeSafeTxFixture, fakeMultiSendAddress } from '#src/testing/faker.ts';
 import { describeTransaction, renderTransactionReport } from '#src/modules/sign/safe/transaction-display.ts';
 import { request, warningsFor, multiSendData, packMultiSend, encodeTestCall } from '#src/testing/safe-tx-fixture.ts';
-import {
-  NONCE,
-  RECIPIENT,
-  SAFE_ADDRESS,
-  TOKEN_ADDRESS,
-  TRANSFER_DATA,
-  TRANSFER_AMOUNT,
-} from '#src/testing/safe-tx-fixture.constants.ts';
+
+const fixture: SafeTxFixture = fakeSafeTxFixture();
 
 const signer: Address = fakeAddress();
 
 describe('describeTransaction display', () => {
   it('shows every field of an ERC-20 transfer, the computed hash and the signer, with no warnings', () => {
-    const transfer = request();
+    const transfer = request(fixture);
     expect(renderTransactionReport(describeTransaction(transfer, signer), plainPaint)).toBe(
       heading(`${EMOJI.transaction} Safe transaction to sign (check every line)`) +
         [
           '  Chain:           1 (Ethereum)',
-          `  Safe:            ${SAFE_ADDRESS} (Safe 1.4.1)`,
-          `  Nonce:           ${NONCE}`,
-          `  To:              ${TOKEN_ADDRESS}`,
+          `  Safe:            ${fixture.safeAddress} (Safe 1.4.1)`,
+          `  Nonce:           ${fixture.nonce}`,
+          `  To:              ${fixture.tokenAddress}`,
           '  Value:           0 ETH (0 wei)',
           '  Operation:       CALL',
           '  Data:            68 bytes',
           '  Call:            ERC-20 transfer',
-          `    to:            ${RECIPIENT}`,
-          `    amount:        ${TRANSFER_AMOUNT}`,
+          `    to:            ${fixture.recipient}`,
+          `    amount:        ${fixture.transferAmount}`,
           '  safeTxGas:       0',
           '  baseGas:         0',
           '  gasPrice:        0',
@@ -63,9 +58,9 @@ describe('describeTransaction chain names', () => {
     [11_155_111, 'Sepolia', 'SepoliaETH'],
     [31_337, 'unknown chain', 'native units'],
   ])('names chain %d as %s and its native currency %s', (chainId, name, currency) => {
-    const payload = packMultiSend([{ operation: 0, to: RECIPIENT, value: 10n ** 18n, data: '0x' }]);
+    const payload = packMultiSend([{ operation: 0, to: fixture.recipient, value: 10n ** 18n, data: '0x' }]);
     const { lines } = describeTransaction(
-      request({
+      request(fixture, {
         chainId,
         to: fakeMultiSendAddress(),
         value: '1500000000000000000',
@@ -77,14 +72,17 @@ describe('describeTransaction chain names', () => {
     expect(lines).toContain(`  Chain:           ${chainId} (${name})`);
     expect(lines).toContain(`  Value:           1.5 ${currency} (1500000000000000000 wei)`);
     expect(lines).toContain(
-      `    #1:            CALL to ${RECIPIENT}, value 1 ${currency} (1000000000000000000 wei), data 0 bytes`,
+      `    #1:            CALL to ${fixture.recipient}, value 1 ${currency} (1000000000000000000 wei), data 0 bytes`,
     );
   });
 });
 
 describe('describeTransaction fields', () => {
   it('shows the value in ETH and wei, and plain value transfers', () => {
-    const { lines } = describeTransaction(request({ to: RECIPIENT, value: '1500000000000000000', data: '0x' }), signer);
+    const { lines } = describeTransaction(
+      request(fixture, { to: fixture.recipient, value: '1500000000000000000', data: '0x' }),
+      signer,
+    );
     expect(lines).toContain('  Value:           1.5 ETH (1500000000000000000 wei)');
     expect(lines).toContain('  Operation:       CALL');
     expect(lines).toContain('  Data:            0 bytes');
@@ -93,7 +91,7 @@ describe('describeTransaction fields', () => {
 
   it('shows unknown calldata as the selector plus the full hex, up to twice the edge length', () => {
     const data = `0xdeadbeef${fakeBytes(2 * HEX_DUMP_EDGE_BYTES - SELECTOR_BYTES).toString('hex')}`;
-    const { lines } = describeTransaction(request({ data }), signer);
+    const { lines } = describeTransaction(request(fixture, { data }), signer);
     expect(lines).toContain('  Call:            unknown (selector 0xdeadbeef): unknown function selector');
     expect(lines).toContain(`  Data (hex):      ${data}`);
   });
@@ -105,14 +103,14 @@ describe('describeTransaction fields', () => {
     const head = fakeBytes(HEX_DUMP_EDGE_BYTES);
     const tail = fakeBytes(HEX_DUMP_EDGE_BYTES);
     const data = bufferToHex(Buffer.concat([head, fakeBytes(hidden), tail]));
-    const { lines } = describeTransaction(request({ data }), signer);
+    const { lines } = describeTransaction(request(fixture, { data }), signer);
     expect(lines).toContain(
       `  Data (hex):      ${bufferToHex(head)}…${tail.toString('hex')} (${hidden} bytes not shown)`,
     );
   });
 
   it('shows calldata shorter than a selector as unknown, with its hex', () => {
-    const { lines } = describeTransaction(request({ data: '0x12' }), signer);
+    const { lines } = describeTransaction(request(fixture, { data: '0x12' }), signer);
     expect(lines).toContain('  Call:            unknown: calldata is shorter than a function selector');
     expect(lines).toContain('  Data (hex):      0x12');
   });
@@ -120,13 +118,17 @@ describe('describeTransaction fields', () => {
 
 describe('describeTransaction warnings', () => {
   it('gives no DELEGATECALL warning for a batch DELEGATECALLed to a canonical MultiSend', () => {
-    const payload = packMultiSend([{ operation: 0, to: TOKEN_ADDRESS, value: 0n, data: TRANSFER_DATA }]);
-    expect(warningsFor({ to: fakeMultiSendAddress(), data: multiSendData(payload), operation: 1 })).toEqual([]);
+    const payload = packMultiSend([{ operation: 0, to: fixture.tokenAddress, value: 0n, data: fixture.transferData }]);
+    expect(warningsFor(fixture, { to: fakeMultiSendAddress(), data: multiSendData(payload), operation: 1 })).toEqual(
+      [],
+    );
   });
 
   it('shows multiSend calldata sent by CALL as unknown, with a warning', () => {
-    const data = multiSendData(packMultiSend([{ operation: 0, to: TOKEN_ADDRESS, value: 0n, data: TRANSFER_DATA }]));
-    const { lines, warnings } = describeTransaction(request({ to: fakeMultiSendAddress(), data }), signer);
+    const data = multiSendData(
+      packMultiSend([{ operation: 0, to: fixture.tokenAddress, value: 0n, data: fixture.transferData }]),
+    );
+    const { lines, warnings } = describeTransaction(request(fixture, { to: fakeMultiSendAddress(), data }), signer);
     expect(lines).toContain(
       '  Call:            unknown (selector 0x8d80ff0a): multiSend only runs as the Safe through a DELEGATECALL to a ' +
         'canonical MultiSend',
@@ -135,7 +137,7 @@ describe('describeTransaction warnings', () => {
   });
 
   it('warns when the Safe calls itself', () => {
-    expect(warningsFor({ to: SAFE_ADDRESS.toLowerCase(), data: '0x' })).toEqual([
+    expect(warningsFor(fixture, { to: fixture.safeAddress.toLowerCase(), data: '0x' })).toEqual([
       'The transaction calls the Safe itself (a Safe configuration change)',
     ]);
   });
@@ -143,25 +145,29 @@ describe('describeTransaction warnings', () => {
 
 describe('describeTransaction Safe configuration warnings', () => {
   it.each([
-    ['addOwnerWithThreshold', [RECIPIENT, 2n], 'adds a Safe owner and changes the threshold'],
-    ['removeOwner', [RECIPIENT, RECIPIENT, 1n], 'removes a Safe owner and changes the threshold'],
-    ['swapOwner', [RECIPIENT, RECIPIENT, TOKEN_ADDRESS], 'replaces a Safe owner'],
+    ['addOwnerWithThreshold', [fixture.recipient, 2n], 'adds a Safe owner and changes the threshold'],
+    ['removeOwner', [fixture.recipient, fixture.recipient, 1n], 'removes a Safe owner and changes the threshold'],
+    ['swapOwner', [fixture.recipient, fixture.recipient, fixture.tokenAddress], 'replaces a Safe owner'],
     ['changeThreshold', [1n], 'changes the Safe threshold'],
-    ['enableModule', [RECIPIENT], 'enables a Safe module, which can execute any transaction without the owners'],
-    ['disableModule', [RECIPIENT, RECIPIENT], 'disables a Safe module'],
-    ['setGuard', [RECIPIENT], 'sets the Safe guard, which can block every future transaction'],
+    [
+      'enableModule',
+      [fixture.recipient],
+      'enables a Safe module, which can execute any transaction without the owners',
+    ],
+    ['disableModule', [fixture.recipient, fixture.recipient], 'disables a Safe module'],
+    ['setGuard', [fixture.recipient], 'sets the Safe guard, which can block every future transaction'],
     [
       'setModuleGuard',
-      [RECIPIENT],
+      [fixture.recipient],
       'sets the Safe module guard, which can block or allow every future module transaction',
     ],
     [
       'setFallbackHandler',
-      [RECIPIENT],
+      [fixture.recipient],
       'sets the Safe fallback handler, which handles any call the Safe does not know',
     ],
   ])('warns about %s', (name, args, warning) => {
-    expect(warningsFor({ data: encodeTestCall(name, args) })).toEqual([
+    expect(warningsFor(fixture, { data: encodeTestCall(name, args) })).toEqual([
       `Safe configuration change: ${name} ${warning}`,
     ]);
   });
@@ -169,33 +175,35 @@ describe('describeTransaction Safe configuration warnings', () => {
 
 describe('describeTransaction refund and calldata warnings', () => {
   it('warns about a nonzero gasPrice, gasToken and refundReceiver', () => {
-    expect(warningsFor({ gasPrice: '1', gasToken: TOKEN_ADDRESS, refundReceiver: RECIPIENT })).toEqual([
+    expect(
+      warningsFor(fixture, { gasPrice: '1', gasToken: fixture.tokenAddress, refundReceiver: fixture.recipient }),
+    ).toEqual([
       'Nonzero gasPrice (1): the Safe pays the executor a gas refund, which can drain funds',
-      `Non-zero gasToken ${TOKEN_ADDRESS}: the gas refund is paid in this token`,
-      `Non-zero refundReceiver ${RECIPIENT}: the gas refund goes to this address instead of the executor`,
+      `Non-zero gasToken ${fixture.tokenAddress}: the gas refund is paid in this token`,
+      `Non-zero refundReceiver ${fixture.recipient}: the gas refund goes to this address instead of the executor`,
     ]);
   });
 
   it('warns about unknown calldata', () => {
-    expect(warningsFor({ data: '0xdeadbeef' })).toEqual([
+    expect(warningsFor(fixture, { data: '0xdeadbeef' })).toEqual([
       'Unknown calldata (selector 0xdeadbeef): this tool cannot show what the call does',
     ]);
-    expect(warningsFor({ data: '0x12' })).toEqual([
+    expect(warningsFor(fixture, { data: '0x12' })).toEqual([
       'Unknown calldata (selector none): this tool cannot show what the call does',
     ]);
   });
 
   it('warns about an approval of 2^128 or more, but not below', () => {
-    expect(warningsFor({ data: encodeTestCall('approve', [RECIPIENT, 2n ** 128n]) })).toEqual([
-      `Unlimited/excessive approval: ${RECIPIENT} may spend ${2n ** 128n} units of ${TOKEN_ADDRESS}`,
+    expect(warningsFor(fixture, { data: encodeTestCall('approve', [fixture.recipient, 2n ** 128n]) })).toEqual([
+      `Unlimited/excessive approval: ${fixture.recipient} may spend ${2n ** 128n} units of ${fixture.tokenAddress}`,
     ]);
-    expect(warningsFor({ data: encodeTestCall('approve', [RECIPIENT, 2n ** 128n - 1n]) })).toEqual([]);
+    expect(warningsFor(fixture, { data: encodeTestCall('approve', [fixture.recipient, 2n ** 128n - 1n]) })).toEqual([]);
   });
 });
 
 describe('describeTransaction report', () => {
   it('renders warnings prominently, after the details', () => {
-    const text = renderTransactionReport(describeTransaction(request({ gasPrice: '1' }), signer), plainPaint);
+    const text = renderTransactionReport(describeTransaction(request(fixture, { gasPrice: '1' }), signer), plainPaint);
     expect(text).toEndWith(
       `│   Signer:          ${signer}\n` +
         `${EMOJI.alert} WARNING: ` +

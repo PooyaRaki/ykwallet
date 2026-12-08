@@ -1,9 +1,12 @@
-import { fakeAddress } from '#src/testing/faker.ts';
 import { expect, describe, test as it } from 'vitest';
 import { transactionJson } from '#src/testing/safe-tx-fixture.ts';
+import type { SafeTxFixture } from '#src/testing/testing.types.ts';
 import { parseCliArguments } from '#src/modules/sign/sign.command.ts';
+import { fakeAddress, fakeSafeTxFixture } from '#src/testing/faker.ts';
 
-const json = JSON.stringify(transactionJson());
+const fixture: SafeTxFixture = fakeSafeTxFixture();
+
+const json = JSON.stringify(transactionJson(fixture));
 const checksummed = fakeAddress();
 /** The checksummed address with its first lower-case letter upper-cased, which breaks the checksum. */
 const badChecksum = checksummed.replace(/[a-f]/u, (letter) => letter.toUpperCase());

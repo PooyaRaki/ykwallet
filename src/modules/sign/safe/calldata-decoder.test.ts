@@ -1,19 +1,15 @@
 import { faker } from '@faker-js/faker';
 import { expect, describe, test as it } from 'vitest';
 import { size, slice, type Hex, type Address } from 'viem';
-import { fakeUint, fakeAddress } from '#src/testing/faker.ts';
+import type { SafeTxFixture } from '#src/testing/testing.types.ts';
 import { decodeCalldata } from '#src/modules/sign/safe/calldata-decoder.ts';
 import type { MultiSendDeployment } from '#src/modules/sign/safe/safe.types.ts';
+import { fakeUint, fakeAddress, fakeSafeTxFixture } from '#src/testing/faker.ts';
 import { multiSendData, packMultiSend, encodeTestCall } from '#src/testing/safe-tx-fixture.ts';
-import {
-  RECIPIENT,
-  SAFE_ADDRESS,
-  TOKEN_ADDRESS,
-  TRANSFER_DATA,
-  TRANSFER_AMOUNT,
-} from '#src/testing/safe-tx-fixture.constants.ts';
 
-const owner: Address = RECIPIENT;
+const fixture: SafeTxFixture = fakeSafeTxFixture();
+
+const owner: Address = fixture.recipient;
 const sentinel = fakeAddress();
 const transferFromAmount = BigInt(fakeUint());
 const deployment: MultiSendDeployment = { label: faker.lorem.words(3), defaultsZeroToSelf: faker.datatype.boolean() };
@@ -22,26 +18,26 @@ const deployment: MultiSendDeployment = { label: faker.lorem.words(3), defaultsZ
 const KNOWN_CALLS = [
   [
     'transfer',
-    [RECIPIENT, TRANSFER_AMOUNT],
+    [fixture.recipient, fixture.transferAmount],
     [
-      ['to', RECIPIENT],
-      ['amount', TRANSFER_AMOUNT],
+      ['to', fixture.recipient],
+      ['amount', fixture.transferAmount],
     ],
   ],
   [
     'approve',
-    [TOKEN_ADDRESS, 2n ** 256n - 1n],
+    [fixture.tokenAddress, 2n ** 256n - 1n],
     [
-      ['spender', TOKEN_ADDRESS],
+      ['spender', fixture.tokenAddress],
       ['amount', 2n ** 256n - 1n],
     ],
   ],
   [
     'transferFrom',
-    [SAFE_ADDRESS, RECIPIENT, transferFromAmount],
+    [fixture.safeAddress, fixture.recipient, transferFromAmount],
     [
-      ['from', SAFE_ADDRESS],
-      ['to', RECIPIENT],
+      ['from', fixture.safeAddress],
+      ['to', fixture.recipient],
       ['amount', transferFromAmount],
     ],
   ],
@@ -64,26 +60,26 @@ const KNOWN_CALLS = [
   ],
   [
     'swapOwner',
-    [sentinel, owner, TOKEN_ADDRESS],
+    [sentinel, owner, fixture.tokenAddress],
     [
       ['prevOwner', sentinel],
       ['oldOwner', owner],
-      ['newOwner', TOKEN_ADDRESS],
+      ['newOwner', fixture.tokenAddress],
     ],
   ],
   ['changeThreshold', [3n], [['threshold', 3n]]],
-  ['enableModule', [TOKEN_ADDRESS], [['module', TOKEN_ADDRESS]]],
+  ['enableModule', [fixture.tokenAddress], [['module', fixture.tokenAddress]]],
   [
     'disableModule',
-    [sentinel, TOKEN_ADDRESS],
+    [sentinel, fixture.tokenAddress],
     [
       ['prevModule', sentinel],
-      ['module', TOKEN_ADDRESS],
+      ['module', fixture.tokenAddress],
     ],
   ],
-  ['setGuard', [TOKEN_ADDRESS], [['guard', TOKEN_ADDRESS]]],
-  ['setModuleGuard', [TOKEN_ADDRESS], [['moduleGuard', TOKEN_ADDRESS]]],
-  ['setFallbackHandler', [TOKEN_ADDRESS], [['handler', TOKEN_ADDRESS]]],
+  ['setGuard', [fixture.tokenAddress], [['guard', fixture.tokenAddress]]],
+  ['setModuleGuard', [fixture.tokenAddress], [['moduleGuard', fixture.tokenAddress]]],
+  ['setFallbackHandler', [fixture.tokenAddress], [['handler', fixture.tokenAddress]]],
 ] as const;
 
 describe('decodeCalldata known functions', () => {
@@ -97,7 +93,7 @@ describe('decodeCalldata known functions', () => {
   });
 
   it('accepts upper-case hex digits in the calldata', () => {
-    expect(decodeCalldata(`0x${TRANSFER_DATA.slice(2).toUpperCase()}`)).toMatchObject({
+    expect(decodeCalldata(`0x${fixture.transferData.slice(2).toUpperCase()}`)).toMatchObject({
       kind: 'function',
       name: 'transfer',
     });
@@ -126,9 +122,9 @@ describe('decodeCalldata unknown and non-canonical calldata', () => {
   });
 
   const nonCanonical: [string, Hex][] = [
-    ['truncated arguments', slice(TRANSFER_DATA, 0, size(TRANSFER_DATA) - 1)],
-    ['trailing bytes', `${TRANSFER_DATA}00`],
-    ['dirty upper bits in an address', `0xa9059cbb${'ff'.repeat(12)}${TRANSFER_DATA.slice(34)}`],
+    ['truncated arguments', slice(fixture.transferData, 0, size(fixture.transferData) - 1)],
+    ['trailing bytes', `${fixture.transferData}00`],
+    ['dirty upper bits in an address', `0xa9059cbb${'ff'.repeat(12)}${fixture.transferData.slice(34)}`],
     ['a non-canonical bytes offset', `0x8d80ff0a${'40'.padStart(64, '0')}${'00'.repeat(64)}`],
   ];
 
@@ -143,8 +139,8 @@ describe('decodeCalldata unknown and non-canonical calldata', () => {
 
 describe('decodeCalldata MultiSend', () => {
   it('decodes each inner transaction one level deep, for a verified MultiSend deployment', () => {
-    const first = { operation: 0, to: TOKEN_ADDRESS, value: 0n, data: TRANSFER_DATA } as const;
-    const second = { operation: 1, to: RECIPIENT, value: 1n, data: '0xdeadbeef' } as const;
+    const first = { operation: 0, to: fixture.tokenAddress, value: 0n, data: fixture.transferData } as const;
+    const second = { operation: 1, to: fixture.recipient, value: 1n, data: '0xdeadbeef' } as const;
     expect(decodeCalldata(multiSendData(packMultiSend([first, second])), deployment)).toEqual({
       kind: 'multiSend',
       deployment,
@@ -155,8 +151,8 @@ describe('decodeCalldata MultiSend', () => {
             kind: 'function',
             name: 'transfer',
             args: [
-              { name: 'to', value: RECIPIENT },
-              { name: 'amount', value: TRANSFER_AMOUNT },
+              { name: 'to', value: fixture.recipient },
+              { name: 'amount', value: fixture.transferAmount },
             ],
           },
         },
@@ -169,7 +165,9 @@ describe('decodeCalldata MultiSend', () => {
   });
 
   it('reports multiSend calldata as unknown when no verified MultiSend deployment runs it', () => {
-    const data = multiSendData(packMultiSend([{ operation: 0, to: TOKEN_ADDRESS, value: 0n, data: TRANSFER_DATA }]));
+    const data = multiSendData(
+      packMultiSend([{ operation: 0, to: fixture.tokenAddress, value: 0n, data: fixture.transferData }]),
+    );
     expect(decodeCalldata(data)).toEqual({
       kind: 'unknown',
       selector: '0x8d80ff0a',
@@ -178,8 +176,10 @@ describe('decodeCalldata MultiSend', () => {
   });
 
   it('reports a nested multiSend as unknown, since an inner CALL does not run it as the Safe', () => {
-    const nested = multiSendData(packMultiSend([{ operation: 0, to: TOKEN_ADDRESS, value: 0n, data: TRANSFER_DATA }]));
-    const outer = multiSendData(packMultiSend([{ operation: 0, to: RECIPIENT, value: 0n, data: nested }]));
+    const nested = multiSendData(
+      packMultiSend([{ operation: 0, to: fixture.tokenAddress, value: 0n, data: fixture.transferData }]),
+    );
+    const outer = multiSendData(packMultiSend([{ operation: 0, to: fixture.recipient, value: 0n, data: nested }]));
     const decoded = decodeCalldata(outer, deployment);
     expect(decoded.kind === 'multiSend' && decoded.transactions[0]?.call).toEqual({
       kind: 'unknown',

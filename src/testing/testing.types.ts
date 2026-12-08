@@ -27,6 +27,22 @@ declare module 'vitest' {
 /** The transaction JSON, as JSON values. */
 export type TransactionJson = Record<string, unknown>;
 
+/** The values a test file's Safe transactions share: an ERC-20 transfer from one Safe, drawn once per file. */
+export interface SafeTxFixture {
+  /** The Safe that sends the transaction. */
+  readonly safeAddress: Address;
+  /** The ERC-20 token contract the transfer calls. */
+  readonly tokenAddress: Address;
+  /** The recipient of the transfer. */
+  readonly recipient: Address;
+  /** The Safe nonce, as a decimal string. */
+  readonly nonce: string;
+  /** The amount of the transfer, in token units. */
+  readonly transferAmount: bigint;
+  /** ERC-20 `transfer(recipient, transferAmount)` calldata. */
+  readonly transferData: Hex;
+}
+
 /** An inner MultiSend transaction, as packed by the test fixtures. */
 export interface PackableTransaction {
   readonly operation: number;

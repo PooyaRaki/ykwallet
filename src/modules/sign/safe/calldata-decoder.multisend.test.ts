@@ -1,14 +1,17 @@
 import { faker } from '@faker-js/faker';
 import { expect, describe, test as it } from 'vitest';
+import { fakeSafeTxFixture } from '#src/testing/faker.ts';
 import { packMultiSend } from '#src/testing/safe-tx-fixture.ts';
 import { size, slice, concat, type Hex, maxUint256 } from 'viem';
+import type { SafeTxFixture } from '#src/testing/testing.types.ts';
 import { parseMultiSendTransactions } from '#src/modules/sign/safe/calldata-decoder.ts';
-import { RECIPIENT, TOKEN_ADDRESS, TRANSFER_DATA } from '#src/testing/safe-tx-fixture.constants.ts';
 
-const transfer = { operation: 0, to: TOKEN_ADDRESS, value: 0n, data: TRANSFER_DATA } as const;
+const fixture: SafeTxFixture = fakeSafeTxFixture();
+
+const transfer = { operation: 0, to: fixture.tokenAddress, value: 0n, data: fixture.transferData } as const;
 const payment = {
   operation: 1,
-  to: RECIPIENT,
+  to: fixture.recipient,
   value: faker.number.bigInt({ min: 1n, max: maxUint256 }),
   data: '0x',
 } as const;

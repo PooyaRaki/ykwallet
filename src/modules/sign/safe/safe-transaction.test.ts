@@ -1,12 +1,14 @@
 import { expect, describe, test as it } from 'vitest';
 import { parseWith } from '#src/shared/validation/validation.ts';
-import { fakeHash, fakeMultiSendAddress } from '#src/testing/faker.ts';
+import type { SafeTxFixture } from '#src/testing/testing.types.ts';
 import type { SafeTransaction } from '#src/modules/sign/safe/safe.types.ts';
 import { safeTransactionSchema } from '#src/modules/sign/safe/safe.schemas.ts';
 import { concat, toBytes, type Hex, keccak256, encodeAbiParameters } from 'viem';
 import { multiSendData, transactionJson } from '#src/testing/safe-tx-fixture.ts';
+import { fakeHash, fakeSafeTxFixture, fakeMultiSendAddress } from '#src/testing/faker.ts';
 import { computeSafeTxHash, parseSigningRequest } from '#src/modules/sign/safe/safe-transaction.ts';
-import { NONCE, RECIPIENT, SAFE_ADDRESS, TRANSFER_DATA } from '#src/testing/safe-tx-fixture.constants.ts';
+
+const fixture: SafeTxFixture = fakeSafeTxFixture();
 
 /** `SafeTx` type hash as hard-coded in the Safe contracts (v1.3.0+). */
 const SAFE_TX_TYPEHASH = '0xbb8310d486368db6bd6f849402fdd73ad53d316b5a4b2644ad6efe0f941286d8';
@@ -69,7 +71,7 @@ function manualSafeTxHash(tx: SafeTransaction): Hex {
  * @returns {SafeTransaction} The validated transaction.
  */
 function transaction(overrides: Record<string, unknown> = {}): SafeTransaction {
-  return parseWith(safeTransactionSchema, transactionJson(overrides), 'transaction');
+  return parseWith(safeTransactionSchema, transactionJson(fixture, overrides), 'transaction');
 }
 
 describe('Safe transaction hash', () => {
@@ -89,7 +91,7 @@ describe('Safe transaction hash', () => {
 
   it.each([
     ['an ERC-20 transfer on mainnet', {}],
-    ['a plain value transfer with empty data', { to: RECIPIENT, value: '1000000000000000000', data: '0x' }],
+    ['a plain value transfer with empty data', { to: fixture.recipient, value: '1000000000000000000', data: '0x' }],
     ['a DELEGATECALL on Sepolia', { operation: 1, chainId: 11_155_111 }],
     [
       'refund parameters and large numbers',
@@ -97,8 +99,8 @@ describe('Safe transaction hash', () => {
         safeTxGas: '50000',
         baseGas: '21000',
         gasPrice: '1',
-        gasToken: RECIPIENT,
-        refundReceiver: SAFE_ADDRESS,
+        gasToken: fixture.recipient,
+        refundReceiver: fixture.safeAddress,
         nonce: (2n ** 256n - 1n).toString(),
         value: (2n ** 255n).toString(),
       },
@@ -111,28 +113,28 @@ describe('Safe transaction hash', () => {
 
   it('changes when any signed field changes', () => {
     const base = computeSafeTxHash(transaction());
-    expect(computeSafeTxHash(transaction({ nonce: (BigInt(NONCE) + 1n).toString() }))).not.toBe(base);
+    expect(computeSafeTxHash(transaction({ nonce: (BigInt(fixture.nonce) + 1n).toString() }))).not.toBe(base);
     expect(computeSafeTxHash(transaction({ chainId: 10 }))).not.toBe(base);
-    expect(computeSafeTxHash(transaction({ safeAddress: RECIPIENT }))).not.toBe(base);
+    expect(computeSafeTxHash(transaction({ safeAddress: fixture.recipient }))).not.toBe(base);
   });
 });
 
 describe('parseSigningRequest', () => {
   it('parses the JSON and computes the hash locally', () => {
-    const request = parseSigningRequest(JSON.stringify(transactionJson()));
+    const request = parseSigningRequest(JSON.stringify(transactionJson(fixture)));
     expect(request.transaction).toEqual(transaction());
     expect(request.hash).toBe(manualSafeTxHash(transaction()));
   });
 
   it('accepts a safeTxHash in the JSON that matches (in any case)', () => {
     const hash = manualSafeTxHash(transaction());
-    const json = JSON.stringify(transactionJson({ safeTxHash: hash.toUpperCase().replace('0X', '0x') }));
+    const json = JSON.stringify(transactionJson(fixture, { safeTxHash: hash.toUpperCase().replace('0X', '0x') }));
     expect(parseSigningRequest(json).hash).toBe(hash);
   });
 
   it('aborts when the safeTxHash in the JSON differs from the computed one', () => {
     const claimed = fakeHash();
-    const json = JSON.stringify(transactionJson({ safeTxHash: claimed }));
+    const json = JSON.stringify(transactionJson(fixture, { safeTxHash: claimed }));
     expect(() => parseSigningRequest(json)).toThrow(
       `The safeTxHash in the transaction (${claimed}) does not match the hash computed from its fields ` +
         `(${manualSafeTxHash(transaction())}); refusing to sign`,
@@ -140,7 +142,7 @@ describe('parseSigningRequest', () => {
   });
 
   it('decodes the calldata once, including MultiSend', () => {
-    expect(parseSigningRequest(JSON.stringify(transactionJson())).call).toMatchObject({
+    expect(parseSigningRequest(JSON.stringify(transactionJson(fixture))).call).toMatchObject({
       kind: 'function',
       name: 'transfer',
     });
@@ -148,14 +150,14 @@ describe('parseSigningRequest', () => {
 
   it('refuses a malformed MultiSend payload while parsing', () => {
     const json = JSON.stringify(
-      transactionJson({ to: fakeMultiSendAddress(), data: multiSendData('0x00'), operation: 1 }),
+      transactionJson(fixture, { to: fakeMultiSendAddress(), data: multiSendData('0x00'), operation: 1 }),
     );
     expect(() => parseSigningRequest(json)).toThrow('Malformed MultiSend payload');
   });
 
   it('refuses a duplicate key, even one spelled with escapes', () => {
-    const json = JSON.stringify(transactionJson());
-    const duplicate = json.replace('{', `{"d\\u0061ta":"${TRANSFER_DATA}",`);
+    const json = JSON.stringify(transactionJson(fixture));
+    const duplicate = json.replace('{', `{"d\\u0061ta":"${fixture.transferData}",`);
     expect(() => parseSigningRequest(duplicate)).toThrow('Duplicate key in transaction JSON: data');
   });
 
@@ -166,7 +168,7 @@ describe('parseSigningRequest', () => {
   });
 
   it('reports schema errors with the field name', () => {
-    const json = JSON.stringify(transactionJson({ safeVersion: '1.1.1' }));
+    const json = JSON.stringify(transactionJson(fixture, { safeVersion: '1.1.1' }));
     expect(() => parseSigningRequest(json)).toThrow('Invalid transaction: ');
     expect(() => parseSigningRequest(json)).toThrow('safeVersion');
   });
@@ -184,14 +186,14 @@ describe('parseSigningRequest JSON checks', () => {
   });
 
   it('counts the size in UTF-8 bytes, not characters', () => {
-    const json = JSON.stringify(transactionJson());
+    const json = JSON.stringify(transactionJson(fixture));
     const padded = `${json.padEnd(1024 * 1024 - 1, ' ')}\u00e9`;
     expect(padded).toHaveLength(1024 * 1024);
     expect(() => parseSigningRequest(padded)).toThrow('Transaction JSON is larger than 1048576 bytes');
   });
 
   it('accepts exactly 1 MiB (whitespace padding)', () => {
-    const json = JSON.stringify(transactionJson());
-    expect(parseSigningRequest(json.padEnd(1024 * 1024, ' ')).transaction.nonce).toBe(BigInt(NONCE));
+    const json = JSON.stringify(transactionJson(fixture));
+    expect(parseSigningRequest(json.padEnd(1024 * 1024, ' ')).transaction.nonce).toBe(BigInt(fixture.nonce));
   });
 });

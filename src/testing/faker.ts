@@ -1,18 +1,23 @@
 import { faker } from '@faker-js/faker';
 import { validateMnemonic } from '@scure/bip39';
 import { secp256k1 } from '@noble/curves/secp256k1.js';
-import { type Hex, getAddress, type Address } from 'viem';
+import { type Hex, getAddress, type Address, encodeFunctionData } from 'viem';
 import type { CardInfo } from '#src/core/card/card.types.ts';
 import { wordlist } from '@scure/bip39/wordlists/english.js';
 import { createMnemonic } from '#src/core/crypto/mnemonic.ts';
 import { mnemonicText } from '#src/testing/mnemonic-words.ts';
 import { formatVersion } from '#src/shared/version/version.ts';
 import type { Version } from '#src/shared/version/version.types.ts';
-import type { FakePackageJson } from '#src/testing/testing.types.ts';
+import type { SafeTxFixture, FakePackageJson } from '#src/testing/testing.types.ts';
 import { NEW_PIN_RULES } from '#src/modules/setup/setup.constants.ts';
 import type { PinReference } from '#src/core/openpgp/openpgp.types.ts';
 import { MULTISEND_DEPLOYMENTS } from '#src/modules/sign/safe/safe.constants.ts';
-import { PRINTABLE_ASCII, LOWER_CASE_HEX_LETTER, UPPER_CASE_HEX_LETTER } from '#src/testing/testing.constants.ts';
+import {
+  testAbi,
+  PRINTABLE_ASCII,
+  LOWER_CASE_HEX_LETTER,
+  UPPER_CASE_HEX_LETTER,
+} from '#src/testing/testing.constants.ts';
 
 /**
  * A random checksummed address with both upper- and lower-case letters, so that changing the case of one letter
@@ -306,5 +311,24 @@ export function fakeKdfOn(): CardInfo['kdf'] {
     iterationCount: faker.number.int({ min: 1, max: 0x7f_ff_ff }),
     pw1Salt: fakeBytes(8),
     pw3Salt: fakeBytes(8),
+  };
+}
+
+/**
+ * The shared values of a test file's Safe transactions. Draw it once per file, so the transactions a test builds and
+ * the values it expects agree.
+ *
+ * @returns {SafeTxFixture} A random Safe, token, recipient and nonce, and an ERC-20 transfer between them.
+ */
+export function fakeSafeTxFixture(): SafeTxFixture {
+  const recipient = fakeAddress();
+  const transferAmount = faker.number.bigInt({ min: 1n, max: 10n ** 24n });
+  return {
+    safeAddress: fakeAddress(),
+    tokenAddress: fakeAddress(),
+    recipient,
+    nonce: fakeUint(10_000n),
+    transferAmount,
+    transferData: encodeFunctionData({ abi: testAbi, functionName: 'transfer', args: [recipient, transferAmount] }),
   };
 }

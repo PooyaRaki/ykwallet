@@ -5,11 +5,22 @@ import { errorLine } from '#src/testing/screen-text.ts';
 import { FakeReader } from '#src/testing/fake-reader.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
 import { parseWith } from '#src/shared/validation/validation.ts';
+import type { SafeTxFixture } from '#src/testing/testing.types.ts';
 import { computeSafeTxHash } from '#src/modules/sign/safe/safe-transaction.ts';
 import { safeTransactionSchema } from '#src/modules/sign/safe/safe.schemas.ts';
 import { multiSendData, transactionJson } from '#src/testing/safe-tx-fixture.ts';
 import { runSign, signerOf, allResetAndReleased } from '#src/testing/sign-run.ts';
-import { fakePin, fakeHash, fakeUint, fakeAddress, fakeReaderName, fakeMultiSendAddress } from '#src/testing/faker.ts';
+import {
+  fakePin,
+  fakeHash,
+  fakeUint,
+  fakeAddress,
+  fakeReaderName,
+  fakeSafeTxFixture,
+  fakeMultiSendAddress,
+} from '#src/testing/faker.ts';
+
+const fixture: SafeTxFixture = fakeSafeTxFixture();
 
 const readerName = fakeReaderName();
 const pin = fakePin();
@@ -22,7 +33,7 @@ const pin = fakePin();
  * @returns {string} The transaction JSON.
  */
 function txJsonWith(overrides: Record<string, unknown> = {}): string {
-  return JSON.stringify(transactionJson(overrides));
+  return JSON.stringify(transactionJson(fixture, overrides));
 }
 
 describe('runSignCommand transaction verification', () => {
@@ -30,7 +41,9 @@ describe('runSignCommand transaction verification', () => {
     const nonce = fakeUint();
     const overrides = { gasPrice: '1', nonce };
     const json = txJsonWith(overrides);
-    const hash = computeSafeTxHash(parseWith(safeTransactionSchema, transactionJson(overrides), 'transaction'));
+    const hash = computeSafeTxHash(
+      parseWith(safeTransactionSchema, transactionJson(fixture, overrides), 'transaction'),
+    );
     const card = fakeCard();
     const reader = new FakeReader(readerName, { card });
     const { exitCode, stdout, stderr } = await runSign(
@@ -121,7 +134,7 @@ describe('runSignCommand transaction JSON validation', () => {
   });
 
   it('refuses a duplicate key before discovery', async () => {
-    const json = JSON.stringify(transactionJson());
+    const json = JSON.stringify(transactionJson(fixture));
     const duplicated = json.replace('{', `{"nonce":"${fakeUint()}",`);
     const { exitCode, stderr, contexts } = await runSign([duplicated], []);
     expect(exitCode).toBe(1);

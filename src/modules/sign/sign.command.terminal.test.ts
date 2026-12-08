@@ -5,12 +5,15 @@ import { FakeReader } from '#src/testing/fake-reader.ts';
 import { FakeSignals } from '#src/testing/fake-signals.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import { derivePinVerifier } from '#src/core/openpgp/kdf.ts';
-import { fakePin, fakeReaderName } from '#src/testing/faker.ts';
 import { transactionJson } from '#src/testing/safe-tx-fixture.ts';
+import type { SafeTxFixture } from '#src/testing/testing.types.ts';
 import { parseSigningRequest } from '#src/modules/sign/safe/safe-transaction.ts';
 import { runSign, signerOf, allResetAndReleased } from '#src/testing/sign-run.ts';
+import { fakePin, fakeReaderName, fakeSafeTxFixture } from '#src/testing/faker.ts';
 
-const txJson = JSON.stringify(transactionJson());
+const fixture: SafeTxFixture = fakeSafeTxFixture();
+
+const txJson = JSON.stringify(transactionJson(fixture));
 const { hash } = parseSigningRequest(txJson);
 const readerName = fakeReaderName();
 const pin = fakePin();

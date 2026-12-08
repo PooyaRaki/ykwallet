@@ -10,6 +10,7 @@ import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import { derivePinVerifier } from '#src/core/openpgp/kdf.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
 import { transactionJson } from '#src/testing/safe-tx-fixture.ts';
+import type { SafeTxFixture } from '#src/testing/testing.types.ts';
 import { runSignCommand } from '#src/modules/sign/sign.command.ts';
 import { YUBIKEY_MESSAGES } from '#src/core/yubikey/yubikey.messages.ts';
 import { createYubiKeyModule } from '#src/core/yubikey/yubikey.module.ts';
@@ -17,9 +18,18 @@ import { timing, CODE_POINT as CP } from '#src/testing/testing.constants.ts';
 import { parseSigningRequest } from '#src/modules/sign/safe/safe-transaction.ts';
 import { runSign, signerOf, allResetAndReleased } from '#src/testing/sign-run.ts';
 import { errorLine, maskedPrompt, visiblePrompt } from '#src/testing/screen-text.ts';
-import { fakePin, fakeBytes, fakeSerial, fakeReaderName, fakeReaderNames } from '#src/testing/faker.ts';
+import {
+  fakePin,
+  fakeBytes,
+  fakeSerial,
+  fakeReaderName,
+  fakeReaderNames,
+  fakeSafeTxFixture,
+} from '#src/testing/faker.ts';
 
-const txJson = JSON.stringify(transactionJson());
+const fixture: SafeTxFixture = fakeSafeTxFixture();
+
+const txJson = JSON.stringify(transactionJson(fixture));
 const { hash } = parseSigningRequest(txJson);
 const readerName = fakeReaderName();
 const pin = fakePin();

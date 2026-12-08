@@ -5,12 +5,15 @@ import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
 import { RawTerminal } from '#src/core/terminal/raw-terminal.ts';
 import { transactionJson } from '#src/testing/safe-tx-fixture.ts';
+import type { SafeTxFixture } from '#src/testing/testing.types.ts';
 import { confirmSigningRequest } from '#src/modules/sign/sign.service.ts';
 import type { AvailableYubiKey } from '#src/core/yubikey/yubikey.types.ts';
 import type { SigningRequest } from '#src/modules/sign/safe/safe.types.ts';
 import { parseSigningRequest } from '#src/modules/sign/safe/safe-transaction.ts';
 import { InputCancelledError } from '#src/core/terminal/input-cancelled-error.ts';
-import { fakePin, fakeSerial, fakeAddress, fakeReaderName } from '#src/testing/faker.ts';
+import { fakePin, fakeSerial, fakeAddress, fakeReaderName, fakeSafeTxFixture } from '#src/testing/faker.ts';
+
+const fixture: SafeTxFixture = fakeSafeTxFixture();
 
 const key: AvailableYubiKey = {
   available: true,
@@ -20,7 +23,7 @@ const key: AvailableYubiKey = {
   address: fakeAddress(),
 };
 
-const request: SigningRequest = parseSigningRequest(JSON.stringify(transactionJson({ gasPrice: '1' })));
+const request: SigningRequest = parseSigningRequest(JSON.stringify(transactionJson(fixture, { gasPrice: '1' })));
 const prompt = 'Type "sign" to sign this transaction with the YubiKey (anything else aborts): ';
 
 /**

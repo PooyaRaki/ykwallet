@@ -4,8 +4,7 @@ import type { SigningRequest } from '#src/modules/sign/safe/safe.types.ts';
 import { MULTISEND_DEPLOYMENTS } from '#src/modules/sign/safe/safe.constants.ts';
 import { parseSigningRequest } from '#src/modules/sign/safe/safe-transaction.ts';
 import { describeTransaction } from '#src/modules/sign/safe/transaction-display.ts';
-import type { TransactionJson, PackableTransaction } from '#src/testing/testing.types.ts';
-import { NONCE, SAFE_ADDRESS, TOKEN_ADDRESS, TRANSFER_DATA } from '#src/testing/safe-tx-fixture.constants.ts';
+import type { SafeTxFixture, TransactionJson, PackableTransaction } from '#src/testing/testing.types.ts';
 import {
   concat,
   type Hex,
@@ -70,25 +69,26 @@ export function multiSendData(payload: Hex): Hex {
 /**
  * A valid transaction: an ERC-20 transfer on Ethereum mainnet.
  *
+ * @param {SafeTxFixture} fixture - The Safe, token, transfer and nonce to use.
  * @param {TransactionJson} [overrides] - Fields to replace or add.
  *
  * @returns {TransactionJson} The transaction as it would appear in the JSON argument.
  */
-export function transactionJson(overrides: TransactionJson = {}): TransactionJson {
+export function transactionJson(fixture: SafeTxFixture, overrides: TransactionJson = {}): TransactionJson {
   return {
-    safeAddress: SAFE_ADDRESS,
+    safeAddress: fixture.safeAddress,
     chainId: 1,
     safeVersion: '1.4.1',
-    to: TOKEN_ADDRESS,
+    to: fixture.tokenAddress,
     value: '0',
-    data: TRANSFER_DATA,
+    data: fixture.transferData,
     operation: 0,
     safeTxGas: '0',
     baseGas: '0',
     gasPrice: '0',
     gasToken: zeroAddress,
     refundReceiver: zeroAddress,
-    nonce: NONCE,
+    nonce: fixture.nonce,
     ...overrides,
   };
 }
@@ -97,23 +97,25 @@ export function transactionJson(overrides: TransactionJson = {}): TransactionJso
  * Builds a signing request from fixture overrides, through the parser `yksafe sign` uses (and so its DELEGATECALL
  * policy).
  *
+ * @param {SafeTxFixture} fixture - The Safe, token, transfer and nonce to use.
  * @param {Record<string, unknown>} [overrides] - Fields to replace or add.
  *
  * @returns {SigningRequest} The transaction, its hash and the decoded calldata, as `yksafe sign` parses them.
  */
-export function request(overrides: Record<string, unknown> = {}): SigningRequest {
-  return parseSigningRequest(JSON.stringify(transactionJson(overrides)));
+export function request(fixture: SafeTxFixture, overrides: Record<string, unknown> = {}): SigningRequest {
+  return parseSigningRequest(JSON.stringify(transactionJson(fixture, overrides)));
 }
 
 /**
  * Lists the warnings for a transaction (they do not depend on the signer).
  *
+ * @param {SafeTxFixture} fixture - The Safe, token, transfer and nonce to use.
  * @param {Record<string, unknown>} [overrides] - Fields to replace or add.
  *
  * @returns {readonly string[]} The warnings.
  */
-export function warningsFor(overrides: Record<string, unknown> = {}): readonly string[] {
-  return describeTransaction(request(overrides), fakeAddress()).warnings;
+export function warningsFor(fixture: SafeTxFixture, overrides: Record<string, unknown> = {}): readonly string[] {
+  return describeTransaction(request(fixture, overrides), fakeAddress()).warnings;
 }
 
 /**

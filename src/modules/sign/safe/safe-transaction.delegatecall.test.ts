@@ -1,11 +1,13 @@
 import { faker } from '@faker-js/faker';
 import { expect, describe, test as it } from 'vitest';
 import { getAddress, zeroAddress, type Address } from 'viem';
-import { fakeAddress, fakeMultiSendAddress } from '#src/testing/faker.ts';
+import type { SafeTxFixture } from '#src/testing/testing.types.ts';
 import { MULTISEND_DEPLOYMENTS } from '#src/modules/sign/safe/safe.constants.ts';
 import { parseSigningRequest } from '#src/modules/sign/safe/safe-transaction.ts';
-import { RECIPIENT, TRANSFER_DATA } from '#src/testing/safe-tx-fixture.constants.ts';
+import { fakeAddress, fakeSafeTxFixture, fakeMultiSendAddress } from '#src/testing/faker.ts';
 import { multiSendData, packMultiSend, transactionJson } from '#src/testing/safe-tx-fixture.ts';
+
+const fixture: SafeTxFixture = fakeSafeTxFixture();
 
 /**
  * Parses a transaction made from the fixture with some fields replaced.
@@ -15,7 +17,7 @@ import { multiSendData, packMultiSend, transactionJson } from '#src/testing/safe
  * @returns {ReturnType<typeof parseSigningRequest>} The signing request.
  */
 function parse(overrides: Record<string, unknown>): ReturnType<typeof parseSigningRequest> {
-  return parseSigningRequest(JSON.stringify(transactionJson(overrides)));
+  return parseSigningRequest(JSON.stringify(transactionJson(fixture, overrides)));
 }
 
 /**
@@ -39,23 +41,26 @@ const DEPLOYMENT_ADDRESSES: readonly Address[] = [...MULTISEND_DEPLOYMENTS.keys(
 describe('parseSigningRequest DELEGATECALL policy', () => {
   it('refuses a DELEGATECALL to a contract that is not a canonical MultiSend, whatever its calldata decodes to', () => {
     const to = fakeAddress();
-    expect(() => parse({ operation: 1, to, data: TRANSFER_DATA })).toThrow(
+    expect(() => parse({ operation: 1, to, data: fixture.transferData })).toThrow(
       `DELEGATECALL to ${to} refused: only the canonical Safe MultiSend and MultiSendCallOnly contracts may be ` +
         "DELEGATECALLed, because the target's code runs as the Safe and can take it over",
     );
   });
 
-  it.each(['0x', TRANSFER_DATA])('refuses a DELEGATECALL to a canonical MultiSend with the calldata %s', (data) => {
-    const to = fakeMultiSendAddress();
-    expect(() => parse({ operation: 1, to, data })).toThrow(
-      `DELEGATECALL to ${to} refused: its calldata is not a canonical multiSend call`,
-    );
-  });
+  it.each(['0x', fixture.transferData])(
+    'refuses a DELEGATECALL to a canonical MultiSend with the calldata %s',
+    (data) => {
+      const to = fakeMultiSendAddress();
+      expect(() => parse({ operation: 1, to, data })).toThrow(
+        `DELEGATECALL to ${to} refused: its calldata is not a canonical multiSend call`,
+      );
+    },
+  );
 
   it('refuses a MultiSend batch with a DELEGATECALL inside it, even to another canonical MultiSend', () => {
     const inner = faker.helpers.arrayElement([fakeAddress(), fakeMultiSendAddress()]);
     const payload = packMultiSend([
-      { operation: 0, to: RECIPIENT, value: 0n, data: '0x' },
+      { operation: 0, to: fixture.recipient, value: 0n, data: '0x' },
       { operation: 1, to: inner, value: 0n, data: '0x' },
     ]);
     expect(() => parse({ operation: 1, to: fakeMultiSendAddress(), data: multiSendData(payload) })).toThrow(
@@ -87,7 +92,7 @@ describe('parseSigningRequest DELEGATECALL policy', () => {
   });
 
   it('still accepts a plain CALL to any contract', () => {
-    expect(parse({ operation: 0, to: fakeAddress(), data: TRANSFER_DATA }).call.kind).toBe('function');
+    expect(parse({ operation: 0, to: fakeAddress(), data: fixture.transferData }).call.kind).toBe('function');
   });
 });
 

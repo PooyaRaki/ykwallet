@@ -3,14 +3,17 @@ import { fakeCard } from '#src/testing/fake-card.ts';
 import { expect, describe, test as it } from 'vitest';
 import { FakeReader } from '#src/testing/fake-reader.ts';
 import { derivePinVerifier } from '#src/core/openpgp/kdf.ts';
-import { fakePin, fakeReaderName } from '#src/testing/faker.ts';
 import { transactionJson } from '#src/testing/safe-tx-fixture.ts';
+import type { SafeTxFixture } from '#src/testing/testing.types.ts';
 import { errorLine, visiblePrompt } from '#src/testing/screen-text.ts';
 import { YUBIKEY_MESSAGES } from '#src/core/yubikey/yubikey.messages.ts';
 import { parseSigningRequest } from '#src/modules/sign/safe/safe-transaction.ts';
 import { runSign, signerOf, allResetAndReleased } from '#src/testing/sign-run.ts';
+import { fakePin, fakeReaderName, fakeSafeTxFixture } from '#src/testing/faker.ts';
 
-const txJson = JSON.stringify(transactionJson());
+const fixture: SafeTxFixture = fakeSafeTxFixture();
+
+const txJson = JSON.stringify(transactionJson(fixture));
 const { hash } = parseSigningRequest(txJson);
 const readerName = fakeReaderName();
 const pin = fakePin();
