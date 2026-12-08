@@ -1,10 +1,9 @@
 // Vite builds the published package: src/main.ts and the PC/SC worker become plain ES modules in dist/, flat,
 // unminified and with source maps, so the code users run reads like the reviewed source. Every runtime dependency and
 // every Node builtin stays an import, installed from npm as a normal dependency, never inlined.
-import { defineConfig } from 'vite';
 import { dirname, resolve } from 'node:path';
-import type { Plugin, UserConfig } from 'vite';
 import packageJson from './package.json' with { type: 'json' };
+import { type Plugin, defineConfig, type UserConfig } from 'vite';
 
 /** The runtime dependencies, which the bundle imports instead of inlining. */
 const DEPENDENCIES: readonly string[] = Object.keys(packageJson.dependencies);

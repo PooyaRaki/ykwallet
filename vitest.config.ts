@@ -1,7 +1,6 @@
 // Vitest runs the unit tests under src: one faker seed per run, the string matchers in every file, and a coverage gate.
-import { defineConfig } from 'vitest/config';
 import { availableParallelism } from 'node:os';
-import type { ViteUserConfig } from 'vitest/config';
+import { defineConfig, type ViteUserConfig } from 'vitest/config';
 import { fakerSeedReporter } from '#src/testing/faker-seed-reporter.ts';
 
 const config: ViteUserConfig = defineConfig({
