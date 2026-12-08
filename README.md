@@ -93,7 +93,8 @@ Reference:
 
 `yarn test` runs the unit tests (no hardware needed). `yarn run check` checks the lockfile is deduplicated and runs
 Biome, `tsc` and the tests with coverage, and must pass before a change lands. See [Development](docs/development.md) and
-[Architecture](docs/architecture.md); contributors (human or agent) follow [AGENTS.md](AGENTS.md).
+[Architecture](docs/architecture.md). To send a change, read [Contributing](CONTRIBUTING.md); contributors (human or
+agent) follow [AGENTS.md](AGENTS.md).
 
 ## License
 
