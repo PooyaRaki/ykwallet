@@ -6,7 +6,8 @@ import { timing } from '#src/testing/testing.constants.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import type { FakeReader } from '#src/testing/fake-reader.ts';
 import type { Run, RandomRunFakes } from '#src/testing/testing.types.ts';
-import { runAddressCommand } from '#src/features/address/address-command.ts';
+import { createYubiKeyModule } from '#src/core/yubikey/yubikey.module.ts';
+import { createAddressModule } from '#src/modules/address/address.module.ts';
 
 /**
  * Runs the address command with fakes; the terminal's screen is stderr.
@@ -30,15 +31,13 @@ export async function runAddress(
   }
   const stdout = new FakeOutput();
   const { factory, contexts } = fakePcsc(...readerSets);
-  const exitCode = await runAddressCommand({
-    args,
+  const exitCode = await createAddressModule({
     terminal,
     stdout,
     stderr: terminal.screen,
     signals,
-    createPcscContext: factory,
-    timing,
     random,
-  });
+    yubiKey: createYubiKeyModule({ createPcscContext: factory, timing }),
+  }).run(args);
   return { exitCode, stdout: stdout.text, stderr: terminal.screen.text, terminal, contexts, signals };
 }

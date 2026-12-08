@@ -3,12 +3,14 @@ import { validateMnemonic } from '@scure/bip39';
 import { secp256k1 } from '@noble/curves/secp256k1.js';
 import { type Hex, getAddress, type Address } from 'viem';
 import { wordlist } from '@scure/bip39/wordlists/english.js';
+import { createMnemonic } from '#src/core/crypto/mnemonic.ts';
 import { mnemonicText } from '#src/testing/mnemonic-words.ts';
-import { createMnemonic } from '#src/features/setup/mnemonic.ts';
+import type { PinReference } from '#src/core/openpgp/card.types.ts';
 import type { Version } from '#src/shared/version/version.types.ts';
-import { NEW_PIN_RULES } from '#src/features/setup/setup.constants.ts';
-import type { PinReference } from '#src/protocol/openpgp/card.types.ts';
-import { MULTISEND_DEPLOYMENTS } from '#src/features/sign/safe/multisend-deployments.constants.ts';
+import { formatVersion } from '#src/shared/version/version.ts';
+import type { FakePackageJson } from '#src/testing/testing.types.ts';
+import { NEW_PIN_RULES } from '#src/modules/setup/setup.constants.ts';
+import { MULTISEND_DEPLOYMENTS } from '#src/modules/sign/safe/multisend-deployments.constants.ts';
 import { PRINTABLE_ASCII, LOWER_CASE_HEX_LETTER, UPPER_CASE_HEX_LETTER } from '#src/testing/testing.constants.ts';
 
 /**
@@ -258,4 +260,15 @@ export function fakeInvalidSeedPhrase(): string {
   const words = fakeSeedPhrase().split(' ').slice(0, -1);
   const lastWords = wordlist.filter((word) => !validateMnemonic([...words, word].join(' '), wordlist));
   return [...words, faker.helpers.arrayElement(lastWords)].join(' ');
+}
+
+/**
+ * A random `package.json` as the CLI reads it.
+ *
+ * @param {Version} minimumNode - The oldest supported Node.js, for `engines.node`.
+ *
+ * @returns {FakePackageJson} A semantic `version` and `engines.node` written `>=major.minor.patch`.
+ */
+export function fakePackageJson(minimumNode: Version): FakePackageJson {
+  return { version: faker.system.semver(), engines: { node: `>=${formatVersion(minimumNode)}` } };
 }

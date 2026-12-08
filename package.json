@@ -39,10 +39,10 @@
     "#src/*": "./src/*"
   },
   "scripts": {
-    "yksafe": "node src/bin/yksafe.ts",
-    "sign": "node src/bin/yksafe.ts sign",
-    "setup": "node src/bin/yksafe.ts setup",
-    "address": "node src/bin/yksafe.ts address",
+    "yksafe": "node src/main.ts",
+    "sign": "node src/main.ts sign",
+    "setup": "node src/main.ts setup",
+    "address": "node src/main.ts address",
     "build": "vite build --config vite.build.config.ts",
     "prepack": "yarn build",
     "typecheck": "tsc --noEmit",

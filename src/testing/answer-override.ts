@@ -1,4 +1,4 @@
-import type { Transmit } from '#src/protocol/apdu/apdu.types.ts';
+import type { Transmit } from '#src/core/apdu/apdu.types.ts';
 
 /**
  * Wraps a card so chosen commands get a fixed answer instead of reaching it, as a misbehaving card would.

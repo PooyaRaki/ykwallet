@@ -1,0 +1,70 @@
+import { fakeCard } from '#src/testing/fake-card.ts';
+import { expect, describe, test as it } from 'vitest';
+import { CARD_MESSAGES } from '#src/core/card/card.messages.ts';
+import { readKeyIdentity, readSlotIdentity } from '#src/core/card/card-identity.ts';
+
+describe('readKeyIdentity', () => {
+  it('selects OpenPGP, reads the card info and then the signature key, read-only', async () => {
+    const card = fakeCard();
+    const identity = await readKeyIdentity(card.transmit);
+    expect(identity.address).toBe(card.address);
+    expect(identity.info.serial).toBe(card.serial);
+    expect(identity.info.firmwareVersion).toEqual({ major: 5, minor: 7, patch: 2 });
+    expect(card.headers).toEqual([
+      '00A40400',
+      '00CA004F',
+      '00F10000',
+      '00CA00D6',
+      '00CA00C4',
+      '00CA00F9',
+      '00CA006E',
+      '00478100',
+    ]);
+  });
+});
+
+describe('readKeyIdentity with an empty signature slot', () => {
+  it('refuses a card whose fingerprint is all zero and whose public key cannot be read (6A88)', async () => {
+    const card = fakeCard({ emptySlot: true });
+    await expect(readKeyIdentity(card.transmit)).rejects.toThrow(CARD_MESSAGES.emptySlot);
+  });
+
+  it('accepts a key imported without a fingerprint: an all-zero fingerprint with a readable public key', async () => {
+    const card = fakeCard({ fingerprint: Buffer.alloc(20) });
+    expect(await readKeyIdentity(card.transmit)).toMatchObject({ address: card.address });
+  });
+});
+
+describe('readSlotIdentity', () => {
+  it('returns the address of a card with a key', async () => {
+    const card = fakeCard();
+    expect(await readSlotIdentity(card.transmit)).toMatchObject({ address: card.address });
+  });
+
+  it('returns an undefined address for an all-zero fingerprint and a public key read refused with 6A88', async () => {
+    const card = fakeCard({ emptySlot: true });
+    const identity = await readSlotIdentity(card.transmit);
+    expect(identity.address).toBeUndefined();
+    expect(identity.info.serial).toBe(card.serial);
+  });
+
+  it('returns the address of a key whose fingerprint is all zero', async () => {
+    const card = fakeCard({ fingerprint: Buffer.alloc(20) });
+    expect(await readSlotIdentity(card.transmit)).toMatchObject({ address: card.address });
+  });
+
+  it('fails when a fingerprint is set but the public key cannot be read', async () => {
+    const empty = fakeCard({ emptySlot: true });
+    const card = fakeCard();
+    /**
+     * Answers like `card`, but refuses READ PUBLIC KEY as `empty` does.
+     *
+     * @param {Buffer} apdu - The command APDU.
+     *
+     * @returns {Promise<Buffer>} The response.
+     */
+    const transmit = (apdu: Buffer): Promise<Buffer> =>
+      apdu.subarray(0, 4).toString('hex').toUpperCase() === '00478100' ? empty.transmit(apdu) : card.transmit(apdu);
+    await expect(readSlotIdentity(transmit)).rejects.toThrow('6A88');
+  });
+});

@@ -1,0 +1,41 @@
+import { signWithPin } from '#src/core/yubikey/pin-signing.ts';
+import { selectYubiKey } from '#src/core/yubikey/key-selection.ts';
+import { discoverSetupCandidates } from '#src/core/yubikey/yubikey-discovery.ts';
+import { discoverCompliantYubiKeys } from '#src/core/yubikey/card-policy-gate.ts';
+import { withKeySession, withVerifiedKeySession } from '#src/core/yubikey/yubikey-session.ts';
+import type {
+  SessionWork,
+  SessionAccess,
+  YubiKeyModule,
+  OldFirmwareRule,
+  AvailableYubiKey,
+  DiscoveredYubiKey,
+  SelectableYubiKey,
+  VerifiedSessionWork,
+  YubiKeyModuleDependencies,
+} from '#src/core/yubikey/yubikey.types.ts';
+
+/**
+ * Builds the YubiKey module: discovery with the card policy, the key choice, card sessions and PIN signing, bound
+ * once to the PC/SC factory and reader timing. The commands receive it from the app module and never reach PC/SC
+ * themselves.
+ *
+ * @param {YubiKeyModuleDependencies} deps - The PC/SC factory and reader timing.
+ *
+ * @returns {YubiKeyModule} What the commands may do with YubiKeys.
+ */
+export function createYubiKeyModule(deps: YubiKeyModuleDependencies): YubiKeyModule {
+  const { createPcscContext, timing } = deps;
+  return {
+    discoverCompliant: (oldFirmware: OldFirmwareRule): Promise<DiscoveredYubiKey[]> =>
+      discoverCompliantYubiKeys(createPcscContext, timing, oldFirmware),
+    discoverSetupCandidates: (): Promise<DiscoveredYubiKey<SelectableYubiKey>[]> =>
+      discoverSetupCandidates(createPcscContext, timing),
+    select: selectYubiKey,
+    withSession: <T>(key: SelectableYubiKey, access: SessionAccess, work: SessionWork<T>): Promise<T> =>
+      withKeySession(deps, key, access, work),
+    withVerifiedSession: <T>(key: AvailableYubiKey, access: SessionAccess, work: VerifiedSessionWork<T>): Promise<T> =>
+      withVerifiedKeySession(deps, key, access, work),
+    signWithPin,
+  };
+}

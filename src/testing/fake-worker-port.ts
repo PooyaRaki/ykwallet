@@ -1,5 +1,5 @@
-import type { PcscRequest } from '#src/device/pcsc/pcsc-messages.types.ts';
-import type { PcscWorkerPort } from '#src/device/pcsc/worker-port.types.ts';
+import type { PcscRequest } from '#src/core/pcsc/pcsc-messages.types.ts';
+import type { PcscWorkerPort } from '#src/core/pcsc/worker-port.types.ts';
 
 /** The main-thread side of a fake PC/SC worker: records requests and delivers scripted messages. */
 export class FakeWorkerPort implements PcscWorkerPort {

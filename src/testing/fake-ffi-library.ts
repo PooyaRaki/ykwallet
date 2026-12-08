@@ -1,8 +1,8 @@
 import { faker } from '@faker-js/faker';
-import { integerWidth } from '#src/device/pcsc/pcsc-abi.ts';
-import { PCSC_FUNCTIONS } from '#src/device/pcsc/pcsc-abi.constants.ts';
-import type { PcscAbi, PcscFunction, FfiIntegerType } from '#src/device/pcsc/pcsc.types.ts';
-import type { FfiLibrary, FfiArgument, FfiFunction, FfiSignature } from '#src/device/pcsc/pcsc-library.types.ts';
+import { integerWidth } from '#src/core/pcsc/pcsc-abi.ts';
+import { PCSC_FUNCTIONS } from '#src/core/pcsc/pcsc-abi.constants.ts';
+import type { PcscAbi, PcscFunction, FfiIntegerType } from '#src/core/pcsc/pcsc.types.ts';
+import type { FfiLibrary, FfiArgument, FfiFunction, FfiSignature } from '#src/core/pcsc/pcsc-library.types.ts';
 import {
   SCARD_E_TIMEOUT,
   SCARD_S_SUCCESS,
@@ -12,7 +12,7 @@ import {
   SCARD_STATE_PRESENT,
   SCARD_STATE_UNAWARE,
   SCARD_E_NO_READERS_AVAILABLE,
-} from '#src/device/pcsc/pcsc.constants.ts';
+} from '#src/core/pcsc/pcsc.constants.ts';
 
 /** The addresses the fake hands out for exported symbols. */
 const SYMBOL_ADDRESSES: ReadonlyMap<string, bigint> = new Map([

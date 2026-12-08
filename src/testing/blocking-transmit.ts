@@ -1,4 +1,4 @@
-import type { Transmit } from '#src/protocol/apdu/apdu.types.ts';
+import type { Transmit } from '#src/core/apdu/apdu.types.ts';
 import type { FakeSetupCard } from '#src/testing/testing.types.ts';
 
 /** Header of VERIFY PW3, the admin PIN check. */

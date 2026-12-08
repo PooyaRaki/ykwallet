@@ -120,7 +120,7 @@
       }
     },
     {
-      "includes": ["src/device/pcsc/pcsc-library.ts", "src/device/pcsc/pcsc-library.types.ts"],
+      "includes": ["src/core/pcsc/pcsc-library.ts", "src/core/pcsc/pcsc-library.types.ts"],
       "linter": {
         "rules": {
           "correctness": {

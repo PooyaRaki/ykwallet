@@ -1,7 +1,7 @@
 import { vi } from 'vitest';
-import { RawTerminal } from '#src/terminal/raw-terminal.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
-import type { TerminalIo } from '#src/terminal/terminal.types.ts';
+import { RawTerminal } from '#src/core/terminal/raw-terminal.ts';
+import type { TerminalIo } from '#src/core/terminal/terminal.types.ts';
 
 /** What a scripted prompt run produced. */
 export interface PromptRun<T> {

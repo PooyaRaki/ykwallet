@@ -5,7 +5,7 @@ import type {
   ConnectedCard,
   ReaderStateQuery,
   ReaderStateUpdate,
-} from '#src/device/pcsc/pcsc.types.ts';
+} from '#src/core/pcsc/pcsc.types.ts';
 import {
   SCARD_S_SUCCESS,
   SCARD_PROTOCOL_T1,
@@ -13,7 +13,7 @@ import {
   SCARD_STATE_CHANGED,
   SCARD_STATE_PRESENT,
   SCARD_STATE_UNAWARE,
-} from '#src/device/pcsc/pcsc.constants.ts';
+} from '#src/core/pcsc/pcsc.constants.ts';
 
 /** The calls of {@link PcscNative} a test can make fail once. */
 type FailingCall = 'establishContext' | 'listReaders' | 'getStatusChange' | 'connect' | 'transmit' | 'disconnect';

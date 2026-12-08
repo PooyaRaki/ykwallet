@@ -1,14 +1,15 @@
 import { faker } from '@faker-js/faker';
 import { fakePcsc } from '#src/testing/sign-run.ts';
 import { addressOf } from '#src/testing/address-of.ts';
-import { EMOJI } from '#src/terminal/style.constants.ts';
 import { FakeOutput } from '#src/testing/fake-output.ts';
 import { FakeReader } from '#src/testing/fake-reader.ts';
 import { FakeSignals } from '#src/testing/fake-signals.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
+import { EMOJI } from '#src/core/terminal/style.constants.ts';
 import { fakeSetupCard } from '#src/testing/fake-setup-card.ts';
-import { CLEAR_SCREEN } from '#src/features/setup/setup.constants.ts';
-import { runSetupCommand } from '#src/features/setup/setup-command.ts';
+import { CLEAR_SCREEN } from '#src/modules/setup/setup.constants.ts';
+import { createSetupModule } from '#src/modules/setup/setup.module.ts';
+import { createYubiKeyModule } from '#src/core/yubikey/yubikey.module.ts';
 import { timing, SETUP_READ_HEADERS } from '#src/testing/testing.constants.ts';
 import { fakeBytes, fakeNewPin, fakePassphrase, fakeReaderName } from '#src/testing/faker.ts';
 import type {
@@ -56,17 +57,15 @@ export async function runSetup(
   const stdout = new FakeOutput();
   const { factory, contexts } = fakePcsc(...readerSets);
   const now = faker.date.past().getTime();
-  const exitCode = await runSetupCommand({
-    args,
+  const exitCode = await createSetupModule({
     terminal,
     stdout,
     stderr: terminal.screen,
     signals,
-    createPcscContext: factory,
-    timing,
     random,
     now: () => now,
-  });
+    yubiKey: createYubiKeyModule({ createPcscContext: factory, timing }),
+  }).run(args);
   return { exitCode, stdout: stdout.text, stderr: terminal.screen.text, terminal, contexts, signals };
 }
 

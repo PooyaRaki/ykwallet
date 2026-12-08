@@ -1,0 +1,311 @@
+// The flow of `yksafe setup`, from the key choice to the checked card. It knows nothing of arguments or stdout.
+import type { Hex } from 'viem';
+import { publicKeyToAddress } from 'viem/accounts';
+import { bufferToHex } from '#src/shared/encoding/hex.ts';
+import { painterFor } from '#src/core/terminal/painter.ts';
+import { deriveSigningKey } from '#src/core/crypto/seed.ts';
+import type { Transmit } from '#src/core/apdu/apdu.types.ts';
+import { EMOJI } from '#src/core/terminal/style.constants.ts';
+import { createMnemonic } from '#src/core/crypto/mnemonic.ts';
+import { sectionHeading } from '#src/core/terminal/layout.ts';
+import { showSeed } from '#src/modules/setup/seed-display.ts';
+import { checkSetup } from '#src/modules/setup/setup-check.ts';
+import { writeSetup } from '#src/modules/setup/card-writer.ts';
+import { SETUP_COMMANDS } from '#src/core/apdu/apdu.constants.ts';
+import { askSettings } from '#src/modules/setup/setup-choices.ts';
+import { firmwareViolation } from '#src/core/card/card-policy.ts';
+import { readSeedPhrase } from '#src/modules/setup/seed-entry.ts';
+import type { DerivedKey } from '#src/core/crypto/crypto.types.ts';
+import { readSlotIdentity } from '#src/core/card/card-identity.ts';
+import { resetOpenPgpCard } from '#src/modules/setup/card-reset.ts';
+import { showWipeWarning } from '#src/modules/setup/wipe-warning.ts';
+import { SETUP_MESSAGES } from '#src/modules/setup/setup.messages.ts';
+import type { CardInfo, SlotIdentity } from '#src/core/card/card.types.ts';
+import type { SelectableYubiKey } from '#src/core/yubikey/yubikey.types.ts';
+import { readCheckedAdminPin } from '#src/modules/setup/admin-pin-entry.ts';
+import type { InteractivePhase } from '#src/core/terminal/terminal.types.ts';
+import { CARD_RESET_MESSAGES } from '#src/modules/setup/card-reset.messages.ts';
+import { askKeyOrigin, confirmNoBackup } from '#src/modules/setup/key-origin.ts';
+import { readPinPlan, askPassphrase } from '#src/modules/setup/setup-secrets.ts';
+import { confirmWipe, confirmOverwrite } from '#src/modules/setup/setup-confirm.ts';
+import { KEY_ONLY_CHECK, MILLISECONDS_PER_SECOND } from '#src/modules/setup/setup.constants.ts';
+import type {
+  PinPlan,
+  KeyOrigin,
+  KeySource,
+  WriteHooks,
+  SetupResult,
+  SetupChoices,
+  SetupSessionContext,
+  SetupModuleDependencies,
+} from '#src/modules/setup/setup.types.ts';
+
+/**
+ * Refuses a card that setup must not write: another card than the one selected, or firmware older than 5.7.0
+ * (EUCLEAK). A blocked admin PIN is not refused here: setup offers to wipe the card.
+ *
+ * @param {SelectableYubiKey} yubiKey - The YubiKey selected during discovery.
+ * @param {CardInfo} info - What the card in the session reports.
+ *
+ * @throws {Error} Naming the reason.
+ */
+function assertCardCanBeSetUp(yubiKey: SelectableYubiKey, info: CardInfo): void {
+  if (info.serial !== yubiKey.serial) {
+    throw new Error(SETUP_MESSAGES.keyChanged(yubiKey.readerName));
+  }
+  const oldFirmware = firmwareViolation(info);
+  if (oldFirmware !== undefined) {
+    throw new Error(oldFirmware);
+  }
+}
+
+/**
+ * Wipes the card's OpenPGP app, with signals held back so it cannot stop half way, then ends the run: setup stops and
+ * the user runs it again on the blank card.
+ *
+ * @param {Transmit} transmit - Sends one raw APDU to the card in the session.
+ * @param {SetupSessionContext} context - Random source, terminal and signal deferral.
+ *
+ * @returns {Promise<never>} Never: it always throws.
+ * @throws {Error} `CARD_RESET_MESSAGES.cardReset` once the card is wiped, or why the reset failed.
+ */
+async function wipeCard(transmit: Transmit, context: SetupSessionContext): Promise<never> {
+  context.io.stderr.write(`  ${EMOJI.step} ${CARD_RESET_MESSAGES.resetProgress}\n`);
+  await context.deferWhile(() => resetOpenPgpCard(transmit, context.random));
+  throw new Error(CARD_RESET_MESSAGES.cardReset);
+}
+
+/**
+ * Shows the blocked-PIN warning and wipes the card only if the user answers `y`.
+ *
+ * @param {Transmit} transmit - Sends one raw APDU to the card in the session.
+ * @param {Hex | undefined} address - Address of the key in the signature slot, or `undefined` for an empty slot.
+ * @param {SetupSessionContext} context - Random source, terminal and signal deferral.
+ *
+ * @returns {Promise<never>} Never: it always throws.
+ * @throws {Error} `SETUP_MESSAGES.aborted` on any answer but `y`, else as {@link wipeCard}.
+ * @throws {InputCancelledError} On Ctrl+C or Ctrl+D.
+ */
+async function offerWipe(transmit: Transmit, address: Hex | undefined, context: SetupSessionContext): Promise<never> {
+  showWipeWarning('blocked', address, context.io);
+  if (!(await confirmWipe(context.io))) {
+    throw new Error(SETUP_MESSAGES.aborted);
+  }
+  return await wipeCard(transmit, context);
+}
+
+/**
+ * Zeroes every PIN buffer of the plan.
+ *
+ * @param {PinPlan} pins - The PINs typed for this run.
+ */
+function zeroPins(pins: PinPlan): void {
+  pins.adminPin.fill(0);
+  pins.newAdminPin?.fill(0);
+  pins.newUserPin?.fill(0);
+}
+
+/**
+ * Builds what the card writer needs from the command: signal deferral and progress on stderr.
+ *
+ * @param {SetupSessionContext} context - Stderr and the signal handlers.
+ *
+ * @returns {WriteHooks} The hooks.
+ */
+function writeHooks(context: SetupSessionContext): WriteHooks {
+  return {
+    deferWhile: context.deferWhile,
+    progress: (line: string) => context.io.stderr.write(`  ${EMOJI.step} ${line}\n`),
+  };
+}
+
+/**
+ * Reads the passphrase, makes the 24-word mnemonic, derives the key from it (sealed in memory) and shows the words
+ * until the user has them on paper. The passphrase buffer and the word indices are zeroed on every path; the words
+ * never exist as a string.
+ *
+ * @param {SetupSessionContext} context - Random source and terminal.
+ *
+ * @returns {Promise<DerivedKey>} The derived key; the caller destroys it.
+ * @throws {Error} If a prompt is refused or cancelled; the derived key is then already destroyed.
+ */
+async function prepareSeedKey(context: SetupSessionContext): Promise<DerivedKey> {
+  const { io, random } = context;
+  let passphrase: Buffer | undefined;
+  let words: Uint16Array | undefined;
+  let derived: DerivedKey | undefined;
+  try {
+    passphrase = await askPassphrase('seed', io);
+    words = createMnemonic(random);
+    derived = deriveSigningKey(words, passphrase, random);
+    passphrase?.fill(0);
+    await showSeed(words, io);
+    return derived;
+  } catch (error) {
+    derived?.key.destroy();
+    throw error;
+  } finally {
+    passphrase?.fill(0);
+    words?.fill(0);
+  }
+}
+
+/**
+ * Reads the 24 words of an existing seed phrase, then its passphrase, and derives the key from them (sealed in
+ * memory). The words come first, so a phrase with a wrong checksum stops setup before the passphrase is typed. The
+ * passphrase buffer and the word indices are zeroed on every path; the words never exist as a string.
+ *
+ * @param {SetupSessionContext} context - Random source and terminal.
+ *
+ * @returns {Promise<DerivedKey>} The restored key; the caller destroys it.
+ * @throws {Error} If the phrase is invalid, or a prompt is refused or cancelled; nothing is derived then.
+ */
+async function prepareRestoredKey(context: SetupSessionContext): Promise<DerivedKey> {
+  const { io, random } = context;
+  let words: Uint16Array | undefined;
+  let passphrase: Buffer | undefined;
+  try {
+    words = await readSeedPhrase(io);
+    passphrase = await askPassphrase('restore', io);
+    return deriveSigningKey(words, passphrase, random);
+  } finally {
+    words?.fill(0);
+    passphrase?.fill(0);
+  }
+}
+
+/**
+ * Step 8 of {@link runSetupCommand}: a new seed-backed key and its paper backup, a key restored from its seed phrase,
+ * or the confirmation that a key generated on the card has no backup. Nothing is written to the card here.
+ *
+ * @param {KeyOrigin} origin - Where the user chose to make the key.
+ * @param {SetupSessionContext} context - Random source and terminal.
+ *
+ * @returns {Promise<KeySource>} The key to put on the card; a `seed` key must be destroyed by the caller.
+ * @throws {Error} If a prompt is refused or cancelled.
+ */
+async function prepareKey(origin: KeyOrigin, context: SetupSessionContext): Promise<KeySource> {
+  if (origin === 'card') {
+    await confirmNoBackup(context.io);
+    return { origin: 'card' };
+  }
+  if (origin === 'restore') {
+    return { origin, key: await prepareRestoredKey(context) };
+  }
+  return { origin, key: await prepareSeedKey(context) };
+}
+
+/**
+ * Steps 7 to 10 of {@link runSetupCommand}: the PINs, the key (a seed and its backup, or the no-backup confirmation),
+ * the write and the check. Every PIN and passphrase buffer is zeroed and a sealed key destroyed when this returns or
+ * throws.
+ *
+ * @param {Transmit} transmit - Sends one raw APDU to the card in the session.
+ * @param {SetupSessionContext} context - Random source, clock, terminal and signal handlers.
+ * @param {SlotIdentity} slot - What the card reported at the start of the session, and the key in its slot.
+ * @param {SetupChoices} choices - Where to make the key, and the settings to switch on.
+ *
+ * @returns {Promise<SetupResult>} The new key's address, the step that failed after the key or the chosen setting
+ * that reads back off (if any), and the policy items the card still misses.
+ * @throws {Error} If a prompt is refused or cancelled, a write fails before the key is on the card, the key read back
+ * is not the one setup put there, or a read fails.
+ */
+async function createAndWriteKey(
+  transmit: Transmit,
+  context: SetupSessionContext,
+  slot: SlotIdentity,
+  choices: SetupChoices,
+): Promise<SetupResult> {
+  const { origin, settings } = choices;
+  const { info } = slot;
+  const entry = await readCheckedAdminPin(transmit, info, slot.address, context.io);
+  if (entry.kind === 'blocked') {
+    return entry.warned ? await wipeCard(transmit, context) : await offerWipe(transmit, slot.address, context);
+  }
+  const pins = await readPinPlan(entry.adminPin, settings, context.io);
+  let keySource: KeySource | undefined;
+  try {
+    keySource = await prepareKey(origin, context);
+    const createdAt = Math.floor(context.now() / MILLISECONDS_PER_SECOND);
+    const plan = { settings, pins, kdf: info.kdf, keySource, createdAt, random: context.random };
+    context.io.stderr.write(
+      sectionHeading(`${EMOJI.write} ${SETUP_MESSAGES.writeTitle}`, painterFor(context.io.stderr)),
+    );
+    const { publicKey, failedStep } = await writeSetup(transmit, plan, writeHooks(context));
+    const address = publicKeyToAddress(bufferToHex(publicKey));
+    const check = await checkSetup(transmit, address, failedStep === undefined ? settings : KEY_ONLY_CHECK, origin);
+    return { address, failedStep, origin, ...check };
+  } finally {
+    zeroPins(pins);
+    if (keySource !== undefined && keySource.origin !== 'card') {
+      keySource.key.key.destroy();
+    }
+  }
+}
+
+/**
+ * Steps 3 to 10 of {@link runSetupCommand}, inside the exclusive card session.
+ *
+ * @param {Transmit} transmit - Sends one raw APDU to the card in the session.
+ * @param {SetupSessionContext} context - Random source, clock, terminal, selected key and signal handlers.
+ *
+ * @returns {Promise<SetupResult>} How the run ended once the key is on the card and checked.
+ * @throws {Error} If the card is refused, a prompt is refused or cancelled, or a write or the check fails.
+ */
+async function setUpInSession(transmit: Transmit, context: SetupSessionContext): Promise<SetupResult> {
+  const { io } = context;
+  const slot = await readSlotIdentity(transmit);
+  assertCardCanBeSetUp(context.yubiKey, slot.info);
+  if (slot.info.adminPinTriesLeft === 0) {
+    return await offerWipe(transmit, slot.address, context);
+  }
+  if (slot.address !== undefined) {
+    await confirmOverwrite(slot.address, io);
+  }
+  const origin = await askKeyOrigin(io);
+  const settings = await askSettings(slot.info, io);
+  return await createAndWriteKey(transmit, context, slot, { origin, settings });
+}
+
+/**
+ * Sets up a YubiKey for signing, with the terminal already in raw mode. The flow:
+ *
+ * 1. Discover the connected YubiKeys, read-only (an empty signature slot is a valid choice), and let the user pick one.
+ * 2. Open one exclusive session to it (setup allowlist), check it is still the same card, and refuse firmware older
+ *    than 5.7.0 or a blocked admin PIN.
+ * 3. If the slot holds a key, show its address and require the user to type `overwrite`.
+ * 4. Ask where the key comes from: on this computer from a new seed (`1`, it can be backed up), on the YubiKey (`2`,
+ *    it cannot), or restored from an existing seed phrase (`3`). There is no default.
+ * 5. Offer each setting that is not on yet (PIN valid for one signature; the KDF and touch `fixed` are set without
+ *    asking); nothing is written yet.
+ * 6. Read the admin PIN, then offer a new admin PIN and a new user PIN (each required, not asked, where needed).
+ * 7. For a new seed: read the required passphrase, make the 24-word mnemonic, derive the key (sealed in memory), and
+ *    show the words until the user types `done`, then clear the screen and the scrollback. For a restore: read the 24
+ *    words (hidden, checksum checked) and then the passphrase, and derive the key. For the YubiKey: confirm once more
+ *    that the key has no backup.
+ * 8. Write the card: PINs and KDF, the key (imported, or generated on the card; signals held back, up to 3 tries),
+ *    its fingerprint and time, settings.
+ * 9. Check the key read back from the card (a mismatch is fatal: no address), read back the chosen settings, and close
+ *    the session with a card reset.
+ * 10. Zero every PIN and passphrase buffer and destroy a sealed key, on every path that returns or throws (a signal
+ *     exit skips this).
+ *
+ * Nothing is written to the card before step 8, so a refusal or Ctrl+C until then leaves it as it was.
+ *
+ * @param {InteractivePhase} phase - The raw terminal and the installed signal handlers.
+ * @param {SetupModuleDependencies} deps - The streams, the YubiKey module, the random source and the clock.
+ *
+ * @returns {Promise<SetupResult>} How the run ended once the key is on the card and checked.
+ * @throws {Error} If no key is chosen, the card is refused, or any prompt or card command fails.
+ */
+export async function setUpYubiKey(phase: InteractivePhase, deps: SetupModuleDependencies): Promise<SetupResult> {
+  const { terminal, signalHandlers } = phase;
+  const io = { terminal, stderr: deps.stderr };
+
+  const keys = await deps.yubiKey.discoverSetupCandidates();
+  const yubiKey = await deps.yubiKey.select(keys, undefined, io);
+
+  const access = { allowlist: SETUP_COMMANDS, guard: signalHandlers.guardSession };
+  const context = { random: deps.random, now: deps.now, io, yubiKey, deferWhile: signalHandlers.deferWhile };
+  return await deps.yubiKey.withSession(yubiKey, access, (transmit) => setUpInSession(transmit, context));
+}

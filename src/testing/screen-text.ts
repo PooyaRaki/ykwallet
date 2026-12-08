@@ -1,6 +1,6 @@
-import { plainPaint } from '#src/terminal/painter.ts';
-import { EMOJI } from '#src/terminal/style.constants.ts';
-import { sectionHeading } from '#src/terminal/layout.ts';
+import { plainPaint } from '#src/core/terminal/painter.ts';
+import { EMOJI } from '#src/core/terminal/style.constants.ts';
+import { sectionHeading } from '#src/core/terminal/layout.ts';
 
 /**
  * What a visible prompt looks like on a screen without colour.

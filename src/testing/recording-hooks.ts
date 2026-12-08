@@ -1,5 +1,5 @@
-import type { Transmit } from '#src/protocol/apdu/apdu.types.ts';
-import type { WriteHooks } from '#src/features/setup/setup.types.ts';
+import type { Transmit } from '#src/core/apdu/apdu.types.ts';
+import type { WriteHooks } from '#src/modules/setup/setup.types.ts';
 import type { SignalHoldLog, RecordingHooks } from '#src/testing/testing.types.ts';
 
 /**

@@ -2,21 +2,31 @@ import { join } from 'node:path';
 import { faker } from '@faker-js/faker';
 import { globSync, readFileSync } from 'node:fs';
 import { expect, describe, test as it } from 'vitest';
-import { LAYER_RANK, SOURCE_IMPORT_PATTERN } from '#src/testing/layers.constants.ts';
+import {
+  LAYER_RANK,
+  OPEN_LAYERS,
+  GROUP_FOLDERS,
+  PUBLIC_FILE_PATTERN,
+  SOURCE_IMPORT_PATTERN,
+} from '#src/testing/layers.constants.ts';
 
 /** The `src/` folder: this test sits at its root. */
 const SOURCE_DIR: string = import.meta.dirname;
 
 /**
- * Names the layer of a source file: its top folder under `src/`, or `features/<name>` inside a feature.
+ * Names the layer of a source file: `app` for a file at the root of `src/`, `core/<name>` or `modules/<name>` inside a
+ * core or feature module, otherwise its top folder under `src/`.
  *
  * @param {string} file - Path relative to `src/`, with `/` separators.
  *
  * @returns {string} The layer name, as a key of `LAYER_RANK`.
  */
 function layerOf(file: string): string {
-  const [top = '', feature = ''] = file.split('/');
-  return top === 'features' ? `features/${feature}` : top;
+  const [top = '', name = '', ...rest] = file.split('/');
+  if (name === '') {
+    return 'app';
+  }
+  return GROUP_FOLDERS.has(top) && rest.length > 0 ? `${top}/${name}` : top;
 }
 
 /**
@@ -25,7 +35,7 @@ function layerOf(file: string): string {
  * @param {string} layer - A layer name from {@link layerOf}.
  *
  * @returns {number} Its rank; a lower rank sits lower in the dependency order.
- * @throws {Error} If the layer has no rank (a new top folder must be ranked in `LAYER_RANK` first).
+ * @throws {Error} If the layer has no rank (a new folder must be ranked in `LAYER_RANK` first).
  */
 function rankOf(layer: string): number {
   const rank = LAYER_RANK.get(layer);
@@ -36,22 +46,37 @@ function rankOf(layer: string): number {
 }
 
 /**
- * Lists the imports of one file that break the layer order.
+ * Tells whether one file may import another across layers: the target must sit lower, and unless its layer is open,
+ * the import must reach the module's public face (its `<name>.module.ts`, types, constants, schemas or text).
+ *
+ * @param {string} layer - The importing file's layer.
+ * @param {string} path - The imported file, relative to `src/`.
+ *
+ * @returns {boolean} `true` when the import breaks the layer order or reaches past the module's public face.
+ */
+function isForbidden(layer: string, path: string): boolean {
+  const target = layerOf(path);
+  if (target === layer) {
+    return false;
+  }
+  if (rankOf(target) >= rankOf(layer)) {
+    return true;
+  }
+  return !(OPEN_LAYERS.has(target) || layer === 'testing' || PUBLIC_FILE_PATTERN.test(path));
+}
+
+/**
+ * Lists the imports of one file that break the layer order or a module boundary.
  *
  * @param {string} file - The importing file, relative to `src/`.
  * @param {readonly string[]} imports - The paths it imports, relative to `src/`.
  *
- * @returns {string[]} One `file -> import` line per forbidden import; empty when the file follows the order.
+ * @returns {string[]} One `file -> import` line per forbidden import; empty when the file follows the rules.
  * @throws {Error} If the file or an import sits in a layer without a rank.
  */
 function violations(file: string, imports: readonly string[]): string[] {
   const layer = layerOf(file);
-  return imports
-    .filter((path) => {
-      const target = layerOf(path);
-      return target !== layer && rankOf(target) >= rankOf(layer);
-    })
-    .map((path) => `${file} -> ${path}`);
+  return imports.filter((path) => isForbidden(layer, path)).map((path) => `${file} -> ${path}`);
 }
 
 /**
@@ -70,24 +95,41 @@ function sourceImports(): Map<string, string[]> {
 }
 
 describe('layers', () => {
-  it('keeps every import in the same or a lower layer', () => {
+  it('keeps every import in the same or a lower layer, through the public face of a module', () => {
     const imports = sourceImports();
     expect(imports.size).toBeGreaterThan(0);
     expect([...imports].flatMap(([file, paths]) => violations(file, paths))).toEqual([]);
   });
 
-  it('refuses an import from a higher layer, the other feature or the test helpers', () => {
+  it('refuses an import from a higher layer, another feature module or the test helpers', () => {
     const module = faker.system.commonFileName('ts');
-    expect(violations(`protocol/${module}`, [`device/${module}`])).toHaveLength(1);
-    expect(violations(`features/setup/${module}`, [`features/sign/${module}`])).toHaveLength(1);
-    expect(violations(`features/address/${module}`, [`features/sign/${module}`])).toHaveLength(1);
-    expect(violations(`device/${module}`, [`testing/${module}`])).toHaveLength(1);
+    expect(violations(`core/apdu/${module}`, ['core/yubikey/yubikey.module.ts'])).toHaveLength(1);
+    expect(violations(`modules/setup/${module}`, ['modules/sign/sign.module.ts'])).toHaveLength(1);
+    expect(violations(`modules/address/${module}`, ['modules/sign/sign.types.ts'])).toHaveLength(1);
+    expect(violations(`core/yubikey/${module}`, [`testing/${module}`])).toHaveLength(1);
+    expect(violations(module, [`testing/${module}`])).toHaveLength(1);
   });
 
-  it('allows an import from the same or a lower layer', () => {
+  it('refuses an import that reaches past the public face of a lower module', () => {
     const module = faker.system.commonFileName('ts');
-    const imports = [`features/sign/${module}`, `features/common/${module}`, `shared/${module}`];
-    expect(violations(`features/sign/${module}`, imports)).toEqual([]);
+    expect(violations(`modules/sign/${module}`, [`core/yubikey/${module}`])).toHaveLength(1);
+    expect(violations('app.module.ts', [`core/pcsc/${module}`, `modules/setup/${module}`])).toHaveLength(2);
+  });
+
+  it('allows the same module, the public face of a lower one, and any file of a library', () => {
+    const module = faker.system.commonFileName('ts');
+    const imports = [
+      `modules/sign/${module}`,
+      `modules/sign/safe/${module}`,
+      'core/yubikey/yubikey.module.ts',
+      'core/yubikey/yubikey.types.ts',
+      `core/apdu/${module}`,
+      `core/terminal/${module}`,
+      `shared/${faker.system.directoryPath().slice(1)}/${module}`,
+    ];
+    expect(violations(`modules/sign/${module}`, imports)).toEqual([]);
+    expect(violations(`testing/${module}`, [`core/yubikey/${module}`])).toEqual([]);
+    expect(violations('app.module.ts', ['modules/sign/sign.module.ts', 'cli/cli.module.ts'])).toEqual([]);
   });
 
   it('refuses a folder that has no rank', () => {

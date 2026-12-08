@@ -1,0 +1,81 @@
+// The `yksafe setup` command. Read `runSetupCommand` (at the bottom) first: it lists the whole flow, step by step.
+import { drawBox } from '#src/core/terminal/layout.ts';
+import { painterFor } from '#src/core/terminal/painter.ts';
+import { EMOJI } from '#src/core/terminal/style.constants.ts';
+import { setUpYubiKey } from '#src/modules/setup/setup.service.ts';
+import type { CommandIo } from '#src/core/terminal/terminal.types.ts';
+import { SETUP_MESSAGES } from '#src/modules/setup/setup.messages.ts';
+import { runCommand, withRawTerminal } from '#src/core/terminal/command-runner.ts';
+import type { SetupResult, SetupModuleDependencies } from '#src/modules/setup/setup.types.ts';
+
+/**
+ * Describes what went wrong after the key reached the card: a write that failed, or a chosen setting that reads back
+ * off.
+ *
+ * @param {SetupResult} result - How the run ended.
+ *
+ * @returns {string | undefined} The message, with what to do about it, or `undefined` when nothing went wrong.
+ */
+function problemAfterKey(result: SetupResult): string | undefined {
+  if (result.failedStep !== undefined) {
+    return SETUP_MESSAGES.stoppedAfterKey(
+      SETUP_MESSAGES.writeStep[result.failedStep].name,
+      SETUP_MESSAGES.failedStepAdvice[result.failedStep],
+    );
+  }
+  if (result.settingOff !== undefined) {
+    return SETUP_MESSAGES.settingNotOn(result.settingOff);
+  }
+  return undefined;
+}
+
+/**
+ * Prints the address in a box on stderr and bare on stdout, then on stderr the Safe owner note (only when nothing went wrong) and the policy items
+ * the card still misses.
+ *
+ * @param {SetupResult} result - How the run ended.
+ * @param {CommandIo} deps - Provides stdout and stderr.
+ *
+ * @throws {Error} Naming the failed step or the setting that reads back off, if there is one.
+ */
+function reportResult(result: SetupResult, deps: CommandIo): void {
+  const paint = painterFor(deps.stderr);
+  const lines = ['', `  ${paint(result.address, 'value')}  `, ''];
+  deps.stderr.write(
+    `\n${drawBox(lines, { title: `${EMOJI.party} ${SETUP_MESSAGES.addressTitle}`, role: 'success' }, paint)}`,
+  );
+  deps.stdout.write(`${result.address}\n`);
+  const problem = problemAfterKey(result);
+  if (problem === undefined) {
+    deps.stderr.write(`${paint(`${EMOJI.safe} ${SETUP_MESSAGES.safeOwnerNote[result.origin]}`, 'success')}\n`);
+  }
+  for (const gap of result.policyGaps) {
+    deps.stderr.write(`${paint(`${EMOJI.alert} ${SETUP_MESSAGES.policyReminder(gap)}`, 'warning')}\n`);
+  }
+  if (problem !== undefined) {
+    throw new Error(problem);
+  }
+}
+
+/**
+ * The `yksafe setup` command: refuses any argument and a redirected stderr, runs {@link setUpYubiKey} with the
+ * terminal in raw mode, then prints the address to stdout, and on stderr the Safe owner note and any `yksafe sign`
+ * policy item still off. If a write after the key step failed, or a chosen setting reads back off, an `Error:` line
+ * names it instead of the note, and the exit code is 1. Prompts, progress and errors go to stderr.
+ *
+ * @param {readonly string[]} args - The arguments after `setup`.
+ * @param {SetupModuleDependencies} deps - The streams, signals, the YubiKey module, the random source and the clock.
+ *
+ * @returns {Promise<number>} The exit code: 0 on success, 1 on any error or refusal, 130 if the user cancelled.
+ */
+export async function runSetupCommand(args: readonly string[], deps: SetupModuleDependencies): Promise<number> {
+  return await runCommand(deps.stderr, async () => {
+    if (args.length > 0) {
+      throw new Error(SETUP_MESSAGES.usage);
+    }
+    if (deps.stderr.isTTY !== true) {
+      throw new Error(SETUP_MESSAGES.stderrRedirected);
+    }
+    reportResult(await withRawTerminal(deps, (phase) => setUpYubiKey(phase, deps)), deps);
+  });
+}

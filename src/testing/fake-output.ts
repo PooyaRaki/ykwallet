@@ -1,4 +1,4 @@
-import type { TerminalOutput } from '#src/terminal/terminal.types.ts';
+import type { TerminalOutput } from '#src/core/terminal/terminal.types.ts';
 
 /** A terminal sink that records what was written, as text and as the byte chunks themselves. */
 export class FakeOutput implements TerminalOutput {

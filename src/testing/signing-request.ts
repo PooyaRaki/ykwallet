@@ -1,10 +1,10 @@
 import type { Address } from 'viem';
 import { fakeAddress } from '#src/testing/faker.ts';
 import { transactionJson } from '#src/testing/safe-tx-fixture.ts';
-import type { SigningRequest } from '#src/features/sign/safe/safe.types.ts';
-import { parseSigningRequest } from '#src/features/sign/safe/safe-transaction.ts';
-import { describeTransaction } from '#src/features/sign/safe/transaction-display.ts';
-import { MULTISEND_DEPLOYMENTS } from '#src/features/sign/safe/multisend-deployments.constants.ts';
+import type { SigningRequest } from '#src/modules/sign/safe/safe.types.ts';
+import { parseSigningRequest } from '#src/modules/sign/safe/safe-transaction.ts';
+import { describeTransaction } from '#src/modules/sign/safe/transaction-display.ts';
+import { MULTISEND_DEPLOYMENTS } from '#src/modules/sign/safe/multisend-deployments.constants.ts';
 
 /**
  * Builds a signing request from fixture overrides, through the parser `yksafe sign` uses (and so its DELEGATECALL

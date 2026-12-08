@@ -115,7 +115,7 @@ jobs:
         run: yarn install --immutable
 
       - name: Bind the system PC/SC library
-        run: yarn vitest run src/device/pcsc/pcsc-library.system.test.ts
+        run: yarn vitest run src/core/pcsc/pcsc-library.system.test.ts
 
       - name: Pack
         uses: ./.github/actions/pack

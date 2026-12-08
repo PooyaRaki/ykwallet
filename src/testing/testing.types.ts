@@ -1,12 +1,12 @@
 import type { Hex, Address } from 'viem';
+import type { Transmit } from '#src/core/apdu/apdu.types.ts';
 import type { FakeReader } from '#src/testing/fake-reader.ts';
 import type { FakeContext } from '#src/testing/fake-context.ts';
 import type { FakeSignals } from '#src/testing/fake-signals.ts';
-import type { Transmit } from '#src/protocol/apdu/apdu.types.ts';
 import type { FakeTerminal } from '#src/testing/fake-terminal.ts';
-import type { WriteHooks } from '#src/features/setup/setup.types.ts';
+import type { WriteHooks } from '#src/modules/setup/setup.types.ts';
+import type { KdfParameters } from '#src/core/openpgp/card.types.ts';
 import type { RandomBytes } from '#src/shared/secrets/random.types.ts';
-import type { KdfParameters } from '#src/protocol/openpgp/card.types.ts';
 
 /** The transaction JSON, as JSON values. */
 export type TransactionJson = Record<string, unknown>;
@@ -196,4 +196,12 @@ export interface SignalHoldLog {
   readonly transmit: Transmit;
   /** APDU headers (CLA INS P1 P2, upper-case hex), `signals held` and `signals handled`, in the order they happened. */
   readonly events: string[];
+}
+
+/** The two fields of `package.json` the CLI reads. */
+export interface FakePackageJson {
+  /** The package version, semantic. */
+  readonly version: string;
+  /** The supported Node.js, written `>=major.minor.patch`. */
+  readonly engines: { readonly node: string };
 }

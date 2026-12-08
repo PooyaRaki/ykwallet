@@ -1,0 +1,40 @@
+import { displayWidth } from '#src/core/terminal/display-width.ts';
+import type { Paint, BoxOptions } from '#src/core/terminal/style.types.ts';
+import { BOX, HEADING_WIDTH } from '#src/core/terminal/style.constants.ts';
+
+/**
+ * Draws a section heading: a rule with the title in it, on its own line after a blank one.
+ *
+ * @param {string} title - The section title, usually starting with an emoji.
+ * @param {Paint} paint - Colours the rule.
+ *
+ * @returns {string} The heading, starting and ending with a newline.
+ */
+export function sectionHeading(title: string, paint: Paint): string {
+  const head = `${BOX.horizontal.repeat(2)} ${title} `;
+  const rule = BOX.horizontal.repeat(Math.max(2, HEADING_WIDTH - displayWidth(head)));
+  return `\n${paint(`${head}${rule}`, 'heading')}\n`;
+}
+
+/**
+ * Draws a rounded box around lines, one space of padding on each side, as wide as the widest line or the title.
+ * Widths are measured on screen, so painted text and emojis keep the right border straight.
+ *
+ * @param {readonly string[]} lines - The content, one entry per line; already printable and painted.
+ * @param {BoxOptions} options - The title and the colour of the border.
+ * @param {Paint} paint - Colours the border.
+ *
+ * @returns {string} The box, ending with a newline.
+ */
+export function drawBox(lines: readonly string[], options: BoxOptions, paint: Paint): string {
+  const titleWidth = options.title === undefined ? 0 : displayWidth(options.title) + 2;
+  const inner = Math.max(titleWidth, ...lines.map(displayWidth));
+  const title = options.title === undefined ? '' : ` ${options.title} `;
+  const top = `${BOX.topLeft}${BOX.horizontal}${title}${BOX.horizontal.repeat(inner + 1 - displayWidth(title))}${BOX.topRight}`;
+  const rows = lines.map(
+    (line) =>
+      `${paint(BOX.vertical, options.role)} ${line}${' '.repeat(inner - displayWidth(line))} ${paint(BOX.vertical, options.role)}`,
+  );
+  const bottom = `${BOX.bottomLeft}${BOX.horizontal.repeat(inner + 2)}${BOX.bottomRight}`;
+  return `${[paint(top, options.role), ...rows, paint(bottom, options.role)].join('\n')}\n`;
+}

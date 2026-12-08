@@ -2,13 +2,13 @@ import { faker } from '@faker-js/faker';
 import { publicKeyToAddress } from 'viem/accounts';
 import { hexBytes } from '#src/testing/hex-bytes.ts';
 import { expect, describe, test as it } from 'vitest';
-import { readCardInfo } from '#src/device/card-info.ts';
 import { bufferToHex } from '#src/shared/encoding/hex.ts';
+import { readCardInfo } from '#src/core/card/card-info.ts';
 import { fakeSetupCard } from '#src/testing/fake-setup-card.ts';
-import { readSlotIdentity } from '#src/device/yubikey-discovery.ts';
+import { readSlotIdentity } from '#src/core/card/card-identity.ts';
+import { createKdfDo, derivePinVerifier } from '#src/core/openpgp/kdf.ts';
+import { DEFAULT_ADMIN_PIN } from '#src/core/openpgp/openpgp.constants.ts';
 import { fakeBytes, fakeNewPin, fakePublicKey } from '#src/testing/faker.ts';
-import { createKdfDo, derivePinVerifier } from '#src/protocol/openpgp/kdf.ts';
-import { DEFAULT_ADMIN_PIN } from '#src/protocol/openpgp/openpgp.constants.ts';
 
 /**
  * Encodes a short APDU with command data.

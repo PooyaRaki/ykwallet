@@ -1,6 +1,6 @@
 import { EventEmitter } from 'node:events';
-import type { WorkerHandle } from '#src/device/pcsc/worker-port.types.ts';
-import type { PcscRequest } from '#src/device/pcsc/pcsc-messages.types.ts';
+import type { WorkerHandle } from '#src/core/pcsc/worker-port.types.ts';
+import type { PcscRequest } from '#src/core/pcsc/pcsc-messages.types.ts';
 
 /** A stand-in for a `node:worker_threads` `Worker`: records what is posted, and emits on command. */
 export class FakeWorkerHandle extends EventEmitter implements WorkerHandle {

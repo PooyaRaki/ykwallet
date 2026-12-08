@@ -1,4 +1,5 @@
 import { HEX_RADIX } from '#src/shared/encoding/encoding.constants.ts';
+
 /**
  * Builds a character from its code point (a lone surrogate stays a single UTF-16 unit).
  *

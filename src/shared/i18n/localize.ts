@@ -1,7 +1,7 @@
 import process from 'node:process';
-import type { Locale, Catalog, LocaleEnvironment } from '#src/shared/i18n/i18n.types.ts';
 import { localeSchema } from '#src/shared/i18n/i18n.schemas.ts';
 import { LOCALE_VARIABLES } from '#src/shared/i18n/i18n.constants.ts';
+import type { Locale, Catalog, LocaleEnvironment } from '#src/shared/i18n/i18n.types.ts';
 
 /**
  * Finds the locale name the messages follow: the first of `LC_ALL`, `LC_MESSAGES` and `LANG` that is set and not

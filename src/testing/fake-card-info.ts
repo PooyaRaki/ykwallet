@@ -1,5 +1,5 @@
 import { faker } from '@faker-js/faker';
-import type { CardInfo } from '#src/device/yubikey.types.ts';
+import type { CardInfo } from '#src/core/card/card.types.ts';
 import { fakeBytes, fakeSerial, fakeVersion } from '#src/testing/faker.ts';
 
 /**

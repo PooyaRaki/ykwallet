@@ -1,21 +1,17 @@
 import { hexBytes } from '#src/testing/hex-bytes.ts';
 import { secp256k1 } from '@noble/curves/secp256k1.js';
-import { parseKdfDo } from '#src/protocol/openpgp/card-data.ts';
-import { readTlvSequence } from '#src/protocol/apdu/ber-tlv.ts';
-import type { Transmit } from '#src/protocol/apdu/apdu.types.ts';
-import { derivePinVerifier } from '#src/protocol/openpgp/kdf.ts';
-import { SETUP_COMMANDS } from '#src/protocol/apdu/apdu.constants.ts';
-import { assertAllowedApdu } from '#src/protocol/apdu/apdu-allowlist.ts';
+import { parseKdfDo } from '#src/core/openpgp/card-data.ts';
+import { readTlvSequence } from '#src/core/apdu/ber-tlv.ts';
+import type { Transmit } from '#src/core/apdu/apdu.types.ts';
+import { derivePinVerifier } from '#src/core/openpgp/kdf.ts';
+import { SETUP_COMMANDS } from '#src/core/apdu/apdu.constants.ts';
+import { assertAllowedApdu } from '#src/core/apdu/apdu-allowlist.ts';
 import { fakeBytes, fakeNewPin, fakeSerial } from '#src/testing/faker.ts';
+import { KDF_TAG, FINGERPRINT_LENGTH } from '#src/core/openpgp/card.constants.ts';
 import { applicationRelatedData } from '#src/testing/application-related-data.ts';
 import { terminate, answerTerminated } from '#src/testing/fake-setup-card-reset.ts';
-import { KDF_TAG, FINGERPRINT_LENGTH } from '#src/protocol/openpgp/card.constants.ts';
 import { FAKE_PIN_TRIES, FAKE_CARD_RESPONSE } from '#src/testing/testing.constants.ts';
-import {
-  DEFAULT_ADMIN_PIN,
-  SECP256K1_KEY_BYTES,
-  SECP256K1_ATTRIBUTES,
-} from '#src/protocol/openpgp/openpgp.constants.ts';
+import { DEFAULT_ADMIN_PIN, SECP256K1_KEY_BYTES, SECP256K1_ATTRIBUTES } from '#src/core/openpgp/openpgp.constants.ts';
 import type {
   FakeSetupCard,
   FakeSetupCardModel,

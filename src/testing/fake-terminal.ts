@@ -1,7 +1,7 @@
 import { EventEmitter } from 'node:events';
 import { FakeOutput } from '#src/testing/fake-output.ts';
 import { PROMPT_END } from '#src/testing/testing.constants.ts';
-import type { TerminalInput } from '#src/terminal/terminal.types.ts';
+import type { TerminalInput } from '#src/core/terminal/terminal.types.ts';
 
 /**
  * A fake TTY stdin that records raw-mode switches and lets tests type keystrokes. Scripted keystrokes are typed

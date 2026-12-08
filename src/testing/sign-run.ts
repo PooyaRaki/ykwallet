@@ -4,9 +4,10 @@ import { FakeContext } from '#src/testing/fake-context.ts';
 import { FakeSignals } from '#src/testing/fake-signals.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import type { FakeReader } from '#src/testing/fake-reader.ts';
-import type { PcscFactory } from '#src/device/yubikey.types.ts';
 import type { Run, RunFakes } from '#src/testing/testing.types.ts';
-import { runSignCommand } from '#src/features/sign/sign-command.ts';
+import { createSignModule } from '#src/modules/sign/sign.module.ts';
+import type { PcscFactory } from '#src/core/pcsc/pcsc-context.types.ts';
+import { createYubiKeyModule } from '#src/core/yubikey/yubikey.module.ts';
 import { timing, signatureLine } from '#src/testing/testing.constants.ts';
 
 /**
@@ -60,15 +61,13 @@ export async function runSign(
   }
   const stdout = new FakeOutput();
   const { factory, contexts } = fakePcsc(...readerSets);
-  const exitCode = await runSignCommand({
-    args,
+  const exitCode = await createSignModule({
     terminal,
     stdout,
     stderr: terminal.screen,
     signals,
-    createPcscContext: factory,
-    timing,
-  });
+    yubiKey: createYubiKeyModule({ createPcscContext: factory, timing }),
+  }).run(args);
   return { exitCode, stdout: stdout.text, stderr: terminal.screen.text, terminal, contexts, signals };
 }
 

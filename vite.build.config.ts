@@ -1,4 +1,4 @@
-// Vite builds the published package: src/bin/yksafe.ts and the PC/SC worker become plain ES modules in dist/, flat,
+// Vite builds the published package: src/main.ts and the PC/SC worker become plain ES modules in dist/, flat,
 // unminified and with source maps, so the code users run reads like the reviewed source. Every runtime dependency and
 // every Node builtin stays an import, installed from npm as a normal dependency, never inlined.
 import { defineConfig } from 'vite';
@@ -9,7 +9,7 @@ import packageJson from './package.json' with { type: 'json' };
 /** The runtime dependencies, which the bundle imports instead of inlining. */
 const DEPENDENCIES: readonly string[] = Object.keys(packageJson.dependencies);
 
-/** The absolute path of this package's `package.json`, which `src/bin/yksafe.ts` imports for its version. */
+/** The absolute path of this package's `package.json`, which `src/main.ts` imports for its version. */
 const PACKAGE_JSON_PATH: string = resolve(import.meta.dirname, 'package.json');
 
 /** The module id the `package.json` import is bundled as: the version and the supported Node.js only. */
@@ -68,7 +68,7 @@ const config: UserConfig = defineConfig({
     sourcemap: true,
     target: 'node26',
     rolldownOptions: {
-      input: { yksafe: 'src/bin/yksafe.ts', 'pcsc-worker': 'src/device/pcsc/pcsc-worker.ts' },
+      input: { yksafe: 'src/main.ts', 'pcsc-worker': 'src/core/pcsc/pcsc-worker.ts' },
       external: isExternal,
       output: {
         format: 'es',

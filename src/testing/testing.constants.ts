@@ -1,4 +1,4 @@
-import { READ_COMMANDS } from '#src/protocol/apdu/apdu.constants.ts';
+import { READ_COMMANDS } from '#src/core/apdu/apdu.constants.ts';
 
 export const LOWER_CASE_HEX_LETTER = /[a-f]/u;
 

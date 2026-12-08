@@ -1,4 +1,5 @@
 import type { Frame } from '#src/shared/validation/json-keys.types.ts';
+
 /**
  * Finds the end of the string literal starting at `start` (a `"`), skipping escaped characters.
  *
