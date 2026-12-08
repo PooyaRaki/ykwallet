@@ -1,11 +1,10 @@
 import { expect, describe, test as it } from 'vitest';
 import { parseWith } from '#src/shared/validation/validation.ts';
-import { multiSendData } from '#src/testing/multisend-fixture.ts';
-import { transactionJson } from '#src/testing/safe-tx-fixture.ts';
 import { fakeHash, fakeMultiSendAddress } from '#src/testing/faker.ts';
 import type { SafeTransaction } from '#src/modules/sign/safe/safe.types.ts';
 import { safeTransactionSchema } from '#src/modules/sign/safe/safe.schemas.ts';
 import { concat, toBytes, type Hex, keccak256, encodeAbiParameters } from 'viem';
+import { multiSendData, transactionJson } from '#src/testing/safe-tx-fixture.ts';
 import { computeSafeTxHash, parseSigningRequest } from '#src/modules/sign/safe/safe-transaction.ts';
 import { NONCE, RECIPIENT, SAFE_ADDRESS, TRANSFER_DATA } from '#src/testing/safe-tx-fixture.constants.ts';
 

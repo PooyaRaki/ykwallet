@@ -1,7 +1,6 @@
 import { styleText } from 'node:util';
-import { STYLE_FORMAT } from '#src/core/terminal/style.constants.ts';
-import type { TextOutput } from '#src/core/terminal/terminal.types.ts';
-import type { Paint, StyleRole } from '#src/core/terminal/style.types.ts';
+import { STYLE_FORMAT } from '#src/core/terminal/terminal.constants.ts';
+import type { Paint, StyleRole, TextOutput } from '#src/core/terminal/terminal.types.ts';
 
 /**
  * Colours text by its role with escape codes, whatever the stream.
@@ -36,4 +35,15 @@ export function plainPaint(text: string): string {
  */
 export function painterFor(output: TextOutput): Paint {
   return output.hasColors?.() === true ? colorPaint : plainPaint;
+}
+
+/**
+ * Writes one line in the colour of its role, when the output shows colour.
+ *
+ * @param {TextOutput} output - Where the line is written.
+ * @param {string} text - The line, without its newline; untrusted text must go through `toPrintable` first.
+ * @param {StyleRole} role - What the line means.
+ */
+export function writeLine(output: TextOutput, text: string, role: StyleRole): void {
+  output.write(`${painterFor(output)(text, role)}\n`);
 }

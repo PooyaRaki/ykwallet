@@ -19,3 +19,11 @@ export interface DerivedKey {
   /** The 65-byte uncompressed public key (0x04 prefix). */
   publicKey: Buffer;
 }
+
+/** The two scalars of an ECDSA signature, as 32-byte hex strings without a `0x` prefix. */
+export interface SignatureScalars {
+  /** The `r` scalar. */
+  readonly r: string;
+  /** The `s` scalar. */
+  readonly s: string;
+}

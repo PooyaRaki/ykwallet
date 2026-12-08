@@ -1,7 +1,7 @@
 import { toPrintable } from '#src/shared/text/printable.ts';
-import { EMOJI } from '#src/core/terminal/style.constants.ts';
 import { sectionHeading } from '#src/core/terminal/layout.ts';
-import type { Paint } from '#src/core/terminal/style.types.ts';
+import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
+import type { Paint } from '#src/core/terminal/terminal.types.ts';
 import { SAFE_MESSAGES } from '#src/modules/sign/safe/safe.messages.ts';
 import { HEX_CHARS_PER_BYTE } from '#src/shared/encoding/encoding.constants.ts';
 import { size, slice, type Hex, formatEther, zeroAddress, type Address, isAddressEqual } from 'viem';

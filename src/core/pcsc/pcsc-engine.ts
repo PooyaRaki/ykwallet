@@ -1,23 +1,43 @@
-import { pcscError } from '#src/core/pcsc/pcsc-error.ts';
 import { PCSC_MESSAGES } from '#src/core/pcsc/pcsc.messages.ts';
-import type { PcscNative, ConnectedCard } from '#src/core/pcsc/pcsc.types.ts';
-import type { PcscRequest, PcscWorkerMessage } from '#src/core/pcsc/pcsc-messages.types.ts';
+import { HEX_RADIX } from '#src/shared/encoding/encoding.constants.ts';
+import type {
+  PcscNative,
+  KnownReader,
+  PcscRequest,
+  ConnectedCard,
+  PcscWorkerMessage,
+} from '#src/core/pcsc/pcsc.types.ts';
 import {
   SCARD_S_SUCCESS,
+  SCARD_CODE_NAMES,
   SCARD_LEAVE_CARD,
   SCARD_STATE_MASK,
   SCARD_E_NO_SERVICE,
   SCARD_STATE_CHANGED,
   SCARD_STATE_UNAWARE,
+  STATUS_CODE_HEX_DIGITS,
   SCARD_E_SERVICE_STOPPED,
+  SCARD_W_SECURITY_VIOLATION,
 } from '#src/core/pcsc/pcsc.constants.ts';
 
-/** What the engine knows about one reader. */
-interface KnownReader {
-  /** The full `dwEventState` last reported, passed back as the next `dwCurrentState`. */
-  state: number;
-  /** False once the main thread closed the reader: its status is no longer reported. */
-  watched: boolean;
+/**
+ * Turns a failing PC/SC status code into an error a user can act on.
+ *
+ * @param {number} code - The status code, unsigned 32-bit.
+ * @param {string} operation - The PC/SC function that returned it, e.g. `SCardConnect`.
+ *
+ * @returns {Error} How to start the service, why access was denied, or the operation with the code's name (or hex).
+ */
+export function pcscError(code: number, operation: string): Error {
+  if (code === SCARD_E_NO_SERVICE || code === SCARD_E_SERVICE_STOPPED) {
+    return new Error(PCSC_MESSAGES.noService);
+  }
+  if (code === SCARD_W_SECURITY_VIOLATION) {
+    return new Error(PCSC_MESSAGES.securityViolation);
+  }
+  const name =
+    SCARD_CODE_NAMES.get(code) ?? `0x${code.toString(HEX_RADIX).toUpperCase().padStart(STATUS_CODE_HEX_DIGITS, '0')}`;
+  return new Error(PCSC_MESSAGES.failed(operation, name));
 }
 
 /**

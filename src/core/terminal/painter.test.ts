@@ -2,10 +2,10 @@ import { faker } from '@faker-js/faker';
 import { stripVTControlCharacters } from 'node:util';
 import { expect, describe, test as it } from 'vitest';
 import { FakeOutput } from '#src/testing/fake-output.ts';
-import type { StyleRole } from '#src/core/terminal/style.types.ts';
 import { FakeColorOutput } from '#src/testing/fake-color-output.ts';
-import { STYLE_FORMAT } from '#src/core/terminal/style.constants.ts';
+import type { StyleRole } from '#src/core/terminal/terminal.types.ts';
 import { painterFor, plainPaint } from '#src/core/terminal/painter.ts';
+import { STYLE_FORMAT } from '#src/core/terminal/terminal.constants.ts';
 
 /**
  * Picks a random style role.

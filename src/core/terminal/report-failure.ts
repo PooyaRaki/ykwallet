@@ -1,9 +1,8 @@
-import { painterFor } from '#src/core/terminal/painter.ts';
+import { writeLine } from '#src/core/terminal/painter.ts';
 import { toPrintable } from '#src/shared/text/printable.ts';
-import { EMOJI } from '#src/core/terminal/style.constants.ts';
 import { errorMessage } from '#src/shared/text/error-message.ts';
-import { EXIT_CODE } from '#src/core/terminal/terminal.constants.ts';
 import type { TextOutput } from '#src/core/terminal/terminal.types.ts';
+import { EMOJI, EXIT_CODE } from '#src/core/terminal/terminal.constants.ts';
 import { TERMINAL_MESSAGES } from '#src/core/terminal/terminal.messages.ts';
 import { InputCancelledError } from '#src/core/terminal/input-cancelled-error.ts';
 
@@ -29,11 +28,10 @@ function isCancellation(error: unknown): boolean {
  */
 export function reportFailure(error: unknown, stderr: TextOutput): number {
   const message = toPrintable(errorMessage(error).replaceAll(/\s*\n\s*/gu, ' '));
-  const paint = painterFor(stderr);
   if (isCancellation(error)) {
-    stderr.write(`${paint(message, 'muted')}\n`);
+    writeLine(stderr, message, 'muted');
     return EXIT_CODE.CANCELLED;
   }
-  stderr.write(`${paint(`${EMOJI.error} ${TERMINAL_MESSAGES.errorPrefix}${message}`, 'danger')}\n`);
+  writeLine(stderr, `${EMOJI.error} ${TERMINAL_MESSAGES.errorPrefix}${message}`, 'danger');
   return EXIT_CODE.FAILURE;
 }

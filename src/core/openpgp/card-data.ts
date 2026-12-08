@@ -3,7 +3,7 @@ import { assertKdfWithinCap } from '#src/core/openpgp/kdf.ts';
 import { parseWith } from '#src/shared/validation/validation.ts';
 import { OPENPGP_MESSAGES } from '#src/core/openpgp/openpgp.messages.ts';
 import { findTlvValue, readTlvSequence } from '#src/core/apdu/ber-tlv.ts';
-import type { PwStatus, TouchPolicy, KdfParameters } from '#src/core/openpgp/card.types.ts';
+import type { PwStatus, TouchPolicy, KdfParameters } from '#src/core/openpgp/openpgp.types.ts';
 import { pwStatusSchema, aidSerialSchema, iteratedSaltedS2kSchema } from '#src/core/openpgp/openpgp.schemas.ts';
 import {
   KDF_TAG,
@@ -14,7 +14,7 @@ import {
   FINGERPRINT_LENGTH,
   FINGERPRINTS_LENGTH,
   TOUCH_POLICY_BY_UIF,
-} from '#src/core/openpgp/card.constants.ts';
+} from '#src/core/openpgp/openpgp.constants.ts';
 
 /**
  * Checks whether a TLV value is the single byte `expected`.

@@ -2,9 +2,8 @@ import { faker } from '@faker-js/faker';
 import { expect, describe, test as it } from 'vitest';
 import { FakeReader } from '#src/testing/fake-reader.ts';
 import { SETUP_MESSAGES } from '#src/modules/setup/setup.messages.ts';
-import { blockingOnWrongAdminPin } from '#src/testing/blocking-transmit.ts';
+import { blockingOnWrongAdminPin } from '#src/testing/fake-transmits.ts';
 import { runSetup, errorLines, cardInReader } from '#src/testing/setup-run.ts';
-import { CARD_RESET_MESSAGES } from '#src/modules/setup/card-reset.messages.ts';
 import { fakeNewPin, fakePublicKey, fakeReaderName } from '#src/testing/faker.ts';
 
 const TERMINATE = '00E60000';
@@ -31,9 +30,9 @@ describe('runSetupCommand final admin PIN try', () => {
     const { exitCode, stdout, stderr } = await runSetup([], [[reader]], typed);
     expect(exitCode).toBe(1);
     expect(stdout).toBe('');
-    expect(errorLines(stderr)).toEqual([`Error: ${CARD_RESET_MESSAGES.cardReset}`]);
-    expect(stderr.indexOf(CARD_RESET_MESSAGES.wipeWarningTitle.lastTry)).toBeGreaterThanOrEqual(0);
-    expect(stderr.indexOf(CARD_RESET_MESSAGES.wipeWarningTitle.lastTry)).toBeLessThan(
+    expect(errorLines(stderr)).toEqual([`Error: ${SETUP_MESSAGES.cardReset}`]);
+    expect(stderr.indexOf(SETUP_MESSAGES.wipeWarningTitle.lastTry)).toBeGreaterThanOrEqual(0);
+    expect(stderr.indexOf(SETUP_MESSAGES.wipeWarningTitle.lastTry)).toBeLessThan(
       stderr.indexOf(SETUP_MESSAGES.adminPinPrompt),
     );
     expect(card.state).toMatchObject({ publicKey: undefined, adminPinTries: 3, userPinTries: 3 });
@@ -56,8 +55,8 @@ describe('runSetupCommand final admin PIN try', () => {
     expect(first.exitCode).toBe(130);
     const again = new FakeReader(fakeReaderName(), { card });
     const second = await runSetup([], [[again]], [...UNTIL_ADMIN_PIN, '\u0003']);
-    expect(second.stderr.indexOf(CARD_RESET_MESSAGES.wipeWarningTitle.lastTry)).toBeGreaterThanOrEqual(0);
-    expect(second.stderr.indexOf(CARD_RESET_MESSAGES.wipeWarningTitle.lastTry)).toBeLessThan(
+    expect(second.stderr.indexOf(SETUP_MESSAGES.wipeWarningTitle.lastTry)).toBeGreaterThanOrEqual(0);
+    expect(second.stderr.indexOf(SETUP_MESSAGES.wipeWarningTitle.lastTry)).toBeLessThan(
       second.stderr.indexOf(SETUP_MESSAGES.adminPinPrompt),
     );
   });
@@ -71,7 +70,7 @@ describe('runSetupCommand admin PIN blocked without the warning', () => {
     const typed = ['y\r', 'overwrite\r', '1\r', 'n\r', wrongAdminPin(card.adminPin), 'n\r'];
     const { exitCode, stderr } = await runSetup([], [[reader]], typed);
     expect(exitCode).toBe(1);
-    expect(stderr).toContain(CARD_RESET_MESSAGES.wipeWarningTitle.blocked);
+    expect(stderr).toContain(SETUP_MESSAGES.wipeWarningTitle.blocked);
     expect(errorLines(stderr)).toEqual([`Error: ${SETUP_MESSAGES.aborted}`]);
     expect(card.headers).not.toContain(TERMINATE);
     expect(card.state.publicKey).toEqual(publicKey);
@@ -83,7 +82,7 @@ describe('runSetupCommand admin PIN blocked without the warning', () => {
     const typed = ['y\r', 'overwrite\r', '1\r', 'n\r', wrongAdminPin(card.adminPin), 'y\r'];
     const { exitCode, stderr } = await runSetup([], [[reader]], typed);
     expect(exitCode).toBe(1);
-    expect(errorLines(stderr)).toEqual([`Error: ${CARD_RESET_MESSAGES.cardReset}`]);
+    expect(errorLines(stderr)).toEqual([`Error: ${SETUP_MESSAGES.cardReset}`]);
     expect(card.state).toMatchObject({ publicKey: undefined, adminPinTries: 3 });
   });
 
@@ -103,8 +102,8 @@ describe('runSetupCommand admin PIN blocked at the start', () => {
     const { exitCode, stdout, stderr } = await runSetup([], [[reader]], ['y\r', 'y\r']);
     expect(exitCode).toBe(1);
     expect(stdout).toBe('');
-    expect(stderr).toContain(CARD_RESET_MESSAGES.wipeWarningTitle.blocked);
-    expect(errorLines(stderr)).toEqual([`Error: ${CARD_RESET_MESSAGES.cardReset}`]);
+    expect(stderr).toContain(SETUP_MESSAGES.wipeWarningTitle.blocked);
+    expect(errorLines(stderr)).toEqual([`Error: ${SETUP_MESSAGES.cardReset}`]);
     expect(card.state).toMatchObject({ publicKey: undefined, adminPinTries: 3, userPinTries: 3 });
   });
 

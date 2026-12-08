@@ -1,7 +1,7 @@
 import type { Hex } from 'viem';
 import type { Transmit } from '#src/core/apdu/apdu.types.ts';
 import type { Version } from '#src/shared/version/version.types.ts';
-import type { PwStatus, TouchPolicy, KdfParameters } from '#src/core/openpgp/card.types.ts';
+import type { PwStatus, TouchPolicy, KdfParameters } from '#src/core/openpgp/openpgp.types.ts';
 
 /** Yubico firmware version (major.minor.patch). */
 export type FirmwareVersion = Version;
@@ -34,15 +34,6 @@ export interface SlotIdentity {
   readonly address: Hex | undefined;
 }
 
-/**
- * Receives progress notifications from the signing step.
- * Keeps user-facing output out of the signing logic.
- */
-export interface SigningObserver {
-  /** Called right before the card waits for a touch to confirm the signature. */
-  readonly onAwaitingTouch: () => void;
-}
-
 /** Inputs for signing a 32-byte hash in an open, already checked card session. */
 export interface CardSigningRequest {
   /** Sends APDUs to the connected card (OpenPGP already selected). */
@@ -59,6 +50,12 @@ export interface CardSigningRequest {
    * @returns The PIN bytes; ownership passes to the signer, which zeroes them after VERIFY.
    */
   readonly readPin: () => Promise<Buffer>;
-  /** Receives progress notifications. */
-  readonly observer: SigningObserver;
+  /** Called right before the card waits for a touch to confirm the signature; keeps the output out of signing. */
+  readonly onAwaitingTouch: () => void;
 }
+
+/**
+ * How the card policy treats firmware older than 5.7.0 (EUCLEAK): `refuse` it, refuse it naming the
+ * `--i-accept-old-firmware` override (`overridable`), or `accept` it once the override was given.
+ */
+export type OldFirmwareRule = 'refuse' | 'overridable' | 'accept';

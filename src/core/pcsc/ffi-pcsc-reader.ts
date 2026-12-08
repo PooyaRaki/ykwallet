@@ -1,7 +1,6 @@
 import { EventEmitter } from 'node:events';
 import { PCSC_MESSAGES } from '#src/core/pcsc/pcsc.messages.ts';
-import type { PcscReader } from '#src/core/pcsc/pcsc-context.types.ts';
-import type { PcscReply, ReaderLink } from '#src/core/pcsc/worker-port.types.ts';
+import type { PcscReply, PcscReader, ReaderLink } from '#src/core/pcsc/pcsc.types.ts';
 import { SCARD_RESET_CARD, SCARD_STATE_PRESENT, SCARD_SHARE_EXCLUSIVE } from '#src/core/pcsc/pcsc.constants.ts';
 
 /**

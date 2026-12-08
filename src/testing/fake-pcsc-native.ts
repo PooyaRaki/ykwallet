@@ -1,4 +1,5 @@
 import { faker } from '@faker-js/faker';
+import type { FailingCall } from '#src/testing/testing.types.ts';
 import type {
   PcscNative,
   PcscResult,
@@ -14,9 +15,6 @@ import {
   SCARD_STATE_PRESENT,
   SCARD_STATE_UNAWARE,
 } from '#src/core/pcsc/pcsc.constants.ts';
-
-/** The calls of {@link PcscNative} a test can make fail once. */
-type FailingCall = 'establishContext' | 'listReaders' | 'getStatusChange' | 'connect' | 'transmit' | 'disconnect';
 
 /** An in-memory PC/SC library: readers come and go on command, and every call is recorded. */
 export class FakePcscNative implements PcscNative {

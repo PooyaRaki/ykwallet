@@ -1,5 +1,5 @@
+import type { PcscReader } from '#src/core/pcsc/pcsc.types.ts';
 import { assertAllowedApdu } from '#src/core/apdu/apdu-allowlist.ts';
-import type { PcscReader } from '#src/core/pcsc/pcsc-context.types.ts';
 import type { Transmit, AllowedCommand } from '#src/core/apdu/apdu.types.ts';
 import { MAX_RESPONSE_LENGTH } from '#src/core/yubikey/yubikey.constants.ts';
 

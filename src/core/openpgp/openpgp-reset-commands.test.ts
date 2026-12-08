@@ -1,8 +1,8 @@
 import { fakeBytes } from '#src/testing/faker.ts';
 import { expect, describe, test as it } from 'vitest';
-import { answering } from '#src/testing/recording-transmit.ts';
+import { answering } from '#src/testing/fake-transmits.ts';
 import { ApduStatusError } from '#src/core/apdu/apdu-response.ts';
-import type { RandomBytes } from '#src/shared/secrets/random.types.ts';
+import type { RandomBytes } from '#src/shared/secrets/secrets.types.ts';
 import { sendWrongPin, activateOpenPgp, terminateOpenPgp } from '#src/core/openpgp/openpgp-reset-commands.ts';
 
 /**

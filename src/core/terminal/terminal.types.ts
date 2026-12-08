@@ -161,9 +161,6 @@ export interface CommandIo {
 /** The name of a `yksafe` subcommand. */
 export type CommandName = 'setup' | 'sign' | 'address';
 
-/** Runs one subcommand with the arguments after its name, and resolves its exit code. */
-export type CommandRunner = (args: readonly string[]) => Promise<number>;
-
 /** A subcommand of `yksafe`, as the router lists, explains and runs it. */
 export interface CliCommand {
   /** What the user types after `yksafe`. */
@@ -172,6 +169,20 @@ export interface CliCommand {
   readonly summary: string;
   /** The full help, for `yksafe help <name>` and `yksafe <name> --help`. */
   readonly help: string;
-  /** Runs the command. */
-  readonly run: CommandRunner;
+  /** Runs the command with the arguments after its name, and resolves its exit code. */
+  readonly run: (args: readonly string[]) => Promise<number>;
+}
+
+/** What a piece of text means on screen; each role has one colour (see `STYLE_FORMAT`). */
+export type StyleRole = 'heading' | 'success' | 'warning' | 'danger' | 'prompt' | 'muted' | 'value';
+
+/** Colours text by its role; returns the text unchanged when colour is off. */
+export type Paint = (text: string, role: StyleRole) => string;
+
+/** How a box is drawn. */
+export interface BoxOptions {
+  /** Shown in the top border; may hold an emoji. */
+  readonly title?: string;
+  /** Colour of the border and the title. */
+  readonly role: StyleRole;
 }

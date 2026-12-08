@@ -8,7 +8,7 @@ import { FakeReader } from '#src/testing/fake-reader.ts';
 import { FakeSignals } from '#src/testing/fake-signals.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import { derivePinVerifier } from '#src/core/openpgp/kdf.ts';
-import { EMOJI } from '#src/core/terminal/style.constants.ts';
+import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
 import { transactionJson } from '#src/testing/safe-tx-fixture.ts';
 import { runSignCommand } from '#src/modules/sign/sign.command.ts';
 import { YUBIKEY_MESSAGES } from '#src/core/yubikey/yubikey.messages.ts';

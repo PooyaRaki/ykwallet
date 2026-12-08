@@ -2,10 +2,9 @@ import { faker } from '@faker-js/faker';
 import { expect, describe, test as it } from 'vitest';
 import { size, slice, type Hex, type Address } from 'viem';
 import { fakeUint, fakeAddress } from '#src/testing/faker.ts';
-import { encodeTestCall } from '#src/testing/test-calldata.ts';
 import { decodeCalldata } from '#src/modules/sign/safe/calldata-decoder.ts';
 import type { MultiSendDeployment } from '#src/modules/sign/safe/safe.types.ts';
-import { multiSendData, packMultiSend } from '#src/testing/multisend-fixture.ts';
+import { multiSendData, packMultiSend, encodeTestCall } from '#src/testing/safe-tx-fixture.ts';
 import {
   RECIPIENT,
   SAFE_ADDRESS,

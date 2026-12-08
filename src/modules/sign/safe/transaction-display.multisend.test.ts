@@ -1,10 +1,7 @@
 import { zeroAddress, type Address } from 'viem';
 import { expect, describe, test as it } from 'vitest';
-import { encodeTestCall } from '#src/testing/test-calldata.ts';
 import { fakeAddress, fakeMultiSendAddress } from '#src/testing/faker.ts';
-import { multiSendData, packMultiSend } from '#src/testing/multisend-fixture.ts';
 import { describeTransaction } from '#src/modules/sign/safe/transaction-display.ts';
-import { request, warningsFor, deploymentLabel } from '#src/testing/signing-request.ts';
 import {
   RECIPIENT,
   SAFE_ADDRESS,
@@ -12,6 +9,14 @@ import {
   TRANSFER_DATA,
   TRANSFER_AMOUNT,
 } from '#src/testing/safe-tx-fixture.constants.ts';
+import {
+  request,
+  warningsFor,
+  multiSendData,
+  packMultiSend,
+  encodeTestCall,
+  deploymentLabel,
+} from '#src/testing/safe-tx-fixture.ts';
 
 const signer: Address = fakeAddress();
 

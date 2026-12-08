@@ -4,9 +4,9 @@ import { FakeContext } from '#src/testing/fake-context.ts';
 import { FakeSignals } from '#src/testing/fake-signals.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import type { FakeReader } from '#src/testing/fake-reader.ts';
+import type { PcscFactory } from '#src/core/pcsc/pcsc.types.ts';
 import type { Run, RunFakes } from '#src/testing/testing.types.ts';
 import { createSignModule } from '#src/modules/sign/sign.module.ts';
-import type { PcscFactory } from '#src/core/pcsc/pcsc-context.types.ts';
 import { createYubiKeyModule } from '#src/core/yubikey/yubikey.module.ts';
 import { timing, signatureLine } from '#src/testing/testing.constants.ts';
 

@@ -1,12 +1,11 @@
 import { faker } from '@faker-js/faker';
 import { expect, describe, test as it } from 'vitest';
 import { getAddress, zeroAddress, type Address } from 'viem';
-import { transactionJson } from '#src/testing/safe-tx-fixture.ts';
 import { fakeAddress, fakeMultiSendAddress } from '#src/testing/faker.ts';
-import { multiSendData, packMultiSend } from '#src/testing/multisend-fixture.ts';
+import { MULTISEND_DEPLOYMENTS } from '#src/modules/sign/safe/safe.constants.ts';
 import { parseSigningRequest } from '#src/modules/sign/safe/safe-transaction.ts';
 import { RECIPIENT, TRANSFER_DATA } from '#src/testing/safe-tx-fixture.constants.ts';
-import { MULTISEND_DEPLOYMENTS } from '#src/modules/sign/safe/multisend-deployments.constants.ts';
+import { multiSendData, packMultiSend, transactionJson } from '#src/testing/safe-tx-fixture.ts';
 
 /**
  * Parses a transaction made from the fixture with some fields replaced.

@@ -25,6 +25,20 @@ const EN = {
   kdfOff:
     'PIN hashing (KDF) is off: the PIN crosses USB in plaintext; turn it on with gpg --card-edit, then admin and ' +
     'kdf-setup, and set new PINs right after (it resets them)',
+  /** A card that breaks the card policy, in the key list; its violations follow, separated by `; `. */
+  policyRefused: (violations: string): string => `card policy: ${violations}`,
+  /** Added to the policy refusal when old firmware is the only gap and the command takes the override. */
+  oldFirmwareOverrideHint: ' (override with --i-accept-old-firmware)',
+  /** Refusal when the PW1 retry counter is 0 and the admin PIN still works. */
+  pinBlocked:
+    'The user PIN is blocked; unblock it with the admin PIN: gpg --card-edit, then admin, passwd and option 2',
+  /** Refusal when the PW3 retry counter is 0: it may mean someone tried to guess the admin PIN. */
+  adminPinBlocked:
+    'The admin PIN is blocked, so someone may have tried to guess it; the card can only be wiped: run yksafe setup, ' +
+    'which offers to wipe it',
+  /** Refusal when the PW1 and PW3 retry counters are both 0: only a wipe makes the card usable again. */
+  bothPinsBlocked:
+    'The user and admin PINs are both blocked; the card can only be wiped: run yksafe setup, which offers to wipe it',
 };
 
 /** The text of a YubiKey's OpenPGP card, in the locale of the environment. */

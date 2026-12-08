@@ -2,16 +2,20 @@
 // buffers, PBKDF2 and the HMACs run in Node's OpenSSL (which clears its copies when it frees them), and every buffer
 // is zeroed as soon as it is used.
 import { pbkdf2Sync } from 'node:crypto';
+import { publicKeyOf } from '#src/core/crypto/secp256k1.ts';
 import { derivePrivateKey } from '#src/core/crypto/bip32.ts';
 import type { DerivedKey } from '#src/core/crypto/crypto.types.ts';
 import { SealedSecret } from '#src/shared/secrets/sealed-secret.ts';
-import { DERIVATION_PATH } from '#src/core/crypto/bip32.constants.ts';
-import type { RandomBytes } from '#src/shared/secrets/random.types.ts';
-import { publicKeyOf } from '#src/core/crypto/secp256k1-public-key.ts';
-import { MNEMONIC_MESSAGES } from '#src/core/crypto/mnemonic.messages.ts';
-import { PRINTABLE_ASCII } from '#src/shared/text/printable.constants.ts';
+import { PRINTABLE_ASCII } from '#src/shared/text/text.constants.ts';
+import { CRYPTO_MESSAGES } from '#src/core/crypto/crypto.messages.ts';
+import type { RandomBytes } from '#src/shared/secrets/secrets.types.ts';
 import { encodeMnemonic, assertValidMnemonic } from '#src/core/crypto/mnemonic.ts';
-import { BIP39_SEED_BYTES, BIP39_SALT_PREFIX, BIP39_PBKDF2_ROUNDS } from '#src/core/crypto/mnemonic.constants.ts';
+import {
+  DERIVATION_PATH,
+  BIP39_SEED_BYTES,
+  BIP39_SALT_PREFIX,
+  BIP39_PBKDF2_ROUNDS,
+} from '#src/core/crypto/crypto.constants.ts';
 
 /**
  * Builds the BIP-39 PBKDF2 salt, `mnemonic` followed by the passphrase.
@@ -23,7 +27,7 @@ import { BIP39_SEED_BYTES, BIP39_SALT_PREFIX, BIP39_PBKDF2_ROUNDS } from '#src/c
  */
 function passphraseSalt(passphrase: Buffer): Buffer {
   if (passphrase.some((byte) => byte < PRINTABLE_ASCII.FIRST || byte > PRINTABLE_ASCII.LAST)) {
-    throw new Error(MNEMONIC_MESSAGES.passphraseNotAscii);
+    throw new Error(CRYPTO_MESSAGES.passphraseNotAscii);
   }
   const salt = Buffer.alloc(BIP39_SALT_PREFIX.length + passphrase.length);
   salt.write(BIP39_SALT_PREFIX, 0, 'ascii');

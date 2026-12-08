@@ -7,17 +7,22 @@ import { derivePinVerifier } from '#src/core/openpgp/kdf.ts';
 import { SETUP_COMMANDS } from '#src/core/apdu/apdu.constants.ts';
 import { assertAllowedApdu } from '#src/core/apdu/apdu-allowlist.ts';
 import { fakeBytes, fakeNewPin, fakeSerial } from '#src/testing/faker.ts';
-import { KDF_TAG, FINGERPRINT_LENGTH } from '#src/core/openpgp/card.constants.ts';
 import { applicationRelatedData } from '#src/testing/application-related-data.ts';
 import { terminate, answerTerminated } from '#src/testing/fake-setup-card-reset.ts';
 import { FAKE_PIN_TRIES, FAKE_CARD_RESPONSE } from '#src/testing/testing.constants.ts';
-import { DEFAULT_ADMIN_PIN, SECP256K1_KEY_BYTES, SECP256K1_ATTRIBUTES } from '#src/core/openpgp/openpgp.constants.ts';
 import type {
   FakeSetupCard,
   FakeSetupCardModel,
   FakeSetupCardState,
   FakeSetupCardOptions,
 } from '#src/testing/testing.types.ts';
+import {
+  KDF_TAG,
+  DEFAULT_ADMIN_PIN,
+  FINGERPRINT_LENGTH,
+  SECP256K1_KEY_BYTES,
+  SECP256K1_ATTRIBUTES,
+} from '#src/core/openpgp/openpgp.constants.ts';
 
 const {
   OK,
@@ -28,7 +33,6 @@ const {
   SECURITY_NOT_SATISFIED,
   CONDITIONS_NOT_SATISFIED,
 }: typeof FAKE_CARD_RESPONSE = FAKE_CARD_RESPONSE;
-const TRIES: number = FAKE_PIN_TRIES;
 
 /**
  * Reads the initial PIN hashes (tags 87 and 88) out of a KDF-DO.
@@ -107,8 +111,8 @@ function initialState(options: FakeSetupCardOptions, adminPin: Buffer): FakeSetu
   return {
     adminVerifier: hashes.admin,
     userVerifier: hashes.user,
-    adminPinTries: options.adminPinTries ?? TRIES,
-    userPinTries: options.userPinTries ?? TRIES,
+    adminPinTries: options.adminPinTries ?? FAKE_PIN_TRIES,
+    userPinTries: options.userPinTries ?? FAKE_PIN_TRIES,
     terminated: false,
     adminVerified: false,
     kdfDo: options.kdfDo ?? hexBytes('81 01 00'),
@@ -138,7 +142,7 @@ function verify(state: FakeSetupCardState, verifier: Buffer): Buffer {
     state.adminVerified = false;
     return Buffer.from([0x63, 0xc0 | state.adminPinTries]);
   }
-  state.adminPinTries = TRIES;
+  state.adminPinTries = FAKE_PIN_TRIES;
   state.adminVerified = true;
   return OK;
 }
@@ -159,7 +163,7 @@ function verifyUser(state: FakeSetupCardState, verifier: Buffer): Buffer {
     state.userPinTries -= 1;
     return Buffer.from([0x63, 0xc0 | state.userPinTries]);
   }
-  state.userPinTries = TRIES;
+  state.userPinTries = FAKE_PIN_TRIES;
   return OK;
 }
 
@@ -258,7 +262,7 @@ function adminWrite(card: FakeSetupCardModel, header: string, data: Buffer): Buf
     '00DA00F9': () => writeKdf(state, data),
     '002C0281': () => {
       state.userVerifier = data;
-      state.userPinTries = TRIES;
+      state.userPinTries = FAKE_PIN_TRIES;
     },
   };
   if (header === '00DB3FFF') {

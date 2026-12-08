@@ -1,21 +1,20 @@
 import type { Hex } from 'viem';
-import { painterFor } from '#src/core/terminal/painter.ts';
+import { writeLine } from '#src/core/terminal/painter.ts';
 import { readCardInfo } from '#src/core/card/card-info.ts';
 import type { Transmit } from '#src/core/apdu/apdu.types.ts';
-import { isPinRefusal } from '#src/core/apdu/pin-refusal.ts';
-import { EMOJI } from '#src/core/terminal/style.constants.ts';
+import { isPinRefusal } from '#src/core/apdu/apdu-response.ts';
 import { retryEntry } from '#src/modules/setup/entry-retry.ts';
+import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
 import { readMaskedInput } from '#src/core/terminal/tty-input.ts';
-import type { KdfParameters } from '#src/core/openpgp/card.types.ts';
 import type { PromptIo } from '#src/core/terminal/terminal.types.ts';
-import { showWipeWarning } from '#src/modules/setup/wipe-warning.ts';
 import { SETUP_MESSAGES } from '#src/modules/setup/setup.messages.ts';
+import { showWipeWarning } from '#src/modules/setup/setup-confirm.ts';
 import type { AdminPinEntry } from '#src/modules/setup/setup.types.ts';
+import type { KdfParameters } from '#src/core/openpgp/openpgp.types.ts';
 import { PW3_MAX_LENGTH } from '#src/core/openpgp/openpgp.constants.ts';
 import type { CardInfo, SlotIdentity } from '#src/core/card/card.types.ts';
 import { verifyAdminPin } from '#src/core/openpgp/openpgp-admin-commands.ts';
 import { EntryRefusedError } from '#src/core/terminal/entry-refused-error.ts';
-import { CARD_RESET_MESSAGES } from '#src/modules/setup/card-reset.messages.ts';
 import { isValidAdminPinLength } from '#src/core/openpgp/openpgp-validators.ts';
 
 /**
@@ -53,7 +52,7 @@ function showTriesLeft(triesLeft: number, address: Hex | undefined, io: PromptIo
     showWipeWarning('lastTry', address, io);
     return;
   }
-  io.stderr.write(`${EMOJI.tries} ${CARD_RESET_MESSAGES.adminTriesLabel}: ${triesLeft}\n`);
+  io.stderr.write(`${EMOJI.tries} ${SETUP_MESSAGES.adminTriesLabel}: ${triesLeft}\n`);
 }
 
 /**
@@ -104,7 +103,7 @@ async function askAdminPin(
   if (await cardAccepts(transmit, adminPin, slot.info.kdf)) {
     return { kind: 'verified', adminPin };
   }
-  io.stderr.write(`${painterFor(io.stderr)(`${EMOJI.unavailable} ${CARD_RESET_MESSAGES.wrongAdminPin}`, 'warning')}\n`);
+  writeLine(io.stderr, `${EMOJI.unavailable} ${SETUP_MESSAGES.wrongAdminPin}`, 'warning');
   if (triesLeft === 1) {
     return { kind: 'blocked', warned: true };
   }

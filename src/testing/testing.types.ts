@@ -5,8 +5,24 @@ import type { FakeContext } from '#src/testing/fake-context.ts';
 import type { FakeSignals } from '#src/testing/fake-signals.ts';
 import type { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import type { WriteHooks } from '#src/modules/setup/setup.types.ts';
-import type { KdfParameters } from '#src/core/openpgp/card.types.ts';
-import type { RandomBytes } from '#src/shared/secrets/random.types.ts';
+import type { KdfParameters } from '#src/core/openpgp/openpgp.types.ts';
+import type { RandomBytes } from '#src/shared/secrets/secrets.types.ts';
+
+// Adds to Vitest's types: the run's faker seed to what `provide` and `inject` carry, and the matchers of
+// `string-matchers.ts` to the type of `expect(...)`.
+declare module 'vitest' {
+  interface ProvidedContext {
+    /** The faker seed of the whole run, chosen once by `faker-seed-reporter.ts`. */
+    fakerSeed: number;
+  }
+
+  interface Matchers<R extends void | Promise<void> = void | Promise<void>, T = unknown> {
+    /** Passes when the received string starts with `prefix`. */
+    toStartWith: (prefix: string) => R;
+    /** Passes when the received string ends with `suffix`. */
+    toEndWith: (suffix: string) => R;
+  }
+}
 
 /** The transaction JSON, as JSON values. */
 export type TransactionJson = Record<string, unknown>;
@@ -205,3 +221,22 @@ export interface FakePackageJson {
   /** The supported Node.js, written `>=major.minor.patch`. */
   readonly engines: { readonly node: string };
 }
+
+/** What a scripted prompt run produced. */
+export interface PromptRun<T> {
+  /** The prompt's result, or why it failed. */
+  readonly settled: PromiseSettledResult<T>;
+  /** Everything the prompts wrote to stderr. */
+  readonly screen: string;
+  /** The byte chunks written to stderr, by reference, as the step left them. */
+  readonly screenBytes: readonly Uint8Array[];
+}
+
+/** The calls of {@link PcscNative} a test can make fail once. */
+export type FailingCall =
+  | 'establishContext'
+  | 'listReaders'
+  | 'getStatusChange'
+  | 'connect'
+  | 'transmit'
+  | 'disconnect';

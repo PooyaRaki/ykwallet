@@ -1,14 +1,22 @@
-import { type Hex, hashTypedData } from 'viem';
 import { toPrintable } from '#src/shared/text/printable.ts';
+import { type Hex, type Address, hashTypedData } from 'viem';
 import { parseWith } from '#src/shared/validation/validation.ts';
 import { findDuplicateKey } from '#src/shared/validation/json-keys.ts';
 import { SAFE_MESSAGES } from '#src/modules/sign/safe/safe.messages.ts';
 import { decodeCalldata } from '#src/modules/sign/safe/calldata-decoder.ts';
 import { safeTransactionSchema } from '#src/modules/sign/safe/safe.schemas.ts';
-import { findMultiSendDeployment } from '#src/modules/sign/safe/multisend-deployment.ts';
-import { assertDelegateCallAllowed } from '#src/modules/sign/safe/delegatecall-policy.ts';
-import type { SigningRequest, SafeTransaction } from '#src/modules/sign/safe/safe.types.ts';
-import { OPERATION, SAFE_TX_TYPES, MAX_TRANSACTION_JSON_BYTES } from '#src/modules/sign/safe/safe.constants.ts';
+import type {
+  DecodedCall,
+  SigningRequest,
+  SafeTransaction,
+  MultiSendDeployment,
+} from '#src/modules/sign/safe/safe.types.ts';
+import {
+  OPERATION,
+  SAFE_TX_TYPES,
+  MULTISEND_DEPLOYMENTS,
+  MAX_TRANSACTION_JSON_BYTES,
+} from '#src/modules/sign/safe/safe.constants.ts';
 
 /**
  * Refuses JSON text larger than {@link MAX_TRANSACTION_JSON_BYTES} (UTF-8 encoded) before it is parsed.
@@ -44,6 +52,48 @@ function parseJson(json: string): unknown {
     throw new Error(SAFE_MESSAGES.duplicateKey(toPrintable(duplicate)));
   }
   return value;
+}
+
+/**
+ * Looks an address up among the published Safe MultiSend and MultiSendCallOnly deployments.
+ *
+ * @param {Address} address - The address, in any letter case.
+ *
+ * @returns {MultiSendDeployment | undefined} The deployment, or `undefined` when the address is not one.
+ */
+function findMultiSendDeployment(address: Address): MultiSendDeployment | undefined {
+  return MULTISEND_DEPLOYMENTS.get(address.toLowerCase());
+}
+
+// A DELEGATECALL runs the target's code as the Safe, with the Safe's storage and funds: whatever the calldata looks like,
+// the target decides what happens, so decoding the calldata says nothing. `yksafe sign` therefore lets a Safe
+// DELEGATECALL only the published MultiSend contracts, with a batch of plain calls it can show one by one.
+
+/**
+ * Refuses a transaction whose DELEGATECALL could run code this tool cannot show: a DELEGATECALL to anything but a
+ * published MultiSend, a DELEGATECALL to one whose calldata is not a canonical `multiSend` batch, and any DELEGATECALL
+ * inside the batch.
+ *
+ * @param {SafeTransaction} transaction - The validated transaction.
+ * @param {DecodedCall} call - Its decoded calldata (a `multiSend` batch only for a verified MultiSend DELEGATECALL).
+ *
+ * @throws {Error} If the transaction breaks the policy; the message names the target, never asks to override.
+ */
+function assertDelegateCallAllowed(transaction: SafeTransaction, call: DecodedCall): void {
+  if (transaction.operation !== OPERATION.DELEGATECALL) {
+    return;
+  }
+  if (findMultiSendDeployment(transaction.to) === undefined) {
+    throw new Error(SAFE_MESSAGES.delegateCallTarget(transaction.to));
+  }
+  if (call.kind !== 'multiSend') {
+    throw new Error(SAFE_MESSAGES.delegateCallData(transaction.to));
+  }
+  for (const [index, { transaction: inner }] of call.transactions.entries()) {
+    if (inner.operation === OPERATION.DELEGATECALL) {
+      throw new Error(SAFE_MESSAGES.innerDelegateCall(index + 1, inner.to));
+    }
+  }
 }
 
 /**

@@ -3,10 +3,10 @@ import type { Transmit } from '#src/core/apdu/apdu.types.ts';
 import { derivePinVerifier } from '#src/core/openpgp/kdf.ts';
 import { sendCommand } from '#src/core/apdu/apdu-transport.ts';
 import { parseWith } from '#src/shared/validation/validation.ts';
-import type { KdfParameters } from '#src/core/openpgp/card.types.ts';
+import type { KdfParameters } from '#src/core/openpgp/openpgp.types.ts';
+import { rawSignatureSchema } from '#src/core/crypto/crypto.schemas.ts';
 import { OPENPGP_MESSAGES } from '#src/core/openpgp/openpgp.messages.ts';
 import { parseSignaturePublicKey } from '#src/core/openpgp/public-key.ts';
-import { rawSignatureSchema } from '#src/core/crypto/signature.schemas.ts';
 import { digestSchema, pinBytesSchema } from '#src/core/openpgp/openpgp.schemas.ts';
 import {
   GET_DATA_P1,

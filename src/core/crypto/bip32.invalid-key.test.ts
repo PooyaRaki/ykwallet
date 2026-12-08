@@ -3,9 +3,8 @@ import { asError } from '#src/testing/as-error.ts';
 import { derivePrivateKey } from '#src/core/crypto/bip32.ts';
 import { fakeBytes, fakeScalar } from '#src/testing/faker.ts';
 import type { HmacSha512 } from '#src/core/crypto/crypto.types.ts';
-import { DERIVATION_PATH } from '#src/core/crypto/bip32.constants.ts';
-import { SECP256K1_N } from '#src/core/crypto/signature.constants.ts';
 import { allZeroed, withAllocations } from '#src/testing/prompt-run.ts';
+import { SECP256K1_N, DERIVATION_PATH } from '#src/core/crypto/crypto.constants.ts';
 
 const INVALID_KEY = 'The derived key is not a valid secp256k1 key; run setup again';
 

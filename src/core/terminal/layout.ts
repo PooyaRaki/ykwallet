@@ -1,6 +1,21 @@
-import { displayWidth } from '#src/core/terminal/display-width.ts';
-import type { Paint, BoxOptions } from '#src/core/terminal/style.types.ts';
-import { BOX, HEADING_WIDTH } from '#src/core/terminal/style.constants.ts';
+import { stripVTControlCharacters } from 'node:util';
+import type { Paint, BoxOptions } from '#src/core/terminal/terminal.types.ts';
+import { BOX, HEADING_WIDTH, WIDE_CODE_POINT } from '#src/core/terminal/terminal.constants.ts';
+
+/**
+ * Measures how many terminal columns text takes: escape codes take none, an emoji two, any other code point one.
+ *
+ * @param {string} text - One line, possibly painted.
+ *
+ * @returns {number} The width in columns.
+ */
+export function displayWidth(text: string): number {
+  let width = 0;
+  for (const character of stripVTControlCharacters(text)) {
+    width += WIDE_CODE_POINT.test(character) ? 2 : 1;
+  }
+  return width;
+}
 
 /**
  * Draws a section heading: a rule with the title in it, on its own line after a blank one.

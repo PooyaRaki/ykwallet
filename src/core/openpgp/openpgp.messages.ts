@@ -1,12 +1,13 @@
 import { localize } from '#src/shared/i18n/localize.ts';
-import { FINGERPRINTS_LENGTH, MAX_KDF_ITERATION_OCTETS } from '#src/core/openpgp/card.constants.ts';
 import {
   OPENPGP_AID,
   PW1_MAX_LENGTH,
   PW1_MIN_LENGTH,
   PW3_MAX_LENGTH,
   PW3_MIN_LENGTH,
+  FINGERPRINTS_LENGTH,
   SECP256K1_KEY_BYTES,
+  MAX_KDF_ITERATION_OCTETS,
   UNCOMPRESSED_POINT_BYTES,
 } from '#src/core/openpgp/openpgp.constants.ts';
 

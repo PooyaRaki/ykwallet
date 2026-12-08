@@ -1,12 +1,11 @@
 import { createKdfDo } from '#src/core/openpgp/kdf.ts';
 import type { Transmit } from '#src/core/apdu/apdu.types.ts';
 import { errorMessage } from '#src/shared/text/error-message.ts';
-import type { KdfParameters } from '#src/core/openpgp/card.types.ts';
-import { DATA_OBJECT_TAG } from '#src/core/openpgp/card.constants.ts';
 import { SETUP_MESSAGES } from '#src/modules/setup/setup.messages.ts';
+import type { KdfParameters } from '#src/core/openpgp/openpgp.types.ts';
 import { computeFingerprint, encodeCreationTime } from '#src/core/openpgp/fingerprint.ts';
-import { DEFAULT_ADMIN_PIN, SECP256K1_ATTRIBUTES } from '#src/core/openpgp/openpgp.constants.ts';
 import { PIN_ONCE_STATUS, TOUCH_FIXED_UIF, MAX_KEY_WRITE_ATTEMPTS } from '#src/modules/setup/setup.constants.ts';
+import { DATA_OBJECT_TAG, DEFAULT_ADMIN_PIN, SECP256K1_ATTRIBUTES } from '#src/core/openpgp/openpgp.constants.ts';
 import type {
   PinStep,
   PinStates,

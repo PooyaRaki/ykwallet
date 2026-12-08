@@ -1,8 +1,7 @@
 import { hexBytes } from '#src/testing/hex-bytes.ts';
 import type { FakeSetupCardState } from '#src/testing/testing.types.ts';
-import { FINGERPRINT_LENGTH } from '#src/core/openpgp/card.constants.ts';
 import { FAKE_PIN_TRIES, FAKE_CARD_RESPONSE } from '#src/testing/testing.constants.ts';
-import { DEFAULT_USER_PIN, DEFAULT_ADMIN_PIN } from '#src/core/openpgp/openpgp.constants.ts';
+import { DEFAULT_USER_PIN, DEFAULT_ADMIN_PIN, FINGERPRINT_LENGTH } from '#src/core/openpgp/openpgp.constants.ts';
 
 /**
  * Puts a terminated card back in its factory state: no key, KDF off, touch off, the PIN valid for several

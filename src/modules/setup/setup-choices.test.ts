@@ -1,10 +1,10 @@
 import { faker } from '@faker-js/faker';
 import { expect, describe, test as it } from 'vitest';
-import { EMOJI } from '#src/core/terminal/style.constants.ts';
+import { fakeKdfOn, fakeCardInfo } from '#src/testing/faker.ts';
+import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
 import { askSettings } from '#src/modules/setup/setup-choices.ts';
-import type { TouchPolicy } from '#src/core/openpgp/card.types.ts';
+import type { TouchPolicy } from '#src/core/openpgp/openpgp.types.ts';
 import { SETUP_MESSAGES } from '#src/modules/setup/setup.messages.ts';
-import { fakeKdfOn, fakeCardInfo } from '#src/testing/fake-card-info.ts';
 import { failureOf, runPrompt, successOf } from '#src/testing/prompt-run.ts';
 import { InputCancelledError } from '#src/core/terminal/input-cancelled-error.ts';
 

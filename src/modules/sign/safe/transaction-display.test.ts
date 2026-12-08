@@ -4,13 +4,11 @@ import { expect, describe, test as it } from 'vitest';
 import { heading } from '#src/testing/screen-text.ts';
 import { bufferToHex } from '#src/shared/encoding/hex.ts';
 import { plainPaint } from '#src/core/terminal/painter.ts';
-import { EMOJI } from '#src/core/terminal/style.constants.ts';
-import { encodeTestCall } from '#src/testing/test-calldata.ts';
-import { request, warningsFor } from '#src/testing/signing-request.ts';
-import { multiSendData, packMultiSend } from '#src/testing/multisend-fixture.ts';
+import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
 import { fakeBytes, fakeAddress, fakeMultiSendAddress } from '#src/testing/faker.ts';
 import { SELECTOR_BYTES, HEX_DUMP_EDGE_BYTES } from '#src/modules/sign/safe/safe.constants.ts';
 import { describeTransaction, renderTransactionReport } from '#src/modules/sign/safe/transaction-display.ts';
+import { request, warningsFor, multiSendData, packMultiSend, encodeTestCall } from '#src/testing/safe-tx-fixture.ts';
 import {
   NONCE,
   RECIPIENT,

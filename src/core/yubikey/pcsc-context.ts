@@ -1,4 +1,4 @@
-import type { PcscContext } from '#src/core/pcsc/pcsc-context.types.ts';
+import type { PcscContext } from '#src/core/pcsc/pcsc.types.ts';
 
 /**
  * Closes every reader the context announced, then the context. Each reader runs its own status watcher, which keeps

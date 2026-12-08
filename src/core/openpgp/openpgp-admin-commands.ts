@@ -3,13 +3,19 @@ import type { Transmit } from '#src/core/apdu/apdu.types.ts';
 import { derivePinVerifier } from '#src/core/openpgp/kdf.ts';
 import { sendCommand } from '#src/core/apdu/apdu-transport.ts';
 import { parseWith } from '#src/shared/validation/validation.ts';
-import type { KdfParameters } from '#src/core/openpgp/card.types.ts';
-import { buildKeyImportData } from '#src/core/openpgp/key-import.ts';
+import type { KdfParameters } from '#src/core/openpgp/openpgp.types.ts';
 import type { SealedSecret } from '#src/shared/secrets/sealed-secret.ts';
 import { OPENPGP_MESSAGES } from '#src/core/openpgp/openpgp.messages.ts';
 import { parseSignaturePublicKey } from '#src/core/openpgp/public-key.ts';
 import { pinBytesSchema, adminPinBytesSchema } from '#src/core/openpgp/openpgp.schemas.ts';
-import { OPENPGP_INS, PUT_DATA_P1, OPENPGP_PARAMS, SIGNATURE_KEY_CRT } from '#src/core/openpgp/openpgp.constants.ts';
+import {
+  OPENPGP_INS,
+  PUT_DATA_P1,
+  OPENPGP_PARAMS,
+  KEY_IMPORT_HEADER,
+  SIGNATURE_KEY_CRT,
+  SECP256K1_KEY_BYTES,
+} from '#src/core/openpgp/openpgp.constants.ts';
 
 /**
  * Verifies the admin PIN (PW3), applying the card's KDF first. The derived verifier and the encoded APDU are zeroed
@@ -78,6 +84,30 @@ export async function generateSignatureKey(transmit: Transmit): Promise<Buffer> 
     expectResponse: true,
   });
   return parseSignaturePublicKey(response);
+}
+
+/**
+ * Builds the PUT DATA payload that imports a secp256k1 private key into the signature slot.
+ *
+ * @param {SealedSecret} key - The 32-byte private key; opened straight into the returned buffer.
+ *
+ * @returns {Buffer} The 12-byte header followed by the key (44 bytes). It holds the plaintext key, so the caller
+ * zeroes it after sending.
+ * @throws {Error} If the key is not 32 bytes.
+ */
+export function buildKeyImportData(key: SealedSecret): Buffer {
+  if (key.length !== SECP256K1_KEY_BYTES) {
+    throw new Error(OPENPGP_MESSAGES.privateKeyLength);
+  }
+  const data = Buffer.alloc(KEY_IMPORT_HEADER.length + key.length);
+  KEY_IMPORT_HEADER.copy(data);
+  try {
+    key.openInto(data, KEY_IMPORT_HEADER.length);
+  } catch (error) {
+    data.fill(0);
+    throw error;
+  }
+  return data;
 }
 
 /**

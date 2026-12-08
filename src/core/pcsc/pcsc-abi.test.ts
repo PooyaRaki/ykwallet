@@ -1,7 +1,7 @@
 import { faker } from '@faker-js/faker';
 import { expect, describe, test as it } from 'vitest';
 import { fakeReaderNames } from '#src/testing/faker.ts';
-import { PCSC_ABIS } from '#src/core/pcsc/pcsc-abi.constants.ts';
+import { PCSC_ABIS } from '#src/core/pcsc/pcsc.constants.ts';
 import type { PcscAbi, FfiIntegerType } from '#src/core/pcsc/pcsc.types.ts';
 import {
   readDword,

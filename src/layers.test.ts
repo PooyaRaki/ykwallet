@@ -8,7 +8,7 @@ import {
   GROUP_FOLDERS,
   PUBLIC_FILE_PATTERN,
   SOURCE_IMPORT_PATTERN,
-} from '#src/testing/layers.constants.ts';
+} from '#src/testing/testing.constants.ts';
 
 /** The `src/` folder: this test sits at its root. */
 const SOURCE_DIR: string = import.meta.dirname;

@@ -1,14 +1,14 @@
 import { painterFor } from '#src/core/terminal/painter.ts';
-import { EMOJI } from '#src/core/terminal/style.constants.ts';
 import { sectionHeading } from '#src/core/terminal/layout.ts';
 import { askYesNo } from '#src/modules/setup/setup-confirm.ts';
 import { retryEntry } from '#src/modules/setup/entry-retry.ts';
+import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
 import { readMaskedInput } from '#src/core/terminal/tty-input.ts';
-import type { PinReference } from '#src/core/openpgp/card.types.ts';
 import type { PromptIo } from '#src/core/terminal/terminal.types.ts';
+import { PRINTABLE_ASCII } from '#src/shared/text/text.constants.ts';
+import { CRYPTO_MESSAGES } from '#src/core/crypto/crypto.messages.ts';
 import { SETUP_MESSAGES } from '#src/modules/setup/setup.messages.ts';
-import { MNEMONIC_MESSAGES } from '#src/core/crypto/mnemonic.messages.ts';
-import { PRINTABLE_ASCII } from '#src/shared/text/printable.constants.ts';
+import type { PinReference } from '#src/core/openpgp/openpgp.types.ts';
 import { DEFAULT_ADMIN_PIN } from '#src/core/openpgp/openpgp.constants.ts';
 import { EntryRefusedError } from '#src/core/terminal/entry-refused-error.ts';
 import { NEW_PIN_RULES, PASSPHRASE_MAX_LENGTH } from '#src/modules/setup/setup.constants.ts';
@@ -61,7 +61,7 @@ function assertValidPassphrase(entry: Buffer): void {
     throw new EntryRefusedError(SETUP_MESSAGES.passphraseLength);
   }
   if (entry.some((byte) => byte < PRINTABLE_ASCII.FIRST || byte > PRINTABLE_ASCII.LAST)) {
-    throw new EntryRefusedError(MNEMONIC_MESSAGES.passphraseNotAscii);
+    throw new EntryRefusedError(CRYPTO_MESSAGES.passphraseNotAscii);
   }
 }
 

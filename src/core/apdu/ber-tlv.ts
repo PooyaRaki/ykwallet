@@ -1,8 +1,8 @@
+import { BER } from '#src/core/apdu/apdu.constants.ts';
 import { readByte } from '#src/shared/encoding/bytes.ts';
-import { BER } from '#src/core/apdu/ber-tlv.constants.ts';
 import { APDU_MESSAGES } from '#src/core/apdu/apdu.messages.ts';
 import { BITS_PER_BYTE } from '#src/shared/encoding/encoding.constants.ts';
-import type { BerTag, BerLength, TlvElement } from '#src/core/apdu/ber-tlv.types.ts';
+import type { BerTag, BerLength, TlvElement } from '#src/core/apdu/apdu.types.ts';
 
 /**
  * Reads a big-endian unsigned integer of `byteCount` bytes.

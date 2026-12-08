@@ -4,7 +4,7 @@ import { readCardInfo } from '#src/core/card/card-info.ts';
 import type { Transmit } from '#src/core/apdu/apdu.types.ts';
 import { CARD_MESSAGES } from '#src/core/card/card.messages.ts';
 import { ApduStatusError } from '#src/core/apdu/apdu-response.ts';
-import { DATA_OBJECT_TAG } from '#src/core/openpgp/card.constants.ts';
+import { DATA_OBJECT_TAG } from '#src/core/openpgp/openpgp.constants.ts';
 import { parseSignatureFingerprint } from '#src/core/openpgp/card-data.ts';
 import type { KeyIdentity, SlotIdentity } from '#src/core/card/card.types.ts';
 import { getData, selectOpenPgp, readSignaturePublicKey } from '#src/core/openpgp/openpgp-commands.ts';

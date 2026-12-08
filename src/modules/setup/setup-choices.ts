@@ -1,10 +1,10 @@
-import { painterFor } from '#src/core/terminal/painter.ts';
 import type { CardInfo } from '#src/core/card/card.types.ts';
-import { EMOJI } from '#src/core/terminal/style.constants.ts';
 import { sectionHeading } from '#src/core/terminal/layout.ts';
 import { askYesNo } from '#src/modules/setup/setup-confirm.ts';
+import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
 import type { PromptIo } from '#src/core/terminal/terminal.types.ts';
 import { SETUP_MESSAGES } from '#src/modules/setup/setup.messages.ts';
+import { writeLine, painterFor } from '#src/core/terminal/painter.ts';
 import type { SettingCopy, SettingsPlan } from '#src/modules/setup/setup.types.ts';
 
 /**
@@ -14,7 +14,7 @@ import type { SettingCopy, SettingsPlan } from '#src/modules/setup/setup.types.t
  * @param {PromptIo} io - Provides the stream to print to.
  */
 function note(line: string, io: PromptIo): void {
-  io.stderr.write(`${painterFor(io.stderr)(`${EMOJI.success} ${line}`, 'success')}\n`);
+  writeLine(io.stderr, `${EMOJI.success} ${line}`, 'success');
 }
 
 /**

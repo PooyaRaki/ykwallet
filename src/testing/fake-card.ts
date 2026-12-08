@@ -6,7 +6,7 @@ import { secp256k1 } from '@noble/curves/secp256k1.js';
 import { parseKdfDo } from '#src/core/openpgp/card-data.ts';
 import type { Transmit } from '#src/core/apdu/apdu.types.ts';
 import { fakeBytes, fakeSerial } from '#src/testing/faker.ts';
-import { FINGERPRINT_LENGTH } from '#src/core/openpgp/card.constants.ts';
+import { FINGERPRINT_LENGTH } from '#src/core/openpgp/openpgp.constants.ts';
 import type { FakeCard, FakeCardOptions } from '#src/testing/testing.types.ts';
 import { applicationRelatedData } from '#src/testing/application-related-data.ts';
 

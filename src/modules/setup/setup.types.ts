@@ -1,7 +1,7 @@
 import type { Address } from 'viem';
 import type { DerivedKey } from '#src/core/crypto/crypto.types.ts';
-import type { KdfParameters } from '#src/core/openpgp/card.types.ts';
-import type { RandomBytes } from '#src/shared/secrets/random.types.ts';
+import type { KdfParameters } from '#src/core/openpgp/openpgp.types.ts';
+import type { RandomBytes } from '#src/shared/secrets/secrets.types.ts';
 import type { YubiKeyModule, SelectableYubiKey } from '#src/core/yubikey/yubikey.types.ts';
 import type { CommandIo, TerminalIo, SignalHandlers } from '#src/core/terminal/terminal.types.ts';
 

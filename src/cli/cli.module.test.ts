@@ -5,8 +5,8 @@ import { errorLine } from '#src/testing/screen-text.ts';
 import { FakeOutput } from '#src/testing/fake-output.ts';
 import { createCliModule } from '#src/cli/cli.module.ts';
 import { formatVersion } from '#src/shared/version/version.ts';
-import type { CliCommand } from '#src/core/terminal/terminal.types.ts';
 import { fakeVersion, fakePackageJson } from '#src/testing/faker.ts';
+import type { CliCommand } from '#src/core/terminal/terminal.types.ts';
 
 /**
  * A `sign` command that records each run and answers a fixed exit code.

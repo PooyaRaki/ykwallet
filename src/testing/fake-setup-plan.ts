@@ -1,5 +1,5 @@
 import { secp256k1 } from '@noble/curves/secp256k1.js';
-import { KDF_NONE } from '#src/core/openpgp/card.constants.ts';
+import { KDF_NONE } from '#src/core/openpgp/openpgp.constants.ts';
 import type { DerivedKey } from '#src/core/crypto/crypto.types.ts';
 import type { SetupPlan } from '#src/modules/setup/setup.types.ts';
 import { SealedSecret } from '#src/shared/secrets/sealed-secret.ts';

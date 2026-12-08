@@ -5,9 +5,8 @@ import { PcscEngine } from '#src/core/pcsc/pcsc-engine.ts';
 import { loadPcscNative } from '#src/core/pcsc/pcsc-library.ts';
 import { errorMessage } from '#src/shared/text/error-message.ts';
 import { runWorkerLoop } from '#src/core/pcsc/pcsc-worker-loop.ts';
-import type { WorkerChannel } from '#src/core/pcsc/worker-port.types.ts';
-import { pcscWorkerDataSchema } from '#src/core/pcsc/pcsc-worker.schemas.ts';
-import type { PcscWorkerMessage } from '#src/core/pcsc/pcsc-messages.types.ts';
+import { pcscWorkerDataSchema } from '#src/core/pcsc/pcsc.schemas.ts';
+import type { WorkerChannel, PcscWorkerMessage } from '#src/core/pcsc/pcsc.types.ts';
 import { parentPort, workerData, type MessagePort, receiveMessageOnPort } from 'node:worker_threads';
 
 if (parentPort === null) {

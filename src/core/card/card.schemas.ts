@@ -1,5 +1,5 @@
 import type { FirmwareVersion } from '#src/core/card/card.types.ts';
-import { bufferOfLength } from '#src/shared/encoding/buffer.schemas.ts';
+import { bufferOfLength } from '#src/shared/encoding/encoding.schemas.ts';
 import { FIRMWARE_VERSION_LENGTH } from '#src/core/card/card.constants.ts';
 
 /** The Yubico GET VERSION response, transformed to major.minor.patch. */

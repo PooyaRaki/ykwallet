@@ -1,7 +1,7 @@
 import { EventEmitter } from 'node:events';
 import { asError } from '#src/testing/as-error.ts';
 import type { FakeReaderOptions } from '#src/testing/testing.types.ts';
-import type { PcscReader, PcscReaderStatus } from '#src/core/pcsc/pcsc-context.types.ts';
+import type { PcscReader, PcscReaderStatus } from '#src/core/pcsc/pcsc.types.ts';
 
 /** A fake PC/SC reader. */
 export class FakeReader extends EventEmitter implements PcscReader {

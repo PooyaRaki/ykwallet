@@ -3,7 +3,7 @@ import { stripVTControlCharacters } from 'node:util';
 import { expect, describe, test as it } from 'vitest';
 import { heading } from '#src/testing/screen-text.ts';
 import { char, escaped } from '#src/testing/unicode.ts';
-import { EMOJI } from '#src/core/terminal/style.constants.ts';
+import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
 import { FakeColorOutput } from '#src/testing/fake-color-output.ts';
 import { CODE_POINT as CP } from '#src/testing/testing.constants.ts';
 import { painterFor, plainPaint } from '#src/core/terminal/painter.ts';

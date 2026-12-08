@@ -1,10 +1,9 @@
 import type { Transmit } from '#src/core/apdu/apdu.types.ts';
-import { isPinRefusal } from '#src/core/apdu/pin-refusal.ts';
 import { sendCommand } from '#src/core/apdu/apdu-transport.ts';
-import { ApduStatusError } from '#src/core/apdu/apdu-response.ts';
-import type { PinReference } from '#src/core/openpgp/card.types.ts';
-import type { RandomBytes } from '#src/shared/secrets/random.types.ts';
+import type { PinReference } from '#src/core/openpgp/openpgp.types.ts';
+import type { RandomBytes } from '#src/shared/secrets/secrets.types.ts';
 import { OPENPGP_MESSAGES } from '#src/core/openpgp/openpgp.messages.ts';
+import { isPinRefusal, ApduStatusError } from '#src/core/apdu/apdu-response.ts';
 import { SECURITY_STATUS_NOT_SATISFIED } from '#src/core/apdu/apdu.constants.ts';
 import { OPENPGP_INS, OPENPGP_PARAMS, WRONG_PIN_LENGTH } from '#src/core/openpgp/openpgp.constants.ts';
 

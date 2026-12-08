@@ -1,8 +1,8 @@
 import process from 'node:process';
 import { faker } from '@faker-js/faker';
 import { vi, expect, describe, test as it } from 'vitest';
+import { PCSC_ABIS } from '#src/core/pcsc/pcsc.constants.ts';
 import { PCSC_MESSAGES } from '#src/core/pcsc/pcsc.messages.ts';
-import { PCSC_ABIS } from '#src/core/pcsc/pcsc-abi.constants.ts';
 import { loadPcscNative, withoutFfiWarning } from '#src/core/pcsc/pcsc-library.ts';
 
 /** The start of the warning Node prints when `node:ffi` loads. */

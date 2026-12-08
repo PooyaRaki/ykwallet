@@ -1,10 +1,10 @@
 import { z } from 'zod';
 import { maxUint256 } from 'viem';
 import { lowerCaseHex } from '#src/shared/encoding/hex.ts';
-import { hash32Schema } from '#src/core/crypto/signature.schemas.ts';
+import { hash32Schema } from '#src/core/crypto/crypto.schemas.ts';
 import { SAFE_MESSAGES } from '#src/modules/sign/safe/safe.messages.ts';
-import { addressSchema } from '#src/shared/validation/address.schemas.ts';
 import type { SafeTransaction } from '#src/modules/sign/safe/safe.types.ts';
+import { addressSchema } from '#src/shared/validation/validation.schemas.ts';
 import {
   OPERATION,
   DECIMAL_PATTERN,

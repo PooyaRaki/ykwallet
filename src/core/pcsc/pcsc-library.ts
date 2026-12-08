@@ -1,10 +1,10 @@
 import process from 'node:process';
 import type * as Ffi from 'node:ffi';
 import { PCSC_MESSAGES } from '#src/core/pcsc/pcsc.messages.ts';
-import type { PcscBinding } from '#src/core/pcsc/pcsc-library.types.ts';
 import type {
   PcscNative,
   PcscResult,
+  PcscBinding,
   ConnectedCard,
   ReaderStateQuery,
   ReaderStateUpdate,
@@ -21,6 +21,7 @@ import {
   encodeReaderStates,
 } from '#src/core/pcsc/pcsc-abi.ts';
 import {
+  PCI_SYMBOLS,
   SCARD_E_TIMEOUT,
   SCARD_S_SUCCESS,
   SCARD_PROTOCOL_T0,
@@ -32,12 +33,6 @@ import {
   MAX_READER_LIST_BYTES,
   SCARD_E_NO_READERS_AVAILABLE,
 } from '#src/core/pcsc/pcsc.constants.ts';
-
-/** The `SCARD_IO_REQUEST` symbols the libraries export, by protocol. */
-const PCI_SYMBOLS: ReadonlyMap<number, string> = new Map([
-  [SCARD_PROTOCOL_T0, 'g_rgSCardT0Pci'],
-  [SCARD_PROTOCOL_T1, 'g_rgSCardT1Pci'],
-]);
 
 /**
  * Tells whether a warning is the one Node prints when `node:ffi` loads.
@@ -325,15 +320,6 @@ export async function withoutFfiWarning<T>(action: () => Promise<T>): Promise<T>
 }
 
 /**
- * Imports `node:ffi` without printing its experimental warning.
- *
- * @returns {Promise<typeof Ffi>} The module.
- */
-export function importFfiQuietly(): Promise<typeof Ffi> {
-  return withoutFfiWarning(() => import('node:ffi'));
-}
-
-/**
  * Loads the system PC/SC library and binds the calls this tool makes.
  *
  * @param {PcscBinding['abi']} abi - The platform's layout, from `selectAbi`.
@@ -342,7 +328,7 @@ export function importFfiQuietly(): Promise<typeof Ffi> {
  * @throws {Error} If the library cannot be loaded (the message says what to install), or lacks a function.
  */
 export async function loadPcscNative(abi: PcscBinding['abi']): Promise<PcscNative> {
-  const ffi = await importFfiQuietly();
+  const ffi = await withoutFfiWarning(() => import('node:ffi'));
   let lib: Ffi.DynamicLibrary;
   try {
     lib = new ffi.DynamicLibrary(abi.libraryPath);

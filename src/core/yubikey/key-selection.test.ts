@@ -5,7 +5,7 @@ import { expect, describe, test as it } from 'vitest';
 import { char, escaped } from '#src/testing/unicode.ts';
 import { lowerCaseHex } from '#src/shared/encoding/hex.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
-import { EMOJI } from '#src/core/terminal/style.constants.ts';
+import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
 import { RawTerminal } from '#src/core/terminal/raw-terminal.ts';
 import { selectYubiKey } from '#src/core/yubikey/key-selection.ts';
 import { CODE_POINT as CP } from '#src/testing/testing.constants.ts';

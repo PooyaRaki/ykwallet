@@ -1,7 +1,22 @@
-import type { CardInfo } from '#src/core/card/card.types.ts';
 import { CARD_MESSAGES } from '#src/core/card/card.messages.ts';
+import type { CardInfo, OldFirmwareRule } from '#src/core/card/card.types.ts';
 import { formatVersion, isVersionOlderThan } from '#src/shared/version/version.ts';
 import { MIN_SAFE_FIRMWARE, REQUIRED_TOUCH_POLICIES } from '#src/core/card/card.constants.ts';
+
+/**
+ * Names a blocked PIN and the way out: the admin PIN unblocks the user PIN, and a blocked admin PIN leaves only a
+ * wipe by `yksafe setup`.
+ *
+ * @param {CardInfo} info - What the card reported about its PIN tries.
+ *
+ * @returns {string | undefined} The refusal, or `undefined` when both PINs have tries left.
+ */
+function blockedPinRefusal(info: CardInfo): string | undefined {
+  if (info.pinTriesLeft === 0) {
+    return info.adminPinTriesLeft === 0 ? CARD_MESSAGES.bothPinsBlocked : CARD_MESSAGES.pinBlocked;
+  }
+  return info.adminPinTriesLeft === 0 ? CARD_MESSAGES.adminPinBlocked : undefined;
+}
 
 /**
  * Says whether the firmware is old enough to leak the key (EUCLEAK, YSA-2024-03). It is the one policy gap `yksafe sign`
@@ -50,4 +65,29 @@ export function settingViolations(info: CardInfo): readonly string[] {
 export function evaluateCardPolicy(info: CardInfo): readonly string[] {
   const firmware = firmwareViolation(info);
   return firmware === undefined ? settingViolations(info) : [firmware, ...settingViolations(info)];
+}
+
+/**
+ * Applies the card policy to one card. A blocked PIN is refused, and so is any setting violation (touch, PIN validity,
+ * PIN hashing). Firmware older than 5.7.0 (EUCLEAK) is refused unless the rule accepts it.
+ *
+ * @param {CardInfo} info - What the card reported about its PINs, firmware and security settings.
+ * @param {OldFirmwareRule} oldFirmware - Whether old firmware is refused, refused with the override hint, or accepted.
+ *
+ * @returns {string | undefined} The one-line refusal, or `undefined` when the card may be used.
+ */
+export function policyRefusal(info: CardInfo, oldFirmware: OldFirmwareRule): string | undefined {
+  const blocked = blockedPinRefusal(info);
+  if (blocked !== undefined) {
+    return blocked;
+  }
+  const firmware = oldFirmware === 'accept' ? undefined : firmwareViolation(info);
+  const settings = settingViolations(info);
+  const violations = firmware === undefined ? settings : [firmware, ...settings];
+  if (violations.length === 0) {
+    return undefined;
+  }
+  const onlyFirmware = firmware !== undefined && settings.length === 0;
+  const hint = onlyFirmware && oldFirmware === 'overridable' ? CARD_MESSAGES.oldFirmwareOverrideHint : '';
+  return `${CARD_MESSAGES.policyRefused(violations.join('; '))}${hint}`;
 }

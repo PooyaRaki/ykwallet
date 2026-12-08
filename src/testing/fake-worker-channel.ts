@@ -1,5 +1,4 @@
-import type { WorkerChannel } from '#src/core/pcsc/worker-port.types.ts';
-import type { PcscWorkerMessage } from '#src/core/pcsc/pcsc-messages.types.ts';
+import type { WorkerChannel, PcscWorkerMessage } from '#src/core/pcsc/pcsc.types.ts';
 
 /** The worker side of a fake main thread: requests arrive in scripted batches, one batch per tick of the loop. */
 export class FakeWorkerChannel implements WorkerChannel {

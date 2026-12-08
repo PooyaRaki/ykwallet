@@ -1,6 +1,6 @@
-import { expect, describe, test as it } from 'vitest';
-import { createAppModule } from '#src/app.module.ts';
 import type { AppRuntime } from '#src/app.types.ts';
+import { createAppModule } from '#src/app.module.ts';
+import { expect, describe, test as it } from 'vitest';
 import { CLI_MESSAGES } from '#src/cli/cli.messages.ts';
 import { errorLine } from '#src/testing/screen-text.ts';
 import { FakeOutput } from '#src/testing/fake-output.ts';

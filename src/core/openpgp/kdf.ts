@@ -1,7 +1,6 @@
-import type { RandomBytes } from '#src/shared/secrets/random.types.ts';
+import type { RandomBytes } from '#src/shared/secrets/secrets.types.ts';
 import { OPENPGP_MESSAGES } from '#src/core/openpgp/openpgp.messages.ts';
-import { DEFAULT_USER_PIN, DEFAULT_ADMIN_PIN } from '#src/core/openpgp/openpgp.constants.ts';
-import type { KdfDoSetup, PinReference, KdfParameters } from '#src/core/openpgp/card.types.ts';
+import type { KdfDoSetup, PinReference, KdfParameters } from '#src/core/openpgp/openpgp.types.ts';
 import {
   HASHES,
   KDF_TAG,
@@ -9,10 +8,12 @@ import {
   KDF_ALGORITHM,
   KDF_SALT_LENGTH,
   S2K_BLOCK_BYTES,
+  DEFAULT_USER_PIN,
+  DEFAULT_ADMIN_PIN,
   MAX_KDF_ITERATION_OCTETS,
   KDF_SETUP_ITERATION_COUNT,
   KDF_ITERATION_COUNT_LENGTH,
-} from '#src/core/openpgp/card.constants.ts';
+} from '#src/core/openpgp/openpgp.constants.ts';
 
 /**
  * Builds a block of whole repetitions of `unit`, about `S2K_BLOCK_BYTES` long (at least one repetition).

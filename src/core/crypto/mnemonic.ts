@@ -2,8 +2,8 @@
 // would stay in the heap after setup. The English words themselves are public; only their order is the secret.
 import { createHash } from 'node:crypto';
 import { wordlist } from '@scure/bip39/wordlists/english.js';
-import type { RandomBytes } from '#src/shared/secrets/random.types.ts';
-import { MNEMONIC_MESSAGES } from '#src/core/crypto/mnemonic.messages.ts';
+import { CRYPTO_MESSAGES } from '#src/core/crypto/crypto.messages.ts';
+import type { RandomBytes } from '#src/shared/secrets/secrets.types.ts';
 import { BITS_PER_BYTE } from '#src/shared/encoding/encoding.constants.ts';
 import {
   BITS_PER_WORD,
@@ -12,7 +12,7 @@ import {
   MNEMONIC_WORD_COUNTS,
   MNEMONIC_ENTROPY_BYTES,
   ENTROPY_BITS_PER_CHECKSUM_BIT,
-} from '#src/core/crypto/mnemonic.constants.ts';
+} from '#src/core/crypto/crypto.constants.ts';
 
 /**
  * Reads one bit of the entropy followed by its checksum, as BIP-39 lays them out.
@@ -92,7 +92,7 @@ function wordsToEntropy(words: Uint16Array): Buffer {
 function wordAt(index: number): string {
   const word = wordlist[index];
   if (word === undefined) {
-    throw new Error(MNEMONIC_MESSAGES.invalidMnemonic);
+    throw new Error(CRYPTO_MESSAGES.invalidMnemonic);
   }
   return word;
 }
@@ -123,7 +123,7 @@ export function createMnemonic(random: RandomBytes): Uint16Array {
  */
 export function assertValidMnemonic(words: Uint16Array): void {
   if (!MNEMONIC_WORD_COUNTS.includes(words.length) || words.some((index) => index >= WORDLIST_SIZE)) {
-    throw new Error(MNEMONIC_MESSAGES.invalidMnemonic);
+    throw new Error(CRYPTO_MESSAGES.invalidMnemonic);
   }
   const entropy = wordsToEntropy(words);
   const expected = entropyToWords(entropy);
@@ -131,7 +131,7 @@ export function assertValidMnemonic(words: Uint16Array): void {
   const matches = expected.every((index, position) => index === words[position]);
   expected.fill(0);
   if (!matches) {
-    throw new Error(MNEMONIC_MESSAGES.invalidMnemonic);
+    throw new Error(CRYPTO_MESSAGES.invalidMnemonic);
   }
 }
 

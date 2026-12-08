@@ -4,16 +4,14 @@ import { expect, describe, test as it } from 'vitest';
 import { addressOf } from '#src/testing/address-of.ts';
 import { readCardInfo } from '#src/core/card/card-info.ts';
 import type { Transmit } from '#src/core/apdu/apdu.types.ts';
-import { EMOJI } from '#src/core/terminal/style.constants.ts';
-import { answerInstead } from '#src/testing/answer-override.ts';
 import { fakeSetupCard } from '#src/testing/fake-setup-card.ts';
+import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
 import { ApduStatusError } from '#src/core/apdu/apdu-response.ts';
 import { SETUP_MESSAGES } from '#src/modules/setup/setup.messages.ts';
-import { blockingOnWrongAdminPin } from '#src/testing/blocking-transmit.ts';
 import { readCheckedAdminPin } from '#src/modules/setup/admin-pin-entry.ts';
-import { CARD_RESET_MESSAGES } from '#src/modules/setup/card-reset.messages.ts';
 import { InputCancelledError } from '#src/core/terminal/input-cancelled-error.ts';
 import { fakeNewPin, fakePublicKey, fakePassphrase } from '#src/testing/faker.ts';
+import { answerInstead, blockingOnWrongAdminPin } from '#src/testing/fake-transmits.ts';
 import { allZeroed, failureOf, runPrompt, successOf, withAllocations } from '#src/testing/prompt-run.ts';
 
 /**
@@ -58,8 +56,8 @@ describe('readCheckedAdminPin', () => {
       readCheckedAdminPin(card.transmit, info, address, io),
     );
     expect(successOf(result)).toMatchObject({ kind: 'verified' });
-    expect(result.screen.indexOf(CARD_RESET_MESSAGES.wipeWarningTitle.lastTry)).toBeGreaterThanOrEqual(0);
-    expect(result.screen.indexOf(CARD_RESET_MESSAGES.wipeWarningTitle.lastTry)).toBeLessThan(
+    expect(result.screen.indexOf(SETUP_MESSAGES.wipeWarningTitle.lastTry)).toBeGreaterThanOrEqual(0);
+    expect(result.screen.indexOf(SETUP_MESSAGES.wipeWarningTitle.lastTry)).toBeLessThan(
       result.screen.indexOf(SETUP_MESSAGES.adminPinPrompt),
     );
     expect(result.screen).toContain(address);
@@ -87,7 +85,7 @@ describe('readCheckedAdminPin final try', () => {
       readCheckedAdminPin(transmit, info, undefined, io),
     );
     expect(successOf(result)).toEqual({ kind: 'blocked', warned: false });
-    expect(result.screen).not.toContain(CARD_RESET_MESSAGES.wipeWarningTitle.lastTry);
+    expect(result.screen).not.toContain(SETUP_MESSAGES.wipeWarningTitle.lastTry);
   });
 
   it('does not count a too-short entry as a try', async () => {
@@ -112,7 +110,7 @@ describe('readCheckedAdminPin card failures', () => {
     );
     expect(failureOf(result)).toBeInstanceOf(ApduStatusError);
     expect(card.state.adminPinTries).toBe(3);
-    expect(result.screen).not.toContain(CARD_RESET_MESSAGES.wrongAdminPin);
+    expect(result.screen).not.toContain(SETUP_MESSAGES.wrongAdminPin);
     expect(allZeroed(buffers)).toBe(true);
   });
 

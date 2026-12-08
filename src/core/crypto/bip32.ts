@@ -1,9 +1,8 @@
 // BIP-32 private derivation without bigints: a bigint cannot be zeroed, so the key arithmetic works on byte buffers
-// (secp256k1-scalar.ts), the HMACs run in Node's OpenSSL, and every intermediate key and chain code is zeroed once used.
+// (secp256k1.ts), the HMACs run in Node's OpenSSL, and every intermediate key and chain code is zeroed once used.
 import { createHmac } from 'node:crypto';
-import { publicKeyOf } from '#src/core/crypto/secp256k1-public-key.ts';
 import type { HmacSha512, ExtendedKey } from '#src/core/crypto/crypto.types.ts';
-import { addModOrder, assertValidPrivateKey } from '#src/core/crypto/secp256k1-scalar.ts';
+import { addModOrder, publicKeyOf, assertValidPrivateKey } from '#src/core/crypto/secp256k1.ts';
 import {
   BIP32_KEY_BYTES,
   HARDENED_OFFSET,
@@ -11,7 +10,7 @@ import {
   BIP32_HARDENED_PREFIX,
   BIP32_MASTER_HMAC_KEY,
   COMPRESSED_PUBLIC_KEY_BYTES,
-} from '#src/core/crypto/bip32.constants.ts';
+} from '#src/core/crypto/crypto.constants.ts';
 
 /**
  * HMAC-SHA512 in Node's OpenSSL, which clears its copy of the key when it frees it.

@@ -1,10 +1,15 @@
 import { EventEmitter } from 'node:events';
 import { PCSC_MESSAGES } from '#src/core/pcsc/pcsc.messages.ts';
 import { FfiPcscReader } from '#src/core/pcsc/ffi-pcsc-reader.ts';
-import type { PcscContext } from '#src/core/pcsc/pcsc-context.types.ts';
-import { pcscWorkerMessageSchema } from '#src/core/pcsc/pcsc-messages.schemas.ts';
-import type { PcscRequest, PcscWorkerMessage } from '#src/core/pcsc/pcsc-messages.types.ts';
-import type { PcscReply, ReaderLink, PcscWorkerPort } from '#src/core/pcsc/worker-port.types.ts';
+import { pcscWorkerMessageSchema } from '#src/core/pcsc/pcsc.schemas.ts';
+import type {
+  PcscReply,
+  ReaderLink,
+  PcscContext,
+  PcscRequest,
+  PcscWorkerPort,
+  PcscWorkerMessage,
+} from '#src/core/pcsc/pcsc.types.ts';
 
 /**
  * Emits an error on an emitter that has an `error` listener; without one, Node would throw it instead.

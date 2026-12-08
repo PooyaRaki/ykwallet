@@ -1,5 +1,5 @@
 import { expect, describe, test as it } from 'vitest';
-import { EMOJI } from '#src/core/terminal/style.constants.ts';
+import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
 import { runPrompt, successOf } from '#src/testing/prompt-run.ts';
 import { fakeNewPin, fakePassphrase } from '#src/testing/faker.ts';
 import type { SettingsPlan } from '#src/modules/setup/setup.types.ts';

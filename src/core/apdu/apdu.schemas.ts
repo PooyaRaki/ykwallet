@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { APDU_MESSAGES } from '#src/core/apdu/apdu.messages.ts';
 import { BYTE_MAX } from '#src/shared/encoding/encoding.constants.ts';
-import { bufferSchema } from '#src/shared/encoding/buffer.schemas.ts';
+import { bufferSchema } from '#src/shared/encoding/encoding.schemas.ts';
 import {
   STATUS_WORD_LENGTH,
   MAX_SHORT_COMMAND_DATA_LENGTH,

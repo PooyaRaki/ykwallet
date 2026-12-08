@@ -1,17 +1,8 @@
 import { vi } from 'vitest';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
+import type { PromptRun } from '#src/testing/testing.types.ts';
 import { RawTerminal } from '#src/core/terminal/raw-terminal.ts';
 import type { TerminalIo } from '#src/core/terminal/terminal.types.ts';
-
-/** What a scripted prompt run produced. */
-export interface PromptRun<T> {
-  /** The prompt's result, or why it failed. */
-  readonly settled: PromiseSettledResult<T>;
-  /** Everything the prompts wrote to stderr. */
-  readonly screen: string;
-  /** The byte chunks written to stderr, by reference, as the step left them. */
-  readonly screenBytes: readonly Uint8Array[];
-}
 
 /**
  * Runs an interactive step against a fake user who types one answer per prompt.

@@ -1,16 +1,15 @@
 import { type Hex, isAddressEqual } from 'viem';
 import { painterFor } from '#src/core/terminal/painter.ts';
 import { toPrintable } from '#src/shared/text/printable.ts';
-import { EMOJI } from '#src/core/terminal/style.constants.ts';
 import { sectionHeading } from '#src/core/terminal/layout.ts';
-import type { Paint } from '#src/core/terminal/style.types.ts';
 import { formatVersion } from '#src/shared/version/version.ts';
+import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
 import { parseWith } from '#src/shared/validation/validation.ts';
 import { readVisibleLine } from '#src/core/terminal/tty-input.ts';
 import { YUBIKEY_MESSAGES } from '#src/core/yubikey/yubikey.messages.ts';
 import { listChoiceSchema } from '#src/core/terminal/terminal.schemas.ts';
 import { TERMINAL_MESSAGES } from '#src/core/terminal/terminal.messages.ts';
-import type { PromptIo, TextOutput } from '#src/core/terminal/terminal.types.ts';
+import type { Paint, PromptIo, TextOutput } from '#src/core/terminal/terminal.types.ts';
 import type { DiscoveredYubiKey, SelectableYubiKey } from '#src/core/yubikey/yubikey.types.ts';
 
 /**

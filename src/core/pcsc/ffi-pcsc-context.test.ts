@@ -1,9 +1,9 @@
 import { faker } from '@faker-js/faker';
 import { vi, expect, describe, test as it } from 'vitest';
+import type { PcscReader } from '#src/core/pcsc/pcsc.types.ts';
 import { PCSC_MESSAGES } from '#src/core/pcsc/pcsc.messages.ts';
 import { FakeWorkerPort } from '#src/testing/fake-worker-port.ts';
 import { FfiPcscContext } from '#src/core/pcsc/ffi-pcsc-context.ts';
-import type { PcscReader } from '#src/core/pcsc/pcsc-context.types.ts';
 import { fakeReaderName, fakeReaderNames } from '#src/testing/faker.ts';
 import { SCARD_STATE_PRESENT, SCARD_SHARE_EXCLUSIVE } from '#src/core/pcsc/pcsc.constants.ts';
 

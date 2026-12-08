@@ -3,12 +3,11 @@ import { fakeCard } from '#src/testing/fake-card.ts';
 import { expect, describe, test as it } from 'vitest';
 import { errorLine } from '#src/testing/screen-text.ts';
 import { FakeReader } from '#src/testing/fake-reader.ts';
-import { EMOJI } from '#src/core/terminal/style.constants.ts';
+import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
 import { parseWith } from '#src/shared/validation/validation.ts';
-import { multiSendData } from '#src/testing/multisend-fixture.ts';
-import { transactionJson } from '#src/testing/safe-tx-fixture.ts';
 import { computeSafeTxHash } from '#src/modules/sign/safe/safe-transaction.ts';
 import { safeTransactionSchema } from '#src/modules/sign/safe/safe.schemas.ts';
+import { multiSendData, transactionJson } from '#src/testing/safe-tx-fixture.ts';
 import { runSign, signerOf, allResetAndReleased } from '#src/testing/sign-run.ts';
 import { fakePin, fakeHash, fakeUint, fakeAddress, fakeReaderName, fakeMultiSendAddress } from '#src/testing/faker.ts';
 

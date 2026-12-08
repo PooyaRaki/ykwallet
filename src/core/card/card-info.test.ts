@@ -1,8 +1,9 @@
 import { hexBytes } from '#src/testing/hex-bytes.ts';
 import { expect, describe, test as it } from 'vitest';
-import { readCardInfo } from '#src/core/card/card-info.ts';
+import { answering } from '#src/testing/fake-transmits.ts';
 import type { Transmit } from '#src/core/apdu/apdu.types.ts';
-import { fakeBytes, fakeSerial } from '#src/testing/faker.ts';
+import { fakeBytes, fakeSerial, fakeVersion } from '#src/testing/faker.ts';
+import { readCardInfo, readFirmwareVersion } from '#src/core/card/card-info.ts';
 
 const aid = '00 CA 00 4F 00';
 const version = '00 F1 00 00 00';
@@ -159,5 +160,20 @@ describe('readCardInfo errors and flags', () => {
   it('throws when the PW status cannot be read', async () => {
     const { transmit } = fakeCard([[pwStatus, '69 82']]);
     await expect(readCardInfo(transmit)).rejects.toThrow('SW=6982');
+  });
+});
+
+describe('readFirmwareVersion', () => {
+  it('reads major.minor.patch', async () => {
+    const firmware = fakeVersion();
+    const bytes = Buffer.from([firmware.major, firmware.minor, firmware.patch]).toString('hex');
+    expect(await readFirmwareVersion(answering(`${bytes} 90 00`).transmit)).toEqual(firmware);
+  });
+
+  it('rejects anything but 3 bytes', async () => {
+    await expect(readFirmwareVersion(answering('05 07 90 00').transmit)).rejects.toThrow('Invalid firmware version');
+    await expect(readFirmwareVersion(answering('05 07 02 00 90 00').transmit)).rejects.toThrow(
+      'Invalid firmware version',
+    );
   });
 });

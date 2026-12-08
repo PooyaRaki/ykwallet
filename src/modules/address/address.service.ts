@@ -1,8 +1,8 @@
 // The flow of `yksafe address`: a proof that the card holds the key, then its address. It knows nothing of stdout.
 import type { Hex } from 'viem';
 import { bufferToHex } from '#src/shared/encoding/hex.ts';
-import { painterFor } from '#src/core/terminal/painter.ts';
-import { EMOJI } from '#src/core/terminal/style.constants.ts';
+import { writeLine } from '#src/core/terminal/painter.ts';
+import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
 import { SIGN_COMMANDS } from '#src/core/apdu/apdu.constants.ts';
 import { ADDRESS_MESSAGES } from '#src/modules/address/address.messages.ts';
 import { CHALLENGE_BYTES } from '#src/modules/address/address.constants.ts';
@@ -43,7 +43,7 @@ export async function proveAddress(phase: InteractivePhase, deps: AddressModuleD
     io.stderr.write(`${EMOJI.key} ${ADDRESS_MESSAGES.proofNotice}\n`);
     const hash = bufferToHex(deps.random(CHALLENGE_BYTES));
     await yubiKey.signWithPin({ transmit, identity, hash, io });
-    io.stderr.write(`${painterFor(io.stderr)(`${EMOJI.success} ${ADDRESS_MESSAGES.proven}`, 'success')}\n`);
+    writeLine(io.stderr, `${EMOJI.success} ${ADDRESS_MESSAGES.proven}`, 'success');
     return identity.address;
   });
 }

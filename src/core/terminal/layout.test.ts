@@ -1,11 +1,10 @@
 import { faker } from '@faker-js/faker';
-import { stripVTControlCharacters } from 'node:util';
 import { expect, describe, test as it } from 'vitest';
-import { displayWidth } from '#src/core/terminal/display-width.ts';
+import { styleText, stripVTControlCharacters } from 'node:util';
 import { FakeColorOutput } from '#src/testing/fake-color-output.ts';
-import { drawBox, sectionHeading } from '#src/core/terminal/layout.ts';
 import { painterFor, plainPaint } from '#src/core/terminal/painter.ts';
-import { EMOJI, HEADING_WIDTH } from '#src/core/terminal/style.constants.ts';
+import { EMOJI, HEADING_WIDTH } from '#src/core/terminal/terminal.constants.ts';
+import { drawBox, displayWidth, sectionHeading } from '#src/core/terminal/layout.ts';
 
 /**
  * Splits drawn text into its screen lines, without the final newline.
@@ -65,5 +64,27 @@ describe('drawBox', () => {
     expect(drawBox([line], { role: 'muted' }, plainPaint)).toBe(
       `╭${'─'.repeat(line.length + 2)}╮\n│ ${line} │\n╰${'─'.repeat(line.length + 2)}╯\n`,
     );
+  });
+});
+
+describe('displayWidth', () => {
+  it('counts one column per ASCII character', () => {
+    const text = faker.lorem.sentence();
+    expect(displayWidth(text)).toBe(text.length);
+  });
+
+  it('counts every emoji of the set as two columns', () => {
+    for (const emoji of Object.values(EMOJI)) {
+      expect(displayWidth(emoji)).toBe(2);
+    }
+  });
+
+  it('ignores escape codes', () => {
+    const text = faker.lorem.word();
+    expect(displayWidth(styleText(['bold', 'red'], text, { validateStream: false }))).toBe(text.length);
+  });
+
+  it('counts box-drawing characters as one column', () => {
+    expect(displayWidth('╭─│╯')).toBe(4);
   });
 });

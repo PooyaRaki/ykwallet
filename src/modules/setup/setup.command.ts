@@ -1,10 +1,10 @@
 // The `yksafe setup` command. Read `runSetupCommand` (at the bottom) first: it lists the whole flow, step by step.
 import { drawBox } from '#src/core/terminal/layout.ts';
-import { painterFor } from '#src/core/terminal/painter.ts';
-import { EMOJI } from '#src/core/terminal/style.constants.ts';
+import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
 import { setUpYubiKey } from '#src/modules/setup/setup.service.ts';
 import type { CommandIo } from '#src/core/terminal/terminal.types.ts';
 import { SETUP_MESSAGES } from '#src/modules/setup/setup.messages.ts';
+import { writeLine, painterFor } from '#src/core/terminal/painter.ts';
 import { runCommand, withRawTerminal } from '#src/core/terminal/command-runner.ts';
 import type { SetupResult, SetupModuleDependencies } from '#src/modules/setup/setup.types.ts';
 
@@ -47,10 +47,10 @@ function reportResult(result: SetupResult, deps: CommandIo): void {
   deps.stdout.write(`${result.address}\n`);
   const problem = problemAfterKey(result);
   if (problem === undefined) {
-    deps.stderr.write(`${paint(`${EMOJI.safe} ${SETUP_MESSAGES.safeOwnerNote[result.origin]}`, 'success')}\n`);
+    writeLine(deps.stderr, `${EMOJI.safe} ${SETUP_MESSAGES.safeOwnerNote[result.origin]}`, 'success');
   }
   for (const gap of result.policyGaps) {
-    deps.stderr.write(`${paint(`${EMOJI.alert} ${SETUP_MESSAGES.policyReminder(gap)}`, 'warning')}\n`);
+    writeLine(deps.stderr, `${EMOJI.alert} ${SETUP_MESSAGES.policyReminder(gap)}`, 'warning');
   }
   if (problem !== undefined) {
     throw new Error(problem);

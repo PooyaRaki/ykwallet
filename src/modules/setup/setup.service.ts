@@ -5,12 +5,12 @@ import { bufferToHex } from '#src/shared/encoding/hex.ts';
 import { painterFor } from '#src/core/terminal/painter.ts';
 import { deriveSigningKey } from '#src/core/crypto/seed.ts';
 import type { Transmit } from '#src/core/apdu/apdu.types.ts';
-import { EMOJI } from '#src/core/terminal/style.constants.ts';
 import { createMnemonic } from '#src/core/crypto/mnemonic.ts';
 import { sectionHeading } from '#src/core/terminal/layout.ts';
 import { showSeed } from '#src/modules/setup/seed-display.ts';
 import { checkSetup } from '#src/modules/setup/setup-check.ts';
 import { writeSetup } from '#src/modules/setup/card-writer.ts';
+import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
 import { SETUP_COMMANDS } from '#src/core/apdu/apdu.constants.ts';
 import { askSettings } from '#src/modules/setup/setup-choices.ts';
 import { firmwareViolation } from '#src/core/card/card-policy.ts';
@@ -18,17 +18,15 @@ import { readSeedPhrase } from '#src/modules/setup/seed-entry.ts';
 import type { DerivedKey } from '#src/core/crypto/crypto.types.ts';
 import { readSlotIdentity } from '#src/core/card/card-identity.ts';
 import { resetOpenPgpCard } from '#src/modules/setup/card-reset.ts';
-import { showWipeWarning } from '#src/modules/setup/wipe-warning.ts';
 import { SETUP_MESSAGES } from '#src/modules/setup/setup.messages.ts';
 import type { CardInfo, SlotIdentity } from '#src/core/card/card.types.ts';
 import type { SelectableYubiKey } from '#src/core/yubikey/yubikey.types.ts';
 import { readCheckedAdminPin } from '#src/modules/setup/admin-pin-entry.ts';
 import type { InteractivePhase } from '#src/core/terminal/terminal.types.ts';
-import { CARD_RESET_MESSAGES } from '#src/modules/setup/card-reset.messages.ts';
 import { askKeyOrigin, confirmNoBackup } from '#src/modules/setup/key-origin.ts';
 import { readPinPlan, askPassphrase } from '#src/modules/setup/setup-secrets.ts';
-import { confirmWipe, confirmOverwrite } from '#src/modules/setup/setup-confirm.ts';
 import { KEY_ONLY_CHECK, MILLISECONDS_PER_SECOND } from '#src/modules/setup/setup.constants.ts';
+import { confirmWipe, showWipeWarning, confirmOverwrite } from '#src/modules/setup/setup-confirm.ts';
 import type {
   PinPlan,
   KeyOrigin,
@@ -67,12 +65,12 @@ function assertCardCanBeSetUp(yubiKey: SelectableYubiKey, info: CardInfo): void 
  * @param {SetupSessionContext} context - Random source, terminal and signal deferral.
  *
  * @returns {Promise<never>} Never: it always throws.
- * @throws {Error} `CARD_RESET_MESSAGES.cardReset` once the card is wiped, or why the reset failed.
+ * @throws {Error} `SETUP_MESSAGES.cardReset` once the card is wiped, or why the reset failed.
  */
 async function wipeCard(transmit: Transmit, context: SetupSessionContext): Promise<never> {
-  context.io.stderr.write(`  ${EMOJI.step} ${CARD_RESET_MESSAGES.resetProgress}\n`);
+  context.io.stderr.write(`  ${EMOJI.step} ${SETUP_MESSAGES.resetProgress}\n`);
   await context.deferWhile(() => resetOpenPgpCard(transmit, context.random));
-  throw new Error(CARD_RESET_MESSAGES.cardReset);
+  throw new Error(SETUP_MESSAGES.cardReset);
 }
 
 /**

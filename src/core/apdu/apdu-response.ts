@@ -2,8 +2,8 @@ import { readByte } from '#src/shared/encoding/bytes.ts';
 import { toPaddedHex } from '#src/shared/encoding/hex.ts';
 import { APDU_MESSAGES } from '#src/core/apdu/apdu.messages.ts';
 import type { ApduResponse } from '#src/core/apdu/apdu.types.ts';
-import { SW, STATUS_WORD_LENGTH } from '#src/core/apdu/apdu.constants.ts';
-import { BITS_PER_BYTE } from '#src/shared/encoding/encoding.constants.ts';
+import { BYTE_MAX, BITS_PER_BYTE } from '#src/shared/encoding/encoding.constants.ts';
+import { SW, STATUS_WORD_LENGTH, PIN_BLOCKED_STATUS_WORD } from '#src/core/apdu/apdu.constants.ts';
 
 /**
  * Combines SW1 and SW2 into a 16-bit status word.
@@ -28,6 +28,18 @@ function formatStatusWord(response: ApduResponse): string {
 }
 
 /**
+ * Checks for a 63Cx status: the card refused the PIN and has x tries left.
+ *
+ * @param {number} sw1 - The first status word byte.
+ * @param {number} sw2 - The second status word byte.
+ *
+ * @returns {boolean} `true` for 63C0 to 63CF.
+ */
+function isWrongPin(sw1: number, sw2: number): boolean {
+  return sw1 === SW.VERIFY_FAILED && (sw2 & SW.HIGH_NIBBLE) === SW.RETRY_COUNTER_TAG;
+}
+
+/**
  * Describes a 63Cx "wrong PIN" status, if that is what the response carries.
  *
  * @param {ApduResponse} response - The parsed card response.
@@ -35,8 +47,7 @@ function formatStatusWord(response: ApduResponse): string {
  * @returns {string} A suffix such as `: wrong PIN, 2 tries left`, or an empty string.
  */
 function describeRetryCounter(response: ApduResponse): string {
-  const isRetryCounter = response.sw1 === SW.VERIFY_FAILED && (response.sw2 & SW.HIGH_NIBBLE) === SW.RETRY_COUNTER_TAG;
-  return isRetryCounter ? APDU_MESSAGES.wrongPinTries(response.sw2 & SW.LOW_NIBBLE) : '';
+  return isWrongPin(response.sw1, response.sw2) ? APDU_MESSAGES.wrongPinTries(response.sw2 & SW.LOW_NIBBLE) : '';
 }
 
 /** A command failed with a non-9000 status word (the card answered, but rejected it). */
@@ -109,4 +120,20 @@ export function createStatusError(description: string, response: ApduResponse): 
     APDU_MESSAGES.commandFailed(description, formatStatusWord(response), describeRetryCounter(response)),
     toStatusWord(response),
   );
+}
+
+/**
+ * Tells a refused PIN apart from every other failure: the card answered `63Cx` (wrong PIN, x tries left) or `6983`
+ * (the PIN is blocked).
+ *
+ * @param {unknown} error - What a VERIFY threw.
+ *
+ * @returns {boolean} `true` only for an {@link ApduStatusError} carrying one of those two status words.
+ */
+export function isPinRefusal(error: unknown): boolean {
+  if (!(error instanceof ApduStatusError)) {
+    return false;
+  }
+  const { statusWord } = error;
+  return isWrongPin(statusWord >> BITS_PER_BYTE, statusWord & BYTE_MAX) || statusWord === PIN_BLOCKED_STATUS_WORD;
 }

@@ -1,12 +1,11 @@
 import { painterFor } from '#src/core/terminal/painter.ts';
-import { EMOJI } from '#src/core/terminal/style.constants.ts';
+import { PRINTABLE_ASCII } from '#src/shared/text/text.constants.ts';
 import type { RawTerminal } from '#src/core/terminal/raw-terminal.ts';
-import { PRINTABLE_ASCII } from '#src/shared/text/printable.constants.ts';
 import { TERMINAL_MESSAGES } from '#src/core/terminal/terminal.messages.ts';
 import { EntryRefusedError } from '#src/core/terminal/entry-refused-error.ts';
 import { InvalidAnswerError } from '#src/core/terminal/invalid-answer-error.ts';
 import { InputCancelledError } from '#src/core/terminal/input-cancelled-error.ts';
-import { KEY, UTF8, OVERFLOW_ECHO, ERASE_CHARACTER } from '#src/core/terminal/terminal.constants.ts';
+import { KEY, UTF8, EMOJI, OVERFLOW_ECHO, ERASE_CHARACTER } from '#src/core/terminal/terminal.constants.ts';
 import type {
   TextOutput,
   VisibleLineState,

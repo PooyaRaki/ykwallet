@@ -1,4 +1,5 @@
-import type { PinReference } from '#src/core/openpgp/card.types.ts';
+import type { PinReference } from '#src/core/openpgp/openpgp.types.ts';
+import { SEED_WORD_MAX_BYTES } from '#src/core/crypto/crypto.constants.ts';
 import type { KeyOrigin, NewPinRules, SettingsPlan } from '#src/modules/setup/setup.types.ts';
 import {
   PW1_MAX_LENGTH,
@@ -24,6 +25,9 @@ export const CLEAR_SCREEN = '\x1b[2J\x1b[3J\x1b[H';
 /** How many times the key import or generation is tried in all before setup stops. */
 export const MAX_KEY_WRITE_ATTEMPTS = 3;
 
+/** Tries each PIN has on a card fresh from a reset. */
+export const FACTORY_PIN_TRIES = 3;
+
 /** How many times a refused PIN or passphrase entry may be typed in all before setup stops. */
 export const MAX_ENTRY_ATTEMPTS = 3;
 
@@ -39,14 +43,11 @@ export const NEW_PIN_RULES: Readonly<Record<PinReference, NewPinRules>> = {
 /** Words per row of the seed grid. */
 export const SEED_COLUMNS = 4;
 
-/** Letters of the longest word of the English BIP-39 wordlist: the width of a word in the seed grid. */
-export const MAX_WORD_LENGTH = 8;
-
 /**
  * Stands in for a word while the seed grid is laid out as text, so no string ever holds a word of the seed. The words
  * are written over these NUL runs in the byte buffer that goes to the screen.
  */
-export const SEED_WORD_SLOT: string = '\u0000'.repeat(MAX_WORD_LENGTH);
+export const SEED_WORD_SLOT: string = '\u0000'.repeat(SEED_WORD_MAX_BYTES);
 
 /** The key origin of each accepted answer. */
 export const KEY_ORIGIN_ANSWERS: Readonly<Record<'1' | '2' | '3', KeyOrigin>> = {

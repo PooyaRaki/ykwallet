@@ -2,15 +2,16 @@ import { faker } from '@faker-js/faker';
 import { validateMnemonic } from '@scure/bip39';
 import { secp256k1 } from '@noble/curves/secp256k1.js';
 import { type Hex, getAddress, type Address } from 'viem';
+import type { CardInfo } from '#src/core/card/card.types.ts';
 import { wordlist } from '@scure/bip39/wordlists/english.js';
 import { createMnemonic } from '#src/core/crypto/mnemonic.ts';
 import { mnemonicText } from '#src/testing/mnemonic-words.ts';
-import type { PinReference } from '#src/core/openpgp/card.types.ts';
-import type { Version } from '#src/shared/version/version.types.ts';
 import { formatVersion } from '#src/shared/version/version.ts';
+import type { Version } from '#src/shared/version/version.types.ts';
 import type { FakePackageJson } from '#src/testing/testing.types.ts';
 import { NEW_PIN_RULES } from '#src/modules/setup/setup.constants.ts';
-import { MULTISEND_DEPLOYMENTS } from '#src/modules/sign/safe/multisend-deployments.constants.ts';
+import type { PinReference } from '#src/core/openpgp/openpgp.types.ts';
+import { MULTISEND_DEPLOYMENTS } from '#src/modules/sign/safe/safe.constants.ts';
 import { PRINTABLE_ASCII, LOWER_CASE_HEX_LETTER, UPPER_CASE_HEX_LETTER } from '#src/testing/testing.constants.ts';
 
 /**
@@ -271,4 +272,39 @@ export function fakeInvalidSeedPhrase(): string {
  */
 export function fakePackageJson(minimumNode: Version): FakePackageJson {
   return { version: faker.system.semver(), engines: { node: `>=${formatVersion(minimumNode)}` } };
+}
+
+/**
+ * Card facts for a card that is not set up: no KDF, touch not on, PIN valid for many signatures, and 2 or 3 tries left.
+ *
+ * @param {Partial<CardInfo>} [overrides] - Fields to replace.
+ *
+ * @returns {CardInfo} A card info.
+ */
+export function fakeCardInfo(overrides: Partial<CardInfo> = {}): CardInfo {
+  return {
+    serial: fakeSerial(),
+    firmwareVersion: fakeVersion(),
+    signatureTouchPolicy: faker.helpers.arrayElement(['off', 'cached', 'cached-fixed']),
+    kdf: { kind: 'none' },
+    pinValidForMultipleSignatures: true,
+    pinTriesLeft: faker.number.int({ min: 2, max: 3 }),
+    adminPinTriesLeft: faker.number.int({ min: 2, max: 3 }),
+    ...overrides,
+  };
+}
+
+/**
+ * KDF parameters of a card whose KDF is on.
+ *
+ * @returns {CardInfo['kdf']} Iterated-salted S2K with random salts.
+ */
+export function fakeKdfOn(): CardInfo['kdf'] {
+  return {
+    kind: 'iterated-salted-s2k',
+    hashAlgorithm: 'sha256',
+    iterationCount: faker.number.int({ min: 1, max: 0x7f_ff_ff }),
+    pw1Salt: fakeBytes(8),
+    pw3Salt: fakeBytes(8),
+  };
 }

@@ -21,7 +21,7 @@ describe('signWithCard', () => {
         events.push('pin');
         return Promise.resolve(pin);
       },
-      observer: { onAwaitingTouch: () => events.push('touch') },
+      onAwaitingTouch: () => events.push('touch'),
     });
     expect(await recoverAddress({ hash, signature })).toBe(card.address);
     expect(BigInt(`0x${signature.slice(66, 130)}`) <= 2n ** 255n).toBe(true);
@@ -40,7 +40,7 @@ describe('signWithCard', () => {
       signer: card.address,
       kdf: { kind: 'none' },
       readPin: () => Promise.resolve(pin),
-      observer: { onAwaitingTouch: () => undefined },
+      onAwaitingTouch: () => undefined,
     });
     await expect(pending).rejects.toThrow('2 tries left');
     expect(pin.every((byte) => byte === 0)).toBe(true);
@@ -55,7 +55,7 @@ describe('signWithCard', () => {
       signer: fakeCard().address,
       kdf: { kind: 'none' },
       readPin: () => Promise.resolve(Buffer.from(fakePin())),
-      observer: { onAwaitingTouch: () => undefined },
+      onAwaitingTouch: () => undefined,
     });
     await expect(pending).rejects.toThrow('Signature does not recover to the YubiKey address');
   });

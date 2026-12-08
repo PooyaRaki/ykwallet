@@ -2,10 +2,10 @@ import { faker } from '@faker-js/faker';
 import { expect, describe, test as it } from 'vitest';
 import type { PcscAbi } from '#src/core/pcsc/pcsc.types.ts';
 import { bindPcscNative } from '#src/core/pcsc/pcsc-library.ts';
-import { PCSC_ABIS } from '#src/core/pcsc/pcsc-abi.constants.ts';
 import { FakeFfiLibrary } from '#src/testing/fake-ffi-library.ts';
 import { fakeBytes, fakeReaderName, fakeReaderNames } from '#src/testing/faker.ts';
 import {
+  PCSC_ABIS,
   SCARD_PROTOCOL_T0,
   SCARD_PROTOCOL_T1,
   SCARD_STATE_EMPTY,

@@ -1,9 +1,7 @@
 import { extname } from 'node:path';
 import { Worker } from 'node:worker_threads';
 import { FfiPcscContext } from '#src/core/pcsc/ffi-pcsc-context.ts';
-import type { PcscContext } from '#src/core/pcsc/pcsc-context.types.ts';
-import type { PcscRequest } from '#src/core/pcsc/pcsc-messages.types.ts';
-import type { WorkerHandle, PcscWorkerPort } from '#src/core/pcsc/worker-port.types.ts';
+import type { PcscContext, PcscRequest, WorkerHandle, PcscWorkerPort } from '#src/core/pcsc/pcsc.types.ts';
 
 /**
  * The URL of the PC/SC worker entry next to a module: `pcsc-worker.ts` when running from source, `pcsc-worker.js`

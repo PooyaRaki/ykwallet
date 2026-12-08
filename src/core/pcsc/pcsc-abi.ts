@@ -1,7 +1,12 @@
 import { PCSC_MESSAGES } from '#src/core/pcsc/pcsc.messages.ts';
-import { PCSC_ABIS, PCSC_ARCHITECTURES } from '#src/core/pcsc/pcsc-abi.constants.ts';
 import type { PcscAbi, FfiIntegerType, ReaderStateEntry } from '#src/core/pcsc/pcsc.types.ts';
-import { INT32_BYTES, INT64_BYTES, STATUS_CODE_BITS } from '#src/core/pcsc/pcsc.constants.ts';
+import {
+  PCSC_ABIS,
+  INT32_BYTES,
+  INT64_BYTES,
+  STATUS_CODE_BITS,
+  PCSC_ARCHITECTURES,
+} from '#src/core/pcsc/pcsc.constants.ts';
 
 /**
  * Writes an unsigned integer at the width of a type.

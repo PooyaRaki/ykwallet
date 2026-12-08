@@ -1,5 +1,5 @@
 import { faker } from '@faker-js/faker';
-import { testAbi } from '#src/testing/test-abi.constants.ts';
+import { testAbi } from '#src/testing/testing.constants.ts';
 import { fakeUint, fakeAddress } from '#src/testing/faker.ts';
 import { type Hex, type Address, encodeFunctionData } from 'viem';
 

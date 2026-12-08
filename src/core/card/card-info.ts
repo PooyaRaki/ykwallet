@@ -1,12 +1,14 @@
 import type { Transmit } from '#src/core/apdu/apdu.types.ts';
+import { sendCommand } from '#src/core/apdu/apdu-transport.ts';
 import { CARD_MESSAGES } from '#src/core/card/card.messages.ts';
 import { getData } from '#src/core/openpgp/openpgp-commands.ts';
+import { parseWith } from '#src/shared/validation/validation.ts';
 import { ApduStatusError } from '#src/core/apdu/apdu-response.ts';
-import { MIN_KDF_FIRMWARE } from '#src/core/card/card.constants.ts';
 import { isVersionOlderThan } from '#src/shared/version/version.ts';
-import { readFirmwareVersion } from '#src/core/card/yubikey-commands.ts';
+import { firmwareVersionSchema } from '#src/core/card/card.schemas.ts';
 import type { CardInfo, FirmwareVersion } from '#src/core/card/card.types.ts';
-import { DATA_OBJECT_TAG, ABSENT_STATUS_WORDS } from '#src/core/openpgp/card.constants.ts';
+import { MIN_KDF_FIRMWARE, GET_VERSION_COMMAND } from '#src/core/card/card.constants.ts';
+import { DATA_OBJECT_TAG, ABSENT_STATUS_WORDS } from '#src/core/openpgp/openpgp.constants.ts';
 import { parseKdfDo, parseSerial, parsePwStatus, parseTouchPolicy } from '#src/core/openpgp/card-data.ts';
 
 /**
@@ -55,6 +57,33 @@ async function readKdfDo(transmit: Transmit, firmwareVersion: FirmwareVersion): 
     }
     throw new Error(CARD_MESSAGES.kdfReadFailed(error.message), { cause: error });
   }
+}
+
+/**
+ * Reads the firmware version with the Yubico GET VERSION command. The OpenPGP application must already be selected.
+ *
+ * @param {Transmit} transmit - Sends one raw APDU to the card.
+ *
+ * @returns {Promise<FirmwareVersion>} The major, minor and patch numbers.
+ * @throws {Error} "not a YubiKey" if the card rejects GET VERSION; also if the response is not 3 bytes.
+ */
+export async function readFirmwareVersion(transmit: Transmit): Promise<FirmwareVersion> {
+  let version: Buffer;
+  try {
+    version = await sendCommand(transmit, {
+      ins: GET_VERSION_COMMAND.INS,
+      params: GET_VERSION_COMMAND.PARAMS,
+      data: Buffer.alloc(0),
+      description: 'GET VERSION',
+      expectResponse: true,
+    });
+  } catch (error) {
+    if (error instanceof ApduStatusError) {
+      throw new Error(CARD_MESSAGES.notYubiKey, { cause: error });
+    }
+    throw error;
+  }
+  return parseWith(firmwareVersionSchema, version, CARD_MESSAGES.firmwareContext);
 }
 
 /**

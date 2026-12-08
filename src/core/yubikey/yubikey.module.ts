@@ -1,13 +1,13 @@
+import { policyRefusal } from '#src/core/card/card-policy.ts';
 import { signWithPin } from '#src/core/yubikey/pin-signing.ts';
 import { selectYubiKey } from '#src/core/yubikey/key-selection.ts';
-import { discoverSetupCandidates } from '#src/core/yubikey/yubikey-discovery.ts';
-import { discoverCompliantYubiKeys } from '#src/core/yubikey/card-policy-gate.ts';
+import type { CardInfo, OldFirmwareRule } from '#src/core/card/card.types.ts';
 import { withKeySession, withVerifiedKeySession } from '#src/core/yubikey/yubikey-session.ts';
+import { discoverYubiKeys, discoverSetupCandidates } from '#src/core/yubikey/yubikey-discovery.ts';
 import type {
   SessionWork,
   SessionAccess,
   YubiKeyModule,
-  OldFirmwareRule,
   AvailableYubiKey,
   DiscoveredYubiKey,
   SelectableYubiKey,
@@ -28,7 +28,7 @@ export function createYubiKeyModule(deps: YubiKeyModuleDependencies): YubiKeyMod
   const { createPcscContext, timing } = deps;
   return {
     discoverCompliant: (oldFirmware: OldFirmwareRule): Promise<DiscoveredYubiKey[]> =>
-      discoverCompliantYubiKeys(createPcscContext, timing, oldFirmware),
+      discoverYubiKeys(createPcscContext, timing, (info: CardInfo) => policyRefusal(info, oldFirmware)),
     discoverSetupCandidates: (): Promise<DiscoveredYubiKey<SelectableYubiKey>[]> =>
       discoverSetupCandidates(createPcscContext, timing),
     select: selectYubiKey,

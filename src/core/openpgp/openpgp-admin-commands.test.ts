@@ -1,20 +1,21 @@
+import { faker } from '@faker-js/faker';
 import { fakeBytes } from '#src/testing/faker.ts';
 import { hexBytes } from '#src/testing/hex-bytes.ts';
 import { vi, expect, describe, test as it } from 'vitest';
+import { answering } from '#src/testing/fake-transmits.ts';
 import { derivePinVerifier } from '#src/core/openpgp/kdf.ts';
-import { answering } from '#src/testing/recording-transmit.ts';
 import { fakeSetupCard } from '#src/testing/fake-setup-card.ts';
 import { ApduStatusError } from '#src/core/apdu/apdu-response.ts';
 import { SealedSecret } from '#src/shared/secrets/sealed-secret.ts';
-import type { KdfParameters } from '#src/core/openpgp/card.types.ts';
-import { DATA_OBJECT_TAG } from '#src/core/openpgp/card.constants.ts';
+import type { KdfParameters } from '#src/core/openpgp/openpgp.types.ts';
 import { allZeroed, withAllocations } from '#src/testing/prompt-run.ts';
-import { KEY_IMPORT_HEADER, SECP256K1_ATTRIBUTES } from '#src/core/openpgp/openpgp.constants.ts';
+import { DATA_OBJECT_TAG, KEY_IMPORT_HEADER, SECP256K1_ATTRIBUTES } from '#src/core/openpgp/openpgp.constants.ts';
 import {
   putData,
   resetUserPin,
   changeAdminPin,
   verifyAdminPin,
+  buildKeyImportData,
   importSignatureKey,
   generateSignatureKey,
 } from '#src/core/openpgp/openpgp-admin-commands.ts';
@@ -167,5 +168,31 @@ describe('generateSignatureKey', () => {
     const error = await generateSignatureKey(card.transmit).catch((caught: unknown) => caught);
     expect(error).toBeInstanceOf(ApduStatusError);
     expect(error).toHaveProperty('statusWord', 0x69_82);
+  });
+});
+
+describe('buildKeyImportData', () => {
+  it('is the fixed 12-byte header followed by the key', () => {
+    const keyBytes = fakeBytes(32);
+    const expectedKey = Buffer.from(keyBytes);
+
+    const data = buildKeyImportData(SealedSecret.seal(keyBytes, fakeBytes));
+
+    expect(data.length).toBe(44);
+    expect(data.subarray(0, 12)).toEqual(hexBytes('4D 2A B6 00 7F 48 02 92 20 5F 48 20'));
+    expect(data.subarray(12)).toEqual(expectedKey);
+  });
+
+  it.each([0, 31, 33, faker.number.int({ min: 34, max: 64 })])('refuses a %d-byte key', (length) => {
+    const key = SealedSecret.seal(fakeBytes(length), fakeBytes);
+
+    expect(() => buildKeyImportData(key)).toThrow('Private key must be 32 bytes');
+  });
+
+  it('writes no plaintext and rethrows when the key was destroyed', () => {
+    const key = SealedSecret.seal(fakeBytes(32), fakeBytes);
+    key.destroy();
+
+    expect(() => buildKeyImportData(key)).toThrow('Secret destroyed');
   });
 });

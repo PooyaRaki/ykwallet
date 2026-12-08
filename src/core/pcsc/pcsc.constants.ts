@@ -1,3 +1,16 @@
+import type { PcscAbi, PcscFunction, PcscPlatform } from '#src/core/pcsc/pcsc.types.ts';
+
+/** The exported names on Linux and macOS. */
+const PLAIN_NAMES: Readonly<Record<PcscFunction, string>> = {
+  establishContext: 'SCardEstablishContext',
+  releaseContext: 'SCardReleaseContext',
+  listReaders: 'SCardListReaders',
+  getStatusChange: 'SCardGetStatusChange',
+  connect: 'SCardConnect',
+  transmit: 'SCardTransmit',
+  disconnect: 'SCardDisconnect',
+};
+
 // PC/SC status codes, flags and timings. The values are the same in pcsc-lite's `pcsclite.h`, macOS PCSC.framework
 // and Windows `winscard.h`.
 
@@ -71,8 +84,6 @@ export const INT32_BYTES = 4;
 export const INT64_BYTES = 8;
 /** Hex digits in a status code shown as hex. */
 export const STATUS_CODE_HEX_DIGITS = 8;
-/** The radix of hexadecimal. */
-export const HEX_RADIX = 16;
 
 /** The longest command or response a worker message may carry, in bytes. */
 export const MAX_APDU_BYTES = 65_536;
@@ -83,3 +94,70 @@ export const MAX_READER_STATE = 0xff_ff;
 export const POLL_INTERVAL_MS = 100;
 /** The largest reader list accepted from `SCardListReaders`, in bytes. */
 export const MAX_READER_LIST_BYTES = 65_536;
+
+/**
+ * The PC/SC ABI of each 64-bit platform.
+ *
+ * - linux: pcsc-lite `wintypes.h` makes `DWORD` an `unsigned long` and `LONG` a `long` (8 bytes on LP64);
+ *   `pcsclite.h` makes `SCARDCONTEXT` and `SCARDHANDLE` a `LONG`. `SCARD_READERSTATE` is naturally aligned:
+ *   two pointers, three `DWORD`s, then `rgbAtr[MAX_ATR_SIZE = 33]`, padded from 73 to 80 bytes.
+ * - darwin: the `__APPLE__` branch of `wintypes.h` makes `DWORD` a `uint32_t` and `LONG` an `int32_t`, so the
+ *   handles are 4 bytes; `pcsclite.h` wraps `SCARD_READERSTATE` in `#pragma pack(1)`: 8 + 8 + 4 × 3 + 33 = 61 bytes.
+ * - win32: `DWORD` and `LONG` are 4 bytes, `SCARDCONTEXT` and `SCARDHANDLE` are `ULONG_PTR` (8 bytes, `basetsd.h`),
+ *   and `SCARD_READERSTATEA` in `winscard.h` ends in `rgbAtr[36]`: 8 + 8 + 4 × 3 + 36 = 64 bytes, already aligned.
+ */
+export const PCSC_ABIS: Readonly<Record<PcscPlatform, PcscAbi>> = {
+  linux: {
+    platform: 'linux',
+    libraryPath: 'libpcsclite.so.1',
+    dwordType: 'uint64',
+    handleType: 'int64',
+    longType: 'int64',
+    readerState: {
+      size: 80,
+      currentStateOffset: 16,
+      eventStateOffset: 24,
+    },
+    functionNames: PLAIN_NAMES,
+  },
+  darwin: {
+    platform: 'darwin',
+    libraryPath: '/System/Library/Frameworks/PCSC.framework/PCSC',
+    dwordType: 'uint32',
+    handleType: 'int32',
+    longType: 'int32',
+    readerState: {
+      size: 61,
+      currentStateOffset: 16,
+      eventStateOffset: 20,
+    },
+    functionNames: PLAIN_NAMES,
+  },
+  win32: {
+    platform: 'win32',
+    libraryPath: 'winscard.dll',
+    dwordType: 'uint32',
+    handleType: 'uint64',
+    longType: 'int32',
+    readerState: {
+      size: 64,
+      currentStateOffset: 16,
+      eventStateOffset: 20,
+    },
+    functionNames: {
+      ...PLAIN_NAMES,
+      listReaders: 'SCardListReadersA',
+      getStatusChange: 'SCardGetStatusChangeA',
+      connect: 'SCardConnectA',
+    },
+  },
+};
+
+/** The CPU architectures with a PC/SC ABI in {@link PCSC_ABIS}. */
+export const PCSC_ARCHITECTURES: readonly string[] = ['x64', 'arm64'];
+
+/** The `SCARD_IO_REQUEST` symbols the libraries export, by protocol. */
+export const PCI_SYMBOLS: ReadonlyMap<number, string> = new Map([
+  [SCARD_PROTOCOL_T0, 'g_rgSCardT0Pci'],
+  [SCARD_PROTOCOL_T1, 'g_rgSCardT1Pci'],
+]);

@@ -3,7 +3,7 @@ import { faker } from '@faker-js/faker';
 import { it, expect, describe } from 'vitest';
 import { fakeBytes } from '#src/testing/faker.ts';
 import { derivePrivateKey } from '#src/core/crypto/bip32.ts';
-import { DERIVATION_PATH, HARDENED_OFFSET } from '#src/core/crypto/bip32.constants.ts';
+import { DERIVATION_PATH, HARDENED_OFFSET } from '#src/core/crypto/crypto.constants.ts';
 
 /** BIP-32 test vector 1: its seed, and the private keys of two of its published chains. */
 const VECTOR_1_SEED = Buffer.from('000102030405060708090a0b0c0d0e0f', 'hex');

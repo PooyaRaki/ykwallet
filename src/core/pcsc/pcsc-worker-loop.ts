@@ -1,8 +1,7 @@
 import type { PcscEngine } from '#src/core/pcsc/pcsc-engine.ts';
+import { pcscRequestSchema } from '#src/core/pcsc/pcsc.schemas.ts';
 import { POLL_INTERVAL_MS } from '#src/core/pcsc/pcsc.constants.ts';
-import type { WorkerChannel } from '#src/core/pcsc/worker-port.types.ts';
-import { pcscRequestSchema } from '#src/core/pcsc/pcsc-messages.schemas.ts';
-import type { PcscWorkerMessage } from '#src/core/pcsc/pcsc-messages.types.ts';
+import type { WorkerChannel, PcscWorkerMessage } from '#src/core/pcsc/pcsc.types.ts';
 
 /**
  * Sends one message, moving the response buffer of a `transmitted` reply instead of copying it.

@@ -1,3 +1,5 @@
+import { parseAbi } from 'viem';
+import type { PcscFunction } from '#src/core/pcsc/pcsc.types.ts';
 import { READ_COMMANDS } from '#src/core/apdu/apdu.constants.ts';
 
 export const LOWER_CASE_HEX_LETTER = /[a-f]/u;
@@ -73,7 +75,95 @@ export const FAKE_CARD_RESPONSE = {
   NOT_FOUND: Buffer.from([0x6a, 0x88]),
   CONDITIONS_NOT_SATISFIED: Buffer.from([0x69, 0x85]),
   TERMINATED: Buffer.from([0x62, 0x85]),
+  NO_TRY_LEFT: Buffer.from([0x63, 0xc0]),
 } as const;
 
 /** Tries a PIN of the fake setup card starts with, and gets back after a correct entry or a reset. */
 export const FAKE_PIN_TRIES = 3;
+
+/** Every PC/SC function this tool calls. */
+export const PCSC_FUNCTIONS: readonly PcscFunction[] = [
+  'establishContext',
+  'releaseContext',
+  'listReaders',
+  'getStatusChange',
+  'connect',
+  'transmit',
+  'disconnect',
+];
+
+/**
+ * Rank of each layer, lowest first. A file may import from its own layer or from a layer of lower rank, never from a
+ * higher one. Layers of the same rank cannot import each other: the feature modules never see one another, nor do the
+ * core folders that share a rank. `app` holds the files at the root of `src/` (`main.ts`, `app.module.ts`). A new
+ * folder under `src/`, `src/core/` or `src/modules/` needs a rank here before the layer test passes.
+ */
+export const LAYER_RANK: ReadonlyMap<string, number> = new Map([
+  ['shared', 0],
+  ['core/apdu', 1],
+  ['core/crypto', 1],
+  ['core/pcsc', 1],
+  ['core/terminal', 1],
+  ['core/openpgp', 2],
+  ['core/card', 3],
+  ['core/yubikey', 4],
+  ['modules/setup', 5],
+  ['modules/sign', 5],
+  ['modules/address', 5],
+  ['cli', 6],
+  ['app', 7],
+  ['testing', 8],
+]);
+
+/** The folders under `src/` whose subfolders are layers of their own (`core/yubikey`, `modules/sign`). */
+export const GROUP_FOLDERS: ReadonlySet<string> = new Set(['core', 'modules']);
+
+/**
+ * The libraries: layers of stateless functions that take their dependencies as parameters, so any higher layer may
+ * import any of their files (Nest keeps such helpers in plain files, not modules). Every other layer is a module,
+ * reached from outside only through its public face. The test helpers are open too: only tests import them.
+ */
+export const OPEN_LAYERS: ReadonlySet<string> = new Set([
+  'shared',
+  'core/apdu',
+  'core/crypto',
+  'core/terminal',
+  'core/openpgp',
+  'core/card',
+  'testing',
+]);
+
+/**
+ * The public face of a module: its `<name>.module.ts` factory, and its types, constants, schemas and text, which carry
+ * no logic of their own. Another layer may import only these files of a module.
+ */
+export const PUBLIC_FILE_PATTERN = /\.(?:module|types|constants|schemas|messages)\.ts$/u;
+
+/** The path after `#src/` in an import of a project module (the match itself, without the quotes). */
+export const SOURCE_IMPORT_PATTERN = /(?<=from '#src\/)[^']+(?=')/gu;
+
+/** Test ABI for building calldata independently of the code under test. */
+export const testAbi = parseAbi([
+  'function transfer(address to, uint256 amount)',
+  'function approve(address spender, uint256 amount)',
+  'function transferFrom(address from, address to, uint256 amount)',
+  'function addOwnerWithThreshold(address owner, uint256 threshold)',
+  'function removeOwner(address prevOwner, address owner, uint256 threshold)',
+  'function swapOwner(address prevOwner, address oldOwner, address newOwner)',
+  'function changeThreshold(uint256 threshold)',
+  'function enableModule(address module)',
+  'function disableModule(address prevModule, address module)',
+  'function setGuard(address guard)',
+  'function setModuleGuard(address moduleGuard)',
+  'function setFallbackHandler(address handler)',
+  'function multiSend(bytes transactions)',
+]);
+
+/** The addresses the fake hands out for exported symbols. */
+export const SYMBOL_ADDRESSES: ReadonlyMap<string, bigint> = new Map([
+  ['g_rgSCardT0Pci', 0x1000n],
+  ['g_rgSCardT1Pci', 0x2000n],
+]);
+
+/** The NUL that ends a C string. */
+export const TRAILING_NUL = /\0$/u;

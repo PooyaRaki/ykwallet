@@ -1,13 +1,11 @@
 import type { Hex } from 'viem';
+import type { PcscReader, PcscFactory } from '#src/core/pcsc/pcsc.types.ts';
 import type { Transmit, AllowedCommand } from '#src/core/apdu/apdu.types.ts';
 import type { PromptIo, SessionGuard } from '#src/core/terminal/terminal.types.ts';
-import type { CardInfo, KeyIdentity, FirmwareVersion } from '#src/core/card/card.types.ts';
-import type { PcscReader, PcscFactory, PcscReaderStatus } from '#src/core/pcsc/pcsc-context.types.ts';
+import type { CardInfo, KeyIdentity, FirmwareVersion, OldFirmwareRule } from '#src/core/card/card.types.ts';
 
 /** An open, exclusive connection to the smart card inside a YubiKey. */
 export interface YubiKeyConnection {
-  /** Name of the PC/SC reader the card sits in. */
-  readonly readerName: string;
   /** Sends a raw APDU to the card. */
   readonly transmit: Transmit;
   /**
@@ -85,32 +83,6 @@ export interface ReaderWait {
   readonly notFoundMessage: string;
 }
 
-/** How to open a signing session. */
-export interface SessionOptions extends SessionAccess {
-  /** Creates the PC/SC context. */
-  readonly createContext: PcscFactory;
-  /** Reader chosen during discovery. */
-  readonly readerName: string;
-  /** Reader wait timings. */
-  readonly timing: ReaderTiming;
-}
-
-/** What to do on the events of a watched reader. */
-export interface ReaderEvents {
-  /** A status change. */
-  readonly onStatus: (reader: PcscReader, status: PcscReaderStatus) => void;
-  /** The reader was unplugged. */
-  readonly onEnd: (reader: PcscReader) => unknown;
-  /** A PC/SC error on the reader. */
-  readonly onError: (error: Error) => void;
-}
-
-/**
- * How the card policy treats firmware older than 5.7.0 (EUCLEAK): `refuse` it, refuse it naming the
- * `--i-accept-old-firmware` override (`overridable`), or `accept` it once the override was given.
- */
-export type OldFirmwareRule = 'refuse' | 'overridable' | 'accept';
-
 /** What the YubiKey module is built from: the way to reach PC/SC, and how long to wait for readers. */
 export interface YubiKeyModuleDependencies {
   /** Creates the PC/SC context (the FFI worker in production, a fake in tests). */
@@ -147,7 +119,7 @@ export interface PinSigningRequest {
 
 /** The YubiKey module: finds, chooses and opens YubiKeys, bound once to its PC/SC dependencies. */
 export interface YubiKeyModule {
-  /** Discovers the connected YubiKeys and applies the card policy to each (see `discoverCompliantYubiKeys`). */
+  /** Discovers the connected YubiKeys and applies the card policy to each (see `policyRefusal`). */
   readonly discoverCompliant: (oldFirmware: OldFirmwareRule) => Promise<DiscoveredYubiKey[]>;
   /** Discovers the connected YubiKeys for setup, empty slots included. */
   readonly discoverSetupCandidates: () => Promise<DiscoveredYubiKey<SelectableYubiKey>[]>;

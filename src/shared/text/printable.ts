@@ -1,4 +1,4 @@
-import { UNPRINTABLE } from '#src/shared/text/printable.constants.ts';
+import { UNPRINTABLE } from '#src/shared/text/text.constants.ts';
 import { HEX_RADIX } from '#src/shared/encoding/encoding.constants.ts';
 
 /**

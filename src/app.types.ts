@@ -1,5 +1,5 @@
 import type { CommandIo } from '#src/core/terminal/terminal.types.ts';
-import type { RandomBytes } from '#src/shared/secrets/random.types.ts';
+import type { RandomBytes } from '#src/shared/secrets/secrets.types.ts';
 
 /** What the app module takes from the process: its streams and signals, its versions, randomness and the clock. */
 export interface AppRuntime extends CommandIo {

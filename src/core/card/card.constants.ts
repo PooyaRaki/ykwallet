@@ -1,5 +1,5 @@
-import type { TouchPolicy } from '#src/core/openpgp/card.types.ts';
 import type { FirmwareVersion } from '#src/core/card/card.types.ts';
+import type { TouchPolicy } from '#src/core/openpgp/openpgp.types.ts';
 
 /** Yubico vendor command GET VERSION, sent to the selected OpenPGP application. */
 export const GET_VERSION_COMMAND = {

@@ -1,4 +1,4 @@
-import type { PcscModule } from '#src/core/pcsc/pcsc-context.types.ts';
+import type { PcscModule } from '#src/core/pcsc/pcsc.types.ts';
 import { createFfiPcscContext } from '#src/core/pcsc/ffi-pcsc-factory.ts';
 
 /**

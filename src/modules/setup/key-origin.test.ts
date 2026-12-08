@@ -1,7 +1,7 @@
 import { asError } from '#src/testing/as-error.ts';
 import { expect, describe, test as it } from 'vitest';
 import { heading } from '#src/testing/screen-text.ts';
-import { EMOJI } from '#src/core/terminal/style.constants.ts';
+import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
 import { SETUP_MESSAGES } from '#src/modules/setup/setup.messages.ts';
 import { failureOf, runPrompt, successOf } from '#src/testing/prompt-run.ts';
 import { askKeyOrigin, confirmNoBackup } from '#src/modules/setup/key-origin.ts';
