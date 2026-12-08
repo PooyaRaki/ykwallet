@@ -2,8 +2,9 @@
 
 ## From a clone
 
-You need Node.js 26.13.1+, Yarn 4.18.1 through Corepack (`npm install --global corepack && corepack enable`), and the
-PC/SC service from the [README](../README.md#requirements).
+You need the Node.js version `engines.node` in [package.json](../package.json) names, or later; Yarn through Corepack
+(`npm install --global corepack && corepack enable`), which installs the version `packageManager` names; and the PC/SC
+service from the [README](../README.md#requirements).
 
 ```sh
 yarn install --immutable                         # never changes the lockfile
@@ -17,12 +18,12 @@ and `yarn address` are short for `yarn yksafe sign`, `yarn yksafe setup` and `ya
 
 ## Commands
 
-| Command          | What it does                                                                                                                                     |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `yarn test`      | Unit tests with Vitest. No hardware needed.                                                                                                      |
-| `yarn run check` | A deduplicated lockfile, Biome (`all` preset, warnings are errors), strict `tsc`, and the tests with coverage (99% of lines, 100% of functions). |
-| `yarn run fix`   | Applies Biome's safe fixes.                                                                                                                      |
-| `yarn run audit` | Fails on a known high or critical vulnerability in a dependency.                                                                                 |
+| Command          | What it does                                                                                                                                      |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `yarn test`      | Unit tests with Vitest. No hardware needed.                                                                                                       |
+| `yarn run check` | A deduplicated lockfile, Biome (`all` preset, warnings are errors), strict `tsc`, and the tests with coverage (thresholds in `vitest.config.ts`). |
+| `yarn run fix`   | Applies Biome's safe fixes.                                                                                                                       |
+| `yarn run audit` | Fails on a known high or critical vulnerability in a dependency.                                                                                  |
 
 - **No build step from a clone.** Node runs the `.ts` files itself (type stripping), and the `#src/*` alias is a Node
   subpath import (`imports` in `package.json`). Vitest resolves the same imports; [vitest.config.ts](../vitest.config.ts)

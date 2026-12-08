@@ -2,8 +2,8 @@
 
 [![CI](https://github.com/PooyaRaki/yubikey-safe-signer/actions/workflows/ci.yml/badge.svg)](https://github.com/PooyaRaki/yubikey-safe-signer/actions/workflows/ci.yml)
 [![License: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-blue)](LICENSE.md)
-[![Node.js 26.13.1](https://img.shields.io/badge/node-26.13.1-green?logo=nodedotjs&logoColor=white)](https://nodejs.org)
-[![Yarn 4.18.1](https://img.shields.io/badge/yarn-4.18.1-blue?logo=yarn&logoColor=white)](https://yarnpkg.com)
+[![Node.js](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FPooyaRaki%2Fyubikey-safe-signer%2Fmain%2Fpackage.json&query=%24.engines.node&label=node&color=green&logo=nodedotjs&logoColor=white)](https://nodejs.org)
+[![Yarn](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FPooyaRaki%2Fyubikey-safe-signer%2Fmain%2Fpackage.json&query=%24.packageManager&label=yarn&color=blue&logo=yarn&logoColor=white)](https://yarnpkg.com)
 
 Sign [Safe](https://safe.global) multisig transactions offline, from the command line, with the OpenPGP signature key
 of a YubiKey.
@@ -28,8 +28,9 @@ YubiKey sign it over PC/SC. The result is a 65-byte owner signature (`r‖s‖v`
 
 ## Requirements
 
-- Node.js 26.13.1+. The tool reaches the card through `node:ffi`, which Node still marks experimental, so a later
-  Node release may break it. On an older Node, `yksafe` refuses to run and says which version it needs.
+- Node.js at the version `engines.node` in [package.json](package.json) names, or later. The tool reaches the card
+  through `node:ffi`, which Node still marks experimental, so a later Node release may break it. On an older Node,
+  `yksafe` refuses to run and says which version it needs.
 - A YubiKey with firmware 5.7+.
 - The system smart card (PC/SC) service, which the tool calls through `node:ffi`; no compiler is needed.
   - Linux: `pcscd`. On Debian/Ubuntu:
