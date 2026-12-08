@@ -31,7 +31,7 @@ Rules for any agent (or human) changing this repository. They are mandatory.
 - One file has one responsibility and holds one kind of object: a file of types does not also hold constants or functions, and vice versa.
 - A class gets its own exported module, named after it in kebab case (`PackedReader` → `packed-reader.ts`). Never declare a class inside another module, not even a private helper.
 - Where they go: types and interfaces in `<module>.types.ts`, constants in `<module>.constants.ts`, zod schemas in `<module>.schemas.ts` and user-facing text in `<module>.messages.ts`, each in the folder of the code that owns them; functions and classes in their own module. There is no central `types/` folder: a type used by several folders lives in the lowest one that uses it.
-- File names are kebab case. A dot only separates the kind suffix (`.types`, `.constants`, `.schemas`, `.messages`, `.test`): `apdu-transport.ts`, never `apdu.transport.ts`. A test file split by scenario is `<module>.<scenario>.test.ts` (`sign-command.terminal.test.ts`).
+- File names are kebab case. A dot only separates the kind suffix (`.module`, `.command`, `.service`, `.types`, `.constants`, `.schemas`, `.messages`, `.test`): `apdu-transport.ts`, never `apdu.transport.ts`. A test file split by scenario is `<module>.<scenario>.test.ts` (`sign.command.terminal.test.ts`).
 
 ## Imports
 
@@ -64,7 +64,12 @@ Rules for any agent (or human) changing this repository. They are mandatory.
 
 - Follow SOLID, KISS and DRY.
 - Follow clean code and clean architecture best practices: small focused functions, intention-revealing names, dependencies pointing inward, and side effects (card I/O, terminal, process) kept behind interfaces so they can be faked in tests.
-- The folders under `src/` are layers, lowest first: `shared`, `protocol`, `device`, `terminal`, `features`, `bin`. Import only from your own layer or a lower one. `features/sign` and `features/setup` never import each other (shared code goes in `features/common`), and production code never imports `src/testing/`. [src/layers.test.ts](src/layers.test.ts) enforces this; [docs/architecture.md](docs/architecture.md) explains each folder.
+- The code is shaped like a NestJS app, without Nest: `src/main.ts` reads the process and calls `createAppModule` ([src/app.module.ts](src/app.module.ts)), which builds every module and wires them; nothing else wires dependencies. Feature modules live in `src/modules/<name>/`, infrastructure in `src/core/<name>/`, plain helpers in `src/shared/`, the router in `src/cli/`.
+- A module is built by a factory, `create<Name>Module(deps)` in `<name>.module.ts`, that binds its dependencies once and returns plain functions typed by an interface in `<name>.types.ts` (Nest's `@Module` and its `exports`). No barrel files: Biome's `noBarrelFile` refuses re-exports.
+- A feature module splits like a Nest feature: `<name>.command.ts` (the controller: arguments, one service call, stdout), `<name>.service.ts` (the flow, no arguments and no stdout), `<name>.module.ts` (the factory). The raw terminal, signal handlers and failure reporting around every command live once, in `core/terminal/command-runner.ts`.
+- Logic two modules need goes down into the lowest layer they share, never into one of them: a feature module holds only its own flow. Duplicate only to keep two modules apart, and say so in a comment.
+- The layers, lowest first: `shared`; `core/apdu`, `core/crypto`, `core/pcsc`, `core/terminal`; `core/openpgp`; `core/card`; `core/yubikey`; `modules/*`; `cli`; the root (`main.ts`, `app.module.ts`). Import only from your own layer or a lower one; layers of the same rank never import each other, so the feature modules never see one another. Production code never imports `src/testing/`.
+- `shared` and the core libraries (`apdu`, `crypto`, `openpgp`, `card`, `terminal`) are stateless functions that take their dependencies as parameters: import any of their files. Every other folder is a module: from outside, import only its `<name>.module.ts` and its `.types`, `.constants`, `.schemas` and `.messages` files. [src/layers.test.ts](src/layers.test.ts) enforces both rules; [docs/architecture.md](docs/architecture.md) explains each folder.
 
 ## Paradigm
 
