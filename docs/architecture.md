@@ -48,10 +48,10 @@ module, and hands the features to the CLI module. `main.ts` is the only file tha
 modules/sign/
   sign.module.ts     createSignModule(deps): the command, as the router lists, explains and runs it
   sign.command.ts    the controller: parse the arguments, run the service in the raw terminal, print the result
-  sign.service.ts    the flow, step by step; no arguments, no stdout
+  sign.service.ts    the flow, step by step, with the confirmation prompt; no arguments, no stdout
   sign.types.ts      SignModuleDependencies, CliArguments
   sign.messages.ts   the command's text, its summary and help included
-  ...                helpers only this command uses (arguments.ts, confirm.ts, safe/)
+  safe/              what only this command needs: the Safe transaction, its hash, decoding and display
 ```
 
 What every command does around its own flow (raw mode, signal handlers, one exit code for any outcome) is written
@@ -84,11 +84,12 @@ import each other, so the feature modules cannot see one another.
 
 [`src/layers.test.ts`](../src/layers.test.ts) fails the build when an import breaks this order or reaches past a
 module's public face. The ranks and the list of libraries live in
-[`src/testing/layers.constants.ts`](../src/testing/layers.constants.ts); a new folder needs a rank there first.
+[`src/testing/testing.constants.ts`](../src/testing/testing.constants.ts); a new folder needs a rank there first.
 
 ## Inside a folder
 
-Each folder keeps everything it owns next to its code; there is no central `types/` folder.
+Each folder keeps everything it owns next to its code; there is no central `types/` folder. The kind files are named
+after the folder: `core/crypto/` keeps its types in `crypto.types.ts` and its text in `crypto.messages.ts`.
 
 | File                    | Holds                                                                |
 | ----------------------- | -------------------------------------------------------------------- |
