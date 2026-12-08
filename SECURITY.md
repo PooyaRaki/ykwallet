@@ -58,8 +58,9 @@ What the tool does about each:
   prints one only after the card, unlocked with the user PIN, signs 32 random bytes from the host's CSPRNG and the
   signature recovers to that address. The challenge is made on the host and the signature is thrown away, so the
   signature cannot be used as a Safe owner signature. This proves the device holds the key, not that it is a genuine
-  YubiKey (attest that with `ykman`, as in M2). The [card policy](#card-policy) applies as for `yksafe sign`, without
-  the old-firmware override, so the PIN never crosses USB in plaintext.
+  YubiKey (attest that with `ykman`, as in step 3 of [M1](#m1-eucleak-and-imported-keys)). The
+  [card policy](#card-policy) applies as for `yksafe sign`, without the old-firmware override, so the PIN never
+  crosses USB in plaintext.
 - **Terminal.** The terminal stays in raw mode for the whole command. Keys typed before a prompt are discarded, so
   type-ahead never becomes an answer. The tool only signs after you type `sign`. A visible prompt echoes a typed character in
   clear only if the text so far, including that character, is a prefix of a valid answer: `1` to `N` for the key
@@ -338,8 +339,8 @@ exchange is a backup: if the YubiKey is lost, the owner key can be restored.
   builds from a tag on `main` and publishes with npm provenance, only after a maintainer approves the publish job;
   [docs/verify.md](docs/verify.md) shows three ways to check it. The bundle is not minified, ships its source map, and inlines no dependency. npm installs the exact
   versions in `dependencies`, but resolves their own dependencies without `yarn.lock` and without the age gate above.
-- From a clone, `yarn sign` and `yarn setup` run `node` on the sources from `src/main.ts`, with the locked dependencies in
-  `node_modules`. Node never installs anything at run time.
+- From a clone, `yarn sign`, `yarn setup` and `yarn address` run `node` on the sources from `src/main.ts`, with the
+  locked dependencies in `node_modules`. Node never installs anything at run time.
 - The runtime dependencies are `@noble/ciphers`, `@noble/curves`, `@noble/hashes`, `@scure/bip39`, `viem` and
   `zod`, all plain JavaScript. None runs an install script (`enableScripts: false`, no exception).
 - The card is reached through the operating system's own PC/SC library (`libpcsclite`, `PCSC.framework` or
