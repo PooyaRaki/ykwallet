@@ -338,10 +338,10 @@ exchange is a backup: if the YubiKey is lost, the owner key can be restored.
   builds from a tag on `main` and publishes with npm provenance, only after a maintainer approves the publish job;
   [docs/verify.md](docs/verify.md) shows three ways to check it. The bundle is not minified, ships its source map, and inlines no dependency. npm installs the exact
   versions in `dependencies`, but resolves their own dependencies without `yarn.lock` and without the age gate above.
-- From a clone, `yarn sign` and `yarn setup` run `node` on the sources in `src/bin/`, with the locked dependencies in
+- From a clone, `yarn sign` and `yarn setup` run `node` on the sources from `src/main.ts`, with the locked dependencies in
   `node_modules`. Node never installs anything at run time.
 - The runtime dependencies are `@noble/ciphers`, `@noble/curves`, `@noble/hashes`, `@scure/bip39`, `viem` and
   `zod`, all plain JavaScript. None runs an install script (`enableScripts: false`, no exception).
 - The card is reached through the operating system's own PC/SC library (`libpcsclite`, `PCSC.framework` or
-  `winscard.dll`), loaded with Node's `node:ffi` in a worker thread (`src/device/pcsc/`). Review changes there with
+  `winscard.dll`), loaded with Node's `node:ffi` in a worker thread (`src/core/pcsc/`). Review changes there with
   particular care: they handle every APDU, the PIN included, and a wrong struct layout corrupts memory.

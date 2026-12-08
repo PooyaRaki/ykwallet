@@ -1,68 +1,109 @@
 # Architecture
 
-How `src/` is organized, and the rules that keep it that way.
+How `src/` is organized, and the rules that keep it that way. The shape follows a NestJS app (modules, a root module
+that wires them, an entry point that bootstraps), without installing Nest: modules are plain factory functions, not
+decorated classes.
+
+## The tree
+
+```text
+src/
+  main.ts            reads the process and runs the app (Nest's main.ts)
+  app.module.ts      builds every module and wires them; no logic of its own (Nest's AppModule)
+  cli/               the router: help, --version, an old Node.js refused, one command run
+  modules/           the commands; they never import each other
+    sign/            yksafe sign, and safe/: the Safe transaction (schema, EIP-712 hash, decoding, display)
+    setup/           yksafe setup: prompts, seed phrase entry and display, card writer, card reset, the check after
+    address/         yksafe address: proves the key with a signed random challenge, then prints its address
+  core/              what the commands are built on
+    yubikey/         module: discovery with the card policy, key choice, card sessions, PIN prompts and signing
+    card/            library: what a YubiKey's OpenPGP card says (info, identity, policy, firmware), signing on it
+    openpgp/         library: OpenPGP card commands, data objects, KDF, fingerprints and key import
+    apdu/            library: APDU framing, chained responses, status words, the command allowlist and BER-TLV
+    crypto/          library: secp256k1 (ECDSA, recovery, scalars, public keys), BIP-32 and BIP-39
+    pcsc/            module: the system PC/SC library through node:ffi, run by a worker thread behind an adapter
+    terminal/        library: raw mode, prompts, styling, signals, failure reporting, the command runner
+  shared/            plain helpers: encoding, i18n, printable text, validation, sealed secrets, versions
+  testing/           fakes and fixtures for the tests; production code never imports it
+```
+
+## Modules and libraries
+
+A **module** binds dependencies. Its `<name>.module.ts` exports one factory, `create<Name>Module(deps)`, which takes
+what the module needs and returns plain functions typed by an interface in `<name>.types.ts`, like a Nest module and
+its `exports`. From outside, only the factory and the module's `.types`, `.constants`, `.schemas` and `.messages`
+files may be imported. The modules are `core/pcsc`, `core/yubikey`, each feature in `modules/`, and `cli`.
+
+A **library** is stateless functions that take their dependencies as parameters (a `transmit` function, a terminal, a
+stream). Nest keeps such helpers in plain files, and so do we: any of their files may be imported. The libraries are
+`shared`, `core/apdu`, `core/crypto`, `core/openpgp`, `core/card` and `core/terminal`.
+
+`app.module.ts` is the only place that wires: it builds the PC/SC module, gives its context factory and the reader
+timing to the YubiKey module, gives the YubiKey module, the streams, signals, randomness and the clock to each feature
+module, and hands the features to the CLI module. `main.ts` is the only file that reads `process`.
+
+## Inside a feature module
+
+```text
+modules/sign/
+  sign.module.ts     createSignModule(deps): the command, as the router lists, explains and runs it
+  sign.command.ts    the controller: parse the arguments, run the service in the raw terminal, print the result
+  sign.service.ts    the flow, step by step; no arguments, no stdout
+  sign.types.ts      SignModuleDependencies, CliArguments
+  sign.messages.ts   the command's text, its summary and help included
+  ...                helpers only this command uses (arguments.ts, confirm.ts, safe/)
+```
+
+What every command does around its own flow (raw mode, signal handlers, one exit code for any outcome) is written
+once, in [`core/terminal/command-runner.ts`](../src/core/terminal/command-runner.ts): Nest would call it an
+interceptor and an exception filter. What two commands need from a YubiKey (discovery with the card policy, the key
+choice, a session checked to be the chosen key, signing behind the PIN prompt) is one call on the YubiKey module.
 
 ## Layers
 
-The code is split into layers. A file may import from its own layer or from a layer below it, never from a layer
-above. `yksafe sign`, `yksafe setup` and `yksafe address` are three features on top; they share `features/common` but
-never import each other.
+A file may import from its own layer or from a lower one, never from a higher one, and layers of the same rank never
+import each other, so the feature modules cannot see one another.
 
 ```text
- bin                    the yksafe entry point and its router: wire the process into a command
+ app            main.ts, app.module.ts
   │
- features/sign  features/setup  features/address   the commands; each folder holds the whole flow
-  │                    │                │
-  └────────── features/common ──────────┘          code the commands share (key selection, PIN, card signing)
-         │
- terminal               raw TTY input, prompts, process signals, exit codes
+ cli
   │
- device                 finding, probing and opening a YubiKey over PC/SC
+ modules/setup  modules/sign  modules/address
   │
- protocol               APDUs and BER-TLV, OpenPGP card commands, secp256k1 signatures
+ core/yubikey
   │
- shared                 encoding, printable text, validation helpers, sealed secrets
+ core/card
+  │
+ core/openpgp
+  │
+ core/apdu  core/crypto  core/pcsc  core/terminal
+  │
+ shared
 ```
 
-`src/testing/` holds the fakes and fixtures for tests. It sits above every layer: tests may import it, production code
-never does.
-
-[`src/layers.test.ts`](../src/layers.test.ts) fails the build when an import breaks this order. The ranks live in
-[`src/testing/layers.constants.ts`](../src/testing/layers.constants.ts); a new top folder needs a rank there first.
-
-## Folders
-
-| Folder                | What it holds                                                                                          |
-| --------------------- | ------------------------------------------------------------------------------------------------------ |
-| `bin/`                | `yksafe.ts`, the entry point, and the router that picks the command and prints help and the version.   |
-| `features/sign/`      | `yksafe sign`: arguments, the old-firmware warning, transaction confirmation and the signing session.  |
-| `features/sign/safe/` | The Safe transaction: schema, EIP-712 hash, calldata and MultiSend decoding, display, owner signature. |
-| `features/setup/`     | `yksafe setup`: prompts, seed phrase and its entry, key origin, the card writer, the check after it.   |
-| `features/address/`   | `yksafe address`: proves the key with a signed random challenge, then prints its address.              |
-| `features/common/`    | Discovery with the card policy, the key list, the PIN tries check and prompt, signing with the card.   |
-| `terminal/`           | Raw mode, line input, signals, failure reporting, and the styling (colours, headings, boxes, emojis).  |
-| `device/`             | PC/SC reader discovery and waiting, card probing, firmware and card policy, the card session.          |
-| `device/pcsc/`        | The PC/SC transport: the system library through `node:ffi`, run by a worker thread behind an adapter.  |
-| `protocol/apdu/`      | APDU framing, chained responses, status words, the command allowlist and BER-TLV.                      |
-| `protocol/openpgp/`   | OpenPGP card commands, data objects, KDF, fingerprints and key import.                                 |
-| `protocol/signature/` | ECDSA helpers for secp256k1 signatures (low-s scalars, recovery id).                                   |
-| `shared/`             | Hex and byte encoding, printable text, zod validation helpers, sealed secret buffers, versions.        |
-| `testing/`            | Fakes for the card, reader, terminal and signals; faker generators; fixtures.                          |
+[`src/layers.test.ts`](../src/layers.test.ts) fails the build when an import breaks this order or reaches past a
+module's public face. The ranks and the list of libraries live in
+[`src/testing/layers.constants.ts`](../src/testing/layers.constants.ts); a new folder needs a rank there first.
 
 ## Inside a folder
 
 Each folder keeps everything it owns next to its code; there is no central `types/` folder.
 
-| File                    | Holds                                                            |
-| ----------------------- | ---------------------------------------------------------------- |
-| `<module>.ts`           | Functions, or one class named after the file.                    |
-| `<module>.test.ts`      | Its tests. A long suite splits as `<module>.<scenario>.test.ts`. |
-| `<module>.types.ts`     | Types and interfaces.                                            |
-| `<module>.constants.ts` | Constants and fixed tables.                                      |
-| `<module>.schemas.ts`   | Zod schemas for untrusted input.                                 |
-| `<module>.messages.ts`  | The text a person reads, in every language (see below).          |
+| File                    | Holds                                                                |
+| ----------------------- | -------------------------------------------------------------------- |
+| `<name>.module.ts`      | The module's factory (modules only).                                 |
+| `<name>.command.ts`     | A feature's command: arguments in, the result out (feature modules). |
+| `<name>.service.ts`     | A feature's flow (feature modules).                                  |
+| `<module>.ts`           | Functions, or one class named after the file.                        |
+| `<module>.test.ts`      | Its tests. A long suite splits as `<module>.<scenario>.test.ts`.     |
+| `<module>.types.ts`     | Types and interfaces.                                                |
+| `<module>.constants.ts` | Constants and fixed tables.                                          |
+| `<module>.schemas.ts`   | Zod schemas for untrusted input.                                     |
+| `<module>.messages.ts`  | The text a person reads, in every language (see below).              |
 
-A type or constant used by several folders lives in the lowest of them. [AGENTS.md](../AGENTS.md) has the full rules.
+A type, constant or function used by several folders lives in the lowest of them. [AGENTS.md](../AGENTS.md) has the
+full rules.
 
 ## Text and languages
 

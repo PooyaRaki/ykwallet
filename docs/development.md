@@ -28,16 +28,15 @@ and `yarn address` are short for `yarn yksafe sign`, `yarn yksafe setup` and `ya
   subpath import (`imports` in `package.json`). Vitest resolves the same imports; [vitest.config.ts](../vitest.config.ts)
   holds its settings.
 - **The published package.** Node does not strip types inside `node_modules`, so the package ships JavaScript.
-  `yarn build` ([vite.build.config.ts](../vite.build.config.ts)) bundles `yksafe.ts` and the PC/SC worker into
+  `yarn build` ([vite.build.config.ts](../vite.build.config.ts)) bundles `src/main.ts` and the PC/SC worker into
   `dist/`, unminified, with source maps, and every dependency left as an import. The build is reproducible: two builds
   give the same bytes. `yarn pack` builds first.
-- **Entry point.** [src/bin/yksafe.ts](../src/bin/yksafe.ts) only connects the real process streams and the PC/SC
-  worker (`createFfiPcscContext`) to the router, `runCli` ([cli-router.ts](../src/bin/cli-router.ts)), and gives it
-  the three commands: `runSetupCommand` ([setup-command.ts](../src/features/setup/setup-command.ts)),
-  `runSignCommand` ([sign-command.ts](../src/features/sign/sign-command.ts)) and `runAddressCommand`
-  ([address-command.ts](../src/features/address/address-command.ts)). The router answers help and
-  `--version` and runs a command. No test imports `yksafe.ts`, so it is not in the coverage report. Everything else is
-  tested with fakes.
+- **Entry point.** [src/main.ts](../src/main.ts) only reads the real process (streams, signals, `package.json`, the
+  Node.js version, randomness, the clock) and hands it to `createAppModule` ([app.module.ts](../src/app.module.ts)),
+  which builds the PC/SC and YubiKey modules, gives each command module what it needs, and returns the router of the
+  CLI module ([cli.module.ts](../src/cli/cli.module.ts)). The router refuses an old Node.js, answers help and
+  `--version`, and runs a command. No test imports `main.ts`, so it is not in the coverage report; `app.module.ts` and
+  everything below it are tested with fakes.
 - **Installs.** `.yarnrc.yml` freezes the lockfile, pins exact versions and refuses releases younger than 7 days.
   No dependency may run an install script, and none needs one: the PC/SC library is the system's own, loaded with
   `node:ffi`. After adding or upgrading a dependency, run `yarn dedupe` so each package resolves to as few versions as
