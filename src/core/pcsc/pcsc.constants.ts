@@ -92,6 +92,8 @@ export const MAX_READER_STATE = 0xff_ff;
 
 /** How long the worker sleeps between polls when no request wakes it, in milliseconds. */
 export const POLL_INTERVAL_MS = 100;
+/** The largest response a card transmit accepts, in bytes. */
+export const MAX_RESPONSE_BYTES = 4096;
 /** The largest reader list accepted from `SCardListReaders`, in bytes. */
 export const MAX_READER_LIST_BYTES = 65_536;
 

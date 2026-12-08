@@ -1,5 +1,5 @@
 import type { ReaderWait } from '#src/core/yubikey/yubikey.types.ts';
-import type { PcscReader, PcscContext, PcscReaderStatus } from '#src/core/pcsc/pcsc.types.ts';
+import type { PcscReader, PcscContext } from '#src/core/pcsc/pcsc.types.ts';
 
 /** Error listener for readers this tool does not use: an `error` event without a listener would crash the process. */
 function ignoreError(): void {
@@ -62,10 +62,10 @@ export function waitForReaders(pcsc: PcscContext, wait: ReaderWait): Promise<Pcs
     /**
      * Records whether the reader holds a card, and starts the settle delay at the first card.
      *
-     * @param {PcscReaderStatus} status - The reader's new status.
+     * @param {boolean} cardPresent - Whether a card is in the reader now.
      */
-    function onStatus(status: PcscReaderStatus): void {
-      if ((status.state & reader.SCARD_STATE_PRESENT) === 0) {
+    function onStatus(cardPresent: boolean): void {
+      if (!cardPresent) {
         present.delete(reader.name);
         return;
       }

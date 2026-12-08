@@ -128,39 +128,25 @@ export interface PcscBinding {
   readonly getRawPointer: (source: Buffer) => bigint;
 }
 
-/** Status reported by a PC/SC reader. */
-export interface PcscReaderStatus {
-  /** SCARD_STATE_* bit flags. */
-  readonly state: number;
-}
-
 /** A PC/SC card reader, as the PC/SC worker adapter exposes it. */
 export interface PcscReader {
   /** Reader name, e.g. `Yubico YubiKey OTP+FIDO+CCID 00 00`. */
   readonly name: string;
-  readonly SCARD_SHARE_EXCLUSIVE: number;
-  readonly SCARD_STATE_PRESENT: number;
-  readonly SCARD_RESET_CARD: number;
-  readonly connect: (
-    options: { share_mode: number },
-    callback: (error: Error | null, protocol: number) => void,
-  ) => void;
-  readonly disconnect: (disposition: number, callback: (error: Error | null) => void) => void;
-  readonly transmit: (
-    data: Buffer,
-    responseLength: number,
-    protocol: number,
-    callback: (error: Error | null, data: Buffer) => void,
-  ) => void;
-  /** Stops watching the reader's status; until then its watcher keeps the process alive. */
-  readonly close: () => void;
+  /** Connects to the card with exclusive access: no other process can use it until {@link PcscReader.disconnect}. */
+  readonly connect: () => Promise<void>;
+  /** Sends one APDU and resolves the raw response. The caller keeps owning (and zeroing) the command. */
+  readonly transmit: (apdu: Buffer) => Promise<Buffer>;
+  /** Disconnects, resetting the card so any PIN verification is dropped. */
+  readonly disconnect: () => Promise<void>;
   readonly on: {
-    (event: 'status', listener: (status: PcscReaderStatus) => void): unknown;
+    /** The card was inserted (`true`) or removed (`false`); the first event tells the state when it is announced. */
+    (event: 'status', listener: (cardPresent: boolean) => void): unknown;
     (event: 'error', listener: (error: Error) => void): unknown;
+    /** The reader was unplugged. */
     (event: 'end', listener: () => void): unknown;
   };
   readonly removeListener: {
-    (event: 'status', listener: (status: PcscReaderStatus) => void): unknown;
+    (event: 'status', listener: (cardPresent: boolean) => void): unknown;
     (event: 'end', listener: () => void): unknown;
   };
 }
@@ -172,9 +158,7 @@ export interface PcscContext {
     (event: 'error', listener: (error: Error) => void): unknown;
   };
   readonly removeListener: (event: 'reader', listener: (reader: PcscReader) => void) => unknown;
-  /** The readers announced and not unplugged since, by name; each one watches its status until closed. */
-  readonly readers: Readonly<Record<string, PcscReader>>;
-  /** Stops watching for readers; the readers keep watching their status until each is closed. */
+  /** Stops watching for readers and closes every reader it announced, so the worker exits; do not use it afterwards. */
   readonly close: () => void;
 }
 
@@ -262,12 +246,8 @@ export type PcscReply = Extract<PcscWorkerMessage, { readonly id: number }>;
 
 /** How a reader reaches the worker through its context. */
 export interface ReaderLink {
-  /** Sends a request built with a fresh id; `onReply` gets its reply. */
-  readonly request: (
-    build: (id: number) => PcscRequest,
-    transfer: readonly ArrayBuffer[],
-    onReply: (reply: PcscReply) => void,
-  ) => void;
+  /** Sends a request built with a fresh id, and resolves its reply (a `failed` one if the worker crashes). */
+  readonly request: (build: (id: number) => PcscRequest, transfer: readonly ArrayBuffer[]) => Promise<PcscReply>;
   /** Tells the worker to stop reporting the reader's status, and the context that the reader is closed. */
   readonly unwatch: (reader: string) => void;
 }

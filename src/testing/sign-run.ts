@@ -81,8 +81,7 @@ export async function runSign(
  */
 export function allResetAndReleased(readers: readonly FakeReader[], contexts: readonly FakeContext[]): boolean {
   return (
-    readers.every((reader) => reader.dispositions.length === reader.shareModes.length) &&
-    readers.every((reader) => reader.dispositions.every((disposition) => disposition === reader.SCARD_RESET_CARD)) &&
+    readers.every((reader) => reader.disconnectCount === reader.connectCount) &&
     contexts.every((context) => context.closeCount === 1)
   );
 }

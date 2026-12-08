@@ -56,15 +56,13 @@ describe('withKeySession', () => {
     context.attach(chosen);
     expect(await session).toBe('9000');
     expect(listenersDuringWork).toBe(0);
-    expect(chosen.shareModes).toEqual([chosen.SCARD_SHARE_EXCLUSIVE]);
-    expect(other.shareModes).toEqual([]);
+    expect([other.connectCount, chosen.connectCount]).toEqual([0, 1]);
     expect(() => other.emit('error', new Error('SCardGetStatusChange failed'))).not.toThrow();
 
     const close = guard.mock.calls[0]?.[0];
     await Promise.all([close?.(), close?.()]);
-    expect(chosen.dispositions).toEqual([chosen.SCARD_RESET_CARD]);
+    expect(chosen.disconnectCount).toBe(1);
     expect(context.closeCount).toBe(1);
-    expect([other.closeCount, chosen.closeCount]).toEqual([1, 1]);
     expect(guard.mock.results[0]?.value).toHaveBeenCalledOnce();
   });
 
@@ -73,7 +71,7 @@ describe('withKeySession', () => {
     const { context, session } = startSession(readerA, (transmit) => transmit(hexBytes('00 CA 00 4F')));
     context.attach(reader);
     await expect(session).rejects.toThrow('Card Reader not connected');
-    expect(reader.dispositions).toEqual([reader.SCARD_RESET_CARD]);
+    expect(reader.disconnectCount).toBe(1);
     expect(context.closeCount).toBe(1);
   });
 
@@ -112,7 +110,7 @@ describe('withKeySession failures', () => {
     context.attach(reader);
     reader.setCardPresent(false);
     await expect(session).rejects.toThrow(`The YubiKey in reader "${readerA}" is no longer connected`);
-    expect(reader.shareModes).toEqual([]);
+    expect(reader.connectCount).toBe(0);
     expect(context.closeCount).toBe(1);
   });
 

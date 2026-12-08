@@ -1,22 +1,16 @@
 import { EventEmitter } from 'node:events';
-import { asError } from '#src/testing/as-error.ts';
+import type { PcscReader } from '#src/core/pcsc/pcsc.types.ts';
 import type { FakeReaderOptions } from '#src/testing/testing.types.ts';
-import type { PcscReader, PcscReaderStatus } from '#src/core/pcsc/pcsc.types.ts';
 
 /** A fake PC/SC reader. */
 export class FakeReader extends EventEmitter implements PcscReader {
-  readonly SCARD_SHARE_EXCLUSIVE = 1;
-  readonly SCARD_STATE_PRESENT = 0x20;
-  readonly SCARD_RESET_CARD = 1;
   readonly name: string;
-  /** Share modes passed to connect. */
-  readonly shareModes: number[] = [];
-  /** Dispositions passed to disconnect. */
-  readonly dispositions: number[] = [];
+  /** Number of times connect was called. */
+  connectCount = 0;
+  /** Number of times disconnect was called. */
+  disconnectCount = 0;
   /** True while connected. */
   connected = false;
-  /** Number of times close was called. */
-  closeCount = 0;
   private readonly options: FakeReaderOptions;
 
   /**
@@ -32,63 +26,47 @@ export class FakeReader extends EventEmitter implements PcscReader {
   }
 
   /**
-   * Records the share mode and connects on the next microtask, or fails with `connectError`.
+   * Counts the call and connects, or fails with `connectError`.
    *
-   * @param {{ share_mode: number }} options - The connect options.
-   * @param {(error: Error | null, protocol: number) => void} callback - Receives the error or protocol 2.
+   * @throws {Error} The `connectError` option, when set.
    */
-  connect(options: { share_mode: number }, callback: (error: Error | null, protocol: number) => void): void {
-    this.shareModes.push(options.share_mode);
-    queueMicrotask(() => {
-      if (this.options.connectError === undefined) {
-        this.connected = true;
-        callback(null, 2);
-      } else {
-        callback(this.options.connectError, 0);
-      }
-    });
+  async connect(): Promise<void> {
+    this.connectCount += 1;
+    await Promise.resolve();
+    if (this.options.connectError !== undefined) {
+      throw this.options.connectError;
+    }
+    this.connected = true;
   }
 
   /**
-   * Records the disposition and disconnects, failing with `disconnectError` if set.
+   * Counts the call and disconnects, failing with `disconnectError` if set.
    *
-   * @param {number} disposition - What to do with the card, e.g. `SCARD_RESET_CARD`.
-   * @param {(error: Error | null) => void} callback - Receives the error, or `null`.
+   * @throws {Error} The `disconnectError` option, when set.
    */
-  disconnect(disposition: number, callback: (error: Error | null) => void): void {
-    this.dispositions.push(disposition);
+  async disconnect(): Promise<void> {
+    this.disconnectCount += 1;
     this.connected = false;
-    queueMicrotask(() => callback(this.options.disconnectError ?? null));
+    await Promise.resolve();
+    if (this.options.disconnectError !== undefined) {
+      throw this.options.disconnectError;
+    }
   }
 
   /**
    * Forwards an APDU to the fake card; fails when no card is set or the reader is not connected.
    *
-   * @param {Buffer} data - The command APDU.
-   * @param {number} _responseLength - Ignored.
-   * @param {number} _protocol - Ignored.
-   * @param {(error: Error | null, data: Buffer) => void} callback - Receives the error or the card's response.
+   * @param {Buffer} apdu - The command APDU.
+   *
+   * @returns {Promise<Buffer>} The card's response.
+   * @throws {Error} "Card Reader not connected" without a card or a connection.
    */
-  transmit(
-    data: Buffer,
-    _responseLength: number,
-    _protocol: number,
-    callback: (error: Error | null, data: Buffer) => void,
-  ): void {
+  async transmit(apdu: Buffer): Promise<Buffer> {
     const { card } = this.options;
     if (card === undefined || !this.connected) {
-      callback(new Error('Card Reader not connected'), Buffer.alloc(0));
-      return;
+      throw new Error('Card Reader not connected');
     }
-    card.transmit(Buffer.from(data)).then(
-      (response) => callback(null, response),
-      (error: unknown) => callback(asError(error), Buffer.alloc(0)),
-    );
-  }
-
-  /** Counts the close. */
-  close(): void {
-    this.closeCount += 1;
+    return await card.transmit(Buffer.from(apdu));
   }
 
   /**
@@ -97,7 +75,6 @@ export class FakeReader extends EventEmitter implements PcscReader {
    * @param {boolean} present - Whether a card is inserted.
    */
   setCardPresent(present: boolean): void {
-    const status: PcscReaderStatus = { state: present ? this.SCARD_STATE_PRESENT : 0 };
-    this.emit('status', status);
+    this.emit('status', present);
   }
 }

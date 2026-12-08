@@ -4,9 +4,8 @@ import type { PcscReader } from '#src/core/pcsc/pcsc.types.ts';
 import type { KeyIdentity } from '#src/core/card/card.types.ts';
 import { readKeyIdentity } from '#src/core/card/card-identity.ts';
 import { waitForReaders } from '#src/core/yubikey/reader-wait.ts';
-import { closePcscContext } from '#src/core/yubikey/pcsc-context.ts';
+import { createTransmit } from '#src/core/yubikey/card-channel.ts';
 import { YUBIKEY_MESSAGES } from '#src/core/yubikey/yubikey.messages.ts';
-import { createTransmit, connectExclusive, disconnectWithReset } from '#src/core/yubikey/card-channel.ts';
 import type {
   SessionWork,
   SessionAccess,
@@ -43,17 +42,17 @@ async function connect(
     if (reader === undefined) {
       throw new Error(goneMessage);
     }
-    const protocol = await connectExclusive(reader);
+    await reader.connect();
     let closing: Promise<void> | undefined;
     return {
-      transmit: createTransmit(reader, protocol, allowlist),
+      transmit: createTransmit(reader, allowlist),
       close: (): Promise<void> => {
-        closing ??= disconnectWithReset(reader).finally(() => closePcscContext(pcsc));
+        closing ??= reader.disconnect().finally(() => pcsc.close());
         return closing;
       },
     };
   } catch (error) {
-    closePcscContext(pcsc);
+    pcsc.close();
     throw error;
   }
 }

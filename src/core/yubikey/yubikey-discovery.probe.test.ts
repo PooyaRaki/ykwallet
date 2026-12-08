@@ -28,10 +28,10 @@ describe('probeYubiKeyReaders', () => {
       { readerName: readerB, available: true, value: '9000' },
     ]);
     for (const reader of [first, second]) {
-      expect(reader.shareModes).toEqual([reader.SCARD_SHARE_EXCLUSIVE]);
-      expect(reader.dispositions).toEqual([reader.SCARD_RESET_CARD]);
+      expect(reader.connectCount).toBe(1);
+      expect(reader.disconnectCount).toBe(1);
     }
-    expect(other.shareModes).toEqual([]);
+    expect(other.connectCount).toBe(0);
     expect(context.closeCount).toBe(1);
     expect(remainingListeners(context, [first, second])).toBe(0);
   });
@@ -44,7 +44,7 @@ describe('probeYubiKeyReaders', () => {
     const late = new FakeReader(readerB, { card: fakeCard() });
     context.attach(late);
     expect((await result).map((entry) => entry.readerName)).toEqual([readerA]);
-    expect(late.shareModes).toEqual([]);
+    expect(late.connectCount).toBe(0);
   });
 
   it('includes a card inserted after the reader appeared, and drops one removed before the settle delay', async () => {
@@ -81,7 +81,7 @@ describe('probeYubiKeyReaders failures', () => {
       { readerName: readerA, available: false, reason: 'SCardConnect error: Sharing violation.' },
       { readerName: readerB, available: true, value: '9000' },
     ]);
-    expect(busy.dispositions).toEqual([]);
+    expect(busy.disconnectCount).toBe(0);
   });
 
   it('reports a failing probe as unavailable and still resets the card', async () => {
@@ -94,7 +94,7 @@ describe('probeYubiKeyReaders failures', () => {
     );
     context.attach(reader);
     expect(await result).toEqual([{ readerName: readerA, available: false, reason: 'Card is not a YubiKey' }]);
-    expect(reader.dispositions).toEqual([reader.SCARD_RESET_CARD]);
+    expect(reader.disconnectCount).toBe(1);
   });
 
   it('reports a failed disconnect as unavailable', async () => {

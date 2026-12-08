@@ -47,7 +47,7 @@ describe('runSetupCommand session', () => {
     expect(signals.raised).toEqual(['SIGINT']);
     expect(card.headers.at(-1)).toBe(IMPORT);
     expect(card.state.publicKey).toBeDefined();
-    expect(reader.dispositions).toEqual([reader.SCARD_RESET_CARD, reader.SCARD_RESET_CARD]);
+    expect(reader.disconnectCount).toBe(2);
     expect(terminal.rawModes).toEqual([true, false]);
   });
 });

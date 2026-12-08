@@ -44,7 +44,7 @@ export function createWorkerPort(worker: WorkerHandle, wake: Int32Array): PcscWo
 /**
  * Creates a PC/SC context backed by a new PC/SC worker thread: the real {@link PcscFactory}.
  *
- * @returns {PcscContext} The context; close it with `closePcscContext` so the worker exits.
+ * @returns {PcscContext} The context; call its `close()` so the worker exits.
  */
 export function createFfiPcscContext(): PcscContext {
   const wake = new Int32Array(new SharedArrayBuffer(Int32Array.BYTES_PER_ELEMENT));

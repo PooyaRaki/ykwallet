@@ -158,7 +158,7 @@ describe('runAddressCommand signals', () => {
     });
     expect(signals.raised).toEqual(['SIGINT']);
     expect(signals.exitCodes).toEqual([130]);
-    expect(session.dispositions).toEqual([session.SCARD_RESET_CARD]);
+    expect(session.disconnectCount).toBe(1);
     expect(allResetAndReleased([discovery, session], contexts)).toBe(true);
     expect(terminal.rawModes).toEqual([true, false]);
     expect(stdout).toBe('');

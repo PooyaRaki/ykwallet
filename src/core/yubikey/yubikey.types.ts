@@ -9,7 +9,7 @@ export interface YubiKeyConnection {
   /** Sends a raw APDU to the card. */
   readonly transmit: Transmit;
   /**
-   * Disconnects with SCARD_RESET_CARD (dropping any PIN verification) and releases the PC/SC context.
+   * Disconnects with a card reset (dropping any PIN verification) and releases the PC/SC context.
    * Idempotent: later calls return the same promise.
    *
    * @returns A promise that settles once both are done; it rejects if the disconnect failed.

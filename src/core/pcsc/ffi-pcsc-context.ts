@@ -24,13 +24,12 @@ function emitError(emitter: EventEmitter, error: Error): void {
 }
 
 /**
- * A PC/SC context backed by the PC/SC worker. It behaves like the `@pokusew/pcsclite` context it replaces: `reader`
- * events for each reader found, a `readers` map, and `close`. Once it and every reader it announced are closed, it
- * shuts the worker down, so nothing keeps the process alive.
+ * A PC/SC context backed by the PC/SC worker: `reader` events for each reader found, and `close`. Once it and every
+ * reader it announced are closed, it shuts the worker down, so nothing keeps the process alive.
  */
 export class FfiPcscContext extends EventEmitter implements PcscContext {
   private readonly port: PcscWorkerPort;
-  private readonly readerMap = new Map<string, FfiPcscReader>();
+  private readonly readers = new Map<string, FfiPcscReader>();
   private readonly pending = new Map<number, (reply: PcscReply) => void>();
   private nextId = 1;
   /** `open`; `closed` after `close`; `shutDown` once the worker was told to exit. */
@@ -46,15 +45,13 @@ export class FfiPcscContext extends EventEmitter implements PcscContext {
     super();
     this.port = port;
     this.link = {
-      request: (
-        build: (id: number) => PcscRequest,
-        transfer: readonly ArrayBuffer[],
-        onReply: (reply: PcscReply) => void,
-      ): void => {
+      request: (build: (id: number) => PcscRequest, transfer: readonly ArrayBuffer[]): Promise<PcscReply> => {
         const id = this.nextId;
         this.nextId += 1;
-        this.pending.set(id, onReply);
+        const { promise, resolve } = Promise.withResolvers<PcscReply>();
+        this.pending.set(id, resolve);
         this.port.post(build(id), transfer);
+        return promise;
       },
       unwatch: (reader: string): void => {
         this.port.post({ type: 'unwatch', reader }, []);
@@ -65,17 +62,11 @@ export class FfiPcscContext extends EventEmitter implements PcscContext {
     port.onError((error) => this.crash(error));
   }
 
-  /**
-   * The readers announced and not unplugged since, by name.
-   *
-   * @returns {Readonly<Record<string, FfiPcscReader>>} A snapshot of the readers.
-   */
-  get readers(): Readonly<Record<string, FfiPcscReader>> {
-    return Object.fromEntries(this.readerMap);
-  }
-
-  /** Stops announcing readers; the worker shuts down once every reader is closed too. */
+  /** Closes every reader and stops announcing new ones; the worker then shuts down. Calling it again does nothing. */
   close(): void {
+    for (const reader of this.readers.values()) {
+      reader.close();
+    }
     if (this.phase === 'open') {
       this.phase = 'closed';
     }
@@ -84,7 +75,7 @@ export class FfiPcscContext extends EventEmitter implements PcscContext {
 
   /** Tells the worker to exit once the context and every reader are closed, and lets the process exit meanwhile. */
   private shutDownWhenIdle(): void {
-    if (this.phase === 'closed' && [...this.readerMap.values()].every((reader) => reader.closed)) {
+    if (this.phase === 'closed' && [...this.readers.values()].every((reader) => reader.closed)) {
       this.phase = 'shutDown';
       this.port.post({ type: 'shutdown' }, []);
       this.port.unref();
@@ -116,7 +107,7 @@ export class FfiPcscContext extends EventEmitter implements PcscContext {
         this.announce(message.name);
         return;
       case 'status':
-        this.readerMap.get(message.reader)?.receiveStatus(message.state);
+        this.readers.get(message.reader)?.receiveStatus(message.state);
         return;
       case 'end':
         this.end(message.reader);
@@ -137,7 +128,7 @@ export class FfiPcscContext extends EventEmitter implements PcscContext {
   private announce(name: string): void {
     if (this.phase === 'open') {
       const reader = new FfiPcscReader(name, this.link);
-      this.readerMap.set(name, reader);
+      this.readers.set(name, reader);
       this.emit('reader', reader);
     }
   }
@@ -148,9 +139,9 @@ export class FfiPcscContext extends EventEmitter implements PcscContext {
    * @param {string} name - The reader name.
    */
   private end(name: string): void {
-    const reader = this.readerMap.get(name);
+    const reader = this.readers.get(name);
     if (reader !== undefined) {
-      this.readerMap.delete(name);
+      this.readers.delete(name);
       reader.receiveEnd();
       this.shutDownWhenIdle();
     }
@@ -163,7 +154,7 @@ export class FfiPcscContext extends EventEmitter implements PcscContext {
    * @param {string} [reader] - The reader it concerns.
    */
   private reportError(text: string, reader?: string): void {
-    const target = reader === undefined ? this : this.readerMap.get(reader);
+    const target = reader === undefined ? this : this.readers.get(reader);
     if (target !== undefined) {
       emitError(target, new Error(text));
     }

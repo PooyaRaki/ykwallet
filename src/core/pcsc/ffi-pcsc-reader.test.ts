@@ -2,12 +2,13 @@ import { faker } from '@faker-js/faker';
 import { vi, expect, describe, test as it } from 'vitest';
 import { PCSC_MESSAGES } from '#src/core/pcsc/pcsc.messages.ts';
 import { FakeWorkerPort } from '#src/testing/fake-worker-port.ts';
+import { FfiPcscReader } from '#src/core/pcsc/ffi-pcsc-reader.ts';
 import { fakeBytes, fakeReaderName } from '#src/testing/faker.ts';
 import { FfiPcscContext } from '#src/core/pcsc/ffi-pcsc-context.ts';
-import type { FfiPcscReader } from '#src/core/pcsc/ffi-pcsc-reader.ts';
 import {
   SCARD_RESET_CARD,
   SCARD_PROTOCOL_T1,
+  MAX_RESPONSE_BYTES,
   SCARD_STATE_PRESENT,
   SCARD_SHARE_EXCLUSIVE,
 } from '#src/core/pcsc/pcsc.constants.ts';
@@ -21,13 +22,15 @@ import {
 function announcedReader(): { port: FakeWorkerPort; reader: FfiPcscReader } {
   const port = new FakeWorkerPort();
   const context = new FfiPcscContext(port);
-  const name = fakeReaderName();
-  port.deliver({ type: 'reader', name });
-  const reader = context.readers[name];
-  if (reader === undefined) {
+  let announced: unknown;
+  context.on('reader', (reader) => {
+    announced = reader;
+  });
+  port.deliver({ type: 'reader', name: fakeReaderName() });
+  if (!(announced instanceof FfiPcscReader)) {
     throw new Error('reader not announced');
   }
-  return { port, reader };
+  return { port, reader: announced };
 }
 
 /**
@@ -47,10 +50,9 @@ function lastId(port: FakeWorkerPort): number {
 }
 
 describe('FfiPcscReader requests', () => {
-  it('connects through a request id and passes back the protocol', () => {
+  it('connects exclusively through a request id', async () => {
     const { port, reader } = announcedReader();
-    const callback = vi.fn();
-    reader.connect({ share_mode: SCARD_SHARE_EXCLUSIVE }, callback);
+    const connecting = reader.connect();
     expect(port.lastRequest()).toEqual({
       type: 'connect',
       id: lastId(port),
@@ -58,63 +60,70 @@ describe('FfiPcscReader requests', () => {
       shareMode: SCARD_SHARE_EXCLUSIVE,
     });
     port.deliver({ type: 'connected', id: lastId(port), protocol: SCARD_PROTOCOL_T1 });
-    expect(callback).toHaveBeenCalledWith(null, SCARD_PROTOCOL_T1);
+    await expect(connecting).resolves.toBeUndefined();
   });
 
-  it('transfers the APDU instead of cloning it, and passes back the response', () => {
+  it('transfers the APDU instead of cloning it, and resolves the response', async () => {
     const { port, reader } = announcedReader();
     const apdu = fakeBytes(faker.number.int({ min: 5, max: 64 }));
-    const callback = vi.fn();
-    const responseLength = faker.number.int({ min: 2, max: 4096 });
-    reader.transmit(apdu, responseLength, SCARD_PROTOCOL_T1, callback);
+    const transmitting = reader.transmit(apdu);
     const [post] = port.posts;
+    expect(post?.request).toMatchObject({ type: 'transmit', responseLength: MAX_RESPONSE_BYTES });
     expect(post?.request.type === 'transmit' && Buffer.from(post.request.command).equals(apdu)).toBe(true);
     expect(post?.request.type === 'transmit' && post.transfer).toEqual([
       post?.request.type === 'transmit' && post.request.command,
     ]);
     const response = fakeBytes(faker.number.int({ min: 2, max: 64 }));
     port.deliver({ type: 'transmitted', id: lastId(port), response: Uint8Array.from(response).buffer });
-    expect(callback).toHaveBeenCalledWith(null, response);
+    await expect(transmitting).resolves.toEqual(response);
   });
 });
 
 describe('FfiPcscReader disconnect and failures', () => {
-  it('disconnects with the disposition asked for', () => {
+  it('disconnects with a card reset', async () => {
     const { port, reader } = announcedReader();
-    const callback = vi.fn();
-    reader.disconnect(SCARD_RESET_CARD, callback);
+    const disconnecting = reader.disconnect();
     expect(port.lastRequest()).toMatchObject({
       type: 'disconnect',
       reader: reader.name,
       disposition: SCARD_RESET_CARD,
     });
     port.deliver({ type: 'disconnected', id: lastId(port) });
-    expect(callback).toHaveBeenCalledWith(null);
+    await expect(disconnecting).resolves.toBeUndefined();
   });
 
-  it('passes a failed request to the callback as an Error', () => {
+  it('rejects with the message of a failed request', async () => {
     const { port, reader } = announcedReader();
-    const callback = vi.fn();
-    reader.transmit(fakeBytes(5), 4096, SCARD_PROTOCOL_T1, callback);
+    const transmitting = reader.transmit(fakeBytes(5));
     const message = faker.lorem.sentence();
     port.deliver({ type: 'failed', id: lastId(port), message });
-    expect(callback).toHaveBeenCalledWith(new Error(message), Buffer.alloc(0));
+    await expect(transmitting).rejects.toThrow(message);
   });
 
-  it('treats a reply of the wrong kind as an error', () => {
+  it('treats a reply of the wrong kind as an error', async () => {
     const { port, reader } = announcedReader();
-    const callback = vi.fn();
-    reader.disconnect(SCARD_RESET_CARD, callback);
-    port.deliver({ type: 'connected', id: lastId(port), protocol: SCARD_PROTOCOL_T1 });
-    expect(callback).toHaveBeenCalledWith(new Error(PCSC_MESSAGES.unexpectedReply));
+    const replies = [reader.connect(), reader.transmit(fakeBytes(5)), reader.disconnect()].map((pending) =>
+      pending.then(
+        () => 'resolved',
+        (error: Error) => error.message,
+      ),
+    );
+    for (const { request } of port.posts) {
+      const id = 'id' in request ? request.id : 0;
+      port.deliver(
+        request.type === 'disconnect' ? { type: 'connected', id, protocol: 0 } : { type: 'disconnected', id },
+      );
+    }
+    expect(await Promise.all(replies)).toEqual(Array(3).fill(PCSC_MESSAGES.unexpectedReply));
   });
 
-  it('ignores a reply to an unknown id', () => {
+  it('ignores a reply to an unknown id', async () => {
     const { port, reader } = announcedReader();
-    const callback = vi.fn();
-    reader.connect({ share_mode: SCARD_SHARE_EXCLUSIVE }, callback);
+    const settled = vi.fn();
+    reader.connect().then(settled, settled);
     port.deliver({ type: 'connected', id: lastId(port) + 1, protocol: SCARD_PROTOCOL_T1 });
-    expect(callback).not.toHaveBeenCalled();
+    await Promise.resolve();
+    expect(settled).not.toHaveBeenCalled();
   });
 });
 

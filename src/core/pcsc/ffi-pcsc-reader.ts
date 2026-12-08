@@ -1,7 +1,12 @@
 import { EventEmitter } from 'node:events';
 import { PCSC_MESSAGES } from '#src/core/pcsc/pcsc.messages.ts';
 import type { PcscReply, PcscReader, ReaderLink } from '#src/core/pcsc/pcsc.types.ts';
-import { SCARD_RESET_CARD, SCARD_STATE_PRESENT, SCARD_SHARE_EXCLUSIVE } from '#src/core/pcsc/pcsc.constants.ts';
+import {
+  SCARD_RESET_CARD,
+  MAX_RESPONSE_BYTES,
+  SCARD_STATE_PRESENT,
+  SCARD_SHARE_EXCLUSIVE,
+} from '#src/core/pcsc/pcsc.constants.ts';
 
 /**
  * Turns a reply that is not the expected one into an error.
@@ -15,14 +20,10 @@ function replyError(reply: PcscReply): Error {
 }
 
 /**
- * A card reader reached through the PC/SC worker. It behaves like a reader of the `@pokusew/pcsclite` addon it
- * replaces: the same events, callbacks and constants. Its owning {@link FfiPcscContext} creates it and feeds it
- * status and end events.
+ * A card reader reached through the PC/SC worker. Its owning {@link FfiPcscContext} creates it and feeds it status
+ * and end events.
  */
 export class FfiPcscReader extends EventEmitter implements PcscReader {
-  readonly SCARD_SHARE_EXCLUSIVE = SCARD_SHARE_EXCLUSIVE;
-  readonly SCARD_STATE_PRESENT = SCARD_STATE_PRESENT;
-  readonly SCARD_RESET_CARD = SCARD_RESET_CARD;
   readonly name: string;
   private readonly link: ReaderLink;
   /** `watching` until {@link close}; then `closed`. */
@@ -50,58 +51,55 @@ export class FfiPcscReader extends EventEmitter implements PcscReader {
   }
 
   /**
-   * Connects to the card, offering T=0 and T=1.
+   * Connects to the card with exclusive access, offering T=0 and T=1.
    *
-   * @param {{ share_mode: number }} options - The share mode.
-   * @param {(error: Error | null, protocol: number) => void} callback - Receives the error, or the protocol.
+   * @throws {Error} If PC/SC refuses the connection (e.g. another process holds the card).
    */
-  connect(options: { share_mode: number }, callback: (error: Error | null, protocol: number) => void): void {
-    this.link.request(
-      (id) => ({ type: 'connect', id, reader: this.name, shareMode: options.share_mode }),
+  async connect(): Promise<void> {
+    const reply = await this.link.request(
+      (id) => ({ type: 'connect', id, reader: this.name, shareMode: SCARD_SHARE_EXCLUSIVE }),
       [],
-      (reply) => (reply.type === 'connected' ? callback(null, reply.protocol) : callback(replyError(reply), 0)),
     );
-  }
-
-  /**
-   * Disconnects from the card.
-   *
-   * @param {number} disposition - What to do with the card, e.g. `SCARD_RESET_CARD`.
-   * @param {(error: Error | null) => void} callback - Receives the error, or `null`.
-   */
-  disconnect(disposition: number, callback: (error: Error | null) => void): void {
-    this.link.request(
-      (id) => ({ type: 'disconnect', id, reader: this.name, disposition }),
-      [],
-      (reply) => callback(reply.type === 'disconnected' ? null : replyError(reply)),
-    );
+    if (reply.type !== 'connected') {
+      throw replyError(reply);
+    }
   }
 
   /**
    * Sends one APDU. The command is copied once into a buffer that is moved to the worker, never cloned, because it
    * can hold a PIN; the worker zeroes it after use.
    *
-   * @param {Buffer} data - The command APDU; the caller keeps owning (and zeroing) it.
-   * @param {number} responseLength - The largest response accepted, in bytes.
-   * @param {number} _protocol - Ignored: the worker knows the protocol of each connection.
-   * @param {(error: Error | null, data: Buffer) => void} callback - Receives the error, or the raw response.
+   * @param {Buffer} apdu - The command APDU; the caller keeps owning (and zeroing) it.
+   *
+   * @returns {Promise<Buffer>} The raw response, status word included.
+   * @throws {Error} If PC/SC fails to transmit.
    */
-  transmit(
-    data: Buffer,
-    responseLength: number,
-    _protocol: number,
-    callback: (error: Error | null, data: Buffer) => void,
-  ): void {
-    const command = new ArrayBuffer(data.length);
-    new Uint8Array(command).set(data);
-    this.link.request(
-      (id) => ({ type: 'transmit', id, reader: this.name, command, responseLength }),
+  async transmit(apdu: Buffer): Promise<Buffer> {
+    const command = new ArrayBuffer(apdu.length);
+    new Uint8Array(command).set(apdu);
+    const reply = await this.link.request(
+      (id) => ({ type: 'transmit', id, reader: this.name, command, responseLength: MAX_RESPONSE_BYTES }),
       [command],
-      (reply) =>
-        reply.type === 'transmitted'
-          ? callback(null, Buffer.from(reply.response))
-          : callback(replyError(reply), Buffer.alloc(0)),
     );
+    if (reply.type !== 'transmitted') {
+      throw replyError(reply);
+    }
+    return Buffer.from(reply.response);
+  }
+
+  /**
+   * Disconnects from the card, resetting it so any PIN verification is dropped.
+   *
+   * @throws {Error} If PC/SC fails to disconnect.
+   */
+  async disconnect(): Promise<void> {
+    const reply = await this.link.request(
+      (id) => ({ type: 'disconnect', id, reader: this.name, disposition: SCARD_RESET_CARD }),
+      [],
+    );
+    if (reply.type !== 'disconnected') {
+      throw replyError(reply);
+    }
   }
 
   /** Stops the status events; the worker stops watching the reader. Calling it again does nothing. */
@@ -113,13 +111,13 @@ export class FfiPcscReader extends EventEmitter implements PcscReader {
   }
 
   /**
-   * Emits a status change, unless the reader is closed.
+   * Emits whether a card is present, unless the reader is closed.
    *
-   * @param {number} state - The `SCARD_STATE_*` flags.
+   * @param {number} state - The `SCARD_STATE_*` flags the worker reported.
    */
   receiveStatus(state: number): void {
     if (this.watch === 'watching') {
-      this.emit('status', { state });
+      this.emit('status', (state & SCARD_STATE_PRESENT) !== 0);
     }
   }
 

@@ -5,6 +5,3 @@ export const DEFAULT_READER_TIMING: ReaderTiming = { timeoutMs: 15_000, settleMs
 
 /** PC/SC reader names matching this are treated as YubiKeys. */
 export const READER_NAME_PATTERN = /yubi/iu;
-
-/** Maximum response length passed to the PC/SC transmit call. */
-export const MAX_RESPONSE_LENGTH = 4096;

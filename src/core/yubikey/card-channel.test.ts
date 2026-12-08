@@ -5,8 +5,8 @@ import { vi, expect, describe, test as it } from 'vitest';
 import { sendCommand } from '#src/core/apdu/apdu-transport.ts';
 import type { ApduCommand } from '#src/core/apdu/apdu.types.ts';
 import { READ_COMMANDS } from '#src/core/apdu/apdu.constants.ts';
+import { createTransmit } from '#src/core/yubikey/card-channel.ts';
 import { fakePin, fakeBytes, fakeReaderNames } from '#src/testing/faker.ts';
-import { createTransmit, connectExclusive } from '#src/core/yubikey/card-channel.ts';
 
 /**
  * Connects a fake reader backed by a fake card and creates a read-only transmit for it.
@@ -17,8 +17,8 @@ import { createTransmit, connectExclusive } from '#src/core/yubikey/card-channel
 async function readOnlyChannel(): Promise<{ transmit: ReturnType<typeof createTransmit>; headers: string[] }> {
   const card = fakeCard();
   const reader = new FakeReader(fakeReaderNames(1)[0] ?? '', { card });
-  const protocol = await connectExclusive(reader);
-  return { transmit: createTransmit(reader, protocol, READ_COMMANDS), headers: card.headers };
+  await reader.connect();
+  return { transmit: createTransmit(reader, READ_COMMANDS), headers: card.headers };
 }
 
 describe('createTransmit allowlist', () => {

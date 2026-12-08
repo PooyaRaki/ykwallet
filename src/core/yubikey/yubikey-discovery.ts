@@ -5,12 +5,11 @@ import type { Transmit } from '#src/core/apdu/apdu.types.ts';
 import { READ_COMMANDS } from '#src/core/apdu/apdu.constants.ts';
 import { errorMessage } from '#src/shared/text/error-message.ts';
 import { waitForReaders } from '#src/core/yubikey/reader-wait.ts';
-import { closePcscContext } from '#src/core/yubikey/pcsc-context.ts';
+import { createTransmit } from '#src/core/yubikey/card-channel.ts';
 import { YUBIKEY_MESSAGES } from '#src/core/yubikey/yubikey.messages.ts';
 import type { PcscReader, PcscFactory } from '#src/core/pcsc/pcsc.types.ts';
 import { READER_NAME_PATTERN } from '#src/core/yubikey/yubikey.constants.ts';
 import { readKeyIdentity, readSlotIdentity } from '#src/core/card/card-identity.ts';
-import { createTransmit, connectExclusive, disconnectWithReset } from '#src/core/yubikey/card-channel.ts';
 import type {
   CardCheck,
   ReaderTiming,
@@ -56,12 +55,12 @@ async function probeReader<T>(
 ): Promise<ReaderProbeResult<T>> {
   const readerName = reader.name;
   try {
-    const protocol = await connectExclusive(reader);
+    await reader.connect();
     let value: T;
     try {
-      value = await probe(createTransmit(reader, protocol, READ_COMMANDS));
+      value = await probe(createTransmit(reader, READ_COMMANDS));
     } finally {
-      await disconnectWithReset(reader);
+      await reader.disconnect();
     }
     return { readerName, available: true, value };
   } catch (error) {
@@ -88,7 +87,7 @@ function toSelectable<A extends Hex | undefined>(
 
 /**
  * Finds every YubiKey reader with a card and runs a read-only probe on each, one at a time, each in its own
- * exclusive connection that ends with SCARD_RESET_CARD. Readers that cannot be used are reported, not fatal.
+ * exclusive connection that ends with a card reset. Readers that cannot be used are reported, not fatal.
  *
  * @param {PcscFactory} createContext - Creates a PC/SC context.
  * @param {(transmit: Transmit) => Promise<T>} probe - Read-only card exchange run on each reader.
@@ -115,7 +114,7 @@ export async function probeYubiKeyReaders<T>(
     }
     return results;
   } finally {
-    closePcscContext(pcsc);
+    pcsc.close();
   }
 }
 
