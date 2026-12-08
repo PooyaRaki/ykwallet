@@ -45,7 +45,8 @@ and `yarn address` are short for `yarn yksafe sign`, `yarn yksafe setup` and `ya
   [Supply chain](../SECURITY.md#supply-chain).
 - **CI** ([ci.yml](../.github/workflows/ci.yml)) runs on every push: typecheck, Biome, `yarn npm audit`,
   `yarn dedupe --check`, the tests with coverage (the Codecov upload is disabled for now), the build (twice, compared
-  byte for byte, then started) and a Trivy scan. Dependabot proposes dependency and GitHub Actions updates weekly.
+  byte for byte, then started) and a Trivy scan. Its `package` jobs bind the system PC/SC library, pack the tarball as
+  a release does, install it and run it, on Linux, macOS and Windows. Dependabot proposes dependency and GitHub Actions updates weekly.
 
 [Architecture](architecture.md) explains how `src/` is layered. Contributors (human or agent) follow
 [AGENTS.md](../AGENTS.md).
