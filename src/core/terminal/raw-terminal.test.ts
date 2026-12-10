@@ -2,6 +2,7 @@ import { faker } from '@faker-js/faker';
 import { expect, describe, test as it } from 'vitest';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import { RawTerminal } from '#src/core/terminal/raw-terminal.ts';
+import type { ByteHandler, ReadOptions } from '#src/core/terminal/terminal.types.ts';
 
 /** The prompt used by {@link readLine} (random per run). */
 const prompt = `${faker.lorem.word()}: `;
@@ -39,18 +40,20 @@ function open(terminal: FakeTerminal = new FakeTerminal()): {
  *
  * @param {RawTerminal} raw - The raw terminal.
  * @param {FakeTerminal} terminal - Its fake, whose screen receives the prompt.
+ * @param {ReadOptions} [options] - Passed to the read (type-ahead is discarded by default).
  *
  * @returns {Promise<string>} The bytes typed before Enter, as text.
  */
-async function readLine(raw: RawTerminal, terminal: FakeTerminal): Promise<string> {
+async function readLine(raw: RawTerminal, terminal: FakeTerminal, options?: ReadOptions): Promise<string> {
   const bytes: number[] = [];
-  await raw.read(terminal.screen, prompt, (byte) => {
+  const onByte: ByteHandler = (byte: number): boolean => {
     if (byte === 0x0d) {
       return true;
     }
     bytes.push(byte);
     return false;
-  });
+  };
+  await raw.read(terminal.screen, prompt, onByte, options);
   return Buffer.from(bytes).toString();
 }
 
@@ -120,6 +123,26 @@ describe('RawTerminal type-ahead', () => {
     expect(await readLine(raw, terminal)).toBe(first);
     expect(await readLine(raw, terminal)).toBe(second);
     expect(terminal.rawModes).toEqual([true]);
+    raw.close();
+  });
+
+  it('with keepTypeAhead, hands the rest of a chunk to the next such read', async () => {
+    const { raw, terminal } = open();
+    const [first, second, third] = threeWords();
+    terminal.willType(`${first}\r${second}\r${third}\r`);
+    const keep = { keepTypeAhead: true } as const;
+    expect(await readLine(raw, terminal, keep)).toBe(first);
+    expect(await readLine(raw, terminal, keep)).toBe(second);
+    expect(await readLine(raw, terminal, keep)).toBe(third);
+    raw.close();
+  });
+
+  it('drops the kept rest when the next read discards type-ahead', async () => {
+    const { raw, terminal } = open();
+    const [first, kept, answer] = threeWords();
+    terminal.willType(`${first}\r${kept}\r`).willType(`${answer}\r`);
+    expect(await readLine(raw, terminal, { keepTypeAhead: true })).toBe(first);
+    expect(await readLine(raw, terminal)).toBe(answer);
     raw.close();
   });
 });

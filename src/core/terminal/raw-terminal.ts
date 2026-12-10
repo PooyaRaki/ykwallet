@@ -1,6 +1,12 @@
 import { TERMINAL_MESSAGES } from '#src/core/terminal/terminal.messages.ts';
 import { KEY, TYPE_AHEAD_DRAIN_MS } from '#src/core/terminal/terminal.constants.ts';
-import type { TextOutput, ByteHandler, TerminalInput, RawTerminalOptions } from '#src/core/terminal/terminal.types.ts';
+import type {
+  TextOutput,
+  ByteHandler,
+  ReadOptions,
+  TerminalInput,
+  RawTerminalOptions,
+} from '#src/core/terminal/terminal.types.ts';
 
 /**
  * Holds the terminal in raw mode for the whole interactive phase of the command. Input flows the whole time: while no
@@ -20,6 +26,8 @@ export class RawTerminal {
   /** Set once stdin has ended or failed: no input will ever arrive. */
   private inputClosedError: Error | undefined;
   private state: 'idle' | 'reading' | 'closed' = 'idle';
+  /** Bytes that arrived after a prompt's answer in the same chunk; zeroed once used or dropped. */
+  private pending: Buffer | undefined;
 
   /**
    * Stores the terminal; use {@link RawTerminal.open}, which also switches it to raw mode.
@@ -59,16 +67,18 @@ export class RawTerminal {
 
   /**
    * Discards type-ahead, writes the prompt, then feeds keystrokes to the handler until it reports completion or
-   * throws. A newline is written when the prompt ends, on every path.
+   * throws. A newline is written when the prompt ends, on every path. With `keepTypeAhead`, nothing is discarded: the
+   * bytes left over after the previous such answer are fed first, and the bytes after this answer are kept for the next.
    *
    * @param {TextOutput} output - Where the prompt and the closing newline are written.
    * @param {string} prompt - The prompt text.
    * @param {ByteHandler} onByte - Called for each byte typed; returns `true` when the answer is complete.
+   * @param {ReadOptions} [options] - Whether to keep type-ahead (default: discard it).
    *
    * @throws {Error} If the terminal is closed (before or during the drain), another prompt is active, stdin ends or fails
    * ("Terminal input closed"), or whatever the handler throws.
    */
-  async read(output: TextOutput, prompt: string, onByte: ByteHandler): Promise<void> {
+  async read(output: TextOutput, prompt: string, onByte: ByteHandler, options?: ReadOptions): Promise<void> {
     if (this.state === 'closed') {
       throw new Error(TERMINAL_MESSAGES.closed);
     }
@@ -78,7 +88,11 @@ export class RawTerminal {
     this.assertInputOpen();
     this.state = 'reading';
     try {
-      await new Promise((wake) => setTimeout(wake, this.options.drainMs ?? TYPE_AHEAD_DRAIN_MS));
+      const keep = options?.keepTypeAhead === true;
+      if (!keep) {
+        this.dropPending();
+        await new Promise((wake) => setTimeout(wake, this.options.drainMs ?? TYPE_AHEAD_DRAIN_MS));
+      }
       if (this.isClosed()) {
         // Closed during the drain (Ctrl+C typed ahead, or a signal): no input will ever arrive.
         throw new Error(TERMINAL_MESSAGES.closed);
@@ -87,8 +101,12 @@ export class RawTerminal {
       const { promise: done, resolve, reject } = Promise.withResolvers<void>();
       this.handler = (chunk: Buffer): void => {
         try {
-          if (chunk.some((byte) => onByte(byte))) {
+          const end = chunk.findIndex((byte) => onByte(byte));
+          if (end !== -1) {
             this.handler = undefined;
+            if (keep) {
+              this.keepRest(chunk.subarray(end + 1));
+            }
             resolve();
           }
         } catch (error) {
@@ -98,6 +116,9 @@ export class RawTerminal {
       };
       this.failPrompt = reject;
       output.write(prompt);
+      if (keep) {
+        this.feedPending();
+      }
       try {
         await done;
       } finally {
@@ -110,6 +131,32 @@ export class RawTerminal {
         this.state = 'idle';
       }
     }
+  }
+
+  /**
+   * Keeps the bytes that came after an answer in the same chunk, for the next prompt that keeps type-ahead.
+   *
+   * @param {Buffer} rest - The bytes after the answer; copied, as the chunk is zeroed.
+   */
+  private keepRest(rest: Buffer): void {
+    this.dropPending();
+    this.pending = rest.length > 0 ? Buffer.from(rest) : undefined;
+  }
+
+  /** Feeds the kept bytes to the active prompt, then zeroes them. */
+  private feedPending(): void {
+    const { pending, handler } = this;
+    this.pending = undefined;
+    if (pending !== undefined) {
+      handler?.(pending);
+      pending.fill(0);
+    }
+  }
+
+  /** Zeroes and forgets the kept bytes. */
+  private dropPending(): void {
+    this.pending?.fill(0);
+    this.pending = undefined;
   }
 
   /**
@@ -138,6 +185,7 @@ export class RawTerminal {
       return;
     }
     this.state = 'closed';
+    this.dropPending();
     this.terminal.removeListener('data', this.onData);
     this.terminal.removeListener('end', this.onInputClosed);
     this.terminal.removeListener('error', this.onInputClosed);

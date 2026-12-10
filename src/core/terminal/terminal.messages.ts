@@ -9,6 +9,8 @@ const EN = {
     `${label} contains a control key (Tab, Esc, an arrow or a Ctrl key); type it again`,
   /** A masked entry longer than its limit: the prompt's name, then the limit in bytes. */
   tooLong: (label: string, maxBytes: number): string => `${label} is longer than ${maxBytes} bytes`,
+  /** A text entry longer than its limit: the prompt's name, then the limit in characters. */
+  tooManyCharacters: (label: string, maxLength: number): string => `${label} is longer than ${maxLength} characters`,
   /** A visible answer that is not accepted; the prompt's name follows. */
   invalidAnswer: (label: string): string => `Invalid ${label}: not an accepted answer`,
   /** A number typed for a list that is not on it; the list length follows. */
@@ -23,6 +25,21 @@ const EN = {
   inputClosed: 'Terminal input closed',
   /** Starts the line of a failure. */
   errorPrefix: 'Error: ',
+  /** A field prompt: the label, the format hint, then the value Enter keeps or takes, if any. */
+  fieldPrompt: (label: string, hint: string, fallback: string | undefined): string =>
+    fallback === undefined ? `${label} (${hint}): ` : `${label} (${hint}) [${fallback}]: `,
+  /** A required field left empty; its label follows. */
+  required: (label: string): string => `${label} is required`,
+  /** A refused field value: the label, then the reason. */
+  refusedValue: (label: string, reason: string): string => `${label} ${reason}`,
+  /** Shown in a form for a field without a value yet. */
+  unset: '—',
+  /** A value too long to show whole: its start, then its length in characters. */
+  shortened: (start: string, length: number): string => `${start}… (${length} characters)`,
+  /** The prompt under a form, naming its keys. */
+  formKeys: '↑/↓ to move, Enter to edit (or to finish, on the last row): ',
+  /** Finishing a form with fields still empty; their labels follow. */
+  formIncomplete: (labels: readonly string[]): string => `Fill in first: ${labels.join(', ')}`,
   /** Name of the answer to a yes/no question, in errors about it. */
   answerLabel: 'Answer',
   /** The answer that means yes, in lower case; it must be one printable ASCII letter. */

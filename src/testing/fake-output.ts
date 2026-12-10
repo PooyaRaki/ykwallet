@@ -6,6 +6,10 @@ export class FakeOutput implements TerminalOutput {
   text = '';
   /** Whether the sink claims to be a terminal; a test sets it to `false` to act as a redirect. */
   isTTY = true;
+  /** The terminal's width; a test sets it to let a form draw itself again in place. */
+  columns: number | undefined = undefined;
+  /** The terminal's height; a test sets it to check a form too tall to draw again in place. */
+  rows: number | undefined = undefined;
   /** The byte chunks written, by reference: a test can check the writer zeroed them afterwards. */
   readonly byteChunks: Uint8Array[] = [];
   private readonly onWrite: ((text: string) => void) | undefined;

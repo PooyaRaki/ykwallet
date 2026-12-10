@@ -39,6 +39,10 @@ export interface TerminalOutput extends TextOutput {
   readonly write: (chunk: string | Uint8Array) => unknown;
   /** `true` only when the stream is a terminal; a redirect to a file or pipe leaves it `false` or unset. */
   readonly isTTY?: boolean | undefined;
+  /** The terminal's width in columns, when it is a terminal. */
+  readonly columns?: number | undefined;
+  /** The terminal's height in rows, when it is a terminal. */
+  readonly rows?: number | undefined;
 }
 
 /** Termination signals the sign command handles (interactive phase and card session). */
@@ -82,6 +86,15 @@ export interface RawTerminalOptions {
   readonly onInterrupt: () => void;
   /** How long to discard type-ahead before each prompt is written. */
   readonly drainMs?: number;
+}
+
+/** How one prompt reads. */
+export interface ReadOptions {
+  /**
+   * Takes keys typed before the prompt was written instead of discarding them: only for prompts whose keys can never
+   * be a secret or a confirmation, such as moving through a form, so a held or fast-tapped key is not lost.
+   */
+  readonly keepTypeAhead?: boolean;
 }
 
 /** The raw terminal and the signal handlers, both set up once for the whole interactive command. */
@@ -129,6 +142,52 @@ export interface MaskedInputRequest extends InputRequest {
   /** Size of the fixed working buffer; longer input is an error. */
   readonly maxBytes: number;
 }
+
+/** A free-text input request (a URL, an address, hex data). */
+export interface TextInputRequest extends InputRequest {
+  /** The most characters accepted; longer input is an error. */
+  readonly maxLength: number;
+  /** The most characters echoed; past it the echo ends in `…`, so a pasted value stays on one row. Default: all. */
+  readonly echoLimit?: number;
+}
+
+/** One field of a form: what it is, how it is checked, and what Enter on an empty answer takes. */
+export interface FormField {
+  /** The key of the value in the result. */
+  readonly key: string;
+  /** What the field is, shown in the form and the prompt. */
+  readonly label: string;
+  /** The expected format, shown in the prompt. */
+  readonly hint: string;
+  /** The value taken on an empty answer; `undefined` makes the field required. */
+  readonly defaultValue: string | undefined;
+  /** The most characters accepted. */
+  readonly maxLength: number;
+  /** Checks a value: the reason it is refused, or `undefined` when it is fine. */
+  readonly check: (value: string) => string | undefined;
+}
+
+/** The words a form shows around its fields. */
+export interface FormRequest {
+  /** The heading above the fields. */
+  readonly title: string;
+  /** The last row, which finishes the form once every field has a value. */
+  readonly done: string;
+}
+
+/** Where a form stands: its fields and values, the selected row, and a notice to show once. */
+export interface FormState {
+  readonly fields: readonly FormField[];
+  /** The values so far, by key. */
+  readonly values: Map<string, string>;
+  /** The selected row: a field's index, or the fields' count for the finishing row. */
+  selected: number;
+  /** Shown under the form the next time it is drawn, then dropped. */
+  notice: string | undefined;
+}
+
+/** A key that moves through a list or picks its item. */
+export type NavigationKey = 'up' | 'down' | 'select';
 
 /** What a visible prompt has read so far. */
 export interface VisibleLineState {

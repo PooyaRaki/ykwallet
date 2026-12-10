@@ -11,6 +11,41 @@ export const KEY = {
   CTRL_D: 0x04,
 } as const;
 
+/** The bytes after ESC of the arrow keys, in normal (`ESC [`) and application (`ESC O`) cursor mode. */
+export const ARROW = {
+  ESCAPE: 0x1b,
+  /** `[` or `O`: what follows ESC in an arrow key's sequence. */
+  INTRODUCERS: [0x5b, 0x4f],
+  /** `A`: the up arrow's final byte. */
+  UP: 0x41,
+  /** `B`: the down arrow's final byte. */
+  DOWN: 0x42,
+} as const;
+
+/** The final bytes of a control sequence (`ESC [ … <final>`), such as the arrow keys' `A` to `D`. */
+export const SEQUENCE_FINAL = { FIRST: 0x40, LAST: 0x7e } as const;
+
+/** The widest value a form or a field prompt shows whole, in characters. */
+export const MAX_SHOWN_VALUE_LENGTH = 46;
+
+/** How much of a value too long to show whole is shown, in characters. */
+export const SHOWN_VALUE_START = 40;
+
+/** Echoed after the visible start of an entry longer than its echo limit. */
+export const ECHO_ELLIPSIS = '…';
+
+/** Terminal sequences a form redraws itself in place with. */
+export const CURSOR = {
+  /** Starts a control sequence; `<rows>A` after it moves the cursor up that many rows. */
+  introducer: '\u001b[',
+  /** Ends the sequence that moves the cursor up. */
+  up: 'A',
+  /** Moves to the start of the line, then clears from there to the end of the screen. */
+  clearBelow: '\r\u001b[J',
+  /** What the cursor sits on in a form. */
+  marker: '›',
+} as const;
+
 /** Masks and patterns for walking back over a UTF-8 character on backspace. */
 export const UTF8 = {
   /** Mask selecting the two top bits of a byte. */

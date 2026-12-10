@@ -4,7 +4,7 @@ import { RawTerminal } from '#src/core/terminal/raw-terminal.ts';
 import { EXIT_CODE } from '#src/core/terminal/terminal.constants.ts';
 import { reportFailure } from '#src/core/terminal/report-failure.ts';
 import { installSignalHandlers } from '#src/core/terminal/signal-guard.ts';
-import type { CommandIo, TextOutput, InteractivePhase } from '#src/core/terminal/terminal.types.ts';
+import type { PromptIo, CommandIo, TextOutput, InteractivePhase } from '#src/core/terminal/terminal.types.ts';
 
 /**
  * Runs a command and turns how it ended into the exit code: an error becomes one `Error: …` line on stderr.
@@ -46,4 +46,26 @@ export async function withRawTerminal<T>(
     signalHandlers.remove();
     terminal.close();
   }
+}
+
+/**
+ * Runs a command that may need to ask something, such as a missing setting: with the raw terminal when stdin is an
+ * interactive terminal (see {@link withRawTerminal}), and without prompts otherwise, so the command still runs in a
+ * pipeline or a script.
+ *
+ * @param {CommandIo} io - The terminal input, stderr and the process signals.
+ * @param {(prompts: PromptIo | undefined) => Promise<T>} body - The command; `prompts` is `undefined` without a
+ * terminal.
+ *
+ * @returns {Promise<T>} Whatever `body` returns.
+ * @throws {Error} If `body` fails.
+ */
+export async function withPromptsIfTerminal<T>(
+  io: CommandIo,
+  body: (prompts: PromptIo | undefined) => Promise<T>,
+): Promise<T> {
+  if (io.terminal.isTTY !== true || io.terminal.setRawMode === undefined) {
+    return await body(undefined);
+  }
+  return await withRawTerminal(io, (phase) => body({ terminal: phase.terminal, stderr: io.stderr }));
 }

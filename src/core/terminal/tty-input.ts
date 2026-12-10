@@ -5,9 +5,21 @@ import { TERMINAL_MESSAGES } from '#src/core/terminal/terminal.messages.ts';
 import { EntryRefusedError } from '#src/core/terminal/entry-refused-error.ts';
 import { InvalidAnswerError } from '#src/core/terminal/invalid-answer-error.ts';
 import { InputCancelledError } from '#src/core/terminal/input-cancelled-error.ts';
-import { KEY, UTF8, EMOJI, OVERFLOW_ECHO, ERASE_CHARACTER } from '#src/core/terminal/terminal.constants.ts';
+import {
+  KEY,
+  UTF8,
+  ARROW,
+  EMOJI,
+  ECHO_ELLIPSIS,
+  OVERFLOW_ECHO,
+  SEQUENCE_FINAL,
+  ERASE_CHARACTER,
+} from '#src/core/terminal/terminal.constants.ts';
 import type {
   TextOutput,
+  InputRequest,
+  NavigationKey,
+  TextInputRequest,
   VisibleLineState,
   MaskedInputRequest,
   VisibleInputRequest,
@@ -141,6 +153,59 @@ function appendVisible(
 }
 
 /**
+ * What the echo of a text entry shows.
+ *
+ * @param {string} line - The text typed so far.
+ * @param {number | undefined} limit - The most characters echoed; `undefined` echoes all.
+ *
+ * @returns {string} The line, or its first `limit` characters and `…`.
+ */
+function echoed(line: string, limit: number | undefined): string {
+  return limit === undefined || line.length <= limit ? line : `${line.slice(0, limit)}${ECHO_ELLIPSIS}`;
+}
+
+/**
+ * Updates the echo of a text entry: erases what changed, then writes the new end.
+ *
+ * @param {TextOutput} output - Where the echo is written.
+ * @param {string} before - The text before the key.
+ * @param {string} after - The text after the key.
+ * @param {number | undefined} limit - The most characters echoed; `undefined` echoes all.
+ */
+function echoChange(output: TextOutput, before: string, after: string, limit: number | undefined): void {
+  const old = echoed(before, limit);
+  const next = echoed(after, limit);
+  let same = 0;
+  while (same < old.length && old[same] === next[same]) {
+    same += 1;
+  }
+  const change = `${ERASE_CHARACTER.repeat(old.length - same)}${next.slice(same)}`;
+  if (change !== '') {
+    output.write(change);
+  }
+}
+
+/**
+ * Follows a key's escape sequence (an arrow, Home, a function key) through a text entry, so none of its bytes are taken
+ * as typed text: ESC, then `[` or `O`, then parameters, then a final byte.
+ *
+ * @param {number} byte - The byte typed.
+ * @param {number} depth - How far into a sequence the input is: 0 outside one, 1 after ESC, 2 after `[` or `O`.
+ *
+ * @returns {number} The depth after this byte, or -1 when the byte is not part of a sequence.
+ */
+function escapeDepth(byte: number, depth: number): number {
+  const introducers: readonly number[] = ARROW.INTRODUCERS;
+  if (depth === 0) {
+    return byte === ARROW.ESCAPE ? 1 : -1;
+  }
+  if (depth === 1) {
+    return introducers.includes(byte) ? 2 : 0;
+  }
+  return byte >= SEQUENCE_FINAL.FIRST && byte <= SEQUENCE_FINAL.LAST ? 0 : 2;
+}
+
+/**
  * Reads secret input (the PIN) from the raw terminal into a fixed buffer, echoing nothing. Keystrokes typed before
  * the prompt is written are discarded. The input is never turned into a string, nor trimmed. The working buffer is
  * zeroed on every path.
@@ -226,4 +291,87 @@ export async function readVisibleLine(
     throw new InvalidAnswerError(TERMINAL_MESSAGES.invalidAnswer(label));
   }
   return state.line;
+}
+
+/**
+ * Reads a line of free text (a URL, an address, hex data) from the raw terminal, echoing printable ASCII. Other
+ * control and non-ASCII bytes, and the escape sequences of keys such as the arrows, are ignored, and backspace removes
+ * the last character. Keystrokes typed before the
+ * prompt is written are discarded. Never use it for a secret: what is typed shows in clear.
+ *
+ * @param {RawTerminal} terminal - The terminal in raw mode.
+ * @param {TextOutput} output - Where the prompt and the echo are written.
+ * @param {TextInputRequest} request - The prompt, its label and the most characters accepted.
+ *
+ * @returns {Promise<string>} The line typed, possibly empty.
+ * @throws {InputCancelledError} On Ctrl+C or Ctrl+D.
+ * @throws {EntryRefusedError} If the line grows longer than `maxLength`.
+ */
+export async function readTextLine(
+  terminal: RawTerminal,
+  output: TextOutput,
+  request: TextInputRequest,
+): Promise<string> {
+  const { label, maxLength, echoLimit } = request;
+  let line = '';
+  let depth = 0;
+  await terminal.read(output, styledPrompt(request.prompt, EMOJI.answer, output), (byte) => {
+    assertNotCancelled(byte, label);
+    const next = escapeDepth(byte, depth);
+    if (next !== -1) {
+      depth = next;
+      return false;
+    }
+    if (isEnter(byte)) {
+      return true;
+    }
+    const before = line;
+    if (isBackspace(byte)) {
+      line = line.slice(0, -1);
+    } else if (byte >= PRINTABLE_ASCII.FIRST && byte <= PRINTABLE_ASCII.LAST) {
+      if (line.length === maxLength) {
+        throw new EntryRefusedError(TERMINAL_MESSAGES.tooManyCharacters(label, maxLength));
+      }
+      line += String.fromCharCode(byte);
+    }
+    echoChange(output, before, line, echoLimit);
+    return false;
+  });
+  return line;
+}
+
+/**
+ * Reads one navigation key: the up or down arrow, or Enter. Every other key is ignored, so a stray letter does nothing.
+ *
+ * @param {RawTerminal} terminal - The terminal in raw mode.
+ * @param {TextOutput} output - Where the prompt is written.
+ * @param {InputRequest} request - The prompt (which names the keys) and its label.
+ *
+ * @returns {Promise<NavigationKey>} Which key was pressed.
+ * @throws {InputCancelledError} On Ctrl+C or Ctrl+D.
+ */
+export async function readNavigationKey(
+  terminal: RawTerminal,
+  output: TextOutput,
+  request: InputRequest,
+): Promise<NavigationKey> {
+  let key: NavigationKey = 'select';
+  // How far into an arrow key's sequence (ESC, then `[` or `O`, then the final byte) the input is.
+  let sequence = 0;
+  const introducers: readonly number[] = ARROW.INTRODUCERS;
+  await terminal.read(
+    output,
+    styledPrompt(request.prompt, EMOJI.answer, output),
+    (byte) => {
+      assertNotCancelled(byte, request.label);
+      if (sequence === 2 && (byte === ARROW.UP || byte === ARROW.DOWN)) {
+        key = byte === ARROW.UP ? 'up' : 'down';
+        return true;
+      }
+      sequence = sequence === 1 && introducers.includes(byte) ? 2 : Number(byte === ARROW.ESCAPE);
+      return sequence === 0 && isEnter(byte);
+    },
+    { keepTypeAhead: true },
+  );
+  return key;
 }

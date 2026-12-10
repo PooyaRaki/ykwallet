@@ -5,7 +5,7 @@ import { FakeOutput } from '#src/testing/fake-output.ts';
 import { FakeSignals } from '#src/testing/fake-signals.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import type { InteractivePhase } from '#src/core/terminal/terminal.types.ts';
-import { runCommand, withRawTerminal } from '#src/core/terminal/command-runner.ts';
+import { runCommand, withRawTerminal, withPromptsIfTerminal } from '#src/core/terminal/command-runner.ts';
 
 describe('runCommand', () => {
   it('answers 0 and writes nothing when the command succeeds', async () => {
@@ -61,5 +61,24 @@ describe('withRawTerminal', () => {
       }),
     ).rejects.toThrow();
     expect([ran, terminal.rawModes, signals.handlerCount()]).toEqual([false, [], 0]);
+  });
+});
+
+describe('withPromptsIfTerminal', () => {
+  it('gives prompts on a terminal, in raw mode, and restores it', async () => {
+    const terminal = new FakeTerminal();
+    const io = { terminal, stdout: new FakeOutput(), stderr: terminal.screen, signals: new FakeSignals() };
+    const result = faker.lorem.word();
+    expect(await withPromptsIfTerminal(io, (prompts) => Promise.resolve(prompts === undefined ? '' : result))).toBe(
+      result,
+    );
+    expect(terminal.rawModes).toEqual([true, false]);
+  });
+
+  it('runs without prompts, and without raw mode, when stdin is no terminal', async () => {
+    const terminal = new FakeTerminal(false);
+    const io = { terminal, stdout: new FakeOutput(), stderr: new FakeOutput(), signals: new FakeSignals() };
+    expect(await withPromptsIfTerminal(io, (prompts) => Promise.resolve(prompts))).toBeUndefined();
+    expect(terminal.rawModes).toEqual([]);
   });
 });
