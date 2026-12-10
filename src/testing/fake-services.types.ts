@@ -1,0 +1,37 @@
+import type { ConfigSources } from '#src/core/config/config.types.ts';
+import type { HttpRequestInit } from '#src/core/safe-api/safe-api.types.ts';
+
+/** What the fake HTTP answers one request with: a status and a body, or a failure to connect. */
+export type FakeHttpAnswer =
+  | {
+      readonly status: number;
+      readonly body: string;
+      /** Bytes per chunk the body arrives in (default: all at once). */
+      readonly chunkBytes?: number;
+      /** Thrown once the body has arrived, as a connection that drops would. */
+      readonly bodyError?: Error;
+    }
+  | { readonly error: Error };
+
+/** One request the fake HTTP received. */
+export interface RecordedRequest {
+  readonly url: string;
+  readonly init: HttpRequestInit;
+}
+
+/** How the fake configuration sources are set up; every part has a default. */
+export interface FakeConfigOptions {
+  /** The configuration file's content: a value written as JSON, or raw text. No file when left out. */
+  readonly config?: unknown;
+  /** The process environment (default empty). */
+  readonly environment?: Readonly<Record<string, string | undefined>>;
+}
+
+/** Fake configuration sources, and where the configuration file is. */
+export interface FakeConfig {
+  readonly sources: ConfigSources;
+  /** The configuration path the config module should read, under the fake home directory. */
+  readonly configPath: string;
+  /** The configuration file's current text, as last written; `undefined` while there is none. */
+  readonly text: () => string | undefined;
+}

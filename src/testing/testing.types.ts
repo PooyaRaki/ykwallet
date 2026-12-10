@@ -1,4 +1,5 @@
 import type { Hex, Address } from 'viem';
+import type { FakeHttp } from '#src/testing/fake-http.ts';
 import type { Transmit } from '#src/core/apdu/apdu.types.ts';
 import type { FakeReader } from '#src/testing/fake-reader.ts';
 import type { FakeContext } from '#src/testing/fake-context.ts';
@@ -7,6 +8,7 @@ import type { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import type { WriteHooks } from '#src/modules/setup/setup.types.ts';
 import type { KdfParameters } from '#src/core/openpgp/openpgp.types.ts';
 import type { RandomBytes } from '#src/shared/secrets/secrets.types.ts';
+import type { FakeConfigOptions } from '#src/testing/fake-services.types.ts';
 
 // Adds to Vitest's types: the run's faker seed to what `provide` and `inject` carry, and the matchers of
 // `string-matchers.ts` to the type of `expect(...)`.
@@ -118,6 +120,12 @@ export interface Run {
 export interface RunFakes {
   readonly signals?: FakeSignals;
   readonly terminal?: FakeTerminal;
+  /** The configuration (default: no configuration file). */
+  readonly config?: FakeConfigOptions;
+  /** The network (default: one that answers nothing). */
+  readonly http?: FakeHttp;
+  /** Keystrokes for the push question after a signature and any prompt it leads to (default: Enter, which is no). */
+  readonly push?: readonly string[];
 }
 
 /** Fakes a test of a command that draws random bytes wants to control itself. */

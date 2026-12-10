@@ -1,8 +1,10 @@
 // Entry point of the yksafe command, as Nest's main.ts: builds the app module from the real process and runs it. This
-// is the only file that touches `process`, `node:crypto` randomness and the clock.
+// is the only file that touches `process`, `node:crypto` randomness, the clock, the file system and the network.
+import { homedir } from 'node:os';
 import process from 'node:process';
 import { randomBytes } from 'node:crypto';
 import { createAppModule } from '#src/app.module.ts';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import packageJson from '../package.json' with { type: 'json' };
 import { createProcessSignals } from '#src/core/terminal/process-signals.ts';
 
@@ -15,6 +17,18 @@ const app = createAppModule({
   signals: createProcessSignals(),
   random: randomBytes,
   now: Date.now,
+  configSources: {
+    environment: process.env,
+    homeDirectory: homedir(),
+    files: {
+      readText: (path: string): Promise<string> => readFile(path, 'utf8'),
+      writeText: (path: string, text: string): Promise<void> => writeFile(path, text, 'utf8'),
+      makeDirectory: async (path: string): Promise<void> => {
+        await mkdir(path, { recursive: true });
+      },
+    },
+  },
+  http: fetch,
 });
 
 process.exitCode = await app.run(process.argv.slice(2));

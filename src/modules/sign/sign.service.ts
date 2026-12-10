@@ -1,19 +1,31 @@
-// The flow of `yksafe sign`, from the transaction JSON to the signature. It knows nothing of arguments or stdout.
-import type { Hex } from 'viem';
+// The flow of `yksafe sign`, from the transaction to the signature, then the offer to push it. It knows nothing of
+// arguments or stdout.
 import { drawBox } from '#src/core/terminal/layout.ts';
-import { painterFor } from '#src/core/terminal/painter.ts';
+import { toPrintable } from '#src/shared/text/printable.ts';
+import { askYesNo } from '#src/core/terminal/yes-no-prompt.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
 import { SIGN_COMMANDS } from '#src/core/apdu/apdu.constants.ts';
+import { errorMessage } from '#src/shared/text/error-message.ts';
 import { readVisibleLine } from '#src/core/terminal/tty-input.ts';
 import { SIGN_MESSAGES } from '#src/modules/sign/sign.messages.ts';
 import { isVersionOlderThan } from '#src/shared/version/version.ts';
 import { MIN_SAFE_FIRMWARE } from '#src/core/card/card.constants.ts';
+import { writeLine, painterFor } from '#src/core/terminal/painter.ts';
 import type { AvailableYubiKey } from '#src/core/yubikey/yubikey.types.ts';
 import type { SigningRequest } from '#src/modules/sign/safe/safe.types.ts';
+import { InvalidAnswerError } from '#src/core/terminal/invalid-answer-error.ts';
 import { parseSigningRequest } from '#src/modules/sign/safe/safe-transaction.ts';
-import type { CliArguments, SignModuleDependencies } from '#src/modules/sign/sign.types.ts';
-import type { PromptIo, TextOutput, InteractivePhase } from '#src/core/terminal/terminal.types.ts';
+import { InputCancelledError } from '#src/core/terminal/input-cancelled-error.ts';
+import { askTransactionSource } from '#src/modules/sign/builder/transaction-builder.ts';
+import { postUpstreamSignature, fetchUpstreamTransaction } from '#src/core/safe-api/upstream.ts';
 import { describeTransaction, renderTransactionReport } from '#src/modules/sign/safe/transaction-display.ts';
+import type { PromptIo, TerminalIo, TextOutput, InteractivePhase } from '#src/core/terminal/terminal.types.ts';
+import type {
+  CliArguments,
+  SignedTransaction,
+  TransactionSource,
+  SignModuleDependencies,
+} from '#src/modules/sign/sign.types.ts';
 
 /**
  * Prints a loud warning box when the chosen key has firmware older than 5.7.0 (EUCLEAK). Such a key is only offered
@@ -33,6 +45,33 @@ function warnAboutOldFirmware(key: AvailableYubiKey, stderr: TextOutput): void {
       painterFor(stderr),
     ),
   );
+}
+
+/**
+ * Gets the transaction JSON: as given, built by the user (asked how first), or fetched from the Transaction Service in
+ * online mode, which checks it hashes to the hash asked for (see `fetchUpstreamTransaction`).
+ *
+ * @param {TransactionSource} source - The JSON, the hash and chain to fetch, or nothing yet.
+ * @param {SignModuleDependencies} deps - The configuration and the network.
+ * @param {TerminalIo} io - The terminal and stderr, to ask how to give the transaction or for a missing service.
+ *
+ * @returns {Promise<string>} The transaction JSON, still to be validated by `parseSigningRequest`.
+ * @throws {Error} In offline mode for a hash, if the configuration is invalid, or the transaction cannot be fetched or
+ * is refused.
+ */
+async function transactionJson(
+  source: TransactionSource,
+  deps: SignModuleDependencies,
+  io: TerminalIo,
+): Promise<string> {
+  if (source.kind === 'ask') {
+    return await transactionJson(await askTransactionSource(io, deps.config), deps, io);
+  }
+  if (source.kind === 'json') {
+    return source.json;
+  }
+  const upstream = { config: deps.config, http: deps.http, prompts: io };
+  return JSON.stringify(await fetchUpstreamTransaction(upstream, source.request));
 }
 
 /**
@@ -65,7 +104,8 @@ export async function confirmSigningRequest(
 /**
  * Signs a Safe transaction with a YubiKey, with the terminal already in raw mode. The flow:
  *
- * 1. Validate the Safe transaction JSON and compute its safeTxHash locally. No card has been touched yet.
+ * 1. Take the transaction JSON, have the user build it, or fetch it by its hash from the Transaction Service. Validate it
+ *    and compute its safeTxHash locally. No card has been touched yet.
  * 2. Discover the connected YubiKeys, read-only, and apply the card policy to each: a card that breaks it (a blocked
  *    PIN included) is listed as unavailable; old firmware passes only with `--i-accept-old-firmware`.
  * 3. Pick one: the `--signer` match, or the user's choice; warn loudly if it has old firmware.
@@ -76,27 +116,59 @@ export async function confirmSigningRequest(
  *
  * @param {CliArguments} args - The parsed command-line arguments.
  * @param {InteractivePhase} phase - The raw terminal and the installed signal handlers.
- * @param {SignModuleDependencies} deps - The streams and the YubiKey module.
+ * @param {SignModuleDependencies} deps - The streams, the YubiKey module, the configuration and the network.
  *
- * @returns {Promise<Hex>} The 65-byte Safe signature.
- * @throws {Error} If the transaction is invalid, no key is chosen, the card changed, or signing fails.
+ * @returns {Promise<SignedTransaction>} The safeTxHash and the 65-byte Safe signature.
+ * @throws {Error} If the transaction cannot be fetched or is invalid, no key is chosen, the card changed, or signing
+ * fails.
  */
 export async function signTransaction(
   args: CliArguments,
   phase: InteractivePhase,
   deps: SignModuleDependencies,
-): Promise<Hex> {
+): Promise<SignedTransaction> {
   const { yubiKey } = deps;
   const io = { terminal: phase.terminal, stderr: deps.stderr };
 
-  const request = parseSigningRequest(args.transactionJson);
+  const request = parseSigningRequest(await transactionJson(args.source, deps, io));
   const keys = await yubiKey.discoverCompliant(args.acceptOldFirmware ? 'accept' : 'overridable');
   const key = await yubiKey.select(keys, args.signer, io);
   warnAboutOldFirmware(key, deps.stderr);
 
   const access = { allowlist: SIGN_COMMANDS, guard: phase.signalHandlers.guardSession };
-  return await yubiKey.withVerifiedSession(key, access, async (transmit, identity) => {
+  const signature = await yubiKey.withVerifiedSession(key, access, async (transmit, identity) => {
     await confirmSigningRequest(request, key, io);
     return await yubiKey.signWithPin({ transmit, identity, hash: request.hash, io });
   });
+  return { safeTxHash: request.hash, signature };
+}
+
+/**
+ * Offers to add the signature to the Queue Service, once the card session is closed and the signature printed; the
+ * answer defaults to no, which ends the command. In offline mode a yes is refused with the command that goes online, and
+ * a Queue Service not set yet is asked for. A failed push is a warning naming the `yksafe push` command to retry with,
+ * not an error: the signature is already printed. So is an answer that is neither yes nor no, and Ctrl+C or Ctrl+D at
+ * a question, which skip the push.
+ *
+ * @param {SignedTransaction} signed - The safeTxHash and the signature.
+ * @param {PromptIo} io - The terminal to read from and the stream to print to.
+ * @param {SignModuleDependencies} deps - The configuration and the network.
+ *
+ */
+export async function offerPush(signed: SignedTransaction, io: PromptIo, deps: SignModuleDependencies): Promise<void> {
+  const retry = SIGN_MESSAGES.pushCommand(signed.safeTxHash, signed.signature);
+  try {
+    if (!(await askYesNo(SIGN_MESSAGES.pushQuestion, false, io))) {
+      return;
+    }
+    const upstream = { config: deps.config, http: deps.http, prompts: io };
+    for (const owner of await postUpstreamSignature(upstream, signed)) {
+      writeLine(io.stderr, `${EMOJI.success} ${SIGN_MESSAGES.pushed(owner)}`, 'success');
+    }
+  } catch (error) {
+    const skipped = error instanceof InvalidAnswerError || error instanceof InputCancelledError;
+    const reason = toPrintable(errorMessage(error).replaceAll(/\s*\n\s*/gu, ' '));
+    const warning = skipped ? SIGN_MESSAGES.notPushed(retry) : SIGN_MESSAGES.pushFailed(reason, retry);
+    writeLine(io.stderr, `${EMOJI.alert} ${warning}`, 'warning');
+  }
 }

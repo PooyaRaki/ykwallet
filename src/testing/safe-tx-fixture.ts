@@ -1,3 +1,4 @@
+import { faker } from '@faker-js/faker';
 import { fakeAddress } from '#src/testing/faker.ts';
 import { testAbi } from '#src/testing/testing.constants.ts';
 import type { SigningRequest } from '#src/modules/sign/safe/safe.types.ts';
@@ -127,4 +128,37 @@ export function warningsFor(fixture: SafeTxFixture, overrides: Record<string, un
  */
 export function deploymentLabel(address: Address): string {
   return MULTISEND_DEPLOYMENTS.get(address.toLowerCase())?.label ?? '';
+}
+
+/**
+ * The Transaction Service's answer for a fixture's transaction (v2 multisig transaction), with fields this tool
+ * ignores.
+ *
+ * @param {SafeTxFixture} fixture - The Safe, token, transfer and nonce to use.
+ * @param {Record<string, unknown>} [overrides] - Fields to replace or add.
+ *
+ * @returns {Record<string, unknown>} The answer, as JSON values.
+ */
+export function serviceTransactionAnswer(
+  fixture: SafeTxFixture,
+  overrides: Record<string, unknown> = {},
+): Record<string, unknown> {
+  return {
+    safe: fixture.safeAddress,
+    to: fixture.tokenAddress,
+    value: '0',
+    data: fixture.transferData,
+    operation: 0,
+    gasToken: null,
+    safeTxGas: '0',
+    baseGas: '0',
+    gasPrice: '0',
+    refundReceiver: null,
+    nonce: fixture.nonce,
+    isExecuted: false,
+    confirmationsRequired: faker.number.int({ min: 1, max: 9 }),
+    confirmations: [],
+    proposer: fakeAddress(),
+    ...overrides,
+  };
 }

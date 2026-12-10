@@ -1,0 +1,58 @@
+import { z } from 'zod';
+import type { Hex, Address } from 'viem';
+import { lowerCaseHex } from '#src/shared/encoding/hex.ts';
+import { SAFE_API_MESSAGES } from '#src/core/safe-api/safe-api.messages.ts';
+import { addressSchema } from '#src/shared/validation/validation.schemas.ts';
+import type { ServiceTransaction } from '#src/core/safe-api/safe-api.types.ts';
+import {
+  L2_VERSION_SUFFIX,
+  SERVICE_VERSION_PATTERN,
+  SIGNATURE_DIGITS_PATTERN,
+} from '#src/core/safe-api/safe-api.constants.ts';
+
+/**
+ * The message in a service's error answer: the Queue Service's `detail` (text, or a list of field errors) or the
+ * Transaction Service's `message`.
+ */
+export const errorDetailSchema: z.ZodType<string, unknown> = z.union([
+  z
+    .object({ detail: z.union([z.string(), z.array(z.object({ msg: z.string() }))]) })
+    .transform(({ detail }) => (typeof detail === 'string' ? detail : detail.map((error) => error.msg).join('; '))),
+  z.object({ message: z.string() }).transform(({ message }) => message),
+]);
+
+/** A multisig transaction from the Transaction Service (v2): the fields this command uses; the others are ignored. */
+export const serviceTransactionSchema: z.ZodType<ServiceTransaction, unknown> = z.object({
+  safe: addressSchema,
+  to: addressSchema,
+  value: z.string(),
+  data: z.string().nullable(),
+  operation: z.number(),
+  safeTxGas: z.string(),
+  baseGas: z.string(),
+  gasPrice: z.string(),
+  gasToken: addressSchema.nullable(),
+  refundReceiver: addressSchema.nullable(),
+  nonce: z.string(),
+  isExecuted: z.boolean(),
+});
+
+/** A Safe from the Transaction Service, transformed to its version without the `+L2` suffix. */
+export const safeVersionSchema: z.ZodType<string, unknown> = z
+  .object({
+    version: z
+      .string({ message: SAFE_API_MESSAGES.safeVersionFormat })
+      .regex(SERVICE_VERSION_PATTERN, { message: SAFE_API_MESSAGES.safeVersionFormat }),
+  })
+  .transform(({ version }) => version.replace(L2_VERSION_SUFFIX, ''));
+
+/** An owner signature as `yksafe sign` prints it: 65 bytes, `v` 27 or 28; lower-cased. */
+export const signatureSchema: z.ZodType<Hex, unknown> = z
+  .templateLiteral(['0x', z.string().regex(SIGNATURE_DIGITS_PATTERN)], { message: SAFE_API_MESSAGES.signatureFormat })
+  .transform(lowerCaseHex);
+
+/** The Queue Service's answer to new signatures: the confirmations it added, transformed to their owners. */
+export const confirmationsSchema: z.ZodType<readonly Address[], unknown> = z
+  .array(z.object({ owner: addressSchema }))
+  .min(1)
+  .transform((confirmations) => confirmations.map((confirmation) => confirmation.owner));

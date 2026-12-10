@@ -218,7 +218,7 @@ export interface CommandIo {
 }
 
 /** The name of a `yksafe` subcommand. */
-export type CommandName = 'setup' | 'sign' | 'address';
+export type CommandName = 'setup' | 'fetch' | 'sign' | 'push' | 'address' | 'mode';
 
 /** A subcommand of `yksafe`, as the router lists, explains and runs it. */
 export interface CliCommand {

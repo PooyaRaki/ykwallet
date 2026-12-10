@@ -1,17 +1,21 @@
 import type { Hex } from 'viem';
+import { FakeHttp } from '#src/testing/fake-http.ts';
 import { fakeCard } from '#src/testing/fake-card.ts';
 import { hexBytes } from '#src/testing/hex-bytes.ts';
 import { expect, describe, test as it } from 'vitest';
 import { char, escaped } from '#src/testing/unicode.ts';
 import { FakeOutput } from '#src/testing/fake-output.ts';
 import { FakeReader } from '#src/testing/fake-reader.ts';
+import { fakeConfig } from '#src/testing/fake-config.ts';
 import { FakeSignals } from '#src/testing/fake-signals.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import { derivePinVerifier } from '#src/core/openpgp/kdf.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
 import { transactionJson } from '#src/testing/safe-tx-fixture.ts';
 import type { SafeTxFixture } from '#src/testing/testing.types.ts';
+import { SIGN_MESSAGES } from '#src/modules/sign/sign.messages.ts';
 import { runSignCommand } from '#src/modules/sign/sign.command.ts';
+import { createConfigModule } from '#src/core/config/config.module.ts';
 import { YUBIKEY_MESSAGES } from '#src/core/yubikey/yubikey.messages.ts';
 import { createYubiKeyModule } from '#src/core/yubikey/yubikey.module.ts';
 import { timing, CODE_POINT as CP } from '#src/testing/testing.constants.ts';
@@ -222,7 +226,7 @@ describe('runSignCommand failures', () => {
   it('rejects bad arguments before touching PC/SC or the terminal, on a single line', async () => {
     const { exitCode, stderr, contexts, terminal } = await runSign([txJson, txJson], []);
     expect(exitCode).toBe(1);
-    expect(stderr).toStartWith(`${EMOJI.error} Error: Expected exactly one transaction JSON argument. Usage: `);
+    expect(stderr).toStartWith(`${EMOJI.error} Error: ${SIGN_MESSAGES.oneTransaction(SIGN_MESSAGES.usage)}`);
     expect(stderr.split('\n')).toEqual([expect.any(String), '']);
     expect(contexts).toEqual([]);
     expect(terminal.rawModes).toEqual([]);
@@ -277,7 +281,15 @@ describe('runSignCommand reset failures', () => {
       },
       timing,
     });
-    const deps = { terminal, stdout: new FakeOutput(), stderr: terminal.screen, signals: new FakeSignals(), yubiKey };
+    const deps = {
+      terminal,
+      stdout: new FakeOutput(),
+      stderr: terminal.screen,
+      signals: new FakeSignals(),
+      yubiKey,
+      config: createConfigModule(fakeConfig().sources),
+      http: new FakeHttp([]).fetch,
+    };
     const exitCode = await runSignCommand([txJson], deps);
     expect(exitCode).toBe(1);
     expect(terminal.screen.text).toBe(printed);

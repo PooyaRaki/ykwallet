@@ -1,5 +1,7 @@
+import { FakeHttp } from '#src/testing/fake-http.ts';
 import { isHex, type Hex, recoverAddress } from 'viem';
 import { FakeOutput } from '#src/testing/fake-output.ts';
+import { fakeConfig } from '#src/testing/fake-config.ts';
 import { FakeContext } from '#src/testing/fake-context.ts';
 import { FakeSignals } from '#src/testing/fake-signals.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
@@ -7,6 +9,7 @@ import type { FakeReader } from '#src/testing/fake-reader.ts';
 import type { PcscFactory } from '#src/core/pcsc/pcsc.types.ts';
 import type { Run, RunFakes } from '#src/testing/testing.types.ts';
 import { createSignModule } from '#src/modules/sign/sign.module.ts';
+import { createConfigModule } from '#src/core/config/config.module.ts';
 import { createYubiKeyModule } from '#src/core/yubikey/yubikey.module.ts';
 import { timing, signatureLine } from '#src/testing/testing.constants.ts';
 
@@ -45,7 +48,7 @@ export function fakePcsc(...readerSets: FakeReader[][]): { factory: PcscFactory;
  * @param {readonly string[]} args - The command-line arguments.
  * @param {FakeReader[][]} readerSets - Readers per PC/SC context, as for {@link fakePcsc}.
  * @param {readonly string[]} [typed] - Keystrokes for each prompt, in order.
- * @param {RunFakes} [fakes] - Signals and terminal to use instead of fresh ones.
+ * @param {RunFakes} [fakes] - Signals, terminal, configuration and network to use instead of fresh ones.
  *
  * @returns {Promise<Run>} The exit code, both outputs, and the fakes for further checks.
  */
@@ -55,8 +58,8 @@ export async function runSign(
   typed: readonly string[] = [],
   fakes: RunFakes = {},
 ): Promise<Run> {
-  const { signals = new FakeSignals(), terminal = new FakeTerminal() } = fakes;
-  for (const keys of typed) {
+  const { signals = new FakeSignals(), terminal = new FakeTerminal(), http = new FakeHttp([]) } = fakes;
+  for (const keys of [...typed, ...(fakes.push ?? ['\r'])]) {
     terminal.willType(keys);
   }
   const stdout = new FakeOutput();
@@ -67,6 +70,8 @@ export async function runSign(
     stderr: terminal.screen,
     signals,
     yubiKey: createYubiKeyModule({ createPcscContext: factory, timing }),
+    config: createConfigModule(fakeConfig(fakes.config).sources),
+    http: http.fetch,
   }).run(args);
   return { exitCode, stdout: stdout.text, stderr: terminal.screen.text, terminal, contexts, signals };
 }

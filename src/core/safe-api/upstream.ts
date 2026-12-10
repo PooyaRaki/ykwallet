@@ -1,0 +1,161 @@
+// The way to the Safe services: refused in offline mode, and asking for a service the configuration lacks the first
+// time it is needed, when there is a terminal to ask on.
+import type { Address } from 'viem';
+import { writeLine } from '#src/core/terminal/painter.ts';
+import { MODE } from '#src/core/config/config.constants.ts';
+import { readTextLine } from '#src/core/terminal/tty-input.ts';
+import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
+import { fetchTransaction } from '#src/core/safe-api/tx-service.ts';
+import { postSignature } from '#src/core/safe-api/queue-service.ts';
+import type { PromptIo } from '#src/core/terminal/terminal.types.ts';
+import { serviceUrlSchema } from '#src/core/config/config.schemas.ts';
+import { SAFE_API_MESSAGES } from '#src/core/safe-api/safe-api.messages.ts';
+import type { AppConfig, ConfigFile, ConfigModule } from '#src/core/config/config.types.ts';
+import {
+  MAX_URL_LENGTH,
+  HOSTED_CHAIN_NAMES,
+  HOSTED_QUEUE_SERVICE,
+  HOSTED_TX_SERVICE_PREFIX,
+} from '#src/core/safe-api/safe-api.constants.ts';
+import type {
+  MissingService,
+  TransactionJson,
+  SignatureRequest,
+  TransactionRequest,
+  UpstreamDependencies,
+} from '#src/core/safe-api/safe-api.types.ts';
+
+/**
+ * Asks for a service's URL until a valid one is typed; Enter takes Safe's hosted one, when there is one.
+ *
+ * @param {PromptIo} io - The terminal and stderr.
+ * @param {MissingService} service - Which service is asked for.
+ *
+ * @returns {Promise<string>} The URL, without a final `/`.
+ * @throws {InputCancelledError} On Ctrl+C or Ctrl+D.
+ */
+async function askServiceUrl(io: PromptIo, service: MissingService): Promise<string> {
+  const name = service.kind === 'txService' ? HOSTED_CHAIN_NAMES.get(service.chainId) : undefined;
+  const hosted = name === undefined ? undefined : `${HOSTED_TX_SERVICE_PREFIX}${name}`;
+  const [question, suggested] =
+    service.kind === 'queueService'
+      ? [SAFE_API_MESSAGES.queueServicePrompt, HOSTED_QUEUE_SERVICE]
+      : [SAFE_API_MESSAGES.txServicePrompt(service.chainId), hosted];
+  const typed = await readTextLine(io.terminal, io.stderr, {
+    prompt: SAFE_API_MESSAGES.urlPrompt(question, suggested),
+    label: SAFE_API_MESSAGES.urlLabel,
+    maxLength: MAX_URL_LENGTH,
+  });
+  const parsed = serviceUrlSchema.safeParse(typed === '' ? (suggested ?? '') : typed);
+  if (parsed.success) {
+    return parsed.data;
+  }
+  const reason = parsed.error.issues[0]?.message ?? '';
+  writeLine(io.stderr, `${EMOJI.alert} ${SAFE_API_MESSAGES.invalidUrl(reason)}`, 'warning');
+  return await askServiceUrl(io, service);
+}
+
+/**
+ * Puts a service's URL into the configuration file.
+ *
+ * @param {ConfigFile} file - The configuration file.
+ * @param {MissingService} service - Which service.
+ * @param {string} url - Its URL.
+ *
+ * @returns {ConfigFile} The file with the service.
+ */
+function withService(file: ConfigFile, service: MissingService, url: string): ConfigFile {
+  return service.kind === 'queueService'
+    ? { ...file, queueService: url }
+    : { ...file, txServices: { ...file.txServices, [String(service.chainId)]: url } };
+}
+
+/**
+ * Asks for a missing service, offering Safe's hosted one when there is one, and saves it in the configuration file.
+ *
+ * @param {UpstreamDependencies} deps - The configuration and the terminal.
+ * @param {MissingService} service - Which service is missing.
+ *
+ * @returns {Promise<AppConfig>} The configuration with the service.
+ * @throws {Error} Without a terminal to ask on, or if the file cannot be written.
+ */
+async function askAndSave(deps: UpstreamDependencies, service: MissingService): Promise<AppConfig> {
+  const io = deps.prompts;
+  if (service.kind === 'queueService') {
+    if (io === undefined) {
+      throw new Error(SAFE_API_MESSAGES.noQueueService);
+    }
+    writeLine(io.stderr, `${EMOJI.settings} ${SAFE_API_MESSAGES.queueServiceMissing}`, 'heading');
+  } else {
+    if (io === undefined) {
+      throw new Error(SAFE_API_MESSAGES.noTxService(service.chainId));
+    }
+    writeLine(io.stderr, `${EMOJI.settings} ${SAFE_API_MESSAGES.txServiceMissing(service.chainId)}`, 'heading');
+  }
+  const url = await askServiceUrl(io, service);
+  const config = await deps.config.update((file) => withService(file, service, url));
+  writeLine(io.stderr, `${EMOJI.write} ${SAFE_API_MESSAGES.saved(config.path)}`, 'success');
+  if (config.apiKey === undefined) {
+    writeLine(io.stderr, SAFE_API_MESSAGES.apiKeyReminder, 'muted');
+  }
+  return config;
+}
+
+/**
+ * Loads the configuration, refusing in offline mode. A command can call it before asking for anything that needs a
+ * Safe service, so the user learns the mode first.
+ *
+ * @param {ConfigModule} config - The configuration.
+ *
+ * @returns {Promise<AppConfig>} The configuration, online.
+ * @throws {Error} In offline mode (naming `yksafe mode online`), or if the configuration is invalid.
+ */
+export async function loadOnlineConfig(config: ConfigModule): Promise<AppConfig> {
+  const loaded = await config.load();
+  if (loaded.mode !== MODE.ONLINE) {
+    throw new Error(SAFE_API_MESSAGES.offline);
+  }
+  return loaded;
+}
+
+/**
+ * Fetches and checks a pending transaction from the Transaction Service of its chain (see `fetchTransaction`), online
+ * only. A chain without a service is asked for and saved first, when there is a terminal.
+ *
+ * @param {UpstreamDependencies} deps - The configuration, the network and the terminal.
+ * @param {TransactionRequest} request - The safeTxHash and the chain.
+ *
+ * @returns {Promise<TransactionJson>} The transaction JSON for `yksafe sign`.
+ * @throws {Error} In offline mode, without a service and a terminal, or if the transaction cannot be fetched or is
+ * refused.
+ */
+export async function fetchUpstreamTransaction(
+  deps: UpstreamDependencies,
+  request: TransactionRequest,
+): Promise<TransactionJson> {
+  const config = await loadOnlineConfig(deps.config);
+  const ready =
+    config.txServices[String(request.chainId)] === undefined
+      ? await askAndSave(deps, { kind: 'txService', chainId: request.chainId })
+      : config;
+  return await fetchTransaction(ready, deps.http, request);
+}
+
+/**
+ * Adds a signature on the Queue Service (see `postSignature`), online only. Without a Queue Service, one is asked for
+ * and saved first, when there is a terminal.
+ *
+ * @param {UpstreamDependencies} deps - The configuration, the network and the terminal.
+ * @param {SignatureRequest} request - The safeTxHash and the signature.
+ *
+ * @returns {Promise<readonly Address[]>} The owners whose confirmations the service added.
+ * @throws {Error} In offline mode, without a service and a terminal, or if the service refuses the signature.
+ */
+export async function postUpstreamSignature(
+  deps: UpstreamDependencies,
+  request: SignatureRequest,
+): Promise<readonly Address[]> {
+  const config = await loadOnlineConfig(deps.config);
+  const ready = config.queueService === undefined ? await askAndSave(deps, { kind: 'queueService' }) : config;
+  return await postSignature(ready, deps.http, request);
+}

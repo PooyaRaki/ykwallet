@@ -140,7 +140,7 @@
       }
     },
     {
-      "includes": ["src/testing/faker-seed-reporter.ts", "src/shared/i18n/localize.ts"],
+      "includes": ["src/main.ts", "src/testing/faker-seed-reporter.ts", "src/shared/i18n/localize.ts"],
       "linter": {
         "rules": {
           "style": {

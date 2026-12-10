@@ -1,17 +1,18 @@
 import { faker } from '@faker-js/faker';
 import { validateMnemonic } from '@scure/bip39';
 import { secp256k1 } from '@noble/curves/secp256k1.js';
-import { type Hex, getAddress, type Address, encodeFunctionData } from 'viem';
 import type { CardInfo } from '#src/core/card/card.types.ts';
 import { wordlist } from '@scure/bip39/wordlists/english.js';
 import { createMnemonic } from '#src/core/crypto/mnemonic.ts';
 import { mnemonicText } from '#src/testing/mnemonic-words.ts';
 import { formatVersion } from '#src/shared/version/version.ts';
 import type { Version } from '#src/shared/version/version.types.ts';
-import type { SafeTxFixture, FakePackageJson } from '#src/testing/testing.types.ts';
 import { NEW_PIN_RULES } from '#src/modules/setup/setup.constants.ts';
 import type { PinReference } from '#src/core/openpgp/openpgp.types.ts';
+import { HOSTED_CHAIN_NAMES } from '#src/core/safe-api/safe-api.constants.ts';
+import { type Hex, getAddress, type Address, encodeFunctionData } from 'viem';
 import { MULTISEND_DEPLOYMENTS } from '#src/modules/sign/safe/safe.constants.ts';
+import type { SafeTxFixture, FakePackageJson } from '#src/testing/testing.types.ts';
 import {
   testAbi,
   PRINTABLE_ASCII,
@@ -331,4 +332,50 @@ export function fakeSafeTxFixture(): SafeTxFixture {
     transferAmount,
     transferData: encodeFunctionData({ abi: testAbi, functionName: 'transfer', args: [recipient, transferAmount] }),
   };
+}
+
+/**
+ * A random base URL of a Safe service.
+ *
+ * @returns {string} An https URL with a path and no final `/`.
+ */
+export function fakeServiceUrl(): string {
+  return `https://${faker.internet.domainName()}/${faker.lorem.slug(2)}`;
+}
+
+/**
+ * A random API key.
+ *
+ * @returns {string} 40 to 200 letters and digits.
+ */
+export function fakeApiKey(): string {
+  return faker.string.alphanumeric({ length: { min: 40, max: 200 } });
+}
+
+/**
+ * A random chain id.
+ *
+ * @returns {number} An integer from 1 to 2^32.
+ */
+export function fakeChainId(): number {
+  return faker.number.int({ min: 1, max: 2 ** 32 });
+}
+
+/**
+ * A random chain id Safe hosts no Transaction Service for, so none is offered when one is asked for.
+ *
+ * @returns {number} An integer from 1 to 2^32, not in `HOSTED_CHAIN_NAMES`.
+ */
+export function fakeUnhostedChainId(): number {
+  const chainId = fakeChainId();
+  return HOSTED_CHAIN_NAMES.has(chainId) ? fakeUnhostedChainId() : chainId;
+}
+
+/**
+ * A random owner signature as `yksafe sign` prints it.
+ *
+ * @returns {Hex} `0x`, 64 random bytes, then `v` 27 or 28; lower-case.
+ */
+export function fakeOwnerSignature(): Hex {
+  return `0x${fakeBytes(64).toString('hex')}${faker.helpers.arrayElement(['1b', '1c'])}`;
 }
