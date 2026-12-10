@@ -23,6 +23,8 @@ const EN = {
   inputClosed: 'Terminal input closed',
   /** Starts the line of a failure. */
   errorPrefix: 'Error: ',
+  /** Name of the answer to a yes/no question, in errors about it. */
+  answerLabel: 'Answer',
   /** The answer that means yes, in lower case; it must be one printable ASCII letter. */
   yes: 'y',
   /** The accepted answers of a yes/no question, either case. */

@@ -1,6 +1,6 @@
 import { painterFor } from '#src/core/terminal/painter.ts';
 import { sectionHeading } from '#src/core/terminal/layout.ts';
-import { askYesNo } from '#src/modules/setup/setup-confirm.ts';
+import { askYesNo } from '#src/core/terminal/yes-no-prompt.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
 import { readVisibleLine } from '#src/core/terminal/tty-input.ts';
 import type { KeyOrigin } from '#src/modules/setup/setup.types.ts';
