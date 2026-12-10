@@ -1,14 +1,22 @@
 import { lowerCaseHex } from '#src/shared/encoding/hex.ts';
+import { OPERATION } from '#src/core/safe-tx/safe-tx.constants.ts';
 import { PackedReader } from '#src/modules/sign/safe/packed-reader.ts';
+import type { SafeOperation } from '#src/core/safe-tx/safe-tx.types.ts';
 import { SAFE_MESSAGES } from '#src/modules/sign/safe/safe.messages.ts';
 import type {
   KnownCall,
   DecodedCall,
-  SafeOperation,
   DecodedArgument,
   MultiSendDeployment,
   MultiSendTransaction,
 } from '#src/modules/sign/safe/safe.types.ts';
+import {
+  SELECTOR_BYTES,
+  KNOWN_SELECTORS,
+  MULTISEND_LAYOUT,
+  KNOWN_FUNCTIONS_ABI,
+  MAX_MULTISEND_TRANSACTIONS,
+} from '#src/modules/sign/safe/safe.constants.ts';
 import {
   size,
   slice,
@@ -22,14 +30,6 @@ import {
   decodeFunctionData,
   encodeAbiParameters,
 } from 'viem';
-import {
-  OPERATION,
-  SELECTOR_BYTES,
-  KNOWN_SELECTORS,
-  MULTISEND_LAYOUT,
-  KNOWN_FUNCTIONS_ABI,
-  MAX_MULTISEND_TRANSACTIONS,
-} from '#src/modules/sign/safe/safe.constants.ts';
 
 /**
  * Reads the operation byte of a packed transaction.

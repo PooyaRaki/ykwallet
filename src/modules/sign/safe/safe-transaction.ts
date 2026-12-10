@@ -1,22 +1,16 @@
+import type { Address } from 'viem';
 import { toPrintable } from '#src/shared/text/printable.ts';
-import { type Hex, type Address, hashTypedData } from 'viem';
 import { parseWith } from '#src/shared/validation/validation.ts';
+import { OPERATION } from '#src/core/safe-tx/safe-tx.constants.ts';
+import { computeSafeTxHash } from '#src/core/safe-tx/safe-tx-hash.ts';
 import { findDuplicateKey } from '#src/shared/validation/json-keys.ts';
 import { SAFE_MESSAGES } from '#src/modules/sign/safe/safe.messages.ts';
+import { SAFE_TX_MESSAGES } from '#src/core/safe-tx/safe-tx.messages.ts';
+import type { SafeTransaction } from '#src/core/safe-tx/safe-tx.types.ts';
 import { decodeCalldata } from '#src/modules/sign/safe/calldata-decoder.ts';
-import { safeTransactionSchema } from '#src/modules/sign/safe/safe.schemas.ts';
-import type {
-  DecodedCall,
-  SigningRequest,
-  SafeTransaction,
-  MultiSendDeployment,
-} from '#src/modules/sign/safe/safe.types.ts';
-import {
-  OPERATION,
-  SAFE_TX_TYPES,
-  MULTISEND_DEPLOYMENTS,
-  MAX_TRANSACTION_JSON_BYTES,
-} from '#src/modules/sign/safe/safe.constants.ts';
+import { safeTransactionSchema } from '#src/core/safe-tx/safe-tx.schemas.ts';
+import type { DecodedCall, SigningRequest, MultiSendDeployment } from '#src/modules/sign/safe/safe.types.ts';
+import { MULTISEND_DEPLOYMENTS, MAX_TRANSACTION_JSON_BYTES } from '#src/modules/sign/safe/safe.constants.ts';
 
 /**
  * Refuses JSON text larger than {@link MAX_TRANSACTION_JSON_BYTES} (UTF-8 encoded) before it is parsed.
@@ -97,33 +91,6 @@ function assertDelegateCallAllowed(transaction: SafeTransaction, call: DecodedCa
 }
 
 /**
- * Computes the Safe transaction hash (EIP-712, domain `{ chainId, verifyingContract }`, Safe 1.3.0 and later).
- *
- * @param {SafeTransaction} transaction - The validated transaction.
- *
- * @returns {Hex} The 32-byte safeTxHash.
- */
-export function computeSafeTxHash(transaction: SafeTransaction): Hex {
-  return hashTypedData({
-    domain: { chainId: transaction.chainId, verifyingContract: transaction.safeAddress },
-    types: SAFE_TX_TYPES,
-    primaryType: 'SafeTx',
-    message: {
-      to: transaction.to,
-      value: transaction.value,
-      data: transaction.data,
-      operation: transaction.operation,
-      safeTxGas: transaction.safeTxGas,
-      baseGas: transaction.baseGas,
-      gasPrice: transaction.gasPrice,
-      gasToken: transaction.gasToken,
-      refundReceiver: transaction.refundReceiver,
-      nonce: transaction.nonce,
-    },
-  });
-}
-
-/**
  * Parses the transaction JSON given on the command line: refuses more than 1 MiB, parses the JSON
  * (refusing duplicate keys), validates it with the strict schema, computes the safeTxHash locally and decodes the
  * calldata. If the JSON carries a `safeTxHash`, it must match. A DELEGATECALL must go to a published MultiSend with a
@@ -136,7 +103,7 @@ export function computeSafeTxHash(transaction: SafeTransaction): Hex {
  * is malformed, or the DELEGATECALL policy refuses it.
  */
 export function parseSigningRequest(json: string): SigningRequest {
-  const transaction = parseWith(safeTransactionSchema, parseJson(json), SAFE_MESSAGES.transactionContext);
+  const transaction = parseWith(safeTransactionSchema, parseJson(json), SAFE_TX_MESSAGES.transactionContext);
   const hash = computeSafeTxHash(transaction);
   if (transaction.safeTxHash !== undefined && transaction.safeTxHash !== hash) {
     throw new Error(SAFE_MESSAGES.hashMismatch(transaction.safeTxHash, hash));

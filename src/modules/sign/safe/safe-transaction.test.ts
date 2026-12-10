@@ -1,12 +1,13 @@
 import { expect, describe, test as it } from 'vitest';
 import { parseWith } from '#src/shared/validation/validation.ts';
 import type { SafeTxFixture } from '#src/testing/testing.types.ts';
-import type { SafeTransaction } from '#src/modules/sign/safe/safe.types.ts';
-import { safeTransactionSchema } from '#src/modules/sign/safe/safe.schemas.ts';
+import { computeSafeTxHash } from '#src/core/safe-tx/safe-tx-hash.ts';
+import type { SafeTransaction } from '#src/core/safe-tx/safe-tx.types.ts';
+import { safeTransactionSchema } from '#src/core/safe-tx/safe-tx.schemas.ts';
 import { concat, toBytes, type Hex, keccak256, encodeAbiParameters } from 'viem';
 import { multiSendData, transactionJson } from '#src/testing/safe-tx-fixture.ts';
+import { parseSigningRequest } from '#src/modules/sign/safe/safe-transaction.ts';
 import { fakeHash, fakeSafeTxFixture, fakeMultiSendAddress } from '#src/testing/faker.ts';
-import { computeSafeTxHash, parseSigningRequest } from '#src/modules/sign/safe/safe-transaction.ts';
 
 const fixture: SafeTxFixture = fakeSafeTxFixture();
 

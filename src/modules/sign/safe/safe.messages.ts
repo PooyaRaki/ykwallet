@@ -1,9 +1,5 @@
 import { localize } from '#src/shared/i18n/localize.ts';
-import {
-  SUPPORTED_SAFE_VERSIONS,
-  MAX_MULTISEND_TRANSACTIONS,
-  MAX_TRANSACTION_JSON_BYTES,
-} from '#src/modules/sign/safe/safe.constants.ts';
+import { MAX_MULTISEND_TRANSACTIONS, MAX_TRANSACTION_JSON_BYTES } from '#src/modules/sign/safe/safe.constants.ts';
 
 /** The English text of the Safe transaction: the reference every other locale follows. */
 const EN = {
@@ -116,22 +112,10 @@ const EN = {
   invalidJson: 'Transaction is not valid JSON',
   /** A key that appears twice in one JSON object; the key follows. */
   duplicateKey: (key: string): string => `Duplicate key in transaction JSON: ${key}`,
-  /** What `parseWith` validates. */
-  transactionContext: 'transaction',
   /** A safeTxHash that differs from the computed one: the given hash, then the computed one. */
   hashMismatch: (given: string, computed: string): string =>
     `The safeTxHash in the transaction (${given}) does not match the hash computed from its fields (${computed}); ` +
     'refusing to sign',
-  /** A uint256 above 2^256 - 1. */
-  uint256Range: 'must be at most 2^256 - 1',
-  /** A uint256 that is not plain decimal digits. */
-  uint256Format: 'must be a decimal string of digits without a leading zero',
-  /** Data that is not hex bytes. */
-  hexData: 'must be 0x-prefixed hex bytes',
-  /** A Safe version this tool cannot hash for. */
-  safeVersionRange: `must be one of ${SUPPORTED_SAFE_VERSIONS.join(', ')} (older Safes use a different EIP-712 domain)`,
-  /** An operation code other than CALL or DELEGATECALL. */
-  operationRange: 'must be 0 (CALL) or 1 (DELEGATECALL)',
 };
 
 /** The text of the Safe transaction, in the locale of the environment. */

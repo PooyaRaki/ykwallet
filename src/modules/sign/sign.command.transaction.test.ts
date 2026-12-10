@@ -6,8 +6,8 @@ import { FakeReader } from '#src/testing/fake-reader.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
 import { parseWith } from '#src/shared/validation/validation.ts';
 import type { SafeTxFixture } from '#src/testing/testing.types.ts';
-import { computeSafeTxHash } from '#src/modules/sign/safe/safe-transaction.ts';
-import { safeTransactionSchema } from '#src/modules/sign/safe/safe.schemas.ts';
+import { computeSafeTxHash } from '#src/core/safe-tx/safe-tx-hash.ts';
+import { safeTransactionSchema } from '#src/core/safe-tx/safe-tx.schemas.ts';
 import { multiSendData, transactionJson } from '#src/testing/safe-tx-fixture.ts';
 import { runSign, signerOf, allResetAndReleased } from '#src/testing/sign-run.ts';
 import {

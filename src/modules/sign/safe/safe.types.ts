@@ -1,8 +1,6 @@
 import type { Hex, Address, DecodeFunctionDataReturnType } from 'viem';
-import type { KNOWN_FUNCTIONS_ABI, SUPPORTED_SAFE_VERSIONS } from '#src/modules/sign/safe/safe.constants.ts';
-
-/** A Safe version whose EIP-712 domain this tool supports. */
-export type SafeVersion = (typeof SUPPORTED_SAFE_VERSIONS)[number];
+import type { KNOWN_FUNCTIONS_ABI } from '#src/modules/sign/safe/safe.constants.ts';
+import type { SafeOperation, SafeTransaction } from '#src/core/safe-tx/safe-tx.types.ts';
 
 /** A published Safe MultiSend or MultiSendCallOnly deployment, the only kind of contract a Safe may DELEGATECALL. */
 export interface MultiSendDeployment {
@@ -10,30 +8,6 @@ export interface MultiSendDeployment {
   readonly label: string;
   /** Whether it sends an inner transaction whose `to` is `address(0)` to the Safe itself (only 1.5.0 does). */
   readonly defaultsZeroToSelf: boolean;
-}
-
-/** Safe operation: 0 CALL, 1 DELEGATECALL. */
-export type SafeOperation = 0 | 1;
-
-/** A validated Safe transaction, as parsed from the transaction JSON. */
-export interface SafeTransaction {
-  readonly safeAddress: Address;
-  readonly chainId: number;
-  readonly safeVersion: SafeVersion;
-  readonly to: Address;
-  /** Wei. */
-  readonly value: bigint;
-  /** Calldata, lower-case hex. */
-  readonly data: Hex;
-  readonly operation: SafeOperation;
-  readonly safeTxGas: bigint;
-  readonly baseGas: bigint;
-  readonly gasPrice: bigint;
-  readonly gasToken: Address;
-  readonly refundReceiver: Address;
-  readonly nonce: bigint;
-  /** The hash the JSON claims (lower-case); it must equal the locally computed one. */
-  readonly safeTxHash?: Hex | undefined;
 }
 
 /** What is about to be signed. */

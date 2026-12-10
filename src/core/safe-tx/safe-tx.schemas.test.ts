@@ -3,8 +3,8 @@ import { expect, describe, test as it } from 'vitest';
 import { parseWith } from '#src/shared/validation/validation.ts';
 import { transactionJson } from '#src/testing/safe-tx-fixture.ts';
 import type { SafeTxFixture } from '#src/testing/testing.types.ts';
+import { safeTransactionSchema } from '#src/core/safe-tx/safe-tx.schemas.ts';
 import { fakeHash, fakeUint, fakeSafeTxFixture } from '#src/testing/faker.ts';
-import { safeTransactionSchema } from '#src/modules/sign/safe/safe.schemas.ts';
 
 const fixture: SafeTxFixture = fakeSafeTxFixture();
 
