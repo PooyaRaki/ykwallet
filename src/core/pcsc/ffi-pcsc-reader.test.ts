@@ -114,7 +114,7 @@ describe('FfiPcscReader disconnect and failures', () => {
         request.type === 'disconnect' ? { type: 'connected', id, protocol: 0 } : { type: 'disconnected', id },
       );
     }
-    expect(await Promise.all(replies)).toEqual(Array(3).fill(PCSC_MESSAGES.unexpectedReply));
+    expect(await Promise.all(replies)).toEqual(replies.map(() => PCSC_MESSAGES.unexpectedReply));
   });
 
   it('ignores a reply to an unknown id', async () => {
