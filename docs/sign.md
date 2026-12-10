@@ -1,22 +1,37 @@
 # Signing a transaction
 
 ```sh
-yksafe sign '<safe-tx-json>' [--signer 0x<address>] [--i-accept-old-firmware]
+yksafe sign '<safe-tx-json>' [options]                # the transaction JSON
+yksafe sign <safeTxHash> --chain-id <id> [options]    # fetch it (online mode)
+yksafe sign [options]                                 # choose, or build it here
 ```
 
-Pass the [transaction JSON](transaction-json.md) itself, in single quotes so the shell leaves it alone (it may span
-several lines), or from a file with `yksafe sign "$(cat tx.json)"`. Run it in an interactive terminal.
+Run it in an interactive terminal. There are three ways to give the transaction:
+
+- **The JSON.** Pass the [transaction JSON](transaction-json.md), in single quotes so the shell leaves it alone (it may
+  span several lines), or from a file with `yksafe sign "$(cat tx.json)"`. No network is used, so this works on an
+  air-gapped machine.
+- **Its hash.** Pass the `safeTxHash` from Safe{Wallet} and the chain id. In [online mode](services.md) the pending
+  transaction is fetched from the Transaction Service, and refused unless its fields hash to that `safeTxHash`. In
+  offline mode this is refused with the command that goes online.
+- **Nothing.** It asks how to give the transaction: fetch it by its `safeTxHash` (online mode), enter its fields one by
+  one, or fill in a form, moving between the fields with ↑ and ↓ and pressing Enter to edit one. Each field is checked
+  as you enter it, and the ones most transactions leave alone (`value`, `data`, `operation` and the gas fields) start
+  at their usual defaults. Building works offline.
 
 | Option                    | Meaning                                                                                                                                           |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `'<safe-tx-json>'`        | The transaction as JSON text. Required, exactly one.                                                                                              |
+| `'<safe-tx-json>'`        | The transaction as JSON text. At most one of it or a `safeTxHash`; without either, you are asked.                                                 |
+| `<safeTxHash>`            | The hash of a pending transaction to fetch (online mode). Needs `--chain-id`.                                                                     |
+| `--chain-id <id>`         | The chain of the Safe, with a `safeTxHash` only: the JSON carries its own.                                                                        |
 | `--signer 0x<address>`    | Use the YubiKey whose key has this address instead of asking. All lower case or a valid EIP-55 checksum.                                          |
 | `--i-accept-old-firmware` | Sign with firmware older than 5.7 (EUCLEAK). Every other part of the [card policy](../SECURITY.md#card-policy) still applies. ⚠️ Not recommended. |
 | `-h`, `--help`            | Print the help and exit, without touching a card.                                                                                                 |
 
 ## Steps
 
-1. **Validate.** It checks the JSON and computes the `safeTxHash`. A `safeTxHash` in the JSON must match.
+1. **Validate.** It gets the transaction as you chose (fetched, given or built), checks it and computes the
+   `safeTxHash`. A `safeTxHash` in the JSON, or the one you passed, must match.
 2. **Pick a card.** It lists the connected YubiKeys (serial, firmware, signer address), reading them only, and applies
    the card policy to each: a card that breaks it is listed as unavailable, with the reason, and cannot be picked. Only
    old firmware can be let through, with `--i-accept-old-firmware`; a blocked PIN is always refused. Pick one by
@@ -29,6 +44,10 @@ several lines), or from a file with `yksafe sign "$(cat tx.json)"`. Run it in an
    anything else aborts.
 5. **Sign.** It shows the PIN tries left (with one left, type `yes` to go on). Enter the user PIN (PW1), then touch the
    YubiKey. 👆
+6. **Push.** It closes the card session, prints the signature, then asks whether to push it to the Queue Service; no,
+   the default, ends there. In offline mode a yes is refused with the command that goes online; in online mode a Queue
+   Service not set yet is asked for first. A failed push, an answer other than yes or no, or Ctrl+C there, is a warning
+   with the `yksafe push` command to retry with, and the exit code stays 0: the signature is already printed.
 
 Only the signature (`0x` and 130 hex digits) goes to stdout; prompts, the transaction details and errors go to stderr,
 so `yksafe sign '<safe-tx-json>' > signature.txt` works.

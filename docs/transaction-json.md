@@ -43,8 +43,10 @@ The fields `to` to `nonce` and `safeTxHash` have the same names and values as in
 response for a multisig transaction, and in the transaction details in Safe{Wallet}. `safeAddress` is the API's `safe`
 field, `chainId` is the network, and `safeVersion` is shown in Safe{Wallet} under Settings.
 
-The tool is offline, so get these values on another machine and copy them over. From the API, write numbers as decimal
-strings, a `null` `data` as `"0x"`, and leave out the other fields.
+`yksafe sign` without an argument lets you enter them one by one or in a form, each checked as you go, and in online
+mode `yksafe sign <safeTxHash>` or `yksafe fetch` gets them from the Transaction Service for you (see
+[offline and online mode](services.md)). To copy them by hand instead, get them on another machine and copy them
+over. From the API, write numbers as decimal strings, a `null` `data` as `"0x"`, and leave out the other fields.
 
 > [!TIP]
 > Include `safeTxHash`: the tool then refuses to sign if any field was copied wrong.

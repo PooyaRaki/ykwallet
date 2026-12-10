@@ -15,7 +15,10 @@ YubiKey sign it over PC/SC. The result is a 65-byte owner signature (`r‖s‖v`
 
 ## Highlights
 
-- 🔌 **Offline.** The tool never uses the network.
+- 🔌 **Offline by default.** Nothing touches the network until you run `yksafe mode online`. Offline, you give the
+  transaction as JSON or build it in the terminal, field by field or in a form. Online, `yksafe sign <safeTxHash>`
+  fetches the pending transaction from the Safe Transaction Service, and the signature can go straight to the Safe
+  Queue Service.
 - 🧮 **Computes the hash itself.** A `safeTxHash` given in the JSON must match it.
 - 🔍 **Shows what you sign.** Decodes ERC-20 calls, Safe configuration changes and MultiSend batches, and warns about
   risky calls. Refuses any DELEGATECALL except a MultiSend batch to a published Safe MultiSend contract.
@@ -60,11 +63,19 @@ instead, see [Development](docs/development.md).
 yksafe setup                                       # once per YubiKey: creates or restores the key, prints its address
 yksafe address                                     # any time: proves the key with the user PIN, prints its address
 yksafe sign "$(cat tx.json)" --signer 0x<address>  # prints the signature
+yksafe sign                                        # or build the transaction in the terminal
+```
+
+Or let the Safe services carry the transaction and the signature ([offline and online mode](docs/services.md)):
+
+```sh
+yksafe mode online                       # once; the services are asked for the first time they are needed
+yksafe sign 0x<safeTxHash> --chain-id 1  # fetches, signs, then offers to push the signature
 ```
 
 Add the address `yksafe setup` prints as an owner of your Safe. [Transaction JSON](docs/transaction-json.md) shows
-what goes in `tx.json`. Every command needs an interactive terminal, and only the result (the address or the signature)
-goes to stdout, so `> file` captures it.
+what goes in `tx.json`. `setup`, `address` and `sign` need an interactive terminal, and only the result (the address,
+the signature or the fetched transaction) goes to stdout, so `> file` captures it.
 
 > [!WARNING]
 > `yksafe setup` **writes to the card**. Read [Seed-backed keys](SECURITY.md#seed-backed-keys) and pass the
@@ -87,6 +98,7 @@ Reference:
 | Guide                                        | Covers                                                     |
 | -------------------------------------------- | ---------------------------------------------------------- |
 | [Transaction JSON](docs/transaction-json.md) | The fields, where to copy them from, and what gets decoded |
+| [Offline and online mode](docs/services.md)  | `yksafe mode`, the Safe services and their configuration   |
 | [Setup FAQ](docs/setup-faq.md)               | The errors `yksafe setup` can stop with, and their fixes   |
 | [Security](SECURITY.md)                      | Threat model, card policy, supply chain, reporting a flaw  |
 

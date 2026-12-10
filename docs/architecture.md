@@ -12,17 +12,24 @@ src/
   app.module.ts      builds every module and wires them; no logic of its own (Nest's AppModule)
   cli/               the router: help, --version, an old Node.js refused, one command run
   modules/           the commands; they never import each other
-    sign/            yksafe sign, and safe/: the Safe transaction (schema, EIP-712 hash, decoding, display)
+    fetch/           yksafe fetch: a pending transaction from the Transaction Service, as the JSON yksafe sign takes
+    sign/            yksafe sign; safe/: what it shows of a Safe transaction (decoding, display, DELEGATECALL policy);
+                     builder/: the transaction asked for in the terminal, field by field or in a form
+    push/            yksafe push: a signature added to a pending transaction on the Queue Service
+    mode/            yksafe mode: shows or switches between offline and online mode
     setup/           yksafe setup: prompts, seed phrase entry and display, card writer, card reset, the check after
     address/         yksafe address: proves the key with a signed random challenge, then prints its address
   core/              what the commands are built on
     yubikey/         module: discovery with the card policy, key choice, card sessions, PIN prompts and signing
     card/            library: what a YubiKey's OpenPGP card says (info, identity, policy, firmware), signing on it
+    safe-tx/         library: the Safe transaction (schema, types, EIP-712 hash), shared by fetch and sign
     openpgp/         library: OpenPGP card commands, data objects, KDF, fingerprints and key import
     apdu/            library: APDU framing, chained responses, status words, the command allowlist and BER-TLV
     crypto/          library: secp256k1 (ECDSA, recovery, scalars, public keys), BIP-32 and BIP-39
     pcsc/            module: the system PC/SC library through node:ffi, run by a worker thread behind an adapter
-    terminal/        library: raw mode, prompts, styling, signals, failure reporting, the command runner
+    terminal/        library: raw mode, prompts and forms, styling, signals, failure reporting, the command runner
+    config/          module: the configuration file (~/.config/yksafe/config.json): the mode and the services
+    safe-api/        library: the Safe services, refused offline, asking for a service the first time it is needed
   shared/            plain helpers: encoding, i18n, printable text, validation, sealed secrets, versions
   testing/           fakes and fixtures for the tests; production code never imports it
 ```
@@ -32,15 +39,17 @@ src/
 A **module** binds dependencies. Its `<name>.module.ts` exports one factory, `create<Name>Module(deps)`, which takes
 what the module needs and returns plain functions typed by an interface in `<name>.types.ts`, like a Nest module and
 its `exports`. From outside, only the factory and the module's `.types`, `.constants`, `.schemas` and `.messages`
-files may be imported. The modules are `core/pcsc`, `core/yubikey`, each feature in `modules/`, and `cli`.
+files may be imported. The modules are `core/pcsc`, `core/config`, `core/yubikey`, each feature in `modules/`, and `cli`.
 
 A **library** is stateless functions that take their dependencies as parameters (a `transmit` function, a terminal, a
 stream). Nest keeps such helpers in plain files, and so do we: any of their files may be imported. The libraries are
-`shared`, `core/apdu`, `core/crypto`, `core/openpgp`, `core/card` and `core/terminal`.
+`shared`, `core/apdu`, `core/crypto`, `core/openpgp`, `core/safe-tx`, `core/card`, `core/terminal` and
+`core/safe-api`.
 
-`app.module.ts` is the only place that wires: it builds the PC/SC module, gives its context factory and the reader
-timing to the YubiKey module, gives the YubiKey module, the streams, signals, randomness and the clock to each feature
-module, and hands the features to the CLI module. `main.ts` is the only file that reads `process`.
+`app.module.ts` is the only place that wires: it builds the PC/SC and config modules, gives the PC/SC context factory
+and the reader timing to the YubiKey module, gives the YubiKey module, the config module, the network, the streams,
+signals, randomness and the clock to each feature module that needs them, and hands the features to the CLI module. `main.ts` is the only
+file that reads `process`, the file system and the network.
 
 ## Inside a feature module
 
@@ -51,7 +60,7 @@ modules/sign/
   sign.service.ts    the flow, step by step, with the confirmation prompt; no arguments, no stdout
   sign.types.ts      SignModuleDependencies, CliArguments
   sign.messages.ts   the command's text, its summary and help included
-  safe/              what only this command needs: the Safe transaction, its hash, decoding and display
+  safe/              what only this command needs: decoding, display and the DELEGATECALL policy
 ```
 
 What every command does around its own flow (raw mode, signal handlers, one exit code for any outcome) is written
@@ -69,15 +78,15 @@ import each other, so the feature modules cannot see one another.
   │
  cli
   │
- modules/setup  modules/sign  modules/address
+ modules/setup  modules/fetch  modules/sign  modules/push  modules/address  modules/mode
   │
  core/yubikey
   │
- core/card
+ core/card  core/safe-api
   │
- core/openpgp
+ core/openpgp  core/safe-tx
   │
- core/apdu  core/crypto  core/pcsc  core/terminal
+ core/apdu  core/crypto  core/pcsc  core/terminal  core/config
   │
  shared
 ```

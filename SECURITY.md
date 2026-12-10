@@ -67,7 +67,14 @@ What the tool does about each:
   choice, `y`, `Y`, `n` or `N` for the single-key confirmation, a prefix of `sign` for the transaction confirmation,
   and a prefix of `yes` for the last-PIN-try confirmation. Every other character is echoed as `*`, and the answer is
   rejected. So a PIN typed at the `sign` or `yes` prompt shows only `*`.
-- **Network.** None. The tool never opens a network connection.
+- **Network.** `yksafe` is offline until `yksafe mode online` is run: until then no command opens a network
+  connection, and `yksafe setup` and `yksafe address` never do. Online, only the Safe services in the configuration
+  file are contacted, and never while a card session is open: `yksafe sign` fetches a transaction before it looks for
+  a card, and pushes a signature only after the session is closed and you answered yes. A fetched transaction is
+  validated as given JSON is and refused unless its fields hash to the `safeTxHash` you asked for, so a service cannot
+  change a field unnoticed. Redirects are refused, so the API key goes only to the configured host. The API key comes
+  only from `YKSAFE_API_KEY`: a configuration file holding one is refused, so it is never stored in plain text. See
+  [offline and online mode](docs/services.md).
 
 ## The PIN
 

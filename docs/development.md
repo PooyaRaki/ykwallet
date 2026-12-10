@@ -33,9 +33,10 @@ and `yarn address` are short for `yarn yksafe sign`, `yarn yksafe setup` and `ya
   `dist/`, unminified, with source maps, and every dependency left as an import. The build is reproducible: two builds
   give the same bytes. `yarn pack` builds first.
 - **Entry point.** [src/main.ts](../src/main.ts) only reads the real process (streams, signals, `package.json`, the
-  Node.js version, randomness, the clock) and hands it to `createAppModule` ([app.module.ts](../src/app.module.ts)),
-  which builds the PC/SC and YubiKey modules, gives each command module what it needs, and returns the router of the
-  CLI module ([cli.module.ts](../src/cli/cli.module.ts)). The router refuses an old Node.js, answers help and
+  Node.js version, randomness, the clock, the environment, the file system and `fetch`) and hands it to
+  `createAppModule` ([app.module.ts](../src/app.module.ts)), which builds the PC/SC, config and YubiKey modules, gives
+  each command module what it needs, and returns the router of the CLI module
+  ([cli.module.ts](../src/cli/cli.module.ts)). The router refuses an old Node.js, answers help and
   `--version`, and runs a command. No test imports `main.ts`, so it is not in the coverage report; `app.module.ts` and
   everything below it are tested with fakes.
 - **Installs.** `.yarnrc.yml` freezes the lockfile, pins exact versions and refuses releases younger than 7 days.
