@@ -1,7 +1,7 @@
 {
   "name": "ykwallet",
   "version": "0.1.0",
-  "description": "Sign Safe multisig transactions offline with a YubiKey's OpenPGP key. Not affiliated with or endorsed by Yubico or Safe Ecosystem Foundation.",
+  "description": "Sign Safe multisig transactions offline with a YubiKey's OpenPGP key.",
   "keywords": [
     "yubikey",
     "safe",

@@ -8,8 +8,6 @@
 Sign [Safe](https://safe.global) multisig transactions offline, from the command line, with the OpenPGP signature key
 of a YubiKey.
 
-Not affiliated with or endorsed by Yubico or Safe Ecosystem Foundation.
-
 `ykwallet safe sign` takes a Safe transaction as JSON, computes its EIP-712 `safeTxHash`, shows what it does, and has
 the YubiKey sign it over PC/SC. The result is a 65-byte owner signature (`r‖s‖v`) that Safe accepts.
 
