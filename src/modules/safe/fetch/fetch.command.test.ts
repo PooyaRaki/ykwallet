@@ -9,6 +9,7 @@ import { request } from '#src/testing/safe-tx-fixture.ts';
 import { FakeSignals } from '#src/testing/fake-signals.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import { transactionAnswers } from '#src/testing/service-answers.ts';
+import { CONFIG_MESSAGES } from '#src/core/config/config.messages.ts';
 import { ROUTER_MESSAGES } from '#src/core/router/router.messages.ts';
 import { SAFE_TX_MESSAGES } from '#src/modules/safe/tx/tx.messages.ts';
 import { createConfigModule } from '#src/core/config/config.module.ts';
@@ -17,6 +18,7 @@ import type { FakeHttpAnswer } from '#src/testing/fake-services.types.ts';
 import { SAFE_API_MESSAGES } from '#src/modules/safe/api/api.messages.ts';
 import { FETCH_MESSAGES } from '#src/modules/safe/fetch/fetch.messages.ts';
 import { runFetchCommand } from '#src/modules/safe/fetch/fetch.command.ts';
+import { VALIDATION_MESSAGES } from '#src/shared/validation/validation.messages.ts';
 import { parseSigningRequest } from '#src/modules/safe/sign/safe/safe-transaction.ts';
 import {
   fakeFlag,
@@ -230,5 +232,17 @@ describe('runFetchCommand arguments', () => {
     const { exitCode, stderr } = await runFetch([fakeHash(), '--chain-id'], []);
     expect(exitCode).toBe(1);
     expect(stderr).toBe(errorLine(ROUTER_MESSAGES.missingValue('--chain-id', FETCH_PATH)));
+  });
+
+  it('reads a chain id starting with a dash as no value, never as a chain id', async () => {
+    const { exitCode, stderr } = await runFetch([fakeHash(), '--chain-id', '-1'], []);
+    expect(exitCode).toBe(1);
+    expect(stderr).toBe(errorLine(ROUTER_MESSAGES.missingValue('--chain-id', FETCH_PATH)));
+  });
+
+  it('refuses a negative chain id given inline', async () => {
+    const { exitCode, stderr } = await runFetch([fakeHash(), '--chain-id=-1'], []);
+    expect(exitCode).toBe(1);
+    expect(stderr).toBe(errorLine(VALIDATION_MESSAGES.invalid('--chain-id', `✖ ${CONFIG_MESSAGES.chainIdFormat}`)));
   });
 });

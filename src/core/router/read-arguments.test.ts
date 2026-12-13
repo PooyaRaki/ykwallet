@@ -35,14 +35,38 @@ describe('readArguments', () => {
     expect(readArguments(['--signer'], OPTIONS, fakePath()).options).toEqual({ '--signer': true });
   });
 
-  it('never takes a following flag as a value', () => {
-    expect(readArguments(['--signer', '--yes'], OPTIONS, fakePath()).options).toEqual({ '--signer': true });
+  it('reads a flag after a string flag as a flag of its own, not as its value', () => {
+    expect(readArguments(['--signer', '--yes'], OPTIONS, fakePath()).options).toEqual({
+      '--signer': true,
+      '--yes': true,
+    });
+  });
+
+  it('reads a word starting with a dash after a string flag as a flag, never as a value', () => {
+    expect(readArguments(['--signer', '-1'], OPTIONS, fakePath()).options).toEqual({ '--signer': true, '-1': true });
+  });
+
+  it('never takes the word after a flag that takes no value as its value', () => {
+    const word = fakeWord();
+    expect(readArguments(['--yes', word], OPTIONS, fakePath())).toEqual({
+      positionals: [word],
+      options: { '--yes': true },
+    });
+  });
+
+  it('refuses a string flag typed twice in a row', () => {
+    const path = fakePath();
+    expect(() => readArguments(['--signer', '--signer'], OPTIONS, path)).toThrow(
+      ROUTER_MESSAGES.repeatedOption('--signer', path),
+    );
   });
 
   it('keeps an unknown flag with its dashes', () => {
     expect(readArguments(['--foo', '-x'], OPTIONS, fakePath()).options).toEqual({ '--foo': true, '-x': true });
   });
+});
 
+describe('readArguments values', () => {
   it('reads an inline value', () => {
     const signer = fakeAddress();
     expect(readArguments([`--signer=${signer}`], OPTIONS, fakePath()).options).toEqual({ '--signer': signer });

@@ -1,21 +1,54 @@
 import { parseArgs } from 'node:util';
 import { ROUTER_MESSAGES } from '#src/core/router/router.messages.ts';
-import type { OptionTypes, ParsedOptions, ParsedArguments } from '#src/core/router/router.types.ts';
+import type {
+  Token,
+  OptionToken,
+  OptionTypes,
+  OptionValue,
+  ParsedOptions,
+  ParsedArguments,
+} from '#src/core/router/router.types.ts';
 
 /**
- * Reads the value of one option token. A separate word starting with `-` is a flag, never a value: `--signer --yes`
- * has no signer.
+ * Reads the value of one flag. An inline value (`--chain-id=1`) is its value. A flag the command declares as taking a
+ * value also takes the next word, when that word is not a flag: `--chain-id 1` has the value `1`, while
+ * `--chain-id -1` has none and `-1` is read as a flag of its own.
  *
- * @param {string | undefined} value - The value `parseArgs` read for the option, if any.
- * @param {boolean | undefined} inlineValue - Whether that value came after `=` in the same word.
+ * @param {OptionToken} token - The flag, as `parseArgs` read it.
+ * @param {Token | undefined} next - The token after it, if any.
+ * @param {OptionTypes} options - The options the command declares.
  *
- * @returns {string | true} The value, or `true` when the option has none.
+ * @returns {OptionValue} The value, or `true` when the flag has none, and whether it took the next word.
  */
-function optionValue(value: string | undefined, inlineValue: boolean | undefined): string | true {
-  if (value === undefined || (inlineValue === false && value.startsWith('-'))) {
-    return true;
+function optionValue(token: OptionToken, next: Token | undefined, options: OptionTypes): OptionValue {
+  if (token.value !== undefined) {
+    return { value: token.value, takesNext: false };
   }
-  return value;
+  const takesValue = token.rawName === `--${token.name}` && options[token.name] === 'string';
+  if (takesValue && next?.kind === 'positional' && next.index === token.index + 1) {
+    return { value: next.value, takesNext: true };
+  }
+  return { value: true, takesNext: false };
+}
+
+/**
+ * Refuses a flag no schema could judge once it is read: one typed twice, the second hiding the first, and one of several
+ * short flags written in one word (`-hV`).
+ *
+ * @param {OptionToken} token - The flag.
+ * @param {string} word - The word it was read from, as typed.
+ * @param {ParsedOptions} parsed - The flags read so far.
+ * @param {readonly string[]} path - The command's path, for the `--help` hint.
+ *
+ * @throws {Error} For a repeated flag or grouped short flags.
+ */
+function refuseOption(token: OptionToken, word: string, parsed: ParsedOptions, path: readonly string[]): void {
+  if (!token.rawName.startsWith('--') && word !== token.rawName) {
+    throw new Error(ROUTER_MESSAGES.unknownOption(word, path));
+  }
+  if (Object.hasOwn(parsed, token.rawName)) {
+    throw new Error(ROUTER_MESSAGES.repeatedOption(token.rawName, path));
+  }
 }
 
 /**
@@ -28,33 +61,31 @@ function optionValue(value: string | undefined, inlineValue: boolean | undefined
  * @param {readonly string[]} path - The command's path, for the `--help` hint of an error.
  *
  * @returns {ParsedArguments} The positionals in order, and each flag with its value or `true` when it has none. A
- * separate word starting with `-` is never read as a value, so `--signer --yes` reads `--signer` as having none.
+ * word starting with `-` is never read as a value, so `--signer --yes` reads both flags, `--signer` with none.
  * @throws {Error} For a repeated flag, `--`, or grouped short flags.
  */
 export function readArguments(args: readonly string[], options: OptionTypes, path: readonly string[]): ParsedArguments {
-  const config = Object.fromEntries(Object.entries(options).map(([name, type]) => [name, { type }]));
-  const { tokens } = parseArgs({
-    args: [...args],
-    options: config,
-    strict: false,
-    allowPositionals: true,
-    tokens: true,
-  });
+  // parseArgs is told no options, so it reads every flag alone and never takes a following word as a value, even one
+  // starting with `-`; optionValue pairs a value with its flag instead.
+  const { tokens } = parseArgs({ args: [...args], strict: false, allowPositionals: true, tokens: true });
   const positionals: string[] = [];
   const parsed: ParsedOptions = {};
-  const optionWords = new Set<number>();
-  for (const token of tokens) {
-    if (token.kind === 'positional') {
-      positionals.push(token.value);
-    } else if (token.kind === 'option-terminator') {
+  const valueWords = new Set<number>();
+  for (const [position, token] of tokens.entries()) {
+    if (token.kind === 'option-terminator') {
       throw new Error(ROUTER_MESSAGES.unknownOption('--', path));
-    } else if (optionWords.has(token.index)) {
-      throw new Error(ROUTER_MESSAGES.unknownOption(args[token.index] ?? token.rawName, path));
-    } else if (Object.hasOwn(parsed, token.rawName)) {
-      throw new Error(ROUTER_MESSAGES.repeatedOption(token.rawName, path));
+    }
+    if (token.kind === 'positional') {
+      if (!valueWords.has(token.index)) {
+        positionals.push(token.value);
+      }
     } else {
-      optionWords.add(token.index);
-      parsed[token.rawName] = optionValue(token.value, token.inlineValue);
+      refuseOption(token, args[token.index] ?? token.rawName, parsed, path);
+      const { value, takesNext } = optionValue(token, tokens[position + 1], options);
+      parsed[token.rawName] = value;
+      if (takesNext) {
+        valueWords.add(token.index + 1);
+      }
     }
   }
   return { positionals, options: parsed };

@@ -1,3 +1,5 @@
+import type { parseArgs } from 'node:util';
+
 /** Runs a command with the arguments typed after its path, and resolves its exit code. */
 export type CommandHandler = (args: readonly string[]) => Promise<number>;
 
@@ -72,4 +74,18 @@ export interface ParsedArguments {
   readonly positionals: readonly string[];
   /** Every option typed, known or not. */
   readonly options: ParsedOptions;
+}
+
+/** One word or part of a word as `parseArgs` reads it with `tokens: true`. */
+export type Token = NonNullable<ReturnType<typeof parseArgs>['tokens']>[number];
+
+/** A flag as `parseArgs` reads it. */
+export type OptionToken = Extract<Token, { kind: 'option' }>;
+
+/** The value read for one flag. */
+export interface OptionValue {
+  /** The value, or `true` when the flag has none. */
+  readonly value: string | true;
+  /** Whether the value was the next word, which is then not read again. */
+  readonly takesNext: boolean;
 }
