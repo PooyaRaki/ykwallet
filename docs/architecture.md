@@ -10,27 +10,32 @@ decorated classes.
 src/
   main.ts            reads the process and runs the app (Nest's main.ts)
   app.module.ts      builds every module and wires them; no logic of its own (Nest's AppModule)
-  cli/               the router: help, --version, an old Node.js refused, one command run
+  app.route.ts       registers each feature module's route at the top level (Nest's RouterModule)
+  cli/               the router: an old Node.js refused, then the words walked down the route tree
   modules/           the commands; they never import each other
-    fetch/           ykwallet fetch: a pending transaction from the Transaction Service, as the JSON ykwallet sign takes
-    sign/            ykwallet sign; safe/: what it shows of a Safe transaction (decoding, display, DELEGATECALL policy);
-                     builder/: the transaction asked for in the terminal, field by field or in a form
-    push/            ykwallet push: a signature added to a pending transaction on the Queue Service
-    mode/            ykwallet mode: shows or switches between offline and online mode
     setup/           ykwallet setup: prompts, seed phrase entry and display, card writer, card reset, the check after
+    mode/            ykwallet mode: shows or switches between offline and online mode
     address/         ykwallet address: proves the key with a signed random challenge, then prints its address
+    help/            ykwallet --help at every level: the overview of a level, or one command's help
+    version/         ykwallet --version
+    safe/            ykwallet safe: a module grouping the Safe commands; nothing outside it imports its folders
+      fetch/         ykwallet safe fetch: a pending transaction from the Transaction Service, as JSON for safe sign
+      sign/          ykwallet safe sign; safe/: what it shows of a Safe transaction (decoding, display, DELEGATECALL
+                     policy); builder/: the transaction asked for in the terminal, field by field or in a form
+      push/          ykwallet safe push: a signature added to a pending transaction on the Queue Service
+      tx/            library: the Safe transaction (schema, types, EIP-712 hash), shared by fetch and sign
+      api/           library: the Safe services, refused offline, asking for a service the first time it is needed
   core/              what the commands are built on
     yubikey/         module: discovery with the card policy, key choice, card sessions, PIN prompts and signing
     card/            library: what a YubiKey's OpenPGP card says (info, identity, policy, firmware), signing on it
-    safe-tx/         library: the Safe transaction (schema, types, EIP-712 hash), shared by fetch and sign
     openpgp/         library: OpenPGP card commands, data objects, KDF, fingerprints and key import
+    router/          library: routes, the walk down the route tree, strict reading of a command's arguments
     apdu/            library: APDU framing, chained responses, status words, the command allowlist and BER-TLV
     crypto/          library: secp256k1 (ECDSA, recovery, scalars, public keys), BIP-32 and BIP-39
     pcsc/            module: the system PC/SC library through node:ffi, run by a worker thread behind an adapter
     terminal/        library: raw mode, prompts and forms, styling, signals, failure reporting, the command runner
     config/          module: the configuration file (~/.config/ykwallet/config.json): the mode and the services
-    safe-api/        library: the Safe services, refused offline, asking for a service the first time it is needed
-  shared/            plain helpers: encoding, i18n, printable text, validation, sealed secrets, versions
+  shared/            plain helpers: encoding, HTTP types, i18n, printable text, validation, sealed secrets, versions
   testing/           fakes and fixtures for the tests; production code never imports it
 ```
 
@@ -38,27 +43,31 @@ src/
 
 A **module** binds dependencies. Its `<name>.module.ts` exports one factory, `create<Name>Module(deps)`, which takes
 what the module needs and returns plain functions typed by an interface in `<name>.types.ts`, like a Nest module and
-its `exports`. From outside, only the factory and the module's `.types`, `.constants`, `.schemas` and `.messages`
-files may be imported. The modules are `core/pcsc`, `core/config`, `core/yubikey`, each feature in `modules/`, and `cli`.
+its `exports`. From outside, only the factory, the module's route and its `.types`, `.constants`, `.schemas` and
+`.messages` files may be imported. The modules are `core/pcsc`, `core/config`, `core/yubikey`, each feature in
+`modules/` and `modules/safe/`, `modules/safe` itself, and `cli`.
 
 A **library** is stateless functions that take their dependencies as parameters (a `transmit` function, a terminal, a
 stream). Nest keeps such helpers in plain files, and so do we: any of their files may be imported. The libraries are
-`shared`, `core/apdu`, `core/crypto`, `core/openpgp`, `core/safe-tx`, `core/card`, `core/terminal` and
-`core/safe-api`.
+`shared`, `core/apdu`, `core/crypto`, `core/openpgp`, `core/card`, `core/terminal`, `core/router`, and the Safe
+module's private `modules/safe/tx` and `modules/safe/api`, which only the folders inside `modules/safe/` may import.
 
 `app.module.ts` is the only place that wires: it builds the PC/SC and config modules, gives the PC/SC context factory
 and the reader timing to the YubiKey module, gives the YubiKey module, the config module, the network, the streams,
-signals, randomness and the clock to each feature module that needs them, and hands the features to the CLI module. `main.ts` is the only
-file that reads `process`, the file system and the network.
+signals, randomness and the clock to each feature module that needs them, registers their routes through
+`app.route.ts`, and hands the routes to the CLI module. `main.ts` is the only file that reads `process`, the file
+system and the network.
 
 ## Inside a feature module
 
 ```text
-modules/sign/
-  sign.module.ts     createSignModule(deps): the command, as the router lists, explains and runs it
+modules/safe/sign/
+  sign.module.ts     createSignModule(deps): the command's run and check, bound to its dependencies
+  sign.route.ts      createSignRoute(module): the word sign, its summary, its help, its check and run
+  sign.schemas.ts    the zod schema every argument of the command passes
   sign.command.ts    the controller: parse the arguments, run the service in the raw terminal, print the result
   sign.service.ts    the flow, step by step, with the confirmation prompt; no arguments, no stdout
-  sign.types.ts      SignModuleDependencies, CliArguments
+  sign.types.ts      SignModuleDependencies, SignModule, CliArguments
   sign.messages.ts   the command's text, its summary and help included
   safe/              what only this command needs: decoding, display and the DELEGATECALL policy
 ```
@@ -68,25 +77,47 @@ once, in [`core/terminal/command-runner.ts`](../src/core/terminal/command-runner
 interceptor and an exception filter. What two commands need from a YubiKey (discovery with the card policy, the key
 choice, a session checked to be the chosen key, signing behind the PIN prompt) is one call on the YubiKey module.
 
+## Routing
+
+Each module registers itself in its `<name>.route.ts`, as Nest's `RouterModule` does: `create<Name>Route(module)`
+returns a route naming the words that reach it (`['sign']`, or a flag's spellings, `['-V', '--version']`), its
+one-line summary, its help, and the module's `check` and `run`. A group route holds the routes of its sub-modules:
+`safe` holds `fetch`, `sign` and `push`, so they are typed `ykwallet safe sign`. `app.route.ts` lists the top-level
+routes in the order the overview shows them.
+
+The CLI walks the words down the tree ([`core/router`](../src/core/router/)): a group alone shows its overview, a
+command runs with the words after its path. Help is the `-h`/`--help` flag at every level, never a command word, and
+runs only as the last word, straight after a valid path; anything typed before it is checked first, so a wrong word is
+reported as itself. An unknown word names itself and the `--help` of the level it was typed at. Every command reads
+its arguments with `readArguments`, which refuses repeated flags, `--`, grouped short flags and a flag missing its
+value, and validates them with one zod schema in its `<name>.schemas.ts`: nothing typed is ignored.
+
 ## Layers
 
 A file may import from its own layer or from a lower one, never from a higher one, and layers of the same rank never
 import each other, so the feature modules cannot see one another.
 
 ```text
- app            main.ts, app.module.ts
+ app            main.ts, app.module.ts, app.route.ts
   │
  cli
   │
- modules/setup  modules/fetch  modules/sign  modules/push  modules/address  modules/mode
+ modules/safe
+  │
+ modules/setup  modules/mode  modules/address  modules/help  modules/version
+ modules/safe/fetch  modules/safe/sign  modules/safe/push
+  │
+ modules/safe/api
+  │
+ modules/safe/tx
   │
  core/yubikey
   │
- core/card  core/safe-api
+ core/card
   │
- core/openpgp  core/safe-tx
+ core/openpgp
   │
- core/apdu  core/crypto  core/pcsc  core/terminal  core/config
+ core/apdu  core/crypto  core/pcsc  core/terminal  core/config  core/router
   │
  shared
 ```
@@ -105,6 +136,7 @@ after the folder: `core/crypto/` keeps its types in `crypto.types.ts` and its te
 | `<name>.module.ts`      | The module's factory (modules only).                                 |
 | `<name>.command.ts`     | A feature's command: arguments in, the result out (feature modules). |
 | `<name>.service.ts`     | A feature's flow (feature modules).                                  |
+| `<name>.route.ts`       | The module's route: the words that reach it, summary, help.          |
 | `<module>.ts`           | Functions, or one class named after the file.                        |
 | `<module>.test.ts`      | Its tests. A long suite splits as `<module>.<scenario>.test.ts`.     |
 | `<module>.types.ts`     | Types and interfaces.                                                |
