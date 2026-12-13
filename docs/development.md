@@ -10,11 +10,11 @@ service from the [README](../README.md#requirements).
 yarn install --immutable                         # never changes the lockfile
 yarn setup                                       # the same as ykwallet setup
 yarn address                                     # the same as ykwallet address
-yarn sign "$(cat tx.json)" --signer 0x<address>  # the same as ykwallet sign
+yarn sign "$(cat tx.json)" --signer 0x<address>  # the same as ykwallet safe sign
 ```
 
 `yarn ykwallet <command>` runs any command from the source (`yarn ykwallet --help` lists them); `yarn sign`, `yarn setup`
-and `yarn address` are short for `yarn ykwallet sign`, `yarn ykwallet setup` and `yarn ykwallet address`.
+and `yarn address` are short for `yarn ykwallet safe sign`, `yarn ykwallet setup` and `yarn ykwallet address`.
 
 ## Commands
 

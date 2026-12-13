@@ -10,22 +10,22 @@ of a YubiKey.
 
 Not affiliated with or endorsed by Yubico or Safe Ecosystem Foundation.
 
-`ykwallet sign` takes a Safe transaction as JSON, computes its EIP-712 `safeTxHash`, shows what it does, and has the
-YubiKey sign it over PC/SC. The result is a 65-byte owner signature (`r‖s‖v`) that Safe accepts.
+`ykwallet safe sign` takes a Safe transaction as JSON, computes its EIP-712 `safeTxHash`, shows what it does, and has
+the YubiKey sign it over PC/SC. The result is a 65-byte owner signature (`r‖s‖v`) that Safe accepts.
 
 ## Highlights
 
 - 🔌 **Offline by default.** Nothing touches the network until you run `ykwallet mode online`. Offline, you give the
-  transaction as JSON or build it in the terminal, field by field or in a form. Online, `ykwallet sign <safeTxHash>`
+  transaction as JSON or build it in the terminal, field by field or in a form. Online, `ykwallet safe sign <safeTxHash>`
   fetches the pending transaction from the Safe Transaction Service, and the signature can go straight to the Safe
   Queue Service.
 - 🧮 **Computes the hash itself.** A `safeTxHash` given in the JSON must match it.
 - 🔍 **Shows what you sign.** Decodes ERC-20 calls, Safe configuration changes and MultiSend batches, and warns about
   risky calls. Refuses any DELEGATECALL except a MultiSend batch to a published Safe MultiSend contract.
-- 🛡️ **Enforces a [card policy](SECURITY.md#card-policy).** Checked once, right after the cards are found: `ykwallet sign`
+- 🛡️ **Enforces a [card policy](SECURITY.md#card-policy).** Checked once, right after the cards are found: `ykwallet safe sign`
   and `ykwallet address` never offer a card that breaks it or has a blocked user or admin PIN. Only firmware older than
-  5.7 can be let through, by `ykwallet sign --i-accept-old-firmware`.
-- 🔒 **Read-only signing.** `ykwallet sign` and `ykwallet address` never write to the card. Only `ykwallet setup` does.
+  5.7 can be let through, by `ykwallet safe sign --i-accept-old-firmware`.
+- 🔒 **Read-only signing.** `ykwallet safe sign` and `ykwallet address` never write to the card. Only `ykwallet setup` does.
 - 🪪 **Proven addresses.** `ykwallet address` prints a key's signer address only after the card signs a random challenge
   with the user PIN that recovers to it, so a device cannot report an address whose key it does not hold.
 
@@ -62,15 +62,15 @@ instead, see [Development](docs/development.md).
 ```sh
 ykwallet setup                                       # once per YubiKey: creates or restores the key, prints its address
 ykwallet address                                     # any time: proves the key with the user PIN, prints its address
-ykwallet sign "$(cat tx.json)" --signer 0x<address>  # prints the signature
-ykwallet sign                                        # or build the transaction in the terminal
+ykwallet safe sign "$(cat tx.json)" --signer 0x<address>  # prints the signature
+ykwallet safe sign                                        # or build the transaction in the terminal
 ```
 
 Or let the Safe services carry the transaction and the signature ([offline and online mode](docs/services.md)):
 
 ```sh
 ykwallet mode online                       # once; the services are asked for the first time they are needed
-ykwallet sign 0x<safeTxHash> --chain-id 1  # fetches, signs, then offers to push the signature
+ykwallet safe sign 0x<safeTxHash> --chain-id 1  # fetches, signs, then offers to push the signature
 ```
 
 Add the address `ykwallet setup` prints as an owner of your Safe. [Transaction JSON](docs/transaction-json.md) shows

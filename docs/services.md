@@ -1,13 +1,13 @@
 # Offline and online mode
 
-`ykwallet` starts in **offline mode**: it never contacts anything over the network. You give `ykwallet sign` the
+`ykwallet` starts in **offline mode**: it never contacts anything over the network. You give `ykwallet safe sign` the
 transaction yourself, as JSON or by building it in the terminal, and carry the signature to Safe{Wallet} yourself.
 
 In **online mode** it can also talk to the Safe services:
 
-- The **Transaction Service**: `ykwallet fetch`, and `ykwallet sign <safeTxHash>`, get a pending transaction from it, so you
+- The **Transaction Service**: `ykwallet safe fetch`, and `ykwallet safe sign <safeTxHash>`, get a pending transaction from it, so you
   do not have to copy its fields by hand.
-- The **Queue Service**: `ykwallet push`, and the question `ykwallet sign` asks after it prints a signature, add your
+- The **Queue Service**: `ykwallet safe push`, and the question `ykwallet safe sign` asks after it prints a signature, add your
   signature to the pending transaction, so it shows in Safe{Wallet} as a confirmation.
 
 ```sh
@@ -71,32 +71,32 @@ services' API: it cannot sign or move funds.
 Copy the `safeTxHash` from the transaction details in Safe{Wallet}, then:
 
 ```sh
-ykwallet sign 0x<safeTxHash> --chain-id 1
+ykwallet safe sign 0x<safeTxHash> --chain-id 1
 ```
 
-`ykwallet sign` fetches the transaction, shows it and asks you to confirm it as usual. Once it has printed the
-signature, it asks whether to push it to the Queue Service; no ends there. `ykwallet sign` without an argument offers the
+`ykwallet safe sign` fetches the transaction, shows it and asks you to confirm it as usual. Once it has printed the
+signature, it asks whether to push it to the Queue Service; no ends there. `ykwallet safe sign` without an argument offers the
 same fetch among its choices.
 
-`ykwallet fetch` and `ykwallet push` do the two halves on their own, for an offline signing machine: run
-`ykwallet fetch 0x<safeTxHash> --chain-id 1 > tx.json` on a connected one, carry `tx.json` over, run
-`ykwallet sign "$(cat tx.json)"` there, and carry the signature back for `ykwallet push 0x<safeTxHash> <signature>`.
+`ykwallet safe fetch` and `ykwallet safe push` do the two halves on their own, for an offline signing machine: run
+`ykwallet safe fetch 0x<safeTxHash> --chain-id 1 > tx.json` on a connected one, carry `tx.json` over, run
+`ykwallet safe sign "$(cat tx.json)"` there, and carry the signature back for `ykwallet safe push 0x<safeTxHash> <signature>`.
 
 ## What the commands trust
 
 - **The Transaction Service is not trusted.** A fetched transaction is validated with the same schema as the JSON
-  `ykwallet sign` takes, its `safeTxHash` is computed from the fields, and it is refused unless that is the hash you
+  `ykwallet safe sign` takes, its `safeTxHash` is computed from the fields, and it is refused unless that is the hash you
   asked for, so a service that changes any field is caught before anything is shown or signed. What remains is to check
   that the hash you copied is the one you mean to sign. An already executed transaction is refused, and the `+L2`
   suffix of an L2 Safe's version is dropped, as it shares the EIP-712 domain of the plain one.
 - **Only the signature goes to the Queue Service.** The service checks that it comes from an owner of the Safe, and
-  the owner it was added for is printed: `ykwallet push` writes its address alone on stdout, for a script. A refusal, such as a signature this owner already gave, is shown with the
-  service's own message. A failed push after `ykwallet sign` is a warning with the `ykwallet push` command to retry with:
+  the owner it was added for is printed: `ykwallet safe push` writes its address alone on stdout, for a script. A refusal, such as a signature this owner already gave, is shown with the
+  service's own message. A failed push after `ykwallet safe sign` is a warning with the `ykwallet safe push` command to retry with:
   the signature is already printed.
 - **The API key goes to every service you configure.** It is sent to each Transaction Service and to the Queue
   Service, so set only hosts you trust with it.
 - **No redirects.** A redirect is refused rather than followed, so the API key never goes to another host. Each request
   times out after 30 seconds, and an answer over 2 MiB is refused.
 
-`ykwallet fetch`, `ykwallet push` and `ykwallet mode` need no YubiKey, and exit with `0` on success, `1` with one `Error: …`
+`ykwallet safe fetch`, `ykwallet safe push` and `ykwallet mode` need no YubiKey, and exit with `0` on success, `1` with one `Error: …`
 line on stderr otherwise, and `130` when a question is cancelled with Ctrl+C or Ctrl+D.

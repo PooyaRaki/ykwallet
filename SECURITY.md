@@ -1,6 +1,6 @@
 # Security
 
-This tool signs Safe transactions with the OpenPGP signature key of a YubiKey (`ykwallet sign`), can put a seed-backed
+This tool signs Safe transactions with the OpenPGP signature key of a YubiKey (`ykwallet safe sign`), can put a seed-backed
 key on a YubiKey (`ykwallet setup`), and can prove which address a YubiKey's key has (`ykwallet address`). A signature it
 produces can move everything the Safe holds, so this document says what the tool protects against, what it does not,
 and how to set up the card.
@@ -59,7 +59,7 @@ What the tool does about each:
   signature recovers to that address. The challenge is made on the host and the signature is thrown away, so the
   signature cannot be used as a Safe owner signature. This proves the device holds the key, not that it is a genuine
   YubiKey (attest that with `ykman`, as in step 3 of [M1](#m1-eucleak-and-imported-keys)). The
-  [card policy](#card-policy) applies as for `ykwallet sign`, without the old-firmware override, so the PIN never
+  [card policy](#card-policy) applies as for `ykwallet safe sign`, without the old-firmware override, so the PIN never
   crosses USB in plaintext.
 - **Terminal.** The terminal stays in raw mode for the whole command. Keys typed before a prompt are discarded, so
   type-ahead never becomes an answer. The tool only signs after you type `sign`. A visible prompt echoes a typed character in
@@ -69,7 +69,7 @@ What the tool does about each:
   rejected. So a PIN typed at the `sign` or `yes` prompt shows only `*`.
 - **Network.** `ykwallet` is offline until `ykwallet mode online` is run: until then no command opens a network
   connection, and `ykwallet setup` and `ykwallet address` never do. Online, only the Safe services in the configuration
-  file are contacted, and never while a card session is open: `ykwallet sign` fetches a transaction before it looks for
+  file are contacted, and never while a card session is open: `ykwallet safe sign` fetches a transaction before it looks for
   a card, and pushes a signature only after the session is closed and you answered yes. A fetched transaction is
   validated as given JSON is and refused unless its fields hash to the `safeTxHash` you asked for, so a service cannot
   change a field unnoticed. Redirects are refused, so the API key goes only to the configured host. The API key comes
@@ -99,21 +99,21 @@ gpg/card> kdf-setup
 ```
 
 Do this before you set the PINs: switching the KDF on can return the PINs to their defaults (`123456` and
-`12345678`), so set or change them right after. `ykwallet sign` refuses a card without the KDF (see [Card policy](#card-policy)), and
+`12345678`), so set or change them right after. `ykwallet safe sign` refuses a card without the KDF (see [Card policy](#card-policy)), and
 `ykwallet setup` always turns it on.
 
 ## Card policy
 
-`ykwallet sign` and `ykwallet address` apply this policy once, to every card, right after discovery: a card that does not
+`ykwallet safe sign` and `ykwallet address` apply this policy once, to every card, right after discovery: a card that does not
 meet it is listed as unavailable with the reason and cannot be chosen, so neither command reaches a prompt with it.
 Every setting below can be fixed on the card, so nothing overrides a refusal for one of them. Firmware cannot be
-upgraded, so old firmware is the one exception: `ykwallet sign --i-accept-old-firmware` lets such a card sign after a
+upgraded, so old firmware is the one exception: `ykwallet safe sign --i-accept-old-firmware` lets such a card sign after a
 loud warning, as long as every setting is right (`ykwallet address` has no override). Do not use it for real funds.
 
 A blocked PIN is always refused, at discovery, before a key is chosen or the transaction is shown; no flag overrides
 this. A blocked user PIN points to unblocking it with the admin PIN (`gpg --card-edit`, then `admin`, `passwd` and
 option 2), which keeps the key. A blocked admin PIN may mean someone tried to guess it, and the only way out is a wipe,
-so `ykwallet sign` points to `ykwallet setup`, which offers it; this destroys the key. With one user PIN try left, the tool
+so `ykwallet safe sign` points to `ykwallet setup`, which offers it; this destroys the key. With one user PIN try left, the tool
 asks you to type `yes` right before the PIN prompt.
 
 | Requirement                            | Why                                                                                                                         | How to set it                                                                          |
@@ -182,10 +182,10 @@ owner signature. Keeping the key for Safe only means that this tool, which shows
 only thing that asks it to sign. Stop scdaemon while signing (`gpgconf --kill scdaemon`): it would otherwise hold the
 card, and the exclusive session would fail.
 
-## `ykwallet sign` and `ykwallet address` never write to the card
+## `ykwallet safe sign` and `ykwallet address` never write to the card
 
 Every command APDU goes through an allowlist before it is sent. Anything not on it is refused before it reaches
-PC/SC. The class byte must be `00`. The allowlist is fixed when the session opens: `ykwallet sign` and `ykwallet address`
+PC/SC. The class byte must be `00`. The allowlist is fixed when the session opens: `ykwallet safe sign` and `ykwallet address`
 open their sessions with the list below, and have no way to ask for the `ykwallet setup` list.
 
 | Command                                                   | Header (INS P1 P2)                     | Command data                                                         |
@@ -202,7 +202,7 @@ So neither command can generate or import keys, change PINs or settings, write a
 application. The only commands that change card state are VERIFY PW1 (which sets the PIN verification state, cleared
 by the reset at the end) and PSO:CDS (which increments the signature counter). GET DATA `6E` (application related
 data) and READ PUBLIC KEY are read to find out whether the signature slot is empty: it is empty only when the
-signature fingerprint is all zero and the card refuses to return the public key. `ykwallet sign` does not select an empty
+signature fingerprint is all zero and the card refuses to return the public key. `ykwallet safe sign` does not select an empty
 card.
 
 ## `ykwallet setup` writes to the card
@@ -210,8 +210,8 @@ card.
 `ykwallet setup` is a separate entry point with its own allowlist: the read commands above (including GET RESPONSE) plus
 the writes below. It has no PSO:CDS, so it cannot sign; its VERIFY PW1 only ever carries random bytes, to block the
 user PIN before a reset. Its GENERATE (`47 80 00`) accepts only the command data `B6 00`, so it can generate the
-signature key and no other. A test asserts that the `ykwallet sign` list refuses every entry that exists only here,
-GENERATE, TERMINATE DF and ACTIVATE FILE included: `ykwallet sign` can never wipe a card.
+signature key and no other. A test asserts that the `ykwallet safe sign` list refuses every entry that exists only here,
+GENERATE, TERMINATE DF and ACTIVATE FILE included: `ykwallet safe sign` can never wipe a card.
 
 | Command                                    | Header (INS P1 P2)     | Purpose                                                                  |
 | ------------------------------------------ | ---------------------- | ------------------------------------------------------------------------ |
@@ -246,7 +246,7 @@ the slot is not empty, and it writes nothing until you have confirmed the seed b
 with a valid checksum and its passphrase (option 3), or confirmed that the key has no backup (option 2). From the key attributes to the end of the key import or generation, SIGINT, SIGTERM and
 SIGHUP are deferred, not ignored, and handled right after, so a Ctrl+C cannot leave the slot half-written by itself.
 A signal held back this way exits once the key is on the card, before the fingerprint is written and the address is
-printed; `ykwallet sign` lists the card with the new key's address.
+printed; `ykwallet safe sign` lists the card with the new key's address.
 
 After the write, setup reads the public key back and requires its address to equal the key it put there (the derived
 one, or the one the card returned from GENERATE); if not, it exits with `1`, prints no address, and tells you not to
@@ -313,9 +313,9 @@ exchange is a backup: if the YubiKey is lost, the owner key can be restored.
 - **Partial failures.** If the key is on the card but a later step fails (fingerprint, generation time, touch
   policy, PIN once), or a chosen setting reads back off, the address is still printed, one `Error:` line names the
   step, and the exit code is `1`. After a failed fingerprint or generation time, the touch and PIN-once writes were not
-  attempted; setup reminds you of every `ykwallet sign` policy item still off. A touch policy or PIN-once setting that is off
-  is caught by the card policy: `ykwallet sign` refuses the card until it is fixed with `gpg` or `ykman`. A failed
-  fingerprint does not stop `ykwallet sign`, which reads the public key itself, but the slot then shows in `gpg` and `ykman`
+  attempted; setup reminds you of every `ykwallet safe sign` policy item still off. A touch policy or PIN-once setting that is off
+  is caught by the card policy: `ykwallet safe sign` refuses the card until it is fixed with `gpg` or `ykman`. A failed
+  fingerprint does not stop `ykwallet safe sign`, which reads the public key itself, but the slot then shows in `gpg` and `ykman`
   as empty (all-zero fingerprint) or, if setup replaced a key whose fingerprint was set, with that old fingerprint.
   Running `ykwallet setup` again does not repair this: it makes a new key and a new address. A failed generation time is
   cosmetic. A key whose read-back address differs from the key setup put there is the only fatal case: no address is
