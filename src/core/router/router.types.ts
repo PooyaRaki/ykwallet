@@ -16,9 +16,15 @@ export interface CommandRoute {
   readonly summary: string;
   /** The full help, for `<path> --help`; left out only by the help route itself. */
   readonly help?: string;
-  /** Validates the arguments after the path without running the command. */
+  /**
+   * Validates the arguments after the path without running the command. The CLI never checks the help route: help
+   * runs only as the last word, so its check is only a guard that refuses any word.
+   */
   readonly check: ArgumentsCheck;
-  /** Runs the command with the arguments after the path. */
+  /**
+   * Runs the command with the arguments after the path. The help route alone is given, instead, the path whose help it
+   * prints (`[]`, `['safe']`, `['safe', 'sign']`).
+   */
   readonly run: CommandHandler;
 }
 

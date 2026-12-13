@@ -13,9 +13,12 @@ export interface HelpModuleDependencies {
 
 /** The help module: prints the help of a path. */
 export interface HelpModule {
-  /** Prints the help of the path it is given (`[]`, `['safe']`, `['safe', 'sign']`). */
+  /**
+   * Prints the help of the path it is given (`[]`, `['safe']`, `['safe', 'sign']`). Unlike every other command, it gets
+   * that path, not the words after its own.
+   */
   readonly run: CommandHandler;
-  /** Refuses any argument: help takes none of its own. */
+  /** Refuses any argument: help takes none of its own. The CLI never calls it; it guards any other caller. */
   readonly check: ArgumentsCheck;
 }
 
