@@ -1,7 +1,7 @@
 {
   "name": "ykwallet",
   "version": "0.1.0",
-  "description": "Sign Safe multisig transactions offline with a YubiKey's OpenPGP key.",
+  "description": "A command-line wallet that keeps its key on a YubiKey's OpenPGP card.",
   "keywords": [
     "yubikey",
     "safe",

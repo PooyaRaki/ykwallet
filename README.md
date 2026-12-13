@@ -5,27 +5,48 @@
 [![Node.js](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FPooyaRaki%2Fykwallet%2Fmain%2Fpackage.json&query=%24.engines.node&label=node&color=green&logo=nodedotjs&logoColor=white)](https://nodejs.org)
 [![Yarn](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FPooyaRaki%2Fykwallet%2Fmain%2Fpackage.json&query=%24.packageManager&label=yarn&color=blue&logo=yarn&logoColor=white)](https://yarnpkg.com)
 
-Sign [Safe](https://safe.global) multisig transactions offline, from the command line, with the OpenPGP signature key
-of a YubiKey.
+A command-line wallet that keeps its key on a YubiKey. `ykwallet` sets up a secp256k1 key on the YubiKey's OpenPGP
+card, created there or restored from a seed phrase, proves which Ethereum address it holds, and has the card sign
+over PC/SC.
 
-`ykwallet safe sign` takes a Safe transaction as JSON, computes its EIP-712 `safeTxHash`, shows what it does, and has
-the YubiKey sign it over PC/SC. The result is a 65-byte owner signature (`r‖s‖v`) that Safe accepts.
+Signing is organized by what you sign, one command group each. The first group is `ykwallet safe`, for
+[Safe](https://safe.global) multisig transactions.
+
+## Commands
+
+| Command               | Does                                                                       |
+| --------------------- | -------------------------------------------------------------------------- |
+| `ykwallet setup`      | Creates or restores the key on a YubiKey and sets its PINs and policy      |
+| `ykwallet address`    | Proves the key with the user PIN, then prints its signer address           |
+| `ykwallet mode`       | Shows or switches between offline (the default) and online mode            |
+| `ykwallet safe sign`  | Signs a Safe transaction, given as JSON, built in the terminal, or fetched |
+| `ykwallet safe fetch` | Fetches a pending Safe transaction as JSON (online mode)                   |
+| `ykwallet safe push`  | Adds a signature to a pending Safe transaction (online mode)               |
+
+`-h`/`--help` works at every level (`ykwallet --help`, `ykwallet safe --help`, `ykwallet safe sign --help`), and
+`ykwallet --version` prints the version.
 
 ## Highlights
 
-- 🔌 **Offline by default.** Nothing touches the network until you run `ykwallet mode online`. Offline, you give the
-  transaction as JSON or build it in the terminal, field by field or in a form. Online, `ykwallet safe sign <safeTxHash>`
-  fetches the pending transaction from the Safe Transaction Service, and the signature can go straight to the Safe
-  Queue Service.
-- 🧮 **Computes the hash itself.** A `safeTxHash` given in the JSON must match it.
-- 🔍 **Shows what you sign.** Decodes ERC-20 calls, Safe configuration changes and MultiSend batches, and warns about
-  risky calls. Refuses any DELEGATECALL except a MultiSend batch to a published Safe MultiSend contract.
-- 🛡️ **Enforces a [card policy](SECURITY.md#card-policy).** Checked once, right after the cards are found: `ykwallet safe sign`
-  and `ykwallet address` never offer a card that breaks it or has a blocked user or admin PIN. Only firmware older than
-  5.7 can be let through, by `ykwallet safe sign --i-accept-old-firmware`.
-- 🔒 **Read-only signing.** `ykwallet safe sign` and `ykwallet address` never write to the card. Only `ykwallet setup` does.
+The key and the card, for every command:
+
+- 🔒 **Read-only signing.** Signing and `ykwallet address` never write to the card. Only `ykwallet setup` does.
+- 🛡️ **Enforces a [card policy](SECURITY.md#card-policy).** Checked once, right after the cards are found: signing and
+  `ykwallet address` never offer a card that breaks it or has a blocked user or admin PIN. Only firmware older than 5.7
+  can be let through, by `ykwallet safe sign --i-accept-old-firmware`.
 - 🪪 **Proven addresses.** `ykwallet address` prints a key's signer address only after the card signs a random challenge
   with the user PIN that recovers to it, so a device cannot report an address whose key it does not hold.
+- 🔌 **Offline by default.** Nothing touches the network until you run `ykwallet mode online`.
+
+Safe transactions, with `ykwallet safe`:
+
+- 🧮 **Computes the hash itself.** `ykwallet safe sign` computes the EIP-712 `safeTxHash` and signs it; a `safeTxHash`
+  given in the JSON must match. The result is a 65-byte owner signature (`r‖s‖v`) that Safe accepts.
+- 🔍 **Shows what you sign.** Decodes ERC-20 calls, Safe configuration changes and MultiSend batches, and warns about
+  risky calls. Refuses any DELEGATECALL except a MultiSend batch to a published Safe MultiSend contract.
+- 🌐 **Works with the Safe services when you let it.** Offline, you give the transaction as JSON or build it in the
+  terminal, field by field or in a form. Online, `ykwallet safe sign <safeTxHash>` fetches the pending transaction
+  from the Safe Transaction Service, and the signature can go straight to the Safe Queue Service.
 
 ## Requirements
 
@@ -57,9 +78,16 @@ instead, see [Development](docs/development.md).
 
 ## Quick start
 
+Set up the key once per YubiKey, then check its address any time:
+
 ```sh
-ykwallet setup                                       # once per YubiKey: creates or restores the key, prints its address
-ykwallet address                                     # any time: proves the key with the user PIN, prints its address
+ykwallet setup    # writes the key to the card, prints its address
+ykwallet address  # proves the key with the user PIN, prints its address
+```
+
+Sign a Safe transaction offline, from JSON or built in the terminal:
+
+```sh
 ykwallet safe sign "$(cat tx.json)" --signer 0x<address>  # prints the signature
 ykwallet safe sign                                        # or build the transaction in the terminal
 ```
@@ -67,13 +95,13 @@ ykwallet safe sign                                        # or build the transac
 Or let the Safe services carry the transaction and the signature ([offline and online mode](docs/services.md)):
 
 ```sh
-ykwallet mode online                       # once; the services are asked for the first time they are needed
+ykwallet mode online                            # once; the services are asked for the first time they are needed
 ykwallet safe sign 0x<safeTxHash> --chain-id 1  # fetches, signs, then offers to push the signature
 ```
 
 Add the address `ykwallet setup` prints as an owner of your Safe. [Transaction JSON](docs/transaction-json.md) shows
-what goes in `tx.json`. `setup`, `address` and `sign` need an interactive terminal, and only the result (the address,
-the signature or the fetched transaction) goes to stdout, so `> file` captures it.
+what goes in `tx.json`. `setup`, `address` and `safe sign` need an interactive terminal, and only the result (the
+address, the signature or the fetched transaction) goes to stdout, so `> file` captures it.
 
 > [!WARNING]
 > `ykwallet setup` **writes to the card**. Read [Seed-backed keys](SECURITY.md#seed-backed-keys) and pass the
@@ -88,7 +116,7 @@ Read these in order the first time:
 
 1. [Hardware checklist](docs/setup-hardware-checklist.md): manual checks of `ykwallet setup` on a spare YubiKey
 2. [Setting up a YubiKey](docs/setup.md): seed or on-card key, the setup steps, failures and interrupts
-3. [Signing a transaction](docs/sign.md): the signing steps, options and exit codes
+3. [Signing a Safe transaction](docs/sign.md): the steps of `ykwallet safe sign`, its options and exit codes
 4. [Verify a release](docs/verify.md): provenance, checksums, and rebuilding from the tag
 
 Reference:
