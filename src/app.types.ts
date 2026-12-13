@@ -1,6 +1,6 @@
+import type { HttpFetch } from '#src/shared/http/http.types.ts';
 import type { CommandIo } from '#src/core/terminal/terminal.types.ts';
 import type { ConfigSources } from '#src/core/config/config.types.ts';
-import type { HttpFetch } from '#src/core/safe-api/safe-api.types.ts';
 import type { RandomBytes } from '#src/shared/secrets/secrets.types.ts';
 
 /**

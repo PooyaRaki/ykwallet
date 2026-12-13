@@ -6,6 +6,7 @@ import {
   LAYER_RANK,
   OPEN_LAYERS,
   GROUP_FOLDERS,
+  PRIVATE_GROUPS,
   PUBLIC_FILE_PATTERN,
   SOURCE_IMPORT_PATTERN,
 } from '#src/testing/testing.constants.ts';
@@ -14,19 +15,25 @@ import {
 const SOURCE_DIR: string = import.meta.dirname;
 
 /**
- * Names the layer of a source file: `app` for a file at the root of `src/`, `core/<name>` or `modules/<name>` inside a
- * core or feature module, otherwise its top folder under `src/`.
+ * Names the layer of a source file: `app` for a file at the root of `src/`; inside a group folder, the subfolder the file
+ * sits in, descending through nested groups (`core/yubikey`, `modules/safe/sign`), or the group itself for a file
+ * directly inside it (`modules/safe`); otherwise its top folder under `src/`.
  *
  * @param {string} file - Path relative to `src/`, with `/` separators.
  *
  * @returns {string} The layer name, as a key of `LAYER_RANK`.
  */
 function layerOf(file: string): string {
-  const [top = '', name = '', ...rest] = file.split('/');
-  if (name === '') {
+  const [top = '', ...below] = file.split('/');
+  if (below.length === 0) {
     return 'app';
   }
-  return GROUP_FOLDERS.has(top) && rest.length > 0 ? `${top}/${name}` : top;
+  let layer = top;
+  // Descend while the layer so far is a group folder and a subfolder (not just a file) follows it.
+  while (GROUP_FOLDERS.has(layer) && below.length > 1) {
+    layer = `${layer}/${below.shift() ?? ''}`;
+  }
+  return layer;
 }
 
 /**
@@ -59,10 +66,26 @@ function isForbidden(layer: string, path: string): boolean {
   if (target === layer) {
     return false;
   }
-  if (rankOf(target) >= rankOf(layer)) {
+  if (rankOf(target) >= rankOf(layer) || reachesIntoPrivateGroup(layer, target)) {
     return true;
   }
   return !(OPEN_LAYERS.has(target) || layer === 'testing' || PUBLIC_FILE_PATTERN.test(path));
+}
+
+/**
+ * Tells whether an import reaches into a subfolder of a private group from outside that group.
+ *
+ * @param {string} layer - The importing file's layer.
+ * @param {string} target - The imported file's layer.
+ *
+ * @returns {boolean} `true` when the target sits under a private group the importer is not in; the test helpers are
+ * exempt.
+ */
+function reachesIntoPrivateGroup(layer: string, target: string): boolean {
+  return [...PRIVATE_GROUPS].some(
+    (group) =>
+      target.startsWith(`${group}/`) && layer !== group && !layer.startsWith(`${group}/`) && layer !== 'testing',
+  );
 }
 
 /**
@@ -104,34 +127,62 @@ describe('layers', () => {
   it('refuses an import from a higher layer, another feature module or the test helpers', () => {
     const module = faker.system.commonFileName('ts');
     expect(violations(`core/apdu/${module}`, ['core/yubikey/yubikey.module.ts'])).toHaveLength(1);
-    expect(violations(`modules/setup/${module}`, ['modules/sign/sign.module.ts'])).toHaveLength(1);
-    expect(violations(`modules/address/${module}`, ['modules/sign/sign.types.ts'])).toHaveLength(1);
+    expect(
+      violations(`modules/setup/${module}`, ['modules/safe/safe.module.ts', 'modules/mode/mode.module.ts']),
+    ).toHaveLength(2);
+    expect(violations(`modules/address/${module}`, ['modules/mode/mode.types.ts'])).toHaveLength(1);
     expect(violations(`core/yubikey/${module}`, [`testing/${module}`])).toHaveLength(1);
     expect(violations(module, [`testing/${module}`])).toHaveLength(1);
   });
 
   it('refuses an import that reaches past the public face of a lower module', () => {
     const module = faker.system.commonFileName('ts');
-    expect(violations(`modules/sign/${module}`, [`core/yubikey/${module}`])).toHaveLength(1);
+    expect(violations(`modules/safe/sign/${module}`, [`core/yubikey/${module}`])).toHaveLength(1);
     expect(violations('app.module.ts', [`core/pcsc/${module}`, `modules/setup/${module}`])).toHaveLength(2);
   });
 
   it('allows the same module, the public face of a lower one, and any file of a library', () => {
     const module = faker.system.commonFileName('ts');
     const imports = [
-      `modules/sign/${module}`,
-      `modules/sign/safe/${module}`,
+      `modules/safe/sign/${module}`,
+      `modules/safe/sign/safe/${module}`,
+      `modules/safe/api/${module}`,
+      `modules/safe/tx/${module}`,
       'core/yubikey/yubikey.module.ts',
       'core/yubikey/yubikey.types.ts',
       `core/apdu/${module}`,
       `core/terminal/${module}`,
       `shared/${faker.system.directoryPath().slice(1)}/${module}`,
     ];
-    expect(violations(`modules/sign/${module}`, imports)).toEqual([]);
+    expect(violations(`modules/safe/sign/${module}`, imports)).toEqual([]);
     expect(violations(`testing/${module}`, [`core/yubikey/${module}`])).toEqual([]);
-    expect(violations('app.module.ts', ['modules/sign/sign.module.ts', 'cli/cli.module.ts'])).toEqual([]);
+    expect(violations('app.module.ts', ['modules/safe/safe.module.ts', 'cli/cli.module.ts'])).toEqual([]);
+  });
+});
+
+describe('layers in a nested group', () => {
+  it('ranks a file in a nested group by its subfolder, and the group’s own files by the group', () => {
+    const module = faker.system.commonFileName('ts');
+    expect(violations(`modules/safe/sign/safe/${module}`, [`modules/safe/api/${module}`])).toEqual([]);
+    expect(violations(`modules/safe/${module}`, ['modules/safe/sign/sign.module.ts'])).toEqual([]);
+    expect(violations(`modules/safe/api/${module}`, ['modules/safe/safe.types.ts'])).toHaveLength(1);
   });
 
+  it('keeps the children of a nested group apart', () => {
+    const module = faker.system.commonFileName('ts');
+    expect(violations(`modules/safe/push/${module}`, ['modules/safe/sign/sign.module.ts'])).toHaveLength(1);
+  });
+
+  it('refuses the inner files of a private group from outside it, but not its public face', () => {
+    const module = faker.system.commonFileName('ts');
+    expect(violations(`modules/setup/${module}`, [`modules/safe/tx/${module}`])).toHaveLength(1);
+    expect(violations('app.module.ts', ['modules/safe/sign/sign.module.ts'])).toHaveLength(1);
+    expect(violations('app.module.ts', ['modules/safe/safe.module.ts'])).toEqual([]);
+    expect(violations(`testing/${module}`, [`modules/safe/tx/${module}`])).toEqual([]);
+  });
+});
+
+describe('layer ranks', () => {
   it('refuses a folder that has no rank', () => {
     const module = faker.system.commonFileName('ts');
     expect(() => violations(`${faker.string.alpha(12)}/${module}`, [`shared/${module}`])).toThrow('has no rank');

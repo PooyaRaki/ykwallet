@@ -8,8 +8,8 @@ import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import type { FakeReader } from '#src/testing/fake-reader.ts';
 import type { PcscFactory } from '#src/core/pcsc/pcsc.types.ts';
 import type { Run, RunFakes } from '#src/testing/testing.types.ts';
-import { createSignModule } from '#src/modules/sign/sign.module.ts';
 import { createConfigModule } from '#src/core/config/config.module.ts';
+import { createSignModule } from '#src/modules/safe/sign/sign.module.ts';
 import { createYubiKeyModule } from '#src/core/yubikey/yubikey.module.ts';
 import { timing, signatureLine } from '#src/testing/testing.constants.ts';
 

@@ -1,5 +1,5 @@
 import type { ConfigSources } from '#src/core/config/config.types.ts';
-import type { HttpRequestInit } from '#src/core/safe-api/safe-api.types.ts';
+import type { HttpRequestInit } from '#src/shared/http/http.types.ts';
 
 /** What the fake HTTP answers one request with: a status and a body, or a failure to connect. */
 export type FakeHttpAnswer =

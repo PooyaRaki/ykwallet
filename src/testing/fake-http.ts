@@ -1,5 +1,5 @@
 import type { FakeHttpAnswer, RecordedRequest } from '#src/testing/fake-services.types.ts';
-import type { HttpFetch, HttpResponse, HttpRequestInit } from '#src/core/safe-api/safe-api.types.ts';
+import type { HttpFetch, HttpResponse, HttpRequestInit } from '#src/shared/http/http.types.ts';
 
 /** A network that records each request and answers them in order from a fixed list. */
 export class FakeHttp {

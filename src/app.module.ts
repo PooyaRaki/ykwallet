@@ -5,10 +5,8 @@ import type { CliModule } from '#src/cli/cli.types.ts';
 import { createCliModule } from '#src/cli/cli.module.ts';
 import { createPcscModule } from '#src/core/pcsc/pcsc.module.ts';
 import { createModeModule } from '#src/modules/mode/mode.module.ts';
-import { createPushModule } from '#src/modules/push/push.module.ts';
-import { createSignModule } from '#src/modules/sign/sign.module.ts';
+import { createSafeModule } from '#src/modules/safe/safe.module.ts';
 import { createConfigModule } from '#src/core/config/config.module.ts';
-import { createFetchModule } from '#src/modules/fetch/fetch.module.ts';
 import { createSetupModule } from '#src/modules/setup/setup.module.ts';
 import { createYubiKeyModule } from '#src/core/yubikey/yubikey.module.ts';
 import { createAddressModule } from '#src/modules/address/address.module.ts';
@@ -36,9 +34,7 @@ export function createAppModule(runtime: AppRuntime): CliModule {
     stderr,
     commands: [
       createSetupModule({ ...io, yubiKey, random, now }),
-      createFetchModule({ ...io, config, http }),
-      createSignModule({ ...io, yubiKey, config, http }),
-      createPushModule({ ...io, config, http }),
+      ...Object.values(createSafeModule({ ...io, yubiKey, config, http })),
       createAddressModule({ ...io, yubiKey, random }),
       createModeModule({ stdout, stderr, config }),
     ],

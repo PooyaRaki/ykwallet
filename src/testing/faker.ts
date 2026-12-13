@@ -9,10 +9,10 @@ import { formatVersion } from '#src/shared/version/version.ts';
 import type { Version } from '#src/shared/version/version.types.ts';
 import { NEW_PIN_RULES } from '#src/modules/setup/setup.constants.ts';
 import type { PinReference } from '#src/core/openpgp/openpgp.types.ts';
-import { HOSTED_CHAIN_NAMES } from '#src/core/safe-api/safe-api.constants.ts';
+import { HOSTED_CHAIN_NAMES } from '#src/modules/safe/api/api.constants.ts';
 import { type Hex, getAddress, type Address, encodeFunctionData } from 'viem';
-import { MULTISEND_DEPLOYMENTS } from '#src/modules/sign/safe/safe.constants.ts';
 import type { SafeTxFixture, FakePackageJson } from '#src/testing/testing.types.ts';
+import { MULTISEND_DEPLOYMENTS } from '#src/modules/safe/sign/safe/safe.constants.ts';
 import type { Route, GroupRoute, CommandRoute } from '#src/core/router/router.types.ts';
 import {
   testAbi,

@@ -107,23 +107,35 @@ export const LAYER_RANK: ReadonlyMap<string, number> = new Map([
   ['core/config', 1],
   ['core/router', 1],
   ['core/openpgp', 2],
-  ['core/safe-tx', 2],
   ['core/card', 3],
-  ['core/safe-api', 3],
   ['core/yubikey', 4],
-  ['modules/setup', 5],
-  ['modules/sign', 5],
-  ['modules/address', 5],
-  ['modules/fetch', 5],
-  ['modules/push', 5],
-  ['modules/mode', 5],
-  ['cli', 6],
-  ['app', 7],
-  ['testing', 8],
+  ['modules/safe/tx', 5],
+  ['modules/safe/api', 6],
+  ['modules/setup', 7],
+  ['modules/address', 7],
+  ['modules/mode', 7],
+  ['modules/help', 7],
+  ['modules/version', 7],
+  ['modules/safe/fetch', 7],
+  ['modules/safe/sign', 7],
+  ['modules/safe/push', 7],
+  ['modules/safe', 8],
+  ['cli', 9],
+  ['app', 10],
+  ['testing', 11],
 ]);
 
-/** The folders under `src/` whose subfolders are layers of their own (`core/yubikey`, `modules/sign`). */
-export const GROUP_FOLDERS: ReadonlySet<string> = new Set(['core', 'modules']);
+/**
+ * The folders whose subfolders are layers of their own (`core/yubikey`, `modules/setup`, `modules/safe/sign`). A file
+ * directly inside a group folder below `src/` belongs to that folder's own layer (`modules/safe/safe.module.ts`).
+ */
+export const GROUP_FOLDERS: ReadonlySet<string> = new Set(['core', 'modules', 'modules/safe']);
+
+/**
+ * The group folders that are modules of their own: from outside, only the public face of their own files may be
+ * imported, never a file of one of their subfolders (`modules/safe/tx/` is reached only from inside `modules/safe/`).
+ */
+export const PRIVATE_GROUPS: ReadonlySet<string> = new Set(['modules/safe']);
 
 /**
  * The libraries: layers of stateless functions that take their dependencies as parameters, so any higher layer may
@@ -136,18 +148,18 @@ export const OPEN_LAYERS: ReadonlySet<string> = new Set([
   'core/crypto',
   'core/terminal',
   'core/router',
-  'core/safe-api',
-  'core/safe-tx',
+  'modules/safe/api',
+  'modules/safe/tx',
   'core/openpgp',
   'core/card',
   'testing',
 ]);
 
 /**
- * The public face of a module: its `<name>.module.ts` factory, and its types, constants, schemas and text, which carry
- * no logic of their own. Another layer may import only these files of a module.
+ * The public face of a module: its `<name>.module.ts` factory, its `<name>.route.ts` registration, and its types,
+ * constants, schemas and text, which carry no logic of their own. Another layer may import only these files of a module.
  */
-export const PUBLIC_FILE_PATTERN = /\.(?:module|types|constants|schemas|messages)\.ts$/u;
+export const PUBLIC_FILE_PATTERN = /\.(?:module|route|types|constants|schemas|messages)\.ts$/u;
 
 /** The path after `#src/` in an import of a project module (the match itself, without the quotes). */
 export const SOURCE_IMPORT_PATTERN = /(?<=from '#src\/)[^']+(?=')/gu;

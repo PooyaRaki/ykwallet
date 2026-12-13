@@ -10,10 +10,10 @@ import { FakeSignals } from '#src/testing/fake-signals.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import { formatVersion } from '#src/shared/version/version.ts';
 import { MODE_MESSAGES } from '#src/modules/mode/mode.messages.ts';
-import { PUSH_MESSAGES } from '#src/modules/push/push.messages.ts';
-import { SIGN_MESSAGES } from '#src/modules/sign/sign.messages.ts';
-import { FETCH_MESSAGES } from '#src/modules/fetch/fetch.messages.ts';
 import { SETUP_MESSAGES } from '#src/modules/setup/setup.messages.ts';
+import { PUSH_MESSAGES } from '#src/modules/safe/push/push.messages.ts';
+import { SIGN_MESSAGES } from '#src/modules/safe/sign/sign.messages.ts';
+import { FETCH_MESSAGES } from '#src/modules/safe/fetch/fetch.messages.ts';
 import { ADDRESS_MESSAGES } from '#src/modules/address/address.messages.ts';
 import { fakeBytes, fakeVersion, fakeTimestamp, fakePackageJson } from '#src/testing/faker.ts';
 

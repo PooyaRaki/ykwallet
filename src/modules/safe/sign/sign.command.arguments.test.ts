@@ -1,0 +1,87 @@
+import { expect, describe, test as it } from 'vitest';
+import { transactionJson } from '#src/testing/safe-tx-fixture.ts';
+import type { SafeTxFixture } from '#src/testing/testing.types.ts';
+import { SIGN_MESSAGES } from '#src/modules/safe/sign/sign.messages.ts';
+import { parseCliArguments } from '#src/modules/safe/sign/sign.command.ts';
+import { fakeHash, fakeAddress, fakeChainId, fakeSafeTxFixture } from '#src/testing/faker.ts';
+
+const fixture: SafeTxFixture = fakeSafeTxFixture();
+
+const json = JSON.stringify(transactionJson(fixture));
+const checksummed = fakeAddress();
+/** The checksummed address with its first lower-case letter upper-cased, which breaks the checksum. */
+const badChecksum = checksummed.replace(/[a-f]/u, (letter) => letter.toUpperCase());
+
+describe('parseCliArguments, offline flow', () => {
+  it('reads the transaction JSON with no options', () => {
+    expect(parseCliArguments([json])).toEqual({
+      source: { kind: 'json', json },
+      signer: undefined,
+      acceptOldFirmware: false,
+    });
+  });
+
+  it('reads --signer (checksummed or lower case) and the old-firmware override', () => {
+    expect(parseCliArguments([json, '--signer', checksummed, '--i-accept-old-firmware'])).toEqual({
+      source: { kind: 'json', json },
+      signer: checksummed,
+      acceptOldFirmware: true,
+    });
+    expect(parseCliArguments([`--signer=${checksummed.toLowerCase()}`, json]).signer).toBe(checksummed);
+  });
+
+  it('rejects a signer with a bad checksum or that is not an address', () => {
+    expect(() => parseCliArguments([json, '--signer', badChecksum])).toThrow('Invalid --signer');
+    expect(() => parseCliArguments([json, '--signer', '0x1234'])).toThrow('Invalid --signer');
+  });
+
+  it('rejects --chain-id, as the JSON carries its own chain', () => {
+    const chainId = String(fakeChainId());
+    expect(() => parseCliArguments([json, '--chain-id', chainId])).toThrow(
+      SIGN_MESSAGES.chainIdWithJson(SIGN_MESSAGES.usage),
+    );
+  });
+});
+
+describe('parseCliArguments, no transaction', () => {
+  it('asks how to give the transaction when none is given', () => {
+    expect(parseCliArguments([]).source).toEqual({ kind: 'ask' });
+  });
+
+  it('refuses --chain-id without a safeTxHash', () => {
+    expect(() => parseCliArguments(['--chain-id', String(fakeChainId())])).toThrow(
+      SIGN_MESSAGES.chainIdWithJson(SIGN_MESSAGES.usage),
+    );
+  });
+});
+
+describe('parseCliArguments, online flow', () => {
+  it('reads a safeTxHash and its chain as a transaction to fetch', () => {
+    const safeTxHash = fakeHash();
+    const chainId = fakeChainId();
+    expect(parseCliArguments([safeTxHash, '--chain-id', String(chainId)]).source).toEqual({
+      kind: 'service',
+      request: { safeTxHash, chainId },
+    });
+  });
+
+  it('rejects a safeTxHash without --chain-id', () => {
+    expect(() => parseCliArguments([fakeHash()])).toThrow(SIGN_MESSAGES.noChainId(SIGN_MESSAGES.usage));
+  });
+
+  it.each(['0', '-1', '1.5', 'mainnet'])('rejects the chain id %s', (chainId) => {
+    expect(() => parseCliArguments([fakeHash(), `--chain-id=${chainId}`])).toThrow('Invalid --chain-id');
+  });
+});
+
+describe('parseCliArguments, malformed arguments', () => {
+  it.each([
+    ['an empty argument', ['']],
+    ['two arguments', [json, json]],
+    ['an unknown option', [json, '--force']],
+    ['a value for a boolean option', [json, '--i-accept-old-firmware=yes']],
+    ['a missing option value', [json, '--signer']],
+  ])('rejects %s, showing the usage', (_name, args) => {
+    expect(() => parseCliArguments(args)).toThrow(SIGN_MESSAGES.usage);
+  });
+});

@@ -1,10 +1,10 @@
 import { faker } from '@faker-js/faker';
 import { fakeAddress } from '#src/testing/faker.ts';
 import { testAbi } from '#src/testing/testing.constants.ts';
-import type { SigningRequest } from '#src/modules/sign/safe/safe.types.ts';
-import { MULTISEND_DEPLOYMENTS } from '#src/modules/sign/safe/safe.constants.ts';
-import { parseSigningRequest } from '#src/modules/sign/safe/safe-transaction.ts';
-import { describeTransaction } from '#src/modules/sign/safe/transaction-display.ts';
+import type { SigningRequest } from '#src/modules/safe/sign/safe/safe.types.ts';
+import { MULTISEND_DEPLOYMENTS } from '#src/modules/safe/sign/safe/safe.constants.ts';
+import { parseSigningRequest } from '#src/modules/safe/sign/safe/safe-transaction.ts';
+import { describeTransaction } from '#src/modules/safe/sign/safe/transaction-display.ts';
 import type { SafeTxFixture, TransactionJson, PackableTransaction } from '#src/testing/testing.types.ts';
 import {
   concat,
