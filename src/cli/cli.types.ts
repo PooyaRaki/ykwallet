@@ -1,5 +1,6 @@
+import type { Route } from '#src/core/router/router.types.ts';
 import type { Version } from '#src/shared/version/version.types.ts';
-import type { CliCommand, TextOutput } from '#src/core/terminal/terminal.types.ts';
+import type { TextOutput } from '#src/core/terminal/terminal.types.ts';
 
 /** The running Node.js and the oldest one the package supports. */
 export interface NodeVersions {
@@ -13,36 +14,22 @@ export interface NodeVersions {
 export interface CliDependencies {
   /** The arguments after the script name. */
   readonly args: readonly string[];
-  /** The package version, for `--version`. */
-  readonly version: string;
-  /** Where help and the version go. */
-  readonly stdout: TextOutput;
-  /** Where errors go. */
+  /** Where an unknown word or a misplaced help flag is reported. */
   readonly stderr: TextOutput;
-  /** The subcommands, in the order the overview lists them. */
-  readonly commands: readonly CliCommand[];
-}
-
-/** A subcommand as the overview lists it. */
-export interface CommandSummary {
-  /** What the user types after `ykwallet`. */
-  readonly name: string;
-  /** One line on what it does. */
-  readonly summary: string;
+  /** The top-level routes; one of them is the help route. */
+  readonly routes: readonly Route[];
 }
 
 /** What the CLI module is built from. */
 export interface CliModuleDependencies {
-  /** The parsed `package.json`: its `version` for `--version`, its `engines.node` for the oldest supported Node.js. */
+  /** The parsed `package.json`: its `engines.node` names the oldest supported Node.js. */
   readonly packageJson: unknown;
   /** The running Node.js version (`process.versions.node`). */
   readonly nodeVersion: string;
-  /** Where help and the version go. */
-  readonly stdout: TextOutput;
   /** Where errors go. */
   readonly stderr: TextOutput;
-  /** The subcommands, in the order the overview lists them. */
-  readonly commands: readonly CliCommand[];
+  /** The top-level routes; one of them is the help route. */
+  readonly routes: readonly Route[];
 }
 
 /** The `ykwallet` command line, ready to run. */

@@ -1,19 +1,20 @@
+import { readArguments } from '#src/core/router/read-arguments.ts';
+import { parseArguments } from '#src/core/router/parse-arguments.ts';
 import { proveAddress } from '#src/modules/address/address.service.ts';
-import { ADDRESS_MESSAGES } from '#src/modules/address/address.messages.ts';
+import { addressArgumentsSchema } from '#src/modules/address/address.schemas.ts';
 import { runCommand, withRawTerminal } from '#src/core/terminal/command-runner.ts';
 import type { AddressModuleDependencies } from '#src/modules/address/address.types.ts';
+import { ADDRESS_PATH, ADDRESS_OPTIONS } from '#src/modules/address/address.constants.ts';
 
 /**
- * Refuses any argument: the command takes none (the router answers `-h` and `--help` before it runs).
+ * Validates the arguments of `ykwallet address`: there must be none.
  *
- * @param {readonly string[]} args - Arguments after `address`.
+ * @param {readonly string[]} args - The arguments after `address`.
  *
- * @throws {Error} If any argument was given (the message includes the usage line).
+ * @throws {Error} For any positional or option.
  */
-function refuseArguments(args: readonly string[]): void {
-  if (args.length > 0) {
-    throw new Error(ADDRESS_MESSAGES.noArguments(ADDRESS_MESSAGES.usage));
-  }
+export function parseAddressArguments(args: readonly string[]): void {
+  parseArguments(addressArgumentsSchema, readArguments(args, ADDRESS_OPTIONS, ADDRESS_PATH));
 }
 
 /**
@@ -27,7 +28,7 @@ function refuseArguments(args: readonly string[]): void {
  */
 export async function runAddressCommand(args: readonly string[], deps: AddressModuleDependencies): Promise<number> {
   return await runCommand(deps.stderr, async () => {
-    refuseArguments(args);
+    parseAddressArguments(args);
     const address = await withRawTerminal(deps, (phase) => proveAddress(phase, deps));
     deps.stdout.write(`${address}\n`);
   });

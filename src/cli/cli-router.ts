@@ -1,90 +1,74 @@
-import { CLI_MESSAGES } from '#src/cli/cli.messages.ts';
+import { findHelpRoute } from '#src/cli/help-route.ts';
 import type { CliDependencies } from '#src/cli/cli.types.ts';
-import { EXIT_CODE } from '#src/core/terminal/terminal.constants.ts';
+import { unknownWord } from '#src/core/router/unknown-word.ts';
+import { resolveRoute } from '#src/core/router/resolve-route.ts';
+import type { CommandRoute } from '#src/core/router/router.types.ts';
 import { reportFailure } from '#src/core/terminal/report-failure.ts';
-import type { CliCommand, TextOutput } from '#src/core/terminal/terminal.types.ts';
-import { HELP_FLAGS, HELP_COMMAND, VERSION_FLAGS } from '#src/cli/cli.constants.ts';
+import { ROUTER_MESSAGES } from '#src/core/router/router.messages.ts';
 
 /**
- * Prints help or the version on stdout.
+ * Routes words that hold no help flag: an unknown word is refused, nothing or a group alone gets its help, and a
+ * command runs with the words after its path.
  *
- * @param {TextOutput} stdout - Where the text goes.
- * @param {string} text - The text, without its final newline.
+ * @param {CliDependencies} deps - The words, stderr and the routes.
+ * @param {CommandRoute} help - The help route.
  *
- * @returns {number} 0: printing help is a success.
+ * @returns {Promise<number>} The command's exit code, help's, or 1 for an unknown word.
  */
-function print(stdout: TextOutput, text: string): number {
-  stdout.write(`${text}\n`);
-  return EXIT_CODE.SUCCESS;
-}
-
-/**
- * Refuses an argument that names no command, with one `Error:` line on stderr.
- *
- * @param {TextOutput} stderr - Where the error goes.
- * @param {string} name - The argument, as typed.
- *
- * @returns {number} 1.
- */
-function refuseCommand(stderr: TextOutput, name: string): number {
-  return reportFailure(new Error(CLI_MESSAGES.unknownCommand(name)), stderr);
-}
-
-/**
- * Finds a command by the name the user typed.
- *
- * @param {readonly CliCommand[]} commands - The known commands.
- * @param {string} name - The typed name.
- *
- * @returns {CliCommand | undefined} The command, or `undefined` when no command has that name.
- */
-function findCommand(commands: readonly CliCommand[], name: string): CliCommand | undefined {
-  return commands.find((command) => command.name === name);
-}
-
-/**
- * Answers `ykwallet help [name]`: the overview without a name, that command's help with one.
- *
- * @param {CliDependencies} deps - The arguments, the outputs and the commands.
- * @param {string | undefined} name - The command name after `help`, if any.
- *
- * @returns {number} 0 for help, 1 for an unknown name.
- */
-function answerHelp(deps: CliDependencies, name: string | undefined): number {
-  if (name === undefined) {
-    return print(deps.stdout, CLI_MESSAGES.overview(deps.commands));
+async function routeWords(deps: CliDependencies, help: CommandRoute): Promise<number> {
+  const match = resolveRoute(deps.routes, deps.args);
+  if (match.kind === 'unknown') {
+    return reportFailure(unknownWord(match.word, match.path), deps.stderr);
   }
-  const command = findCommand(deps.commands, name);
-  return command === undefined ? refuseCommand(deps.stderr, name) : print(deps.stdout, command.help);
+  if (match.route === undefined || match.route.kind === 'group') {
+    return await help.run(match.path);
+  }
+  return await match.route.run(match.rest);
 }
 
 /**
- * Routes the `ykwallet` command line: help, the version, or one subcommand. Help and the version go to stdout; an
- * unknown command, or an option where the command belongs, is one `Error:` line on stderr. A `-h` or `--help`
- * anywhere after a command name prints that command's help instead of running it, so the commands never see it.
+ * Routes words that hold a help flag. Help runs only when the flag is the last word, given once, straight after a
+ * valid path; any other word is refused, and a command's own arguments are checked first so a bad one is reported as
+ * itself.
  *
- * @param {CliDependencies} deps - The arguments, the version, the outputs and the commands.
+ * @param {CliDependencies} deps - The words, stderr and the routes.
+ * @param {CommandRoute} help - The help route.
+ * @param {number} first - The index of the first help flag in the words.
  *
- * @returns {Promise<number>} The exit code: the command's own, 0 for help and the version, 1 for an unknown command.
+ * @returns {Promise<number>} Help's exit code, or 1 for any refusal.
+ */
+async function routeHelp(deps: CliDependencies, help: CommandRoute, first: number): Promise<number> {
+  const flag = deps.args[first] ?? '';
+  const match = resolveRoute(deps.routes, deps.args.slice(0, first));
+  if (match.kind === 'unknown') {
+    return reportFailure(unknownWord(match.word, match.path), deps.stderr);
+  }
+  const alone = new Error(ROUTER_MESSAGES.helpAlone(flag, match.path));
+  if (match.route?.kind === 'command' && match.rest.length > 0) {
+    try {
+      match.route.check(match.rest);
+    } catch (error) {
+      return reportFailure(error, deps.stderr);
+    }
+    return reportFailure(alone, deps.stderr);
+  }
+  if (match.rest.length > 0 || first !== deps.args.length - 1) {
+    return reportFailure(alone, deps.stderr);
+  }
+  return await help.run(match.path);
+}
+
+/**
+ * Routes the `ykwallet` command line down the route tree. Every word is checked: an unknown command or option is one
+ * `Error:` line naming it and pointing to the `--help` of its level, and a help flag never hides a bad word.
+ *
+ * @param {CliDependencies} deps - The words after the script name, stderr and the top-level routes.
+ *
+ * @returns {Promise<number>} The exit code: the command's own, help's, or 1 for a refusal.
+ * @throws {Error} If the routes hold no help route.
  */
 export async function runCli(deps: CliDependencies): Promise<number> {
-  const [first, ...rest] = deps.args;
-  if (first === undefined || HELP_FLAGS.has(first)) {
-    return answerHelp(deps, undefined);
-  }
-  if (first === HELP_COMMAND) {
-    const [name] = rest;
-    return answerHelp(deps, name === undefined || HELP_FLAGS.has(name) ? undefined : name);
-  }
-  if (VERSION_FLAGS.has(first)) {
-    return print(deps.stdout, deps.version);
-  }
-  const command = findCommand(deps.commands, first);
-  if (command === undefined) {
-    return refuseCommand(deps.stderr, first);
-  }
-  if (rest.some((arg) => HELP_FLAGS.has(arg))) {
-    return print(deps.stdout, command.help);
-  }
-  return await command.run(rest);
+  const help = findHelpRoute(deps.routes);
+  const first = deps.args.findIndex((arg) => help.names.includes(arg));
+  return first === -1 ? await routeWords(deps, help) : await routeHelp(deps, help, first);
 }

@@ -46,7 +46,7 @@ export const safeVersionSchema: z.ZodType<string, unknown> = z
   })
   .transform(({ version }) => version.replace(L2_VERSION_SUFFIX, ''));
 
-/** An owner signature as `ykwallet sign` prints it: 65 bytes, `v` 27 or 28; lower-cased. */
+/** An owner signature as `ykwallet safe sign` prints it: 65 bytes, `v` 27 or 28; lower-cased. */
 export const signatureSchema: z.ZodType<Hex, unknown> = z
   .templateLiteral(['0x', z.string().regex(SIGNATURE_DIGITS_PATTERN)], { message: SAFE_API_MESSAGES.signatureFormat })
   .transform(lowerCaseHex);

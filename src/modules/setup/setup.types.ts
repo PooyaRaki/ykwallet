@@ -2,6 +2,7 @@ import type { Address } from 'viem';
 import type { DerivedKey } from '#src/core/crypto/crypto.types.ts';
 import type { KdfParameters } from '#src/core/openpgp/openpgp.types.ts';
 import type { RandomBytes } from '#src/shared/secrets/secrets.types.ts';
+import type { ArgumentsCheck, CommandHandler } from '#src/core/router/router.types.ts';
 import type { YubiKeyModule, SelectableYubiKey } from '#src/core/yubikey/yubikey.types.ts';
 import type { CommandIo, TerminalIo, SignalHandlers } from '#src/core/terminal/terminal.types.ts';
 
@@ -175,7 +176,7 @@ export interface SetupSessionContext {
 export interface SetupCheck {
   /** Name of the first chosen setting that reads back off (e.g. `touch policy`), or `undefined` when all are on. */
   readonly settingOff: string | undefined;
-  /** The `ykwallet sign` policy violations the card has now (settings left off, or not written). */
+  /** The `ykwallet safe sign` policy violations the card has now (settings left off, or not written). */
   readonly policyGaps: readonly string[];
 }
 
@@ -197,3 +198,11 @@ export type AdminPinEntry =
   | { readonly kind: 'verified'; readonly adminPin: Buffer }
   /** `warned` is `true` only when the try that blocked it was the one shown with the final-try warning. */
   | { readonly kind: 'blocked'; readonly warned: boolean };
+
+/** The `setup` module: its command, as its route registers it. */
+export interface SetupModule {
+  /** Runs the command with the arguments after its path. */
+  readonly run: CommandHandler;
+  /** Validates those arguments without running the command. */
+  readonly check: ArgumentsCheck;
+}

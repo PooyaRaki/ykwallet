@@ -125,7 +125,7 @@ export async function loadOnlineConfig(config: ConfigModule): Promise<AppConfig>
  * @param {UpstreamDependencies} deps - The configuration, the network and the terminal.
  * @param {TransactionRequest} request - The safeTxHash and the chain.
  *
- * @returns {Promise<TransactionJson>} The transaction JSON for `ykwallet sign`.
+ * @returns {Promise<TransactionJson>} The transaction JSON for `ykwallet safe sign`.
  * @throws {Error} In offline mode, without a service and a terminal, or if the transaction cannot be fetched or is
  * refused.
  */

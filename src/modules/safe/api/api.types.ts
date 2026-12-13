@@ -23,7 +23,7 @@ export interface TransactionRequest {
 export interface SignatureRequest {
   /** The transaction the signature confirms, lower-case. */
   readonly safeTxHash: Hex;
-  /** A 65-byte owner signature (`r‖s‖v`, `v` 27 or 28), as `ykwallet sign` prints it, lower-case. */
+  /** A 65-byte owner signature (`r‖s‖v`, `v` 27 or 28), as `ykwallet safe sign` prints it, lower-case. */
   readonly signature: Hex;
 }
 
@@ -46,7 +46,7 @@ export interface ServiceTransaction {
   readonly isExecuted: boolean;
 }
 
-/** The transaction JSON `ykwallet sign` takes (see docs/transaction-json.md), in its field order. */
+/** The transaction JSON `ykwallet safe sign` takes (see docs/transaction-json.md), in its field order. */
 export interface TransactionJson {
   readonly safeAddress: Address;
   readonly chainId: number;

@@ -1,10 +1,14 @@
 // The `ykwallet setup` command. Read `runSetupCommand` (at the bottom) first: it lists the whole flow, step by step.
 import { drawBox } from '#src/core/terminal/layout.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
+import { readArguments } from '#src/core/router/read-arguments.ts';
 import { setUpYubiKey } from '#src/modules/setup/setup.service.ts';
+import { parseArguments } from '#src/core/router/parse-arguments.ts';
 import type { CommandIo } from '#src/core/terminal/terminal.types.ts';
 import { SETUP_MESSAGES } from '#src/modules/setup/setup.messages.ts';
 import { writeLine, painterFor } from '#src/core/terminal/painter.ts';
+import { setupArgumentsSchema } from '#src/modules/setup/setup.schemas.ts';
+import { SETUP_PATH, SETUP_OPTIONS } from '#src/modules/setup/setup.constants.ts';
 import { runCommand, withRawTerminal } from '#src/core/terminal/command-runner.ts';
 import type { SetupResult, SetupModuleDependencies } from '#src/modules/setup/setup.types.ts';
 
@@ -58,8 +62,19 @@ function reportResult(result: SetupResult, deps: CommandIo): void {
 }
 
 /**
+ * Validates the arguments of `ykwallet setup`: there must be none.
+ *
+ * @param {readonly string[]} args - The arguments after `setup`.
+ *
+ * @throws {Error} For any positional or option.
+ */
+export function parseSetupArguments(args: readonly string[]): void {
+  parseArguments(setupArgumentsSchema, readArguments(args, SETUP_OPTIONS, SETUP_PATH));
+}
+
+/**
  * The `ykwallet setup` command: refuses any argument and a redirected stderr, runs {@link setUpYubiKey} with the
- * terminal in raw mode, then prints the address to stdout, and on stderr the Safe owner note and any `ykwallet sign`
+ * terminal in raw mode, then prints the address to stdout, and on stderr the Safe owner note and any `ykwallet safe sign`
  * policy item still off. If a write after the key step failed, or a chosen setting reads back off, an `Error:` line
  * names it instead of the note, and the exit code is 1. Prompts, progress and errors go to stderr.
  *
@@ -70,9 +85,7 @@ function reportResult(result: SetupResult, deps: CommandIo): void {
  */
 export async function runSetupCommand(args: readonly string[], deps: SetupModuleDependencies): Promise<number> {
   return await runCommand(deps.stderr, async () => {
-    if (args.length > 0) {
-      throw new Error(SETUP_MESSAGES.usage);
-    }
+    parseSetupArguments(args);
     if (deps.stderr.isTTY !== true) {
       throw new Error(SETUP_MESSAGES.stderrRedirected);
     }

@@ -4,6 +4,7 @@ import type { ConfigModule } from '#src/core/config/config.types.ts';
 import type { CommandIo } from '#src/core/terminal/terminal.types.ts';
 import type { YubiKeyModule } from '#src/core/yubikey/yubikey.types.ts';
 import type { TransactionRequest } from '#src/modules/safe/api/api.types.ts';
+import type { ArgumentsCheck, CommandHandler } from '#src/core/router/router.types.ts';
 
 /** Where the transaction to sign comes from. */
 export type TransactionSource =
@@ -42,4 +43,12 @@ export interface SignModuleDependencies extends CommandIo {
   /** Where the Safe services are, and the API key. */
   readonly config: ConfigModule;
   readonly http: HttpFetch;
+}
+
+/** The `sign` module: its command, as its route registers it. */
+export interface SignModule {
+  /** Runs the command with the arguments after its path. */
+  readonly run: CommandHandler;
+  /** Validates those arguments without running the command. */
+  readonly check: ArgumentsCheck;
 }

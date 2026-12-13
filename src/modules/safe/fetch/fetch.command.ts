@@ -1,12 +1,10 @@
-import { parseArgs } from 'node:util';
-import { errorMessage } from '#src/shared/text/error-message.ts';
-import { parseWith } from '#src/shared/validation/validation.ts';
-import { hash32Schema } from '#src/core/crypto/crypto.schemas.ts';
-import { chainIdSchema } from '#src/core/config/config.schemas.ts';
-import { FETCH_MESSAGES } from '#src/modules/safe/fetch/fetch.messages.ts';
+import { readArguments } from '#src/core/router/read-arguments.ts';
+import { parseArguments } from '#src/core/router/parse-arguments.ts';
 import type { TransactionRequest } from '#src/modules/safe/api/api.types.ts';
+import { fetchArgumentsSchema } from '#src/modules/safe/fetch/fetch.schemas.ts';
 import { fetchPendingTransaction } from '#src/modules/safe/fetch/fetch.service.ts';
 import type { FetchModuleDependencies } from '#src/modules/safe/fetch/fetch.types.ts';
+import { FETCH_PATH, FETCH_OPTIONS } from '#src/modules/safe/fetch/fetch.constants.ts';
 import { runCommand, withPromptsIfTerminal } from '#src/core/terminal/command-runner.ts';
 
 /**
@@ -18,33 +16,11 @@ import { runCommand, withPromptsIfTerminal } from '#src/core/terminal/command-ru
  * @throws {Error} If the arguments are malformed (the message includes the usage line).
  */
 export function parseFetchArguments(args: readonly string[]): TransactionRequest {
-  let parsed: { values: { 'chain-id'?: string | undefined }; positionals: string[] };
-  try {
-    parsed = parseArgs({
-      args: [...args],
-      strict: true,
-      allowPositionals: true,
-      options: { 'chain-id': { type: 'string' } },
-    });
-  } catch (error) {
-    throw new Error(FETCH_MESSAGES.badOption(errorMessage(error), FETCH_MESSAGES.usage), { cause: error });
-  }
-  const [safeTxHash, ...extra] = parsed.positionals;
-  if (safeTxHash === undefined || extra.length > 0) {
-    throw new Error(FETCH_MESSAGES.oneHash(FETCH_MESSAGES.usage));
-  }
-  const chainId = parsed.values['chain-id'];
-  if (chainId === undefined) {
-    throw new Error(FETCH_MESSAGES.noChainId(FETCH_MESSAGES.usage));
-  }
-  return {
-    safeTxHash: parseWith(hash32Schema, safeTxHash, 'safeTxHash'),
-    chainId: parseWith(chainIdSchema, chainId, '--chain-id'),
-  };
+  return parseArguments(fetchArgumentsSchema, readArguments(args, FETCH_OPTIONS, FETCH_PATH));
 }
 
 /**
- * The `ykwallet fetch` command: parses the arguments, runs {@link fetchPendingTransaction}, and prints the transaction
+ * The `ykwallet safe fetch` command: parses the arguments, runs {@link fetchPendingTransaction}, and prints the transaction
  * JSON on one line to stdout. It needs no card. On a terminal it asks for a missing Transaction Service; without one
  * (a script) that is an error. An error is one `Error: …` line on stderr.
  *

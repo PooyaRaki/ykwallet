@@ -60,7 +60,7 @@ function findMultiSendDeployment(address: Address): MultiSendDeployment | undefi
 }
 
 // A DELEGATECALL runs the target's code as the Safe, with the Safe's storage and funds: whatever the calldata looks like,
-// the target decides what happens, so decoding the calldata says nothing. `ykwallet sign` therefore lets a Safe
+// the target decides what happens, so decoding the calldata says nothing. `ykwallet safe sign` therefore lets a Safe
 // DELEGATECALL only the published MultiSend contracts, with a batch of plain calls it can show one by one.
 
 /**

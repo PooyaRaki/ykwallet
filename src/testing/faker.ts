@@ -373,7 +373,7 @@ export function fakeUnhostedChainId(): number {
 }
 
 /**
- * A random owner signature as `ykwallet sign` prints it.
+ * A random owner signature as `ykwallet safe sign` prints it.
  *
  * @returns {Hex} `0x`, 64 random bytes, then `v` 27 or 28; lower-case.
  */

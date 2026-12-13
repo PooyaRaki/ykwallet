@@ -10,7 +10,7 @@ const EN = {
     '\n' +
     'Prints the signer address of a YubiKey once the card has proven it holds the key: after the user PIN, it signs\n' +
     'a random challenge (touch the key when asked), and the signature must recover to the address. Nothing else is\n' +
-    'signed. A card that breaks the card policy, as ykwallet sign applies it, is refused (no old-firmware override).\n' +
+    'signed. A card that breaks the card policy, as ykwallet safe sign applies it, is refused (no old-firmware override).\n' +
     '\n' +
     'Options:\n' +
     '  -h, --help   Show this help',

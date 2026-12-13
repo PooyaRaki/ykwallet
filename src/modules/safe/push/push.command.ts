@@ -1,14 +1,13 @@
-import { parseArgs } from 'node:util';
 import { writeLine } from '#src/core/terminal/painter.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
-import { errorMessage } from '#src/shared/text/error-message.ts';
-import { parseWith } from '#src/shared/validation/validation.ts';
-import { hash32Schema } from '#src/core/crypto/crypto.schemas.ts';
+import { readArguments } from '#src/core/router/read-arguments.ts';
+import { parseArguments } from '#src/core/router/parse-arguments.ts';
 import { pushSignature } from '#src/modules/safe/push/push.service.ts';
-import { signatureSchema } from '#src/modules/safe/api/api.schemas.ts';
 import { PUSH_MESSAGES } from '#src/modules/safe/push/push.messages.ts';
 import type { SignatureRequest } from '#src/modules/safe/api/api.types.ts';
+import { pushArgumentsSchema } from '#src/modules/safe/push/push.schemas.ts';
 import type { PushModuleDependencies } from '#src/modules/safe/push/push.types.ts';
+import { PUSH_PATH, PUSH_OPTIONS } from '#src/modules/safe/push/push.constants.ts';
 import { runCommand, withPromptsIfTerminal } from '#src/core/terminal/command-runner.ts';
 
 /**
@@ -20,24 +19,11 @@ import { runCommand, withPromptsIfTerminal } from '#src/core/terminal/command-ru
  * @throws {Error} If the arguments are malformed (the message includes the usage line).
  */
 export function parsePushArguments(args: readonly string[]): SignatureRequest {
-  let positionals: string[];
-  try {
-    ({ positionals } = parseArgs({ args: [...args], strict: true, allowPositionals: true, options: {} }));
-  } catch (error) {
-    throw new Error(PUSH_MESSAGES.badOption(errorMessage(error), PUSH_MESSAGES.usage), { cause: error });
-  }
-  const [safeTxHash, signature, ...extra] = positionals;
-  if (safeTxHash === undefined || signature === undefined || extra.length > 0) {
-    throw new Error(PUSH_MESSAGES.twoArguments(PUSH_MESSAGES.usage));
-  }
-  return {
-    safeTxHash: parseWith(hash32Schema, safeTxHash, 'safeTxHash'),
-    signature: parseWith(signatureSchema, signature, 'signature'),
-  };
+  return parseArguments(pushArgumentsSchema, readArguments(args, PUSH_OPTIONS, PUSH_PATH));
 }
 
 /**
- * The `ykwallet push` command: parses the arguments, runs {@link pushSignature}, and names the owner whose signature was
+ * The `ykwallet safe push` command: parses the arguments, runs {@link pushSignature}, and names the owner whose signature was
  * added: its address alone on stdout, for a script, and a confirmation on stderr. It needs no card. On a terminal it asks for a missing Queue Service; without one (a script)
  * that is an error. An error is one `Error: …` line on stderr.
  *

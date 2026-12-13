@@ -9,10 +9,12 @@ import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import { derivePinVerifier } from '#src/core/openpgp/kdf.ts';
 import { allResetAndReleased } from '#src/testing/sign-run.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
+import { ROUTER_MESSAGES } from '#src/core/router/router.messages.ts';
+import { ADDRESS_PATH } from '#src/modules/address/address.constants.ts';
 import { YUBIKEY_MESSAGES } from '#src/core/yubikey/yubikey.messages.ts';
-import { fakePin, fakeBytes, fakeReaderName } from '#src/testing/faker.ts';
 import { ADDRESS_MESSAGES } from '#src/modules/address/address.messages.ts';
 import { errorLine, maskedPrompt, visiblePrompt } from '#src/testing/screen-text.ts';
+import { fakePin, fakeFlag, fakeBytes, fakeReaderName } from '#src/testing/faker.ts';
 
 const readerName = fakeReaderName();
 const pin = fakePin();
@@ -71,6 +73,16 @@ describe('runAddressCommand', () => {
     expect(stdout).toBe('');
     expect(stderr).toEndWith('Error: ykwallet address takes no arguments. Usage: ykwallet address\n');
     expect(terminal.rawModes).toEqual([]);
+    expect(contexts).toEqual([]);
+  });
+});
+
+describe('runAddressCommand option refusals', () => {
+  it('refuses an option, pointing to the help of address', async () => {
+    const flag = fakeFlag();
+    const { exitCode, stderr, contexts } = await runAddress([flag], [[]]);
+    expect(exitCode).toBe(1);
+    expect(stderr).toBe(errorLine(ROUTER_MESSAGES.unknownOption(flag, ADDRESS_PATH)));
     expect(contexts).toEqual([]);
   });
 });

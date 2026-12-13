@@ -1,9 +1,11 @@
 import { expect, describe, test as it } from 'vitest';
 import { transactionJson } from '#src/testing/safe-tx-fixture.ts';
 import type { SafeTxFixture } from '#src/testing/testing.types.ts';
+import { SIGN_PATH } from '#src/modules/safe/sign/sign.constants.ts';
+import { ROUTER_MESSAGES } from '#src/core/router/router.messages.ts';
 import { SIGN_MESSAGES } from '#src/modules/safe/sign/sign.messages.ts';
 import { parseCliArguments } from '#src/modules/safe/sign/sign.command.ts';
-import { fakeHash, fakeAddress, fakeChainId, fakeSafeTxFixture } from '#src/testing/faker.ts';
+import { fakeFlag, fakeHash, fakeWord, fakeAddress, fakeChainId, fakeSafeTxFixture } from '#src/testing/faker.ts';
 
 const fixture: SafeTxFixture = fakeSafeTxFixture();
 
@@ -78,10 +80,31 @@ describe('parseCliArguments, malformed arguments', () => {
   it.each([
     ['an empty argument', ['']],
     ['two arguments', [json, json]],
-    ['an unknown option', [json, '--force']],
-    ['a value for a boolean option', [json, '--i-accept-old-firmware=yes']],
-    ['a missing option value', [json, '--signer']],
   ])('rejects %s, showing the usage', (_name, args) => {
     expect(() => parseCliArguments(args)).toThrow(SIGN_MESSAGES.usage);
+  });
+
+  it('refuses an unknown option, pointing to the help of safe sign', () => {
+    const flag = fakeFlag();
+    expect(() => parseCliArguments([json, flag])).toThrow(ROUTER_MESSAGES.unknownOption(flag, SIGN_PATH));
+  });
+
+  it('refuses a value for the old-firmware override', () => {
+    expect(() => parseCliArguments([json, `--i-accept-old-firmware=${fakeWord()}`])).toThrow(
+      ROUTER_MESSAGES.unexpectedValue('--i-accept-old-firmware', SIGN_PATH),
+    );
+  });
+
+  it.each([
+    ['at the end', [json, '--signer']],
+    ['before another flag', [json, '--signer', '--i-accept-old-firmware']],
+  ])('refuses --signer without a value %s, never signing with the default key', (_name, args) => {
+    expect(() => parseCliArguments(args)).toThrow(ROUTER_MESSAGES.missingValue('--signer', SIGN_PATH));
+  });
+
+  it('refuses --signer given twice', () => {
+    expect(() => parseCliArguments([json, '--signer', fakeAddress(), '--signer', fakeAddress()])).toThrow(
+      ROUTER_MESSAGES.repeatedOption('--signer', SIGN_PATH),
+    );
   });
 });

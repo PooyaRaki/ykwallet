@@ -203,19 +203,19 @@ const EN = {
       'Check that this is the owner address your Safe already has. If it is not, a word or the passphrase differs: ' +
       'do not use this card.',
   },
-  /** Reminds of a `ykwallet sign` policy item the user chose to leave off; the item follows. */
-  policyReminder: (gap: string): string => `Still off, so ykwallet sign refuses this card until it is on: ${gap}`,
+  /** Reminds of a `ykwallet safe sign` policy item the user chose to leave off; the item follows. */
+  policyReminder: (gap: string): string => `Still off, so ykwallet safe sign refuses this card until it is on: ${gap}`,
   /** A write after the key failed: the step name, then what to do. */
   stoppedAfterKey: (step: string, advice: string): string =>
     `The key is on the card, but setup stopped at the ${step}; ${advice}`,
   /** A chosen setting reads back off after the write; its step name follows. */
   settingNotOn: (setting: string): string =>
     `The key is on the card, but the ${setting} is not on after writing it; check the card with gpg --card-status ` +
-    'before using it with ykwallet sign',
+    'before using it with ykwallet safe sign',
   /** What to do after each write that follows the key import or generation fails. */
   failedStepAdvice: {
     fingerprint:
-      'gpg and ykman may show the slot as empty or with the old fingerprint, though ykwallet sign can use the key; ' +
+      'gpg and ykman may show the slot as empty or with the old fingerprint, though ykwallet safe sign can use the key; ' +
       'run setup again only if you accept a new key and address',
     generationTime: 'this is cosmetic',
     touch: 'set it with ykman openpgp keys set-touch sig fixed',

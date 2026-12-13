@@ -1,186 +1,231 @@
 import { faker } from '@faker-js/faker';
 import { runCli } from '#src/cli/cli-router.ts';
-import { fakeAddress } from '#src/testing/faker.ts';
 import { expect, describe, test as it } from 'vitest';
-import { CLI_MESSAGES } from '#src/cli/cli.messages.ts';
 import { errorLine } from '#src/testing/screen-text.ts';
 import { FakeOutput } from '#src/testing/fake-output.ts';
-import type { CliCommand, CommandName } from '#src/core/terminal/terminal.types.ts';
+import { ROUTER_MESSAGES } from '#src/core/router/router.messages.ts';
+import type { Route, CommandRoute } from '#src/core/router/router.types.ts';
+import { fakeFlag, fakeWord, fakeGroupRoute, fakeCommandRoute } from '#src/testing/faker.ts';
 
-/** What one router run did: its exit code, what it wrote, and the arguments of each command run. */
-interface CliOutcome {
-  /** The exit code the router returned. */
-  readonly code: number;
-  /** Everything written to stdout. */
-  readonly stdout: string;
-  /** Everything written to stderr. */
-  readonly stderr: string;
-  /** The arguments of each run of `setup`, in order. */
-  readonly setupRuns: (readonly string[])[];
-  /** The arguments of each run of `sign`, in order. */
-  readonly signRuns: (readonly string[])[];
-}
-
-/** The router run, the inputs it was given, and what it did. */
-interface CliRun {
-  /** What the run did. */
-  readonly outcome: CliOutcome;
-  /** The commands it was given. */
-  readonly commands: readonly CliCommand[];
-  /** The version it was given. */
-  readonly version: string;
+/** A route that records the arguments of each run and resolves a fixed exit code. */
+interface RecordingRoute {
+  /** The route. */
+  readonly route: CommandRoute;
+  /** The arguments of each run, in order. */
+  readonly runs: (readonly string[])[];
+  /** What every run resolves. */
+  readonly exitCode: number;
 }
 
 /**
- * Builds a fake command that records each run's arguments and resolves a fixed exit code.
+ * Builds a recording command route.
  *
- * @param {CommandName} name - The command name.
- * @param {number} exitCode - What every run resolves.
- * @param {(readonly string[])[]} runs - Gets the arguments of each run.
+ * @param {Partial<CommandRoute>} [overrides] - Fields to replace, such as `names`, `help` or `check`.
  *
- * @returns {CliCommand} The command, with random summary and help.
+ * @returns {RecordingRoute} The route, its runs and its exit code.
  */
-function recordingCommand(name: CommandName, exitCode: number, runs: (readonly string[])[]): CliCommand {
-  return {
-    name,
-    summary: faker.lorem.sentence(),
-    help: faker.lorem.paragraph(),
+function recording(overrides: Partial<CommandRoute> = {}): RecordingRoute {
+  const runs: (readonly string[])[] = [];
+  const exitCode = faker.number.int({ min: 0, max: 255 });
+  const route = fakeCommandRoute({
+    ...overrides,
     run: (args: readonly string[]): Promise<number> => {
       runs.push(args);
       return Promise.resolve(exitCode);
     },
-  };
+  });
+  return { route, runs, exitCode };
+}
+
+/** A tree with random names: a help flag route, a version flag route, a command and a group holding a command. */
+interface Tree {
+  /** The help route: random flags, no help text. */
+  readonly help: RecordingRoute;
+  /** A help flag, as typed. */
+  readonly helpFlag: string;
+  /** The version route: random flags. */
+  readonly version: RecordingRoute;
+  /** A top-level command. */
+  readonly command: RecordingRoute;
+  /** The command inside the group. */
+  readonly child: RecordingRoute;
+  /** The group's name. */
+  readonly group: string;
+  /** The top-level routes. */
+  readonly routes: readonly Route[];
 }
 
 /**
- * Runs the router on fake commands and outputs.
+ * Builds a tree with random names, so nothing in the router can rely on a hard-coded flag.
  *
- * @param {readonly string[]} args - The command-line arguments, after the script name.
- * @param {number} [exitCode] - What the commands resolve; a random code when left out.
+ * @param {Partial<CommandRoute>} [childOverrides] - Fields to replace in the group's command.
  *
- * @returns {Promise<CliRun>} What the run did, with the commands and the version it was given.
+ * @returns {Tree} The tree.
  */
-async function runWith(args: readonly string[], exitCode?: number): Promise<CliRun> {
-  const stdout = new FakeOutput();
-  const stderr = new FakeOutput();
-  const setupRuns: (readonly string[])[] = [];
-  const signRuns: (readonly string[])[] = [];
-  const code = exitCode ?? faker.number.int({ min: 0, max: 255 });
-  const commands = [recordingCommand('setup', code, setupRuns), recordingCommand('sign', code, signRuns)];
-  const version = faker.system.semver();
-  const result = await runCli({ args, version, stdout, stderr, commands });
-  return {
-    outcome: { code: result, stdout: stdout.text, stderr: stderr.text, setupRuns, signRuns },
-    commands,
-    version,
-  };
-}
-
-/**
- * The outcome of a run that printed to stdout and ran no command.
- *
- * @param {string} text - The text printed, without its newline.
- *
- * @returns {CliOutcome} Exit code 0, the text on stdout, nothing else.
- */
-function printed(text: string): CliOutcome {
-  return { code: 0, stdout: `${text}\n`, stderr: '', setupRuns: [], signRuns: [] };
-}
-
-/**
- * The outcome of a run that refused its command name.
- *
- * @param {string} name - The name the error quotes.
- *
- * @returns {CliOutcome} Exit code 1, the `Error:` line on stderr, nothing else.
- */
-function refused(name: string): CliOutcome {
-  return { code: 1, stdout: '', stderr: errorLine(CLI_MESSAGES.unknownCommand(name)), setupRuns: [], signRuns: [] };
-}
-
-/**
- * The help a run was given for one command.
- *
- * @param {CliRun} run - A router run.
- * @param {CommandName} name - The command name.
- *
- * @returns {string} That command's help.
- */
-function helpOf(run: CliRun, name: CommandName): string {
-  return run.commands.find((command) => command.name === name)?.help ?? '';
-}
-
-/**
- * A name that is no command: a random word with a letter no command name ends with.
- *
- * @returns {string} The name.
- */
-function unknownName(): string {
-  return `${faker.lorem.word()}x`;
-}
-
-describe('runCli help and version', () => {
-  it.each([[[]], [['help']], [['-h']], [['--help']], [['help', '-h']], [['help', '--help']]])(
-    'prints the overview with no arguments, help, -h and --help, alone or after help (%j)',
-    async (args) => {
-      const run = await runWith(args);
-      expect(run.outcome).toEqual(printed(CLI_MESSAGES.overview(run.commands)));
+function tree(childOverrides: Partial<CommandRoute> = {}): Tree {
+  const helpFlag = fakeFlag();
+  const { kind, summary, check } = recording().route;
+  const runs: (readonly string[])[] = [];
+  const helpRoute: CommandRoute = {
+    kind,
+    names: [`-${fakeWord().charAt(0)}`, helpFlag],
+    summary,
+    check,
+    run: (args: readonly string[]): Promise<number> => {
+      runs.push(args);
+      return Promise.resolve(0);
     },
-  );
+  };
+  const help: RecordingRoute = { route: helpRoute, runs, exitCode: 0 };
+  const version = recording({ names: [fakeFlag()] });
+  const command = recording();
+  const child = recording(childOverrides);
+  const group = fakeGroupRoute([child.route]);
+  const [groupName = ''] = group.names;
+  return {
+    help,
+    helpFlag,
+    version,
+    command,
+    child,
+    group: groupName,
+    routes: [command.route, group, help.route, version.route],
+  };
+}
 
-  it('ends the overview with the line that it is not affiliated with Yubico or Safe', async () => {
-    const run = await runWith(['--help']);
-    expect(run.outcome.stdout).toEndWith(
-      '\n\nNot affiliated with or endorsed by Yubico or Safe Ecosystem Foundation.\n',
-    );
+/**
+ * The first name of a route.
+ *
+ * @param {RecordingRoute} recorded - The route.
+ *
+ * @returns {string} Its first name.
+ */
+function nameOf(recorded: RecordingRoute): string {
+  return recorded.route.names[0] ?? '';
+}
+
+/**
+ * Runs the router over a tree.
+ *
+ * @param {Tree} routes - The tree.
+ * @param {readonly string[]} args - The words typed after `ykwallet`.
+ *
+ * @returns {Promise<{ code: number; stderr: string }>} The exit code and what went to stderr.
+ */
+async function routeOver(routes: Tree, args: readonly string[]): Promise<{ code: number; stderr: string }> {
+  const stderr = new FakeOutput();
+  const code = await runCli({ args, stderr, routes: routes.routes });
+  return { code, stderr: stderr.text };
+}
+
+describe('runCli help', () => {
+  it('runs help with no path for no words, or a help flag alone', async () => {
+    const routes = tree();
+    await routeOver(routes, []);
+    await routeOver(routes, [routes.helpFlag]);
+    await routeOver(routes, [routes.help.route.names[0] ?? '']);
+    expect(routes.help.runs).toEqual([[], [], []]);
   });
 
-  it.each([[['-V']], [['--version']]])('prints the version for -V and --version (%j)', async (args) => {
-    const run = await runWith(args);
-    expect(run.outcome).toEqual(printed(run.version));
+  it('runs help with the group’s path for a group alone, or followed by a help flag', async () => {
+    const routes = tree();
+    await routeOver(routes, [routes.group]);
+    await routeOver(routes, [routes.group, routes.helpFlag]);
+    expect(routes.help.runs).toEqual([[routes.group], [routes.group]]);
   });
 
-  it.each(
-    (['sign', 'setup'] as const).flatMap((name) => [
-      [name, ['help', name]],
-      [name, [name, '--help']],
-      [name, [name, '-h']],
-      [name, [name, faker.lorem.word(), '--help']],
-    ]),
-  )('prints the command help for --help and -h without running it (%s, %j)', async (name, args) => {
-    const run = await runWith(args);
-    expect(run.outcome).toEqual(printed(helpOf(run, name)));
+  it('runs help with the command’s path for a help flag right after it, without running the command', async () => {
+    const routes = tree();
+    const path = [routes.group, nameOf(routes.child)];
+    expect((await routeOver(routes, [...path, routes.helpFlag])).code).toBe(0);
+    expect(routes.help.runs).toEqual([path]);
+    expect(routes.child.runs).toEqual([]);
+  });
+});
+
+describe('runCli help refusals', () => {
+  it('reports the command’s own error for a bad argument before a help flag', async () => {
+    const message = faker.lorem.sentence();
+    const routes = tree({
+      check: (): void => {
+        throw new Error(message);
+      },
+    });
+    const outcome = await routeOver(routes, [routes.group, nameOf(routes.child), fakeFlag(), routes.helpFlag]);
+    expect(outcome).toEqual({ code: 1, stderr: errorLine(message) });
+    expect(routes.help.runs).toEqual([]);
+    expect(routes.child.runs).toEqual([]);
+  });
+
+  it('refuses valid arguments before a help flag', async () => {
+    const routes = tree();
+    const path = [routes.group, nameOf(routes.child)];
+    const outcome = await routeOver(routes, [...path, fakeWord(), routes.helpFlag]);
+    expect(outcome).toEqual({ code: 1, stderr: errorLine(ROUTER_MESSAGES.helpAlone(routes.helpFlag, path)) });
+    expect(routes.help.runs).toEqual([]);
+    expect(routes.child.runs).toEqual([]);
+  });
+
+  it('refuses a help flag that is not last, or given twice', async () => {
+    const routes = tree();
+    expect(await routeOver(routes, [routes.helpFlag, routes.group])).toEqual({
+      code: 1,
+      stderr: errorLine(ROUTER_MESSAGES.helpAlone(routes.helpFlag, [])),
+    });
+    expect(await routeOver(routes, [routes.group, routes.helpFlag, routes.helpFlag])).toEqual({
+      code: 1,
+      stderr: errorLine(ROUTER_MESSAGES.helpAlone(routes.helpFlag, [routes.group])),
+    });
+    expect(routes.help.runs).toEqual([]);
+  });
+
+  it('refuses an unknown option inside a group even with a help flag', async () => {
+    const routes = tree();
+    expect(await routeOver(routes, [routes.group, '--foo', routes.helpFlag])).toEqual({
+      code: 1,
+      stderr: errorLine(ROUTER_MESSAGES.unknownOption('--foo', [routes.group])),
+    });
   });
 });
 
 describe('runCli commands', () => {
-  it.each(['sign', 'setup'] as const)(
-    'runs the command with the remaining arguments and returns its exit code (%s)',
-    async (name) => {
-      const rest = faker.helpers.multiple(() => faker.lorem.word(), { count: { min: 0, max: 3 } });
-      const exitCode = faker.number.int({ min: 0, max: 255 });
-      const run = await runWith([name, ...rest], exitCode);
-      expect(run.outcome).toEqual({
-        code: exitCode,
-        stdout: '',
-        stderr: '',
-        setupRuns: name === 'setup' ? [rest] : [],
-        signRuns: name === 'sign' ? [rest] : [],
-      });
-    },
-  );
-
-  it('refuses an unknown command', async () => {
-    const name = unknownName();
-    expect((await runWith([name, faker.lorem.word()])).outcome).toEqual(refused(name));
+  it('runs version for each of its names', async () => {
+    const routes = tree();
+    for (const name of routes.version.route.names) {
+      expect((await routeOver(routes, [name])).code).toBe(routes.version.exitCode);
+    }
+    expect(routes.version.runs).toEqual(routes.version.route.names.map(() => []));
   });
 
-  it('refuses help for an unknown command', async () => {
-    const name = unknownName();
-    expect((await runWith(['help', name])).outcome).toEqual(refused(name));
+  it('runs a command in a group with the words left over and returns its exit code', async () => {
+    const routes = tree();
+    const rest = faker.helpers.multiple(fakeWord, { count: { min: 0, max: 3 } });
+    expect(await routeOver(routes, [routes.group, nameOf(routes.child), ...rest])).toEqual({
+      code: routes.child.exitCode,
+      stderr: '',
+    });
+    expect(routes.child.runs).toEqual([rest]);
   });
 
-  it('refuses an option in place of a command', async () => {
-    expect((await runWith(['--signer', fakeAddress()])).outcome).toEqual(refused('--signer'));
+  it('refuses an unknown command and an unknown option at the top, with the top hint', async () => {
+    const routes = tree();
+    const word = fakeWord();
+    expect(await routeOver(routes, [word])).toEqual({
+      code: 1,
+      stderr: errorLine(ROUTER_MESSAGES.unknownCommand(word, [])),
+    });
+    expect(await routeOver(routes, ['--signer'])).toEqual({
+      code: 1,
+      stderr: errorLine(ROUTER_MESSAGES.unknownOption('--signer', [])),
+    });
+  });
+
+  it('refuses the version flag inside a group', async () => {
+    const routes = tree();
+    const [flag = ''] = routes.version.route.names;
+    expect(await routeOver(routes, [routes.group, flag])).toEqual({
+      code: 1,
+      stderr: errorLine(ROUTER_MESSAGES.unknownOption(flag, [routes.group])),
+    });
   });
 });

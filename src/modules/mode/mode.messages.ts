@@ -11,16 +11,15 @@ const EN = {
     'Shows or switches whether ykwallet may contact the Safe services. Without an argument, it shows the mode.\n' +
     '\n' +
     '  offline   The default. Nothing is sent over the network: sign the transaction JSON you built, and carry\n' +
-    '            the signature over yourself. ykwallet fetch, ykwallet push and signing by safeTxHash are refused.\n' +
-    '  online    ykwallet fetch, ykwallet push and ykwallet sign <safeTxHash> use the Safe services. A service that is\n' +
-    '            not set yet is asked for the first time a command needs it.\n' +
+    '            the signature over yourself. ykwallet safe fetch, ykwallet safe push and signing by safeTxHash\n' +
+    '            are refused.\n' +
+    '  online    ykwallet safe fetch, ykwallet safe push and ykwallet safe sign <safeTxHash> use the Safe\n' +
+    '            services. A service that is not set yet is asked for the first time a command needs it.\n' +
     '\n' +
     'The mode is kept in ~/.config/ykwallet/config.json (see docs/services.md).\n' +
     '\n' +
     'Options:\n' +
     '  -h, --help   Show this help',
-  /** An argument error from `parseArgs`, then the usage line. */
-  badOption: (reason: string, usage: string): string => `${reason}. ${usage}`,
   /** More than one argument; the usage line follows. */
   oneMode: (usage: string): string => `Expected at most one mode. ${usage}`,
   /** The mode is offline. */

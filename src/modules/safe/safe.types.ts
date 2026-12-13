@@ -1,7 +1,10 @@
 import type { HttpFetch } from '#src/shared/http/http.types.ts';
 import type { ConfigModule } from '#src/core/config/config.types.ts';
+import type { CommandIo } from '#src/core/terminal/terminal.types.ts';
+import type { PushModule } from '#src/modules/safe/push/push.types.ts';
+import type { SignModule } from '#src/modules/safe/sign/sign.types.ts';
 import type { YubiKeyModule } from '#src/core/yubikey/yubikey.types.ts';
-import type { CommandIo, CliCommand } from '#src/core/terminal/terminal.types.ts';
+import type { FetchModule } from '#src/modules/safe/fetch/fetch.types.ts';
 
 /** What the Safe module needs: what its fetch, sign and push commands need together. */
 export interface SafeModuleDependencies extends CommandIo {
@@ -16,9 +19,9 @@ export interface SafeModuleDependencies extends CommandIo {
 /** The Safe module: its three commands. */
 export interface SafeModule {
   /** `fetch`: a pending transaction from the Transaction Service. */
-  readonly fetch: CliCommand;
+  readonly fetch: FetchModule;
   /** `sign`: a Safe transaction signed with a YubiKey. */
-  readonly sign: CliCommand;
+  readonly sign: SignModule;
   /** `push`: a signature added to a pending transaction. */
-  readonly push: CliCommand;
+  readonly push: PushModule;
 }

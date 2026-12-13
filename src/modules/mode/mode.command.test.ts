@@ -1,14 +1,18 @@
 import { faker } from '@faker-js/faker';
+import { fakeFlag } from '#src/testing/faker.ts';
 import { expect, describe, test as it } from 'vitest';
 import { fakeServiceUrl } from '#src/testing/faker.ts';
 import { errorLine } from '#src/testing/screen-text.ts';
 import { FakeOutput } from '#src/testing/fake-output.ts';
 import { fakeConfig } from '#src/testing/fake-config.ts';
+import { MODE_PATH } from '#src/modules/mode/mode.constants.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
+import { createModeRoute } from '#src/modules/mode/mode.route.ts';
 import { MODE_MESSAGES } from '#src/modules/mode/mode.messages.ts';
 import { runModeCommand } from '#src/modules/mode/mode.command.ts';
 import { createModeModule } from '#src/modules/mode/mode.module.ts';
 import { CONFIG_MESSAGES } from '#src/core/config/config.messages.ts';
+import { ROUTER_MESSAGES } from '#src/core/router/router.messages.ts';
 import { createConfigModule } from '#src/core/config/config.module.ts';
 import type { FakeConfigOptions } from '#src/testing/fake-services.types.ts';
 
@@ -68,8 +72,10 @@ describe('createModeModule', () => {
   it('runs ykwallet mode', async () => {
     const stdout = new FakeOutput();
     const { sources } = fakeConfig();
-    const mode = createModeModule({ stdout, stderr: new FakeOutput(), config: createConfigModule(sources) });
-    expect(mode.name).toBe('mode');
+    const mode = createModeRoute(
+      createModeModule({ stdout, stderr: new FakeOutput(), config: createConfigModule(sources) }),
+    );
+    expect(mode.names).toEqual(['mode']);
     expect(await mode.run([])).toBe(0);
     expect(stdout.text).toBe(`${MODE_MESSAGES.offline}\n`);
   });
@@ -83,9 +89,13 @@ describe('runModeCommand refusals', () => {
     expect(saved).toBeUndefined();
   });
 
-  it('refuses two modes, and an option, with the usage line', async () => {
+  it('refuses two modes with the usage line', async () => {
     expect((await runMode(['online', 'offline'])).stderr).toBe(errorLine(MODE_MESSAGES.oneMode(MODE_MESSAGES.usage)));
-    expect((await runMode(['--force'])).stderr).toContain(MODE_MESSAGES.usage);
+  });
+
+  it('refuses an option, pointing to the help of mode', async () => {
+    const flag = fakeFlag();
+    expect((await runMode([flag])).stderr).toBe(errorLine(ROUTER_MESSAGES.unknownOption(flag, MODE_PATH)));
   });
 
   it('refuses to switch when the configuration file is invalid', async () => {

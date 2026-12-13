@@ -1,4 +1,4 @@
-// How `ykwallet sign` gets a transaction when none is given on the command line: fetched by its hash, or built here.
+// How `ykwallet safe sign` gets a transaction when none is given on the command line: fetched by its hash, or built here.
 import { writeLine } from '#src/core/terminal/painter.ts';
 import { parseWith } from '#src/shared/validation/validation.ts';
 import { hash32Schema } from '#src/core/crypto/crypto.schemas.ts';

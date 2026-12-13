@@ -217,21 +217,6 @@ export interface CommandIo {
   readonly signals: ProcessSignals;
 }
 
-/** The name of a `ykwallet` subcommand. */
-export type CommandName = 'setup' | 'fetch' | 'sign' | 'push' | 'address' | 'mode';
-
-/** A subcommand of `ykwallet`, as the router lists, explains and runs it. */
-export interface CliCommand {
-  /** What the user types after `ykwallet`. */
-  readonly name: CommandName;
-  /** One line for the overview. */
-  readonly summary: string;
-  /** The full help, for `ykwallet help <name>` and `ykwallet <name> --help`. */
-  readonly help: string;
-  /** Runs the command with the arguments after its name, and resolves its exit code. */
-  readonly run: (args: readonly string[]) => Promise<number>;
-}
-
 /** What a piece of text means on screen; each role has one colour (see `STYLE_FORMAT`). */
 export type StyleRole = 'heading' | 'success' | 'warning' | 'danger' | 'prompt' | 'muted' | 'value';
 

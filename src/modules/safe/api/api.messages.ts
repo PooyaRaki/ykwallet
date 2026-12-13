@@ -28,7 +28,7 @@ const EN = {
   /** The service reports no version, or one in another format. */
   safeVersionFormat: 'version must be a Safe version such as 1.4.1',
   /** A signature that is not 65 bytes ending in v 27 or 28. */
-  signatureFormat: 'must be 0x and 130 hex digits ending in 1b or 1c, as ykwallet sign prints it',
+  signatureFormat: 'must be 0x and 130 hex digits ending in 1b or 1c, as ykwallet safe sign prints it',
   /** No Queue Service is configured. */
   noQueueService:
     'No Queue Service is set: run the command in a terminal to be asked for it, or set queueService in the configuration',

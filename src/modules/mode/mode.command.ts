@@ -1,15 +1,15 @@
-import { parseArgs } from 'node:util';
 import { writeLine } from '#src/core/terminal/painter.ts';
 import { MODE } from '#src/core/config/config.constants.ts';
 import { applyMode } from '#src/modules/mode/mode.service.ts';
-import { modeSchema } from '#src/core/config/config.schemas.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
-import { errorMessage } from '#src/shared/text/error-message.ts';
-import { parseWith } from '#src/shared/validation/validation.ts';
 import { runCommand } from '#src/core/terminal/command-runner.ts';
 import { MODE_MESSAGES } from '#src/modules/mode/mode.messages.ts';
+import { readArguments } from '#src/core/router/read-arguments.ts';
+import { parseArguments } from '#src/core/router/parse-arguments.ts';
+import { modeArgumentsSchema } from '#src/modules/mode/mode.schemas.ts';
 import type { ConnectivityMode } from '#src/core/config/config.types.ts';
 import type { ModeModuleDependencies } from '#src/modules/mode/mode.types.ts';
+import { MODE_PATH, MODE_OPTIONS } from '#src/modules/mode/mode.constants.ts';
 
 /**
  * Parses the command-line arguments: nothing, or one mode.
@@ -20,17 +20,7 @@ import type { ModeModuleDependencies } from '#src/modules/mode/mode.types.ts';
  * @throws {Error} If the arguments are malformed (the message includes the usage line).
  */
 export function parseModeArguments(args: readonly string[]): ConnectivityMode | undefined {
-  let positionals: string[];
-  try {
-    ({ positionals } = parseArgs({ args: [...args], strict: true, allowPositionals: true, options: {} }));
-  } catch (error) {
-    throw new Error(MODE_MESSAGES.badOption(errorMessage(error), MODE_MESSAGES.usage), { cause: error });
-  }
-  const [mode, ...extra] = positionals;
-  if (extra.length > 0) {
-    throw new Error(MODE_MESSAGES.oneMode(MODE_MESSAGES.usage));
-  }
-  return mode === undefined ? undefined : parseWith(modeSchema, mode, 'mode');
+  return parseArguments(modeArgumentsSchema, readArguments(args, MODE_OPTIONS, MODE_PATH));
 }
 
 /**

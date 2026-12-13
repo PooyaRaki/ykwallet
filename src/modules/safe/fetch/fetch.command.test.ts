@@ -9,14 +9,17 @@ import { request } from '#src/testing/safe-tx-fixture.ts';
 import { FakeSignals } from '#src/testing/fake-signals.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import { transactionAnswers } from '#src/testing/service-answers.ts';
+import { ROUTER_MESSAGES } from '#src/core/router/router.messages.ts';
 import { SAFE_TX_MESSAGES } from '#src/modules/safe/tx/tx.messages.ts';
 import { createConfigModule } from '#src/core/config/config.module.ts';
+import { FETCH_PATH } from '#src/modules/safe/fetch/fetch.constants.ts';
 import type { FakeHttpAnswer } from '#src/testing/fake-services.types.ts';
 import { SAFE_API_MESSAGES } from '#src/modules/safe/api/api.messages.ts';
 import { FETCH_MESSAGES } from '#src/modules/safe/fetch/fetch.messages.ts';
 import { runFetchCommand } from '#src/modules/safe/fetch/fetch.command.ts';
 import { parseSigningRequest } from '#src/modules/safe/sign/safe/safe-transaction.ts';
 import {
+  fakeFlag,
   fakeHash,
   fakeApiKey,
   fakeAddress,
@@ -28,7 +31,7 @@ import {
 const fixture = fakeSafeTxFixture();
 
 /**
- * Runs `ykwallet fetch` against fake services configured for one chain.
+ * Runs `ykwallet safe fetch` against fake services configured for one chain.
  *
  * @param {readonly string[]} args - The arguments after `fetch`.
  * @param {readonly FakeHttpAnswer[]} answers - The services' answers, in order.
@@ -61,7 +64,7 @@ async function runFetch(
 }
 
 describe('runFetchCommand', () => {
-  it('prints the pending transaction as JSON that ykwallet sign accepts, with the hash asked for', async () => {
+  it('prints the pending transaction as JSON that ykwallet safe sign accepts, with the hash asked for', async () => {
     const chainId = fakeChainId();
     const service = fakeServiceUrl();
     const { hash } = request(fixture, { chainId });
@@ -216,11 +219,16 @@ describe('runFetchCommand arguments', () => {
     expect(stderr).toContain('Invalid safeTxHash');
   });
 
-  it('refuses an unknown option, with the usage line', async () => {
-    const option = `--${faker.string.alpha(10)}`;
-    const { exitCode, stderr } = await runFetch([fakeHash(), option], []);
+  it('refuses an unknown option, pointing to the help of safe fetch', async () => {
+    const flag = fakeFlag();
+    const { exitCode, stderr } = await runFetch([fakeHash(), flag], []);
     expect(exitCode).toBe(1);
-    expect(stderr).toContain(option);
-    expect(stderr).toEndWith(`. ${FETCH_MESSAGES.usage}\n`);
+    expect(stderr).toBe(errorLine(ROUTER_MESSAGES.unknownOption(flag, FETCH_PATH)));
+  });
+
+  it('refuses --chain-id without a value', async () => {
+    const { exitCode, stderr } = await runFetch([fakeHash(), '--chain-id'], []);
+    expect(exitCode).toBe(1);
+    expect(stderr).toBe(errorLine(ROUTER_MESSAGES.missingValue('--chain-id', FETCH_PATH)));
   });
 });

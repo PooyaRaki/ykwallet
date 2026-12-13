@@ -1,3 +1,4 @@
+import type { OptionTypes } from '#src/core/router/router.types.ts';
 import type { PinReference } from '#src/core/openpgp/openpgp.types.ts';
 import { SEED_WORD_MAX_BYTES } from '#src/core/crypto/crypto.constants.ts';
 import type { KeyOrigin, NewPinRules, SettingsPlan } from '#src/modules/setup/setup.types.ts';
@@ -58,3 +59,9 @@ export const KEY_ORIGIN_ANSWERS: Readonly<Record<'1' | '2' | '3', KeyOrigin>> = 
 
 /** Converts the clock's milliseconds to the key creation time's seconds. */
 export const MILLISECONDS_PER_SECOND = 1000;
+
+/** The path that reaches `ykwallet setup`, for the `--help` hint of an argument error. */
+export const SETUP_PATH: readonly string[] = ['setup'];
+
+/** The options `ykwallet setup` declares: none. */
+export const SETUP_OPTIONS: OptionTypes = {};

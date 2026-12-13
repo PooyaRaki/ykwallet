@@ -1,20 +1,18 @@
-import type { CliCommand } from '#src/core/terminal/terminal.types.ts';
-import { PUSH_MESSAGES } from '#src/modules/safe/push/push.messages.ts';
-import { runPushCommand } from '#src/modules/safe/push/push.command.ts';
-import type { PushModuleDependencies } from '#src/modules/safe/push/push.types.ts';
+import { runPushCommand, parsePushArguments } from '#src/modules/safe/push/push.command.ts';
+import type { PushModule, PushModuleDependencies } from '#src/modules/safe/push/push.types.ts';
 
 /**
- * Builds the push module: the `ykwallet push` command, bound to its dependencies.
+ * Builds the push module: the `ykwallet safe push` command, bound to its dependencies.
  *
  * @param {PushModuleDependencies} deps - The streams, the configuration and the network.
  *
- * @returns {CliCommand} The command, as the router lists, explains and runs it.
+ * @returns {PushModule} The command, ready to register as a route.
  */
-export function createPushModule(deps: PushModuleDependencies): CliCommand {
+export function createPushModule(deps: PushModuleDependencies): PushModule {
   return {
-    name: 'push',
-    summary: PUSH_MESSAGES.summary,
-    help: PUSH_MESSAGES.help,
     run: (args: readonly string[]): Promise<number> => runPushCommand(args, deps),
+    check: (args: readonly string[]): void => {
+      parsePushArguments(args);
+    },
   };
 }

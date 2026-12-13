@@ -8,15 +8,17 @@ import { FakeSignals } from '#src/testing/fake-signals.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
 import { signatureAdded } from '#src/testing/service-answers.ts';
+import { PUSH_PATH } from '#src/modules/safe/push/push.constants.ts';
+import { ROUTER_MESSAGES } from '#src/core/router/router.messages.ts';
 import { createConfigModule } from '#src/core/config/config.module.ts';
 import { PUSH_MESSAGES } from '#src/modules/safe/push/push.messages.ts';
 import { runPushCommand } from '#src/modules/safe/push/push.command.ts';
 import { SAFE_API_MESSAGES } from '#src/modules/safe/api/api.messages.ts';
 import type { FakeHttpAnswer, RecordedRequest } from '#src/testing/fake-services.types.ts';
-import { fakeHash, fakeApiKey, fakeAddress, fakeServiceUrl, fakeOwnerSignature } from '#src/testing/faker.ts';
+import { fakeFlag, fakeHash, fakeApiKey, fakeAddress, fakeServiceUrl, fakeOwnerSignature } from '#src/testing/faker.ts';
 
 /**
- * Runs `ykwallet push` against fake services.
+ * Runs `ykwallet safe push` against fake services.
  *
  * @param {readonly string[]} args - The arguments after `push`.
  * @param {readonly FakeHttpAnswer[]} answers - The service's answers, in order.
@@ -141,11 +143,10 @@ describe('runPushCommand arguments', () => {
     expect(stderr).toContain('Invalid safeTxHash');
   });
 
-  it('refuses any option, with the usage line', async () => {
-    const option = `--${faker.string.alpha(10)}`;
-    const { exitCode, stderr } = await runPush([fakeHash(), fakeOwnerSignature(), option], []);
+  it('refuses any option, pointing to the help of safe push', async () => {
+    const flag = fakeFlag();
+    const { exitCode, stderr } = await runPush([fakeHash(), fakeOwnerSignature(), flag], []);
     expect(exitCode).toBe(1);
-    expect(stderr).toContain(option);
-    expect(stderr).toEndWith(`. ${PUSH_MESSAGES.usage}\n`);
+    expect(stderr).toBe(errorLine(ROUTER_MESSAGES.unknownOption(flag, PUSH_PATH)));
   });
 });

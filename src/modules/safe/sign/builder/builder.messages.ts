@@ -1,6 +1,6 @@
 import { localize } from '#src/shared/i18n/localize.ts';
 
-/** The English text of the transaction builder of `ykwallet sign`: the reference every other locale follows. */
+/** The English text of the transaction builder of `ykwallet safe sign`: the reference every other locale follows. */
 const EN = {
   /** Heading of the choice of how to give the transaction. */
   methodTitle: 'How do you want to give the transaction?',
@@ -38,5 +38,5 @@ const EN = {
   hashHint: '0x and 64 hex digits, from the transaction in Safe{Wallet}',
 };
 
-/** The text of the transaction builder of `ykwallet sign`, in the locale of the environment. */
+/** The text of the transaction builder of `ykwallet safe sign`, in the locale of the environment. */
 export const BUILDER_MESSAGES: typeof EN = localize<typeof EN>({ en: EN });

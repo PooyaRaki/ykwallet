@@ -112,7 +112,7 @@ export const FIELD_PARTS = /^(?<label>\s*[^:]+:\s+)(?<value>.*)$/su;
 
 /**
  * Every published Safe MultiSend and MultiSendCallOnly deployment, keyed by lower-case address: the only contracts
- * `ykwallet sign` lets a Safe DELEGATECALL. From safe-global/safe-deployments (`src/assets/v<version>/multi_send.json` and
+ * `ykwallet safe sign` lets a Safe DELEGATECALL. From safe-global/safe-deployments (`src/assets/v<version>/multi_send.json` and
  * `multi_send_call_only.json`: the canonical, eip155 and zksync deployments). Only the 1.5.0 contracts replace an inner
  * `to` of `address(0)` with `address(this)`, the Safe (`to := or(to, mul(iszero(to), address()))` in their source).
  */

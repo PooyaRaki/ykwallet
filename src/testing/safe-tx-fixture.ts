@@ -95,13 +95,13 @@ export function transactionJson(fixture: SafeTxFixture, overrides: TransactionJs
 }
 
 /**
- * Builds a signing request from fixture overrides, through the parser `ykwallet sign` uses (and so its DELEGATECALL
+ * Builds a signing request from fixture overrides, through the parser `ykwallet safe sign` uses (and so its DELEGATECALL
  * policy).
  *
  * @param {SafeTxFixture} fixture - The Safe, token, transfer and nonce to use.
  * @param {Record<string, unknown>} [overrides] - Fields to replace or add.
  *
- * @returns {SigningRequest} The transaction, its hash and the decoded calldata, as `ykwallet sign` parses them.
+ * @returns {SigningRequest} The transaction, its hash and the decoded calldata, as `ykwallet safe sign` parses them.
  */
 export function request(fixture: SafeTxFixture, overrides: Record<string, unknown> = {}): SigningRequest {
   return parseSigningRequest(JSON.stringify(transactionJson(fixture, overrides)));

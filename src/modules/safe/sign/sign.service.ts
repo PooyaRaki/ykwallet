@@ -1,4 +1,4 @@
-// The flow of `ykwallet sign`, from the transaction to the signature, then the offer to push it. It knows nothing of
+// The flow of `ykwallet safe sign`, from the transaction to the signature, then the offer to push it. It knows nothing of
 // arguments or stdout.
 import { drawBox } from '#src/core/terminal/layout.ts';
 import { toPrintable } from '#src/shared/text/printable.ts';
@@ -146,7 +146,7 @@ export async function signTransaction(
 /**
  * Offers to add the signature to the Queue Service, once the card session is closed and the signature printed; the
  * answer defaults to no, which ends the command. In offline mode a yes is refused with the command that goes online, and
- * a Queue Service not set yet is asked for. A failed push is a warning naming the `ykwallet push` command to retry with,
+ * a Queue Service not set yet is asked for. A failed push is a warning naming the `ykwallet safe push` command to retry with,
  * not an error: the signature is already printed. So is an answer that is neither yes nor no, and Ctrl+C or Ctrl+D at
  * a question, which skip the push.
  *

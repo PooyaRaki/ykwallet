@@ -10,9 +10,11 @@ import { wordIndices } from '#src/testing/mnemonic-words.ts';
 import { wordlist } from '@scure/bip39/wordlists/english.js';
 import { allResetAndReleased } from '#src/testing/sign-run.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
+import { SETUP_PATH } from '#src/modules/setup/setup.constants.ts';
+import { ROUTER_MESSAGES } from '#src/core/router/router.messages.ts';
 import { SETUP_MESSAGES } from '#src/modules/setup/setup.messages.ts';
 import { SEED_GRID_LINE, SETUP_WRITE_HEADER } from '#src/testing/testing.constants.ts';
-import { fakeBytes, fakeNewPin, fakePublicKey, fakePassphrase } from '#src/testing/faker.ts';
+import { fakeFlag, fakeBytes, fakeNewPin, fakePublicKey, fakePassphrase } from '#src/testing/faker.ts';
 import {
   runSetup,
   afterClear,
@@ -160,6 +162,15 @@ describe('runSetupCommand refusals before any write', () => {
     expect(exitCode).toBe(1);
     expect(stdout).toBe('');
     expect(stderr).toBe(errorLine(`${SETUP_MESSAGES.usage}`));
+    expect(contexts).toEqual([]);
+  });
+
+  it('refuses an option, pointing to the help of setup, before touching PC/SC', async () => {
+    const { reader } = cardInReader();
+    const flag = fakeFlag();
+    const { exitCode, stderr, contexts } = await runSetup([flag], [[reader]]);
+    expect(exitCode).toBe(1);
+    expect(stderr).toBe(errorLine(ROUTER_MESSAGES.unknownOption(flag, SETUP_PATH)));
     expect(contexts).toEqual([]);
   });
 
