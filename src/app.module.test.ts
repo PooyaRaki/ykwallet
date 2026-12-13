@@ -131,6 +131,14 @@ describe('createAppModule strict help', () => {
     },
   );
 
+  it('reports a bad flag typed after --help, and prints no help', async () => {
+    const runtime = fakeRuntime();
+    const flag = fakeFlag();
+    expect(await createAppModule(runtime).run(['safe', 'sign', '--help', flag])).toBe(1);
+    expect(runtime.stderr.text).toBe(errorLine(ROUTER_MESSAGES.unknownOption(flag, ['safe', 'sign'])));
+    expect(runtime.stdout.text).toBe('');
+  });
+
   it('refuses a valid argument typed before --help, and prints no help', async () => {
     const runtime = fakeRuntime();
     const path = ['safe', 'sign'];

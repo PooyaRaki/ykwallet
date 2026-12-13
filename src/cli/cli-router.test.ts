@@ -170,11 +170,36 @@ describe('runCli help refusals', () => {
     const routes = tree();
     expect(await routeOver(routes, [routes.helpFlag, routes.group])).toEqual({
       code: 1,
-      stderr: errorLine(ROUTER_MESSAGES.helpAlone(routes.helpFlag, [])),
+      stderr: errorLine(ROUTER_MESSAGES.helpAlone(routes.helpFlag, [routes.group])),
     });
     expect(await routeOver(routes, [routes.group, routes.helpFlag, routes.helpFlag])).toEqual({
       code: 1,
       stderr: errorLine(ROUTER_MESSAGES.helpAlone(routes.helpFlag, [routes.group])),
+    });
+    expect(routes.help.runs).toEqual([]);
+  });
+});
+
+describe('runCli words after a help flag', () => {
+  it('reports the command’s own error for a bad argument after a help flag', async () => {
+    const message = faker.lorem.sentence();
+    const routes = tree({
+      check: (): void => {
+        throw new Error(message);
+      },
+    });
+    const outcome = await routeOver(routes, [routes.group, nameOf(routes.child), routes.helpFlag, fakeFlag()]);
+    expect(outcome).toEqual({ code: 1, stderr: errorLine(message) });
+    expect(routes.help.runs).toEqual([]);
+    expect(routes.child.runs).toEqual([]);
+  });
+
+  it('reports an unknown word typed after a help flag as itself', async () => {
+    const routes = tree();
+    const word = fakeWord();
+    expect(await routeOver(routes, [routes.helpFlag, word])).toEqual({
+      code: 1,
+      stderr: errorLine(ROUTER_MESSAGES.unknownCommand(word, [])),
     });
     expect(routes.help.runs).toEqual([]);
   });

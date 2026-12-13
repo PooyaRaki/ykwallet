@@ -28,8 +28,8 @@ async function routeWords(deps: CliDependencies, help: CommandRoute): Promise<nu
 
 /**
  * Routes words that hold a help flag. Help runs only when the flag is the last word, given once, straight after a
- * valid path; any other word is refused, and a command's own arguments are checked first so a bad one is reported as
- * itself.
+ * valid path. Every other word is checked as if the help flag were not there, so a wrong word before or after it is
+ * reported as itself (a command checks its own arguments); only words that are all valid get the "help alone" refusal.
  *
  * @param {CliDependencies} deps - The words, stderr and the routes.
  * @param {CommandRoute} help - The help route.
@@ -39,7 +39,8 @@ async function routeWords(deps: CliDependencies, help: CommandRoute): Promise<nu
  */
 async function routeHelp(deps: CliDependencies, help: CommandRoute, first: number): Promise<number> {
   const flag = deps.args[first] ?? '';
-  const match = resolveRoute(deps.routes, deps.args.slice(0, first));
+  const words = deps.args.filter((arg) => !help.names.includes(arg));
+  const match = resolveRoute(deps.routes, words);
   if (match.kind === 'unknown') {
     return reportFailure(unknownWord(match.word, match.path), deps.stderr);
   }
@@ -52,7 +53,7 @@ async function routeHelp(deps: CliDependencies, help: CommandRoute, first: numbe
     }
     return reportFailure(alone, deps.stderr);
   }
-  if (match.rest.length > 0 || first !== deps.args.length - 1) {
+  if (match.rest.length > 0 || words.length !== deps.args.length - 1 || first !== deps.args.length - 1) {
     return reportFailure(alone, deps.stderr);
   }
   return await help.run(match.path);
