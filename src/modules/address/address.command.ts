@@ -17,7 +17,7 @@ function refuseArguments(args: readonly string[]): void {
 }
 
 /**
- * The `yksafe address` command: refuses any argument, runs {@link proveAddress} with the terminal in raw mode, and
+ * The `ykwallet address` command: refuses any argument, runs {@link proveAddress} with the terminal in raw mode, and
  * prints the proven address to stdout. Prompts, progress and errors go to stderr; an error is one `Error: …` line.
  *
  * @param {readonly string[]} args - The arguments after `address`.

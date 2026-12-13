@@ -21,7 +21,7 @@ const fixture: SafeTxFixture = fakeSafeTxFixture();
 const pin = fakePin();
 
 /**
- * Runs `yksafe sign` without a transaction, answering how to give it, then signing.
+ * Runs `ykwallet sign` without a transaction, answering how to give it, then signing.
  *
  * @param {readonly string[]} building - The keys typed from the choice until the transaction is given.
  * @param {{ http?: FakeHttp; config?: unknown }} [services] - The network and the configuration file.

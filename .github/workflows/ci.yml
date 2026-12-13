@@ -33,7 +33,7 @@ jobs:
           - name: build
             command: >-
               yarn build && sha256sum dist/* > "$RUNNER_TEMP/dist.sha256" && yarn build &&
-              sha256sum -c "$RUNNER_TEMP/dist.sha256" && node dist/yksafe.js --version && node dist/yksafe.js --help
+              sha256sum -c "$RUNNER_TEMP/dist.sha256" && node dist/ykwallet.js --version && node dist/ykwallet.js --help
 
     steps:
       - name: Checkout
@@ -73,7 +73,7 @@ jobs:
         with:
           files: ./coverage/lcov.info
           token: ${{ secrets.CODECOV_TOKEN }}
-          slug: PooyaRaki/yubikey-safe-signer
+          slug: PooyaRaki/ykwallet
           fail_ci_if_error: true
 
   # On each platform the README supports: binds the system PC/SC library through node:ffi, then packs the tarball as a
@@ -122,9 +122,9 @@ jobs:
 
       - name: Install the tarball and run it
         run: >-
-          npm install --global ./yksafe.tgz &&
-          test "$(yksafe --version)" = "$(node -p "require('./package.json').version")" &&
-          yksafe --help
+          npm install --global ./ykwallet.tgz &&
+          test "$(ykwallet --version)" = "$(node -p "require('./package.json').version")" &&
+          ykwallet --help
 
   trivy:
     name: trivy

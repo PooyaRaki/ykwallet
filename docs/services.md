@@ -1,29 +1,29 @@
 # Offline and online mode
 
-`yksafe` starts in **offline mode**: it never contacts anything over the network. You give `yksafe sign` the
+`ykwallet` starts in **offline mode**: it never contacts anything over the network. You give `ykwallet sign` the
 transaction yourself, as JSON or by building it in the terminal, and carry the signature to Safe{Wallet} yourself.
 
 In **online mode** it can also talk to the Safe services:
 
-- The **Transaction Service**: `yksafe fetch`, and `yksafe sign <safeTxHash>`, get a pending transaction from it, so you
+- The **Transaction Service**: `ykwallet fetch`, and `ykwallet sign <safeTxHash>`, get a pending transaction from it, so you
   do not have to copy its fields by hand.
-- The **Queue Service**: `yksafe push`, and the question `yksafe sign` asks after it prints a signature, add your
+- The **Queue Service**: `ykwallet push`, and the question `ykwallet sign` asks after it prints a signature, add your
   signature to the pending transaction, so it shows in Safe{Wallet} as a confirmation.
 
 ```sh
-yksafe mode            # shows the mode
-yksafe mode online     # allows the Safe services
-yksafe mode offline    # back to no network at all
+ykwallet mode            # shows the mode
+ykwallet mode online     # allows the Safe services
+ykwallet mode offline    # back to no network at all
 ```
 
-In offline mode, everything that needs a Safe service is refused with an error that names `yksafe mode online`.
+In offline mode, everything that needs a Safe service is refused with an error that names `ykwallet mode online`.
 
 ## The configuration file
 
-The mode and the services live in `yksafe/config.json` in `$XDG_CONFIG_HOME` (when it is an absolute path), or in
+The mode and the services live in `ykwallet/config.json` in `$XDG_CONFIG_HOME` (when it is an absolute path), or in
 `~/.config`. There is no need to write it by hand:
 
-- `yksafe mode` writes the mode. Without a file, `yksafe` is offline.
+- `ykwallet mode` writes the mode. Without a file, `ykwallet` is offline.
 - In online mode, a service that is not set yet is asked for **the first time a command needs it**, and saved. For the
   Transaction Service of a chain Safe hosts one for, and for the Queue Service, Enter takes Safe's hosted one.
 
@@ -59,7 +59,7 @@ The API key never goes in the file: a file with an `apiKey` is refused. Set it i
 from a password manager, so it is never stored in plain text on the disk:
 
 ```sh
-export YKSAFE_API_KEY=…
+export YKWALLET_API_KEY=…
 ```
 
 It is sent to both services as `Authorization: Bearer <key>`, and must be visible ASCII without spaces. Safe's hosted
@@ -71,32 +71,32 @@ services' API: it cannot sign or move funds.
 Copy the `safeTxHash` from the transaction details in Safe{Wallet}, then:
 
 ```sh
-yksafe sign 0x<safeTxHash> --chain-id 1
+ykwallet sign 0x<safeTxHash> --chain-id 1
 ```
 
-`yksafe sign` fetches the transaction, shows it and asks you to confirm it as usual. Once it has printed the
-signature, it asks whether to push it to the Queue Service; no ends there. `yksafe sign` without an argument offers the
+`ykwallet sign` fetches the transaction, shows it and asks you to confirm it as usual. Once it has printed the
+signature, it asks whether to push it to the Queue Service; no ends there. `ykwallet sign` without an argument offers the
 same fetch among its choices.
 
-`yksafe fetch` and `yksafe push` do the two halves on their own, for an offline signing machine: run
-`yksafe fetch 0x<safeTxHash> --chain-id 1 > tx.json` on a connected one, carry `tx.json` over, run
-`yksafe sign "$(cat tx.json)"` there, and carry the signature back for `yksafe push 0x<safeTxHash> <signature>`.
+`ykwallet fetch` and `ykwallet push` do the two halves on their own, for an offline signing machine: run
+`ykwallet fetch 0x<safeTxHash> --chain-id 1 > tx.json` on a connected one, carry `tx.json` over, run
+`ykwallet sign "$(cat tx.json)"` there, and carry the signature back for `ykwallet push 0x<safeTxHash> <signature>`.
 
 ## What the commands trust
 
 - **The Transaction Service is not trusted.** A fetched transaction is validated with the same schema as the JSON
-  `yksafe sign` takes, its `safeTxHash` is computed from the fields, and it is refused unless that is the hash you
+  `ykwallet sign` takes, its `safeTxHash` is computed from the fields, and it is refused unless that is the hash you
   asked for, so a service that changes any field is caught before anything is shown or signed. What remains is to check
   that the hash you copied is the one you mean to sign. An already executed transaction is refused, and the `+L2`
   suffix of an L2 Safe's version is dropped, as it shares the EIP-712 domain of the plain one.
 - **Only the signature goes to the Queue Service.** The service checks that it comes from an owner of the Safe, and
-  the owner it was added for is printed: `yksafe push` writes its address alone on stdout, for a script. A refusal, such as a signature this owner already gave, is shown with the
-  service's own message. A failed push after `yksafe sign` is a warning with the `yksafe push` command to retry with:
+  the owner it was added for is printed: `ykwallet push` writes its address alone on stdout, for a script. A refusal, such as a signature this owner already gave, is shown with the
+  service's own message. A failed push after `ykwallet sign` is a warning with the `ykwallet push` command to retry with:
   the signature is already printed.
 - **The API key goes to every service you configure.** It is sent to each Transaction Service and to the Queue
   Service, so set only hosts you trust with it.
 - **No redirects.** A redirect is refused rather than followed, so the API key never goes to another host. Each request
   times out after 30 seconds, and an answer over 2 MiB is refused.
 
-`yksafe fetch`, `yksafe push` and `yksafe mode` need no YubiKey, and exit with `0` on success, `1` with one `Error: …`
+`ykwallet fetch`, `ykwallet push` and `ykwallet mode` need no YubiKey, and exit with `0` on success, `1` with one `Error: …`
 line on stderr otherwise, and `130` when a question is cancelled with Ctrl+C or Ctrl+D.

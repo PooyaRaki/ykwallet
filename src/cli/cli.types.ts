@@ -25,7 +25,7 @@ export interface CliDependencies {
 
 /** A subcommand as the overview lists it. */
 export interface CommandSummary {
-  /** What the user types after `yksafe`. */
+  /** What the user types after `ykwallet`. */
   readonly name: string;
   /** One line on what it does. */
   readonly summary: string;
@@ -45,7 +45,7 @@ export interface CliModuleDependencies {
   readonly commands: readonly CliCommand[];
 }
 
-/** The `yksafe` command line, ready to run. */
+/** The `ykwallet` command line, ready to run. */
 export interface CliModule {
   /** Refuses an unsupported Node.js, then routes the arguments after the script name; resolves the exit code. */
   readonly run: (args: readonly string[]) => Promise<number>;

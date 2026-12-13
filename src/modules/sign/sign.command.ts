@@ -91,7 +91,7 @@ export function parseCliArguments(args: readonly string[]): CliArguments {
 }
 
 /**
- * The `yksafe sign` command: parses the arguments, runs {@link signTransaction} with the terminal in raw mode, prints
+ * The `ykwallet sign` command: parses the arguments, runs {@link signTransaction} with the terminal in raw mode, prints
  * the signature to stdout, then runs {@link offerPush}. The signature is printed before the push is offered, so it is
  * never lost to a failed push. Prompts, progress and errors go to stderr; an error is one `Error: …` line.
  *

@@ -1,4 +1,4 @@
-Required Notice: Copyright 2026 Pooya Raki (https://github.com/PooyaRaki/yubikey-safe-signer)
+Required Notice: Copyright 2026 Pooya Raki (https://github.com/PooyaRaki/ykwallet)
 
 # PolyForm Noncommercial License 1.0.0
 

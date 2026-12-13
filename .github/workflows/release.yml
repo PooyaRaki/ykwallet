@@ -58,14 +58,14 @@ jobs:
         uses: ./.github/actions/pack
 
       - name: Compute checksums
-        run: sha256sum dist/*.js yksafe.tgz > SHA256SUMS
+        run: sha256sum dist/*.js ykwallet.tgz > SHA256SUMS
 
       - name: Keep the tarball and checksums for the next jobs
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release
           path: |
-            yksafe.tgz
+            ykwallet.tgz
             SHA256SUMS
           if-no-files-found: error
 
@@ -99,7 +99,7 @@ jobs:
           name: release
 
       - name: Publish to npm
-        run: npm publish yksafe.tgz --provenance --access public
+        run: npm publish ykwallet.tgz --provenance --access public
 
   github-release:
     name: github release
@@ -117,7 +117,7 @@ jobs:
 
       - name: Create the GitHub release
         run: >-
-          gh release create "$GITHUB_REF_NAME" yksafe.tgz SHA256SUMS --generate-notes --verify-tag
+          gh release create "$GITHUB_REF_NAME" ykwallet.tgz SHA256SUMS --generate-notes --verify-tag
           --repo "$GITHUB_REPOSITORY"
         env:
           GH_TOKEN: ${{ github.token }}

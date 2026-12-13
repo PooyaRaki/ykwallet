@@ -28,12 +28,12 @@ import {
 const fixture = fakeSafeTxFixture();
 
 /**
- * Runs `yksafe fetch` against fake services configured for one chain.
+ * Runs `ykwallet fetch` against fake services configured for one chain.
  *
  * @param {readonly string[]} args - The arguments after `fetch`.
  * @param {readonly FakeHttpAnswer[]} answers - The services' answers, in order.
  * @param {Readonly<Record<string, unknown>>} [config] - The configuration file, online unless it sets `mode` (default: online, no service).
- * @param {string} [apiKey] - `YKSAFE_API_KEY`, if set.
+ * @param {string} [apiKey] - `YKWALLET_API_KEY`, if set.
  *
  * @returns {Promise<{ exitCode: number; stdout: string; stderr: string; urls: string[] }>} The exit code, the
  * outputs and the URLs requested.
@@ -46,7 +46,7 @@ async function runFetch(
 ): Promise<{ exitCode: number; stdout: string; stderr: string; urls: string[] }> {
   const stdout = new FakeOutput();
   const stderr = new FakeOutput();
-  const environment = apiKey === undefined ? {} : { YKSAFE_API_KEY: apiKey };
+  const environment = apiKey === undefined ? {} : { YKWALLET_API_KEY: apiKey };
   const { sources } = fakeConfig({ config: { mode: 'online', ...config }, environment });
   const http = new FakeHttp(answers);
   const exitCode = await runFetchCommand(args, {
@@ -61,7 +61,7 @@ async function runFetch(
 }
 
 describe('runFetchCommand', () => {
-  it('prints the pending transaction as JSON that yksafe sign accepts, with the hash asked for', async () => {
+  it('prints the pending transaction as JSON that ykwallet sign accepts, with the hash asked for', async () => {
     const chainId = fakeChainId();
     const service = fakeServiceUrl();
     const { hash } = request(fixture, { chainId });

@@ -1,7 +1,7 @@
-# `yksafe setup` hardware checklist
+# `ykwallet setup` hardware checklist
 
-Run this by hand on a **spare** YubiKey (firmware 5.7 or later) before you use `yksafe setup` for a real key. The unit
-tests use a fake card; only this list shows how a real card behaves. Do not use `yksafe setup` for a real key until
+Run this by hand on a **spare** YubiKey (firmware 5.7 or later) before you use `ykwallet setup` for a real key. The unit
+tests use a fake card; only this list shows how a real card behaves. Do not use `ykwallet setup` for a real key until
 item 1 has passed.
 
 Use a clean, offline machine, and only throw-away seeds, addresses and PINs. Stop scdaemon first
@@ -20,19 +20,19 @@ right after the write it checks that PIN, hashed with the new KDF. Nothing has c
 
 1. Reset the card. Set a **non-default** admin PIN with gpg (`gpg --card-edit`, `admin`, `passwd`, option 3). Write
    it down.
-2. Run `yksafe setup`. It turns the KDF on without asking; answer the other questions as you like. Type the
+2. Run `ykwallet setup`. It turns the KDF on without asking; answer the other questions as you like. Type the
    non-default admin PIN when asked. Choose new PINs.
 3. Expected if the assumption is right: setup completes, prints the address, exits `0`. `gpg --card-status` shows
    `KDF setting ......: on`, and the new admin and user PINs both work (for example, change one with `gpg`).
 4. If the admin PIN check right after the "Turning on PIN hashing (KDF)…" line fails, the assumption is wrong. Stop:
    do not retry, since each try uses up one admin PIN try. Note the error line, reset the spare card, and report it.
-   Do not use `yksafe setup` with the KDF on this firmware.
+   Do not use `ykwallet setup` with the KDF on this firmware.
 
 Record the result here before going on: the admin PIN is the factory default after the KDF write: yes / no.
 
 ## 2. An empty card, PIN once off
 
-1. Reset the card. Run `yksafe setup`, choose option `1`, answer `N` to the PIN once setting and type a passphrase.
+1. Reset the card. Run `ykwallet setup`, choose option `1`, answer `N` to the PIN once setting and type a passphrase.
    Setup says the KDF will be turned on and the touch policy set to fixed, without asking. Choose new PINs when asked (both are
    required).
 2. Expected: the card is listed as `empty signature slot`, no overwrite question appears, and the address goes to
@@ -42,13 +42,13 @@ Record the result here before going on: the admin PIN is the factory default aft
 4. Reset the card first, then run it again from an empty card, this time with `y` to PIN once. Then
    `gpg --card-status` shows `Signature PIN ....: forced`, `KDF setting ......: on`, and `ykman openpgp info` shows the
    signature touch policy as `Fixed`.
-5. `yksafe sign` with a test transaction signs, and the signature recovers to the address setup printed. Compare the
-   address with `yksafe sign`'s key list.
+5. `ykwallet sign` with a test transaction signs, and the signature recovers to the address setup printed. Compare the
+   address with `ykwallet sign`'s key list.
 
 ## 3. A card that already holds a key, touch `fixed`
 
 1. Put a key on the card with touch `fixed` (item 2, step 4, leaves the card in this state).
-2. Run `yksafe setup`. Expected: the card is listed with its address, setup shows the overwrite warning with that
+2. Run `ykwallet setup`. Expected: the card is listed with its address, setup shows the overwrite warning with that
    address, and any answer other than `overwrite` aborts with exit code `1` and nothing
    written (check with `gpg --card-status`). An empty line or a prefix of `overwrite` gives `Setup aborted by user`;
    other text gives an invalid-answer error.
@@ -59,46 +59,46 @@ Record the result here before going on: the admin PIN is the factory default aft
 
 ## 4. The seed restores the same address, in a wallet and on a card
 
-1. Reset the card and run `yksafe setup` with a passphrase. Write the 24 words on paper and note the passphrase.
+1. Reset the card and run `ykwallet setup` with a passphrase. Write the 24 words on paper and note the passphrase.
 2. In a wallet that supports a BIP-39 passphrase (for example a hardware wallet or MetaMask with an extra word),
    restore from the 24 words and the passphrase, at the path `m/44'/60'/0'/0/0`. The first Ethereum address must equal
    the address setup printed.
 3. Restore from the 24 words **without** the passphrase: the address must differ.
-4. Wipe the card (or take a second spare YubiKey), run `yksafe setup`, choose option `3` and type the same 24 words and
-   passphrase. Expected: nothing you type is shown, and the printed address equals the one from step 1. `yksafe sign`
+4. Wipe the card (or take a second spare YubiKey), run `ykwallet setup`, choose option `3` and type the same 24 words and
+   passphrase. Expected: nothing you type is shown, and the printed address equals the one from step 1. `ykwallet sign`
    with a test transaction signs, and the signature recovers to that address.
 5. Run option `3` again with one word swapped for another word of the list. Expected: setup stops with
    `These 24 words are not a valid seed phrase …` before asking for the passphrase, and nothing is written.
 
 ## 5. Unplug during "Importing the key…"
 
-1. Reset the card. Run `yksafe setup` and, as soon as the line `Importing the key…` appears, unplug the YubiKey.
+1. Reset the card. Run `ykwallet setup` and, as soon as the line `Importing the key…` appears, unplug the YubiKey.
 2. Expected: setup tries the import 3 times, without asking, then an `Error:` line says that no key was written and
    the seed you wrote down is on no card. Exit code `1`, no address on stdout.
 3. Plug the card back in and run `gpg --card-status`. Record what state the slot is in (empty, an unreadable key, or a
-   key with an all-zero fingerprint), and whether `yksafe sign` lists the card: a key that did land is listed with its
+   key with an all-zero fingerprint), and whether `ykwallet sign` lists the card: a key that did land is listed with its
    address, though setup said no key was written. Then run setup again: it must succeed on that card.
 
 ## 6. A key generated on the YubiKey
 
-1. Reset the card. Run `yksafe setup`, answer `2` at "Where should the key be created?", `N` to every setting asked, and `y`
+1. Reset the card. Run `ykwallet setup`, answer `2` at "Where should the key be created?", `N` to every setting asked, and `y`
    to "Generate the key on the YubiKey? It cannot be backed up.". Choose new PINs when asked.
 2. Expected: no passphrase question and no seed screen. The progress shows `Generating the key on the YubiKey…`, the
    address goes to stdout, and the exit code is `0`.
 3. `gpg --card-status` shows the key attributes `secp256k1` for the signature key and a signature key fingerprint
    (not all zeros). The encryption and authentication slots are as they were.
-4. `yksafe sign` with a test transaction signs, and the signature recovers to the address setup printed.
-5. Put a key on the card with touch `fixed` (item 2, step 4), then run `yksafe setup` again, type `overwrite`, and answer
+4. `ykwallet sign` with a test transaction signs, and the signature recovers to the address setup printed.
+5. Put a key on the card with touch `fixed` (item 2, step 4), then run `ykwallet setup` again, type `overwrite`, and answer
    `2`. Record whether the card accepts GENERATE under touch `fixed`, or whether setup fails with an `Error:` line that
    names the key generation (and, if so, whether the old key is still on the card).
-6. Reset the card. Run `yksafe setup` with option `2` and, as soon as `Generating the key on the YubiKey…` appears,
+6. Reset the card. Run `ykwallet setup` with option `2` and, as soon as `Generating the key on the YubiKey…` appears,
    unplug the YubiKey. Expected: setup tries the generation 3 times, without asking, then says it did not finish,
-   exit code `1`, no address on stdout. Plug the card back in and record what `gpg --card-status` and `yksafe sign`'s key list
+   exit code `1`, no address on stdout. Plug the card back in and record what `gpg --card-status` and `ykwallet sign`'s key list
    show (no key, or a new key). Then run setup again: it must succeed on that card.
 
 ## 7. Turning on the KDF on a card that already holds a key
 
-`yksafe sign` tells the owner of a card without the KDF to turn it on with `gpg`. The tool assumes this keeps the key in
+`ykwallet sign` tells the owner of a card without the KDF to turn it on with `gpg`. The tool assumes this keeps the key in
 the signature slot and only resets the PINs. Nothing has confirmed this on hardware.
 
 1. Reset the card. Put a key on it with gpg, for example `gpg --card-edit`, `admin`, `generate`, or a throw-away key
@@ -106,7 +106,7 @@ the signature slot and only resets the PINs. Nothing has confirmed this on hardw
 2. Turn on the KDF: `gpg --card-edit`, `admin`, `kdf-setup`. It asks for the admin PIN; nothing changes without it.
 3. Expected: `gpg --card-status` shows `KDF setting ......: on` and the same signature key fingerprint. The PINs are
    now the factory defaults: set new ones right away with `passwd`.
-4. If the fingerprint is gone or changed, the assumption is wrong: the advice in `yksafe sign` would cost a key. Note it
+4. If the fingerprint is gone or changed, the assumption is wrong: the advice in `ykwallet sign` would cost a key. Note it
    and report it.
 
 ## 8. The wipe after a blocked admin PIN
@@ -114,15 +114,15 @@ the signature slot and only resets the PINs. Nothing has confirmed this on hardw
 The tool assumes a YubiKey accepts TERMINATE DF once the admin PIN is blocked (after the user PIN is blocked too, as
 `ykman` does), and comes back blank after ACTIVATE FILE. Nothing has confirmed this on hardware.
 
-1. Reset the card and run `yksafe setup` once with option `1`, so the card holds a key. Note its address.
-2. Run `yksafe setup` again. At the admin PIN prompt type wrong PINs: the tries left go down, and before the last one a
+1. Reset the card and run `ykwallet setup` once with option `1`, so the card holds a key. Note its address.
+2. Run `ykwallet setup` again. At the admin PIN prompt type wrong PINs: the tries left go down, and before the last one a
    red box warns that a wrong PIN wipes the card. Type a wrong one.
 3. Expected: `Wiping the OpenPGP app of the YubiKey…`, then one `Error:` line saying the YubiKey was reset, exit code
    `1`. `ykman openpgp info` shows PIN tries `3/3/3` (or `3/0/3` without a reset code) and no signature key.
-4. Block the admin PIN again with `gpg --card-edit`, `admin`, `passwd`, option 3 and three wrong PINs. Run `yksafe setup`:
+4. Block the admin PIN again with `gpg --card-edit`, `admin`, `passwd`, option 3 and three wrong PINs. Run `ykwallet setup`:
    the red box appears at once with `Wipe the card now? (y/N)`. Answer `n`: nothing changes. Run it again and answer
    `y`: the card is wiped as in step 3.
-5. Run `yksafe setup` a last time: it must set the blank card up normally.
+5. Run `ykwallet setup` a last time: it must set the blank card up normally.
 
 ## 9. The PC/SC transport, on each operating system
 
@@ -131,7 +131,7 @@ tests the layouts byte for byte and binds the library on Linux, macOS and Window
 this item on all three before a release.
 It does not write to the card.
 
-1. Run `yksafe sign "$(cat tx.json)"` with the spare YubiKey plugged in. Expected: the YubiKey is listed, the transaction
+1. Run `ykwallet sign "$(cat tx.json)"` with the spare YubiKey plugged in. Expected: the YubiKey is listed, the transaction
    is shown, and no `ExperimentalWarning` appears.
 2. Sign: type `sign`, the PIN, and touch the key. Expected: a 65-byte signature on stdout.
 3. Run it again and press Ctrl+C while it waits for the touch. Expected: within 2 seconds (the card reset waits for the
@@ -156,4 +156,4 @@ It does not write to the card.
 | 9. PC/SC transport: macOS              |        |       |
 | 9. PC/SC transport: Windows            |        |       |
 
-Only when every item has passed, use `yksafe setup` for a real key.
+Only when every item has passed, use `ykwallet setup` for a real key.

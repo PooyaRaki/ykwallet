@@ -1,7 +1,7 @@
 # Security
 
-This tool signs Safe transactions with the OpenPGP signature key of a YubiKey (`yksafe sign`), can put a seed-backed
-key on a YubiKey (`yksafe setup`), and can prove which address a YubiKey's key has (`yksafe address`). A signature it
+This tool signs Safe transactions with the OpenPGP signature key of a YubiKey (`ykwallet sign`), can put a seed-backed
+key on a YubiKey (`ykwallet setup`), and can prove which address a YubiKey's key has (`ykwallet address`). A signature it
 produces can move everything the Safe holds, so this document says what the tool protects against, what it does not,
 and how to set up the card.
 
@@ -54,12 +54,12 @@ What the tool does about each:
   could replay the identity of your YubiKey, alone, and the tool would show it as that key. It still cannot sign for
   that key (the signature must recover to the chosen address), but it could capture the PIN and whatever you confirm.
   Only connect devices you trust.
-- **Address proof.** Reading a card's address needs no PIN, so a device can report any address. `yksafe address`
+- **Address proof.** Reading a card's address needs no PIN, so a device can report any address. `ykwallet address`
   prints one only after the card, unlocked with the user PIN, signs 32 random bytes from the host's CSPRNG and the
   signature recovers to that address. The challenge is made on the host and the signature is thrown away, so the
   signature cannot be used as a Safe owner signature. This proves the device holds the key, not that it is a genuine
   YubiKey (attest that with `ykman`, as in step 3 of [M1](#m1-eucleak-and-imported-keys)). The
-  [card policy](#card-policy) applies as for `yksafe sign`, without the old-firmware override, so the PIN never
+  [card policy](#card-policy) applies as for `ykwallet sign`, without the old-firmware override, so the PIN never
   crosses USB in plaintext.
 - **Terminal.** The terminal stays in raw mode for the whole command. Keys typed before a prompt are discarded, so
   type-ahead never becomes an answer. The tool only signs after you type `sign`. A visible prompt echoes a typed character in
@@ -67,13 +67,13 @@ What the tool does about each:
   choice, `y`, `Y`, `n` or `N` for the single-key confirmation, a prefix of `sign` for the transaction confirmation,
   and a prefix of `yes` for the last-PIN-try confirmation. Every other character is echoed as `*`, and the answer is
   rejected. So a PIN typed at the `sign` or `yes` prompt shows only `*`.
-- **Network.** `yksafe` is offline until `yksafe mode online` is run: until then no command opens a network
-  connection, and `yksafe setup` and `yksafe address` never do. Online, only the Safe services in the configuration
-  file are contacted, and never while a card session is open: `yksafe sign` fetches a transaction before it looks for
+- **Network.** `ykwallet` is offline until `ykwallet mode online` is run: until then no command opens a network
+  connection, and `ykwallet setup` and `ykwallet address` never do. Online, only the Safe services in the configuration
+  file are contacted, and never while a card session is open: `ykwallet sign` fetches a transaction before it looks for
   a card, and pushes a signature only after the session is closed and you answered yes. A fetched transaction is
   validated as given JSON is and refused unless its fields hash to the `safeTxHash` you asked for, so a service cannot
   change a field unnoticed. Redirects are refused, so the API key goes only to the configured host. The API key comes
-  only from `YKSAFE_API_KEY`: a configuration file holding one is refused, so it is never stored in plain text. See
+  only from `YKWALLET_API_KEY`: a configuration file holding one is refused, so it is never stored in plain text. See
   [offline and online mode](docs/services.md).
 
 ## The PIN
@@ -99,21 +99,21 @@ gpg/card> kdf-setup
 ```
 
 Do this before you set the PINs: switching the KDF on can return the PINs to their defaults (`123456` and
-`12345678`), so set or change them right after. `yksafe sign` refuses a card without the KDF (see [Card policy](#card-policy)), and
-`yksafe setup` always turns it on.
+`12345678`), so set or change them right after. `ykwallet sign` refuses a card without the KDF (see [Card policy](#card-policy)), and
+`ykwallet setup` always turns it on.
 
 ## Card policy
 
-`yksafe sign` and `yksafe address` apply this policy once, to every card, right after discovery: a card that does not
+`ykwallet sign` and `ykwallet address` apply this policy once, to every card, right after discovery: a card that does not
 meet it is listed as unavailable with the reason and cannot be chosen, so neither command reaches a prompt with it.
 Every setting below can be fixed on the card, so nothing overrides a refusal for one of them. Firmware cannot be
-upgraded, so old firmware is the one exception: `yksafe sign --i-accept-old-firmware` lets such a card sign after a
-loud warning, as long as every setting is right (`yksafe address` has no override). Do not use it for real funds.
+upgraded, so old firmware is the one exception: `ykwallet sign --i-accept-old-firmware` lets such a card sign after a
+loud warning, as long as every setting is right (`ykwallet address` has no override). Do not use it for real funds.
 
 A blocked PIN is always refused, at discovery, before a key is chosen or the transaction is shown; no flag overrides
 this. A blocked user PIN points to unblocking it with the admin PIN (`gpg --card-edit`, then `admin`, `passwd` and
 option 2), which keeps the key. A blocked admin PIN may mean someone tried to guess it, and the only way out is a wipe,
-so `yksafe sign` points to `yksafe setup`, which offers it; this destroys the key. With one user PIN try left, the tool
+so `ykwallet sign` points to `ykwallet setup`, which offers it; this destroys the key. With one user PIN try left, the tool
 asks you to type `yes` right before the PIN prompt.
 
 | Requirement                            | Why                                                                                                                         | How to set it                                                                          |
@@ -150,21 +150,21 @@ on-chain. The old key is removed only in the last step.
 
 1. Take a **second** YubiKey with firmware 5.7 or later. Check its serial before going on, so you do not work on the
    current owner's device by mistake.
-2. On that second YubiKey, generate a new secp256k1 signature key on the device: run `yksafe setup` and choose option `2`
+2. On that second YubiKey, generate a new secp256k1 signature key on the device: run `ykwallet setup` and choose option `2`
    (on the YubiKey). Of the three OpenPGP keys it touches only the signature key, which it overwrites; it also sets the
    PINs and the card settings you choose. GnuPG does the same (`gpg --expert --card-edit`, then `admin`, then `key-attr`
    to choose ECC and secp256k1 for the signature key, then `generate`, and decline the off-card backup), but overwrites
-   all three OpenPGP keys. Option `1` of `yksafe setup` gives a seed-backed key you can restore instead. That is a
+   all three OpenPGP keys. Option `1` of `ykwallet setup` gives a seed-backed key you can restore instead. That is a
    trade-off, not a substitute: the key is made on the host and imported, so it is an imported key in the sense above,
    and you cannot attest it (see [Seed-backed keys](#seed-backed-keys)). Use it only if the ability to restore the owner
    key from paper matters more to you than on-device generation, and skip step 3 for it.
-3. Attest that the key was generated on the card (`yksafe setup` does not attest; do it with `ykman`). See Yubico's
+3. Attest that the key was generated on the card (`ykwallet setup` does not attest; do it with `ykman`). See Yubico's
    OpenPGP attestation documentation on developers.yubico.com. `ykman openpgp keys attest sig <file>` produces the
    attestation certificate for the signature key. It is signed by the device's attestation intermediate certificate
    (`ykman openpgp certificates export att <file>`), which chains to Yubico's root CA. Verify the whole chain, and
    check that the attested public key is the new key. Verify these ykman commands against your ykman version.
 4. Apply the card settings above (touch `fixed`, PIN once, KDF) to the second YubiKey.
-5. Get the new key's address with `yksafe address`, which also has the card prove it holds the key.
+5. Get the new key's address with `ykwallet address`, which also has the card prove it holds the key.
 6. Add that address as an owner of the Safe, in a transaction signed by the current owners (the old key still
    signs here).
 7. Check on-chain that the new address is an owner (in Safe{Wallet} or on a block explorer), and that the new key
@@ -182,11 +182,11 @@ owner signature. Keeping the key for Safe only means that this tool, which shows
 only thing that asks it to sign. Stop scdaemon while signing (`gpgconf --kill scdaemon`): it would otherwise hold the
 card, and the exclusive session would fail.
 
-## `yksafe sign` and `yksafe address` never write to the card
+## `ykwallet sign` and `ykwallet address` never write to the card
 
 Every command APDU goes through an allowlist before it is sent. Anything not on it is refused before it reaches
-PC/SC. The class byte must be `00`. The allowlist is fixed when the session opens: `yksafe sign` and `yksafe address`
-open their sessions with the list below, and have no way to ask for the `yksafe setup` list.
+PC/SC. The class byte must be `00`. The allowlist is fixed when the session opens: `ykwallet sign` and `ykwallet address`
+open their sessions with the list below, and have no way to ask for the `ykwallet setup` list.
 
 | Command                                                   | Header (INS P1 P2)                     | Command data                                                         |
 | --------------------------------------------------------- | -------------------------------------- | -------------------------------------------------------------------- |
@@ -202,16 +202,16 @@ So neither command can generate or import keys, change PINs or settings, write a
 application. The only commands that change card state are VERIFY PW1 (which sets the PIN verification state, cleared
 by the reset at the end) and PSO:CDS (which increments the signature counter). GET DATA `6E` (application related
 data) and READ PUBLIC KEY are read to find out whether the signature slot is empty: it is empty only when the
-signature fingerprint is all zero and the card refuses to return the public key. `yksafe sign` does not select an empty
+signature fingerprint is all zero and the card refuses to return the public key. `ykwallet sign` does not select an empty
 card.
 
-## `yksafe setup` writes to the card
+## `ykwallet setup` writes to the card
 
-`yksafe setup` is a separate entry point with its own allowlist: the read commands above (including GET RESPONSE) plus
+`ykwallet setup` is a separate entry point with its own allowlist: the read commands above (including GET RESPONSE) plus
 the writes below. It has no PSO:CDS, so it cannot sign; its VERIFY PW1 only ever carries random bytes, to block the
 user PIN before a reset. Its GENERATE (`47 80 00`) accepts only the command data `B6 00`, so it can generate the
-signature key and no other. A test asserts that the `yksafe sign` list refuses every entry that exists only here,
-GENERATE, TERMINATE DF and ACTIVATE FILE included: `yksafe sign` can never wipe a card.
+signature key and no other. A test asserts that the `ykwallet sign` list refuses every entry that exists only here,
+GENERATE, TERMINATE DF and ACTIVATE FILE included: `ykwallet sign` can never wipe a card.
 
 | Command                                    | Header (INS P1 P2)     | Purpose                                                                  |
 | ------------------------------------------ | ---------------------- | ------------------------------------------------------------------------ |
@@ -228,7 +228,7 @@ GENERATE, TERMINATE DF and ACTIVATE FILE included: `yksafe sign` can never wipe 
 | VERIFY PW1 with random bytes               | `20 00 81`             | Block the user PIN, only right before a reset.                           |
 | TERMINATE DF, ACTIVATE FILE                | `E6 00 00`, `44 00 00` | Reset the OpenPGP application, only once the admin PIN is blocked.       |
 
-**The reset.** `yksafe setup` checks the admin PIN with the card as soon as it is typed, so a wrong PIN is caught before
+**The reset.** `ykwallet setup` checks the admin PIN with the card as soon as it is typed, so a wrong PIN is caught before
 any seed is shown. The tries come from the card's own counter, which survives a restart. Before the last try a red box
 warns that a wrong PIN wipes the card. When that try fails, or when the admin PIN is already blocked at the start and
 the user answers `y` to `Wipe the card now? (y/N)`, setup resets the OpenPGP application the way `ykman openpgp reset`
@@ -241,12 +241,12 @@ key on the card, not just the signature key; FIDO, PIV and the other YubiKey app
 gains nothing from it: the key is destroyed, not revealed. Setup then stops, and the user runs it again on the blank
 card.
 
-A key import or generation replaces whatever key the slot held, so `yksafe setup` asks you to type `overwrite` first when
+A key import or generation replaces whatever key the slot held, so `ykwallet setup` asks you to type `overwrite` first when
 the slot is not empty, and it writes nothing until you have confirmed the seed backup (option 1), typed a seed phrase
 with a valid checksum and its passphrase (option 3), or confirmed that the key has no backup (option 2). From the key attributes to the end of the key import or generation, SIGINT, SIGTERM and
 SIGHUP are deferred, not ignored, and handled right after, so a Ctrl+C cannot leave the slot half-written by itself.
 A signal held back this way exits once the key is on the card, before the fingerprint is written and the address is
-printed; `yksafe sign` lists the card with the new key's address.
+printed; `ykwallet sign` lists the card with the new key's address.
 
 After the write, setup reads the public key back and requires its address to equal the key it put there (the derived
 one, or the one the card returned from GENERATE); if not, it exits with `1`, prints no address, and tells you not to
@@ -258,12 +258,12 @@ empty.
 
 ## Seed-backed keys
 
-This section is about options 1 and 3 of `yksafe setup`: option 1 makes a new seed, option 3 restores a key from a seed
+This section is about options 1 and 3 of `ykwallet setup`: option 1 makes a new seed, option 3 restores a key from a seed
 made earlier. With option 2 the key is generated on the card: there is no seed, no
 passphrase and no backup, and none of the in-memory points below apply, since the private key never leaves the card.
 The partial-failure and KDF points apply to every option.
 
-The key `yksafe setup` options 1 and 3 write is derived on the host from a BIP-39 seed (256-bit entropy, 24 English
+The key `ykwallet setup` options 1 and 3 write is derived on the host from a BIP-39 seed (256-bit entropy, 24 English
 words, and a required passphrase) at the path `m/44'/60'/0'/0/0`, so a standard wallet, or option 3 on another card,
 restores the same address. **It is an imported key in the M1 sense above.** It existed outside the card, in the memory of the machine that ran setup, and
 the card cannot prove it is the only holder. You cannot produce an on-device attestation for it. What you get in
@@ -271,7 +271,7 @@ exchange is a backup: if the YubiKey is lost, the owner key can be restored.
 
 - **Anyone with the seed can sign without the YubiKey.** Anyone who gets the 24 words and the passphrase can
   sign as that Safe owner without the card, the PIN or a touch. The card policy cannot stop it. Treat the paper like
-  the key itself: keep it offline and apart from the YubiKey, never type it into a computer (except into `yksafe setup`
+  the key itself: keep it offline and apart from the YubiKey, never type it into a computer (except into `ykwallet setup`
   option 3, to restore the key onto a card) or photograph it, and keep the passphrase apart from the paper. The passphrase is never stored, not even on the card, so forgetting
   it makes the backup worthless. It must be printable ASCII (1 to 256 bytes) so every wallet derives the same key.
 - **The seed in memory.** The mnemonic never exists as a JavaScript string: it is a `Uint16Array` of word indices,
@@ -296,12 +296,12 @@ exchange is a backup: if the YubiKey is lost, the owner key can be restored.
   - With option 3 the words are typed on this machine. Each word is read into a fixed buffer with no echo, matched to
     its index in the wordlist byte by byte, and the buffer is zeroed at once; the words never become a string, and no
     error names a word. A keylogger, or anything that reads keystrokes, still sees them: type the words only into
-    `yksafe setup`, on a clean, offline machine, and never into anything else.
+    `ykwallet setup`, on a clean, offline machine, and never into anything else.
   - The seed screen is cleared (`ESC[2J ESC[3J ESC[H`) after you type `done`, but a terminal, multiplexer or screen
     recorder may keep what it displayed: tmux and screen keep their own scrollback, which this does not clear.
-  - `yksafe setup` refuses to start when stderr is not a terminal (redirected to a file or pipe), because the seed would
+  - `ykwallet setup` refuses to start when stderr is not a terminal (redirected to a file or pipe), because the seed would
     be written there. Redirecting stdout, which gets only the address, is fine.
-- **Run `yksafe setup` on a clean, offline machine**, ideally a dedicated one booted from trusted media, with nothing
+- **Run `ykwallet setup` on a clean, offline machine**, ideally a dedicated one booted from trusted media, with nothing
   else running. A compromised host can read the seed as it is shown.
 - **Admin PIN after the KDF write (unconfirmed).** When setup turns on the KDF, it assumes writing the KDF-DO resets
   both PINs to their factory values, so right after the write it verifies the default admin PIN (`12345678`), hashed
@@ -309,15 +309,15 @@ exchange is a backup: if the YubiKey is lost, the owner key can be restored.
   confirmed on hardware**. If the card behaves differently, that check fails, and setup stops before the key is touched.
   When a step fails after the KDF write and before a new PIN is set, setup says the PINs are now the factory defaults
   (user `123456`, admin `12345678`, public protocol defaults); after that, it names which PIN is new. Do not use
-  `yksafe setup` for a real key until item 1 of the [hardware checklist](docs/setup-hardware-checklist.md) has passed.
+  `ykwallet setup` for a real key until item 1 of the [hardware checklist](docs/setup-hardware-checklist.md) has passed.
 - **Partial failures.** If the key is on the card but a later step fails (fingerprint, generation time, touch
   policy, PIN once), or a chosen setting reads back off, the address is still printed, one `Error:` line names the
   step, and the exit code is `1`. After a failed fingerprint or generation time, the touch and PIN-once writes were not
-  attempted; setup reminds you of every `yksafe sign` policy item still off. A touch policy or PIN-once setting that is off
-  is caught by the card policy: `yksafe sign` refuses the card until it is fixed with `gpg` or `ykman`. A failed
-  fingerprint does not stop `yksafe sign`, which reads the public key itself, but the slot then shows in `gpg` and `ykman`
+  attempted; setup reminds you of every `ykwallet sign` policy item still off. A touch policy or PIN-once setting that is off
+  is caught by the card policy: `ykwallet sign` refuses the card until it is fixed with `gpg` or `ykman`. A failed
+  fingerprint does not stop `ykwallet sign`, which reads the public key itself, but the slot then shows in `gpg` and `ykman`
   as empty (all-zero fingerprint) or, if setup replaced a key whose fingerprint was set, with that old fingerprint.
-  Running `yksafe setup` again does not repair this: it makes a new key and a new address. A failed generation time is
+  Running `ykwallet setup` again does not repair this: it makes a new key and a new address. A failed generation time is
   cosmetic. A key whose read-back address differs from the key setup put there is the only fatal case: no address is
   printed.
 
@@ -342,7 +342,7 @@ exchange is a backup: if the YubiKey is lost, the owner key can be restored.
 - Dependabot waits before proposing a release: 7 days for patches, 14 for minors, 30 for majors, for both npm packages
   and GitHub Actions. Security updates are not delayed. Every action is pinned to a commit SHA, including the
   composite actions in `.github/actions/`.
-- Installed from npm, `yksafe` runs the bundle in `dist/`, which the [release workflow](.github/workflows/release.yml)
+- Installed from npm, `ykwallet` runs the bundle in `dist/`, which the [release workflow](.github/workflows/release.yml)
   builds from a tag on `main` and publishes with npm provenance, only after a maintainer approves the publish job;
   [docs/verify.md](docs/verify.md) shows three ways to check it. The bundle is not minified, ships its source map, and inlines no dependency. npm installs the exact
   versions in `dependencies`, but resolves their own dependencies without `yarn.lock` and without the age gate above.

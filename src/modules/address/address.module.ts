@@ -4,7 +4,7 @@ import { runAddressCommand } from '#src/modules/address/address.command.ts';
 import type { AddressModuleDependencies } from '#src/modules/address/address.types.ts';
 
 /**
- * Builds the address module: the `yksafe address` command, bound to its dependencies.
+ * Builds the address module: the `ykwallet address` command, bound to its dependencies.
  *
  * @param {AddressModuleDependencies} deps - The streams, signals, the YubiKey module and the random source.
  *

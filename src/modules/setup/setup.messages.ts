@@ -7,13 +7,13 @@ import {
   DEFAULT_ADMIN_PIN,
 } from '#src/core/openpgp/openpgp.constants.ts';
 
-/** The English text of `yksafe setup`: the reference every other locale follows. */
+/** The English text of `ykwallet setup`: the reference every other locale follows. */
 const EN = {
-  /** Usage line of `yksafe setup`, which takes no arguments. */
-  usage: 'Usage: yksafe setup',
-  /** Help of `yksafe setup --help`: the usage line, what the command does and its one option. */
+  /** Usage line of `ykwallet setup`, which takes no arguments. */
+  usage: 'Usage: ykwallet setup',
+  /** Help of `ykwallet setup --help`: the usage line, what the command does and its one option. */
   help:
-    'Usage: yksafe setup\n' +
+    'Usage: ykwallet setup\n' +
     '\n' +
     'Sets up a YubiKey for signing: makes its signing key (from a new seed phrase on this computer, or on the\n' +
     'YubiKey itself) or restores one from its seed phrase, sets the PINs and the signing policy, and prints the\n' +
@@ -23,7 +23,7 @@ const EN = {
     '  -h, --help   Show this help',
   /** Refusal when stderr is redirected: prompts and the seed phrase would go to a file or pipe instead of the screen. */
   stderrRedirected:
-    'yksafe setup must write to a terminal, but its stderr is redirected to a file or pipe, where the seed phrase ' +
+    'ykwallet setup must write to a terminal, but its stderr is redirected to a file or pipe, where the seed phrase ' +
     'would end up; run it again without redirecting stderr',
   /** The card in the reader changed after it was chosen; the reader name follows. */
   keyChanged: (readerName: string): string =>
@@ -203,19 +203,19 @@ const EN = {
       'Check that this is the owner address your Safe already has. If it is not, a word or the passphrase differs: ' +
       'do not use this card.',
   },
-  /** Reminds of a `yksafe sign` policy item the user chose to leave off; the item follows. */
-  policyReminder: (gap: string): string => `Still off, so yksafe sign refuses this card until it is on: ${gap}`,
+  /** Reminds of a `ykwallet sign` policy item the user chose to leave off; the item follows. */
+  policyReminder: (gap: string): string => `Still off, so ykwallet sign refuses this card until it is on: ${gap}`,
   /** A write after the key failed: the step name, then what to do. */
   stoppedAfterKey: (step: string, advice: string): string =>
     `The key is on the card, but setup stopped at the ${step}; ${advice}`,
   /** A chosen setting reads back off after the write; its step name follows. */
   settingNotOn: (setting: string): string =>
     `The key is on the card, but the ${setting} is not on after writing it; check the card with gpg --card-status ` +
-    'before using it with yksafe sign',
+    'before using it with ykwallet sign',
   /** What to do after each write that follows the key import or generation fails. */
   failedStepAdvice: {
     fingerprint:
-      'gpg and ykman may show the slot as empty or with the old fingerprint, though yksafe sign can use the key; ' +
+      'gpg and ykman may show the slot as empty or with the old fingerprint, though ykwallet sign can use the key; ' +
       'run setup again only if you accept a new key and address',
     generationTime: 'this is cosmetic',
     touch: 'set it with ykman openpgp keys set-touch sig fixed',
@@ -250,20 +250,20 @@ const EN = {
    */
   cardReset:
     'The YubiKey was reset: every OpenPGP key on it is gone and both PINs are the factory defaults ' +
-    `(user ${DEFAULT_USER_PIN}, admin ${DEFAULT_ADMIN_PIN}). Run yksafe setup again to set it up.`,
+    `(user ${DEFAULT_USER_PIN}, admin ${DEFAULT_ADMIN_PIN}). Run ykwallet setup again to set it up.`,
   /** Refusal when the card reset is asked for while the admin PIN still has tries left. */
   resetRefused: 'The admin PIN is not blocked; refusing to reset the card',
   /** Failure when the reset stops before TERMINATE DF: nothing was deleted, and the admin PIN is still blocked. */
   resetStopped:
     'The card reset stopped before anything was deleted: the card did not block its user PIN as expected. Run ' +
-    'yksafe setup again to retry, or wipe the card with ykman openpgp reset',
+    'ykwallet setup again to retry, or wipe the card with ykman openpgp reset',
   /** The reset stop, with the card's error after it. */
   resetStoppedBecause: (stopped: string, reason: string): string => `${stopped} (${reason})`,
   /** Failure when the card does not read back blank, with both PINs' tries restored, after the reset. */
   resetUnfinished: 'The card reset did not finish; check the card with ykman openpgp info before using it',
-  /** One line on `yksafe setup`, for the overview. */
+  /** One line on `ykwallet setup`, for the overview. */
   summary: 'Set up a YubiKey for signing (writes to the card)',
 };
 
-/** The text of `yksafe setup`, in the locale of the environment. */
+/** The text of `ykwallet setup`, in the locale of the environment. */
 export const SETUP_MESSAGES: typeof EN = localize<typeof EN>({ en: EN });

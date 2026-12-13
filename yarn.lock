@@ -1573,9 +1573,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"yksafe@workspace:.":
+"ykwallet@workspace:.":
   version: 0.0.0-use.local
-  resolution: "yksafe@workspace:."
+  resolution: "ykwallet@workspace:."
   dependencies:
     "@biomejs/biome": "npm:2.6.10"
     "@faker-js/faker": "npm:10.6.0"
@@ -1592,7 +1592,7 @@ __metadata:
     vitest: "npm:5.1.2"
     zod: "npm:4.6.7"
   bin:
-    yksafe: dist/yksafe.js
+    ykwallet: dist/ykwallet.js
   languageName: unknown
   linkType: soft
 

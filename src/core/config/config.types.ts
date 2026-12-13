@@ -8,12 +8,12 @@ export interface ConfigFiles {
   readonly makeDirectory: (path: string) => Promise<void>;
 }
 
-/** Whether `yksafe` may contact the Safe services: never when `offline`, the default. */
+/** Whether `ykwallet` may contact the Safe services: never when `offline`, the default. */
 export type ConnectivityMode = 'offline' | 'online';
 
 /** Where the configuration comes from: the process environment, the home directory and the files. */
 export interface ConfigSources {
-  /** The process environment: `XDG_CONFIG_HOME` and `YKSAFE_API_KEY` are read from it. */
+  /** The process environment: `XDG_CONFIG_HOME` and `YKWALLET_API_KEY` are read from it. */
   readonly environment: Readonly<Record<string, string | undefined>>;
   /** The user's home directory, for the default configuration folder `~/.config`. */
   readonly homeDirectory: string;
@@ -25,7 +25,7 @@ export interface ConfigSources {
 export interface ConfigEnvironment {
   /** `XDG_CONFIG_HOME`, when it is an absolute path; the XDG specification says to ignore a relative one. */
   readonly configHome: string | undefined;
-  /** `YKSAFE_API_KEY`. */
+  /** `YKWALLET_API_KEY`. */
   readonly apiKey: string | undefined;
 }
 
@@ -43,11 +43,11 @@ export interface ConfigFile {
 export interface AppConfig extends ConfigFile {
   /** The configuration file, which may not exist yet. */
   readonly path: string;
-  /** `YKSAFE_API_KEY`, sent as `Authorization: Bearer <key>` to the Safe services. */
+  /** `YKWALLET_API_KEY`, sent as `Authorization: Bearer <key>` to the Safe services. */
   readonly apiKey: string | undefined;
 }
 
-/** The configuration of `yksafe`, for the commands that need one. */
+/** The configuration of `ykwallet`, for the commands that need one. */
 export interface ConfigModule {
   /**
    * Reads and validates the configuration. It is read only when a command asks, so a missing or broken file never

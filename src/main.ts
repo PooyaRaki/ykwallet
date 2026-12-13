@@ -1,4 +1,4 @@
-// Entry point of the yksafe command, as Nest's main.ts: builds the app module from the real process and runs it. This
+// Entry point of the ykwallet command, as Nest's main.ts: builds the app module from the real process and runs it. This
 // is the only file that touches `process`, `node:crypto` randomness, the clock, the file system and the network.
 import { homedir } from 'node:os';
 import process from 'node:process';

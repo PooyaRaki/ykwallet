@@ -4,7 +4,7 @@ import type { CliCommand } from '#src/core/terminal/terminal.types.ts';
 import type { ModeModuleDependencies } from '#src/modules/mode/mode.types.ts';
 
 /**
- * Builds the mode module: the `yksafe mode` command, bound to its dependencies.
+ * Builds the mode module: the `ykwallet mode` command, bound to its dependencies.
  *
  * @param {ModeModuleDependencies} deps - The streams and the configuration.
  *

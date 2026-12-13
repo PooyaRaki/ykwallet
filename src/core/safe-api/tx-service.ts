@@ -1,4 +1,4 @@
-// The Safe Transaction Service: a pending transaction, fetched and checked, as the transaction JSON `yksafe sign` takes.
+// The Safe Transaction Service: a pending transaction, fetched and checked, as the transaction JSON `ykwallet sign` takes.
 import { zeroAddress } from 'viem';
 import { parseWith } from '#src/shared/validation/validation.ts';
 import type { AppConfig } from '#src/core/config/config.types.ts';
@@ -65,7 +65,7 @@ function toTransactionJson(
 }
 
 /**
- * Checks the transaction JSON as `yksafe sign` will: every field against the Safe transaction schema, and the hash
+ * Checks the transaction JSON as `ykwallet sign` will: every field against the Safe transaction schema, and the hash
  * computed from the fields against the hash that was asked for. The service is not trusted, so a transaction it changed
  * is refused here, before it is printed.
  *
@@ -83,14 +83,14 @@ function assertValidTransaction(json: TransactionJson): void {
 
 /**
  * Fetches a pending transaction and its Safe's version from the chain's Transaction Service, and checks them. The
- * service is not trusted: the transaction is validated as `yksafe sign` validates it, and refused unless its fields
+ * service is not trusted: the transaction is validated as `ykwallet sign` validates it, and refused unless its fields
  * hash to the hash that was asked for.
  *
  * @param {AppConfig} config - The configuration: the chain's Transaction Service and the API key.
  * @param {HttpFetch} http - Sends the requests.
  * @param {TransactionRequest} args - The safeTxHash and the chain.
  *
- * @returns {Promise<TransactionJson>} The transaction JSON for `yksafe sign`.
+ * @returns {Promise<TransactionJson>} The transaction JSON for `ykwallet sign`.
  * @throws {Error} If the chain has no Transaction Service, a service answer is invalid, the transaction is already executed, or its
  * fields do not hash to the hash that was asked for.
  */

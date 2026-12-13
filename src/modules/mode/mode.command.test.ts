@@ -13,7 +13,7 @@ import { createConfigModule } from '#src/core/config/config.module.ts';
 import type { FakeConfigOptions } from '#src/testing/fake-services.types.ts';
 
 /**
- * Runs `yksafe mode` on a fake configuration.
+ * Runs `ykwallet mode` on a fake configuration.
  *
  * @param {readonly string[]} args - The arguments after `mode`.
  * @param {FakeConfigOptions} [options] - The configuration file (default: none).
@@ -65,7 +65,7 @@ describe('runModeCommand', () => {
 });
 
 describe('createModeModule', () => {
-  it('runs yksafe mode', async () => {
+  it('runs ykwallet mode', async () => {
     const stdout = new FakeOutput();
     const { sources } = fakeConfig();
     const mode = createModeModule({ stdout, stderr: new FakeOutput(), config: createConfigModule(sources) });

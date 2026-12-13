@@ -1,4 +1,4 @@
-// The flow of `yksafe push`, from a signature to a confirmation on the Queue Service. It knows nothing of arguments or
+// The flow of `ykwallet push`, from a signature to a confirmation on the Queue Service. It knows nothing of arguments or
 // stdout.
 import type { Address } from 'viem';
 import type { PromptIo } from '#src/core/terminal/terminal.types.ts';

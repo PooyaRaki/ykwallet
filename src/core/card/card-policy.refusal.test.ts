@@ -67,14 +67,14 @@ describe('policyRefusal blocked PINs', () => {
 
   it.each(rules)('sends the user to setup when both PINs are blocked (%s)', (rule) => {
     expect(policyRefusal({ ...insecure, pinTriesLeft: 0, adminPinTriesLeft: 0 }, rule)).toBe(
-      'The user and admin PINs are both blocked; the card can only be wiped: run yksafe setup, which offers to wipe it',
+      'The user and admin PINs are both blocked; the card can only be wiped: run ykwallet setup, which offers to wipe it',
     );
   });
 
   it.each(rules)('refuses a blocked admin PIN with a working user PIN (%s)', (rule) => {
     const info: CardInfo = { ...compliant, pinTriesLeft: faker.number.int({ min: 1, max: 3 }), adminPinTriesLeft: 0 };
     expect(policyRefusal(info, rule)).toBe(
-      'The admin PIN is blocked, so someone may have tried to guess it; the card can only be wiped: run yksafe setup, ' +
+      'The admin PIN is blocked, so someone may have tried to guess it; the card can only be wiped: run ykwallet setup, ' +
         'which offers to wipe it',
     );
   });

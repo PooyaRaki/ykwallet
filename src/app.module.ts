@@ -20,7 +20,7 @@ import { DEFAULT_READER_TIMING } from '#src/core/yubikey/yubikey.constants.ts';
  * @param {AppRuntime} runtime - The process streams and signals, `package.json`, the Node.js version, randomness, the
  * clock, where the configuration comes from, and the network.
  *
- * @returns {CliModule} The `yksafe` command line, ready to run.
+ * @returns {CliModule} The `ykwallet` command line, ready to run.
  * @throws {Error} If `package.json` or the Node.js version is malformed.
  */
 export function createAppModule(runtime: AppRuntime): CliModule {

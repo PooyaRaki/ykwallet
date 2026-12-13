@@ -1,4 +1,4 @@
-// The flow of `yksafe address`: a proof that the card holds the key, then its address. It knows nothing of stdout.
+// The flow of `ykwallet address`: a proof that the card holds the key, then its address. It knows nothing of stdout.
 import type { Hex } from 'viem';
 import { bufferToHex } from '#src/shared/encoding/hex.ts';
 import { writeLine } from '#src/core/terminal/painter.ts';
@@ -14,7 +14,7 @@ import type { AddressModuleDependencies } from '#src/modules/address/address.typ
  * PIN, so a card could report any address; signing a fresh random challenge that recovers to it proves the key is
  * really on the card. The flow:
  *
- * 1. Discover the connected YubiKeys, read-only, and apply the card policy to each, as `yksafe sign` does: a card
+ * 1. Discover the connected YubiKeys, read-only, and apply the card policy to each, as `ykwallet sign` does: a card
  *    that breaks it (a blocked PIN or old firmware included) is listed as unavailable and cannot be chosen.
  * 2. Pick one: the user's choice, or the only one once confirmed.
  * 3. Open one exclusive session to it and check it is still the same key.
@@ -22,7 +22,7 @@ import type { AddressModuleDependencies } from '#src/modules/address/address.typ
  * 5. Sign 32 random bytes (the card waits for a touch), check the signature recovers to the address, and close the
  *    session with a card reset.
  *
- * The session may send only what `yksafe sign` may: it never writes to the card.
+ * The session may send only what `ykwallet sign` may: it never writes to the card.
  *
  * @param {InteractivePhase} phase - The raw terminal and the installed signal handlers.
  * @param {AddressModuleDependencies} deps - The streams, the YubiKey module and the random source.

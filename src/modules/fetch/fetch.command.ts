@@ -44,7 +44,7 @@ export function parseFetchArguments(args: readonly string[]): TransactionRequest
 }
 
 /**
- * The `yksafe fetch` command: parses the arguments, runs {@link fetchPendingTransaction}, and prints the transaction
+ * The `ykwallet fetch` command: parses the arguments, runs {@link fetchPendingTransaction}, and prints the transaction
  * JSON on one line to stdout. It needs no card. On a terminal it asks for a missing Transaction Service; without one
  * (a script) that is an error. An error is one `Error: …` line on stderr.
  *

@@ -34,7 +34,7 @@ export function parseModeArguments(args: readonly string[]): ConnectivityMode | 
 }
 
 /**
- * The `yksafe mode` command: shows the mode, or switches it and says where it was saved. It needs no terminal and no
+ * The `ykwallet mode` command: shows the mode, or switches it and says where it was saved. It needs no terminal and no
  * card. An error is one `Error: …` line on stderr.
  *
  * @param {readonly string[]} args - The arguments after `mode`.

@@ -12,7 +12,7 @@ const DEPENDENCIES: readonly string[] = Object.keys(packageJson.dependencies);
 const PACKAGE_JSON_PATH: string = resolve(import.meta.dirname, 'package.json');
 
 /** The module id the `package.json` import is bundled as: the version and the supported Node.js only. */
-const PACKAGE_VERSION_ID = '\0yksafe-package-version';
+const PACKAGE_VERSION_ID = '\0ykwallet-package-version';
 
 /**
  * Bundles the import of `package.json` as an object holding only `version` and `engines`, so the rest of the file
@@ -22,7 +22,7 @@ const PACKAGE_VERSION_ID = '\0yksafe-package-version';
  */
 function packageVersionOnly(): Plugin {
   return {
-    name: 'yksafe-package-version-only',
+    name: 'ykwallet-package-version-only',
     enforce: 'pre',
     resolveId: (source: string, importer: string | undefined): string | undefined =>
       importer !== undefined && resolve(dirname(importer), source) === PACKAGE_JSON_PATH
@@ -47,14 +47,14 @@ function isExternal(id: string): boolean {
 }
 
 /**
- * The first line of a bundled file: the shebang for the `yksafe` command, nothing for the other files.
+ * The first line of a bundled file: the shebang for the `ykwallet` command, nothing for the other files.
  *
  * @param {{ readonly name: string }} chunk - The chunk being written.
  *
- * @returns {string} `#!/usr/bin/env node` for the `yksafe` entry, otherwise an empty string.
+ * @returns {string} `#!/usr/bin/env node` for the `ykwallet` entry, otherwise an empty string.
  */
 function bannerFor(chunk: { readonly name: string }): string {
-  return chunk.name === 'yksafe' ? '#!/usr/bin/env node' : '';
+  return chunk.name === 'ykwallet' ? '#!/usr/bin/env node' : '';
 }
 
 const config: UserConfig = defineConfig({
@@ -67,7 +67,7 @@ const config: UserConfig = defineConfig({
     sourcemap: true,
     target: 'node26',
     rolldownOptions: {
-      input: { yksafe: 'src/main.ts', 'pcsc-worker': 'src/core/pcsc/pcsc-worker.ts' },
+      input: { ykwallet: 'src/main.ts', 'pcsc-worker': 'src/core/pcsc/pcsc-worker.ts' },
       external: isExternal,
       output: {
         format: 'es',

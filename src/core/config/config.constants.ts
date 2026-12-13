@@ -10,13 +10,13 @@ export const CONFIG_HOME_VARIABLE = 'XDG_CONFIG_HOME';
 export const DEFAULT_CONFIG_HOME = '.config';
 
 /** The configuration file, inside the configuration folder. */
-export const CONFIG_FILE: readonly string[] = ['yksafe', 'config.json'];
+export const CONFIG_FILE: readonly string[] = ['ykwallet', 'config.json'];
 
 /** An API key: visible ASCII characters, no spaces, so it fits in an HTTP header as it is. */
 export const API_KEY_PATTERN = /^[\x21-\x7e]+$/u;
 
 /** The environment variable holding the API key; the configuration file refuses one. */
-export const API_KEY_VARIABLE = 'YKSAFE_API_KEY';
+export const API_KEY_VARIABLE = 'YKWALLET_API_KEY';
 
 /** The connectivity modes. */
 export const MODE = { OFFLINE: 'offline', ONLINE: 'online' } as const;

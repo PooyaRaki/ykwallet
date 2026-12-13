@@ -8,13 +8,13 @@ service from the [README](../README.md#requirements).
 
 ```sh
 yarn install --immutable                         # never changes the lockfile
-yarn setup                                       # the same as yksafe setup
-yarn address                                     # the same as yksafe address
-yarn sign "$(cat tx.json)" --signer 0x<address>  # the same as yksafe sign
+yarn setup                                       # the same as ykwallet setup
+yarn address                                     # the same as ykwallet address
+yarn sign "$(cat tx.json)" --signer 0x<address>  # the same as ykwallet sign
 ```
 
-`yarn yksafe <command>` runs any command from the source (`yarn yksafe --help` lists them); `yarn sign`, `yarn setup`
-and `yarn address` are short for `yarn yksafe sign`, `yarn yksafe setup` and `yarn yksafe address`.
+`yarn ykwallet <command>` runs any command from the source (`yarn ykwallet --help` lists them); `yarn sign`, `yarn setup`
+and `yarn address` are short for `yarn ykwallet sign`, `yarn ykwallet setup` and `yarn ykwallet address`.
 
 ## Commands
 
@@ -69,12 +69,12 @@ every real version, `0.1.0` included, comes from the workflow with provenance an
 1. Reserve the name with a placeholder that holds no code, then deprecate it:
 
    ```sh
-   mkdir yksafe-placeholder && cd yksafe-placeholder
+   mkdir ykwallet-placeholder && cd ykwallet-placeholder
    echo '{}' > package.json
-   npm pkg set name=yksafe version=0.0.0 license=PolyForm-Noncommercial-1.0.0 \
-     description='Placeholder with no code: install yksafe 0.1.0 or later.'
+   npm pkg set name=ykwallet version=0.0.0 license=PolyForm-Noncommercial-1.0.0 \
+     description='Placeholder with no code: install ykwallet 0.1.0 or later.'
    npm publish --access public
-   npm deprecate yksafe@0.0.0 'Placeholder with no code: install yksafe 0.1.0 or later.'
+   npm deprecate ykwallet@0.0.0 'Placeholder with no code: install ykwallet 0.1.0 or later.'
    ```
 
 2. On GitHub, in Settings → Environments, create the environment `npm` before the first tag (GitHub would otherwise

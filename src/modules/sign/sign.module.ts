@@ -4,7 +4,7 @@ import type { CliCommand } from '#src/core/terminal/terminal.types.ts';
 import type { SignModuleDependencies } from '#src/modules/sign/sign.types.ts';
 
 /**
- * Builds the sign module: the `yksafe sign` command, bound to its dependencies.
+ * Builds the sign module: the `ykwallet sign` command, bound to its dependencies.
  *
  * @param {SignModuleDependencies} deps - The streams, signals and the YubiKey module.
  *

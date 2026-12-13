@@ -1,6 +1,6 @@
 # Transaction JSON
 
-`yksafe sign` takes one Safe transaction as a JSON object. This example (fake addresses) is an ERC-20 `transfer` of 1000
+`ykwallet sign` takes one Safe transaction as a JSON object. This example (fake addresses) is an ERC-20 `transfer` of 1000
 units on Sepolia:
 
 ```json
@@ -43,8 +43,8 @@ The fields `to` to `nonce` and `safeTxHash` have the same names and values as in
 response for a multisig transaction, and in the transaction details in Safe{Wallet}. `safeAddress` is the API's `safe`
 field, `chainId` is the network, and `safeVersion` is shown in Safe{Wallet} under Settings.
 
-`yksafe sign` without an argument lets you enter them one by one or in a form, each checked as you go, and in online
-mode `yksafe sign <safeTxHash>` or `yksafe fetch` gets them from the Transaction Service for you (see
+`ykwallet sign` without an argument lets you enter them one by one or in a form, each checked as you go, and in online
+mode `ykwallet sign <safeTxHash>` or `ykwallet fetch` gets them from the Transaction Service for you (see
 [offline and online mode](services.md)). To copy them by hand instead, get them on another machine and copy them
 over. From the API, write numbers as decimal strings, a `null` `data` as `"0x"`, and leave out the other fields.
 

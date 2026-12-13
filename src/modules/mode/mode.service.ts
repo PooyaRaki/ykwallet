@@ -1,4 +1,4 @@
-// The flow of `yksafe mode`: read or write the mode in the configuration file. It knows nothing of arguments or stdout.
+// The flow of `ykwallet mode`: read or write the mode in the configuration file. It knows nothing of arguments or stdout.
 import type { ModeModuleDependencies } from '#src/modules/mode/mode.types.ts';
 import type { AppConfig, ConnectivityMode } from '#src/core/config/config.types.ts';
 

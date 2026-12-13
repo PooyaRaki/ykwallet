@@ -3,8 +3,8 @@ import { catalogTexts } from '#src/testing/catalog-texts.ts';
 import { SIGN_MESSAGES } from '#src/modules/sign/sign.messages.ts';
 
 describe('SIGN_MESSAGES', () => {
-  it('names the command yksafe sign in the usage line', () => {
-    expect(SIGN_MESSAGES.usage).toStartWith('Usage: yksafe sign ');
+  it('names the command ykwallet sign in the usage line', () => {
+    expect(SIGN_MESSAGES.usage).toStartWith('Usage: ykwallet sign ');
   });
 
   it('starts the help with the usage line and lists every option', () => {

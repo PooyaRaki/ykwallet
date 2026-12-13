@@ -4,7 +4,7 @@ import type { CliCommand } from '#src/core/terminal/terminal.types.ts';
 import type { PushModuleDependencies } from '#src/modules/push/push.types.ts';
 
 /**
- * Builds the push module: the `yksafe push` command, bound to its dependencies.
+ * Builds the push module: the `ykwallet push` command, bound to its dependencies.
  *
  * @param {PushModuleDependencies} deps - The streams, the configuration and the network.
  *

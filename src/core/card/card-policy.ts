@@ -5,7 +5,7 @@ import { MIN_SAFE_FIRMWARE, REQUIRED_TOUCH_POLICIES } from '#src/core/card/card.
 
 /**
  * Names a blocked PIN and the way out: the admin PIN unblocks the user PIN, and a blocked admin PIN leaves only a
- * wipe by `yksafe setup`.
+ * wipe by `ykwallet setup`.
  *
  * @param {CardInfo} info - What the card reported about its PIN tries.
  *
@@ -19,7 +19,7 @@ function blockedPinRefusal(info: CardInfo): string | undefined {
 }
 
 /**
- * Says whether the firmware is old enough to leak the key (EUCLEAK, YSA-2024-03). It is the one policy gap `yksafe sign`
+ * Says whether the firmware is old enough to leak the key (EUCLEAK, YSA-2024-03). It is the one policy gap `ykwallet sign`
  * lets through on request, so cards that cannot be upgraded can still sign.
  *
  * @param {CardInfo} info - What the card reported.
@@ -35,7 +35,7 @@ export function firmwareViolation(info: CardInfo): string | undefined {
 
 /**
  * Lists the card settings that fall short of the signing policy: touch, PIN validity and PIN hashing. Each can be
- * fixed on the card, so `yksafe sign` never lets one through.
+ * fixed on the card, so `ykwallet sign` never lets one through.
  *
  * @param {CardInfo} info - What the card reported.
  *

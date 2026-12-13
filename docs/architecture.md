@@ -12,13 +12,13 @@ src/
   app.module.ts      builds every module and wires them; no logic of its own (Nest's AppModule)
   cli/               the router: help, --version, an old Node.js refused, one command run
   modules/           the commands; they never import each other
-    fetch/           yksafe fetch: a pending transaction from the Transaction Service, as the JSON yksafe sign takes
-    sign/            yksafe sign; safe/: what it shows of a Safe transaction (decoding, display, DELEGATECALL policy);
+    fetch/           ykwallet fetch: a pending transaction from the Transaction Service, as the JSON ykwallet sign takes
+    sign/            ykwallet sign; safe/: what it shows of a Safe transaction (decoding, display, DELEGATECALL policy);
                      builder/: the transaction asked for in the terminal, field by field or in a form
-    push/            yksafe push: a signature added to a pending transaction on the Queue Service
-    mode/            yksafe mode: shows or switches between offline and online mode
-    setup/           yksafe setup: prompts, seed phrase entry and display, card writer, card reset, the check after
-    address/         yksafe address: proves the key with a signed random challenge, then prints its address
+    push/            ykwallet push: a signature added to a pending transaction on the Queue Service
+    mode/            ykwallet mode: shows or switches between offline and online mode
+    setup/           ykwallet setup: prompts, seed phrase entry and display, card writer, card reset, the check after
+    address/         ykwallet address: proves the key with a signed random challenge, then prints its address
   core/              what the commands are built on
     yubikey/         module: discovery with the card policy, key choice, card sessions, PIN prompts and signing
     card/            library: what a YubiKey's OpenPGP card says (info, identity, policy, firmware), signing on it
@@ -28,7 +28,7 @@ src/
     crypto/          library: secp256k1 (ECDSA, recovery, scalars, public keys), BIP-32 and BIP-39
     pcsc/            module: the system PC/SC library through node:ffi, run by a worker thread behind an adapter
     terminal/        library: raw mode, prompts and forms, styling, signals, failure reporting, the command runner
-    config/          module: the configuration file (~/.config/yksafe/config.json): the mode and the services
+    config/          module: the configuration file (~/.config/ykwallet/config.json): the mode and the services
     safe-api/        library: the Safe services, refused offline, asking for a service the first time it is needed
   shared/            plain helpers: encoding, i18n, printable text, validation, sealed secrets, versions
   testing/           fakes and fixtures for the tests; production code never imports it

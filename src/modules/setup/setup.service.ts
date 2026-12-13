@@ -1,4 +1,4 @@
-// The flow of `yksafe setup`, from the key choice to the checked card. It knows nothing of arguments or stdout.
+// The flow of `ykwallet setup`, from the key choice to the checked card. It knows nothing of arguments or stdout.
 import type { Hex } from 'viem';
 import { publicKeyToAddress } from 'viem/accounts';
 import { bufferToHex } from '#src/shared/encoding/hex.ts';

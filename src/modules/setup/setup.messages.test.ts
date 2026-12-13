@@ -3,8 +3,8 @@ import { catalogTexts } from '#src/testing/catalog-texts.ts';
 import { SETUP_MESSAGES } from '#src/modules/setup/setup.messages.ts';
 
 describe('SETUP_MESSAGES', () => {
-  it('names the command yksafe setup in the usage line', () => {
-    expect(SETUP_MESSAGES.usage).toBe('Usage: yksafe setup');
+  it('names the command ykwallet setup in the usage line', () => {
+    expect(SETUP_MESSAGES.usage).toBe('Usage: ykwallet setup');
   });
 
   it('starts the help with the usage line and says it writes to the card', () => {

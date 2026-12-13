@@ -1,4 +1,4 @@
-// The flow of `yksafe fetch`, from a safeTxHash to the transaction JSON `yksafe sign` takes. It knows nothing of
+// The flow of `ykwallet fetch`, from a safeTxHash to the transaction JSON `ykwallet sign` takes. It knows nothing of
 // arguments or stdout.
 import type { PromptIo } from '#src/core/terminal/terminal.types.ts';
 import { fetchUpstreamTransaction } from '#src/core/safe-api/upstream.ts';
@@ -13,7 +13,7 @@ import type { TransactionJson, TransactionRequest } from '#src/core/safe-api/saf
  * @param {FetchModuleDependencies} deps - The configuration and the network.
  * @param {PromptIo | undefined} prompts - Asks for a missing Transaction Service; `undefined` without a terminal.
  *
- * @returns {Promise<TransactionJson>} The transaction JSON for `yksafe sign`.
+ * @returns {Promise<TransactionJson>} The transaction JSON for `ykwallet sign`.
  * @throws {Error} In offline mode, if the configuration is invalid, or the transaction cannot be fetched or is refused.
  */
 export async function fetchPendingTransaction(

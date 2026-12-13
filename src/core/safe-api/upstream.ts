@@ -108,7 +108,7 @@ async function askAndSave(deps: UpstreamDependencies, service: MissingService): 
  * @param {ConfigModule} config - The configuration.
  *
  * @returns {Promise<AppConfig>} The configuration, online.
- * @throws {Error} In offline mode (naming `yksafe mode online`), or if the configuration is invalid.
+ * @throws {Error} In offline mode (naming `ykwallet mode online`), or if the configuration is invalid.
  */
 export async function loadOnlineConfig(config: ConfigModule): Promise<AppConfig> {
   const loaded = await config.load();
@@ -125,7 +125,7 @@ export async function loadOnlineConfig(config: ConfigModule): Promise<AppConfig>
  * @param {UpstreamDependencies} deps - The configuration, the network and the terminal.
  * @param {TransactionRequest} request - The safeTxHash and the chain.
  *
- * @returns {Promise<TransactionJson>} The transaction JSON for `yksafe sign`.
+ * @returns {Promise<TransactionJson>} The transaction JSON for `ykwallet sign`.
  * @throws {Error} In offline mode, without a service and a terminal, or if the transaction cannot be fetched or is
  * refused.
  */

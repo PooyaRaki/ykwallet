@@ -1,4 +1,4 @@
-// The `yksafe setup` command. Read `runSetupCommand` (at the bottom) first: it lists the whole flow, step by step.
+// The `ykwallet setup` command. Read `runSetupCommand` (at the bottom) first: it lists the whole flow, step by step.
 import { drawBox } from '#src/core/terminal/layout.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
 import { setUpYubiKey } from '#src/modules/setup/setup.service.ts';
@@ -58,8 +58,8 @@ function reportResult(result: SetupResult, deps: CommandIo): void {
 }
 
 /**
- * The `yksafe setup` command: refuses any argument and a redirected stderr, runs {@link setUpYubiKey} with the
- * terminal in raw mode, then prints the address to stdout, and on stderr the Safe owner note and any `yksafe sign`
+ * The `ykwallet setup` command: refuses any argument and a redirected stderr, runs {@link setUpYubiKey} with the
+ * terminal in raw mode, then prints the address to stdout, and on stderr the Safe owner note and any `ykwallet sign`
  * policy item still off. If a write after the key step failed, or a chosen setting reads back off, an `Error:` line
  * names it instead of the note, and the exit code is 1. Prompts, progress and errors go to stderr.
  *

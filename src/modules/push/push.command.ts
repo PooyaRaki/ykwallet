@@ -37,7 +37,7 @@ export function parsePushArguments(args: readonly string[]): SignatureRequest {
 }
 
 /**
- * The `yksafe push` command: parses the arguments, runs {@link pushSignature}, and names the owner whose signature was
+ * The `ykwallet push` command: parses the arguments, runs {@link pushSignature}, and names the owner whose signature was
  * added: its address alone on stdout, for a script, and a confirmation on stderr. It needs no card. On a terminal it asks for a missing Queue Service; without one (a script)
  * that is an error. An error is one `Error: …` line on stderr.
  *

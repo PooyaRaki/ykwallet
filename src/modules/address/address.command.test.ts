@@ -69,7 +69,7 @@ describe('runAddressCommand', () => {
     const { exitCode, stdout, stderr, terminal, contexts } = await runAddress([faker.string.alpha(8)], [[]]);
     expect(exitCode).toBe(1);
     expect(stdout).toBe('');
-    expect(stderr).toEndWith('Error: yksafe address takes no arguments. Usage: yksafe address\n');
+    expect(stderr).toEndWith('Error: ykwallet address takes no arguments. Usage: ykwallet address\n');
     expect(terminal.rawModes).toEqual([]);
     expect(contexts).toEqual([]);
   });

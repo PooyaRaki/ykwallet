@@ -28,13 +28,13 @@ const EN = {
   /** The service reports no version, or one in another format. */
   safeVersionFormat: 'version must be a Safe version such as 1.4.1',
   /** A signature that is not 65 bytes ending in v 27 or 28. */
-  signatureFormat: 'must be 0x and 130 hex digits ending in 1b or 1c, as yksafe sign prints it',
+  signatureFormat: 'must be 0x and 130 hex digits ending in 1b or 1c, as ykwallet sign prints it',
   /** No Queue Service is configured. */
   noQueueService:
     'No Queue Service is set: run the command in a terminal to be asked for it, or set queueService in the configuration',
   /** A Safe service was needed in offline mode. */
   offline:
-    'yksafe is in offline mode and does not contact the Safe services. Switch to online mode with: yksafe mode online',
+    'ykwallet is in offline mode and does not contact the Safe services. Switch to online mode with: ykwallet mode online',
   /** No Transaction Service is set for the chain yet, before asking for one; its id follows. */
   txServiceMissing: (chainId: number): string => `No Transaction Service is set for chain ${chainId} yet.`,
   /** Asks for the Transaction Service of a chain; its id follows. */
@@ -53,7 +53,7 @@ const EN = {
   /** The service was saved; the configuration file follows. */
   saved: (path: string): string => `Saved to ${path}`,
   /** After saving a service, when no API key is set. */
-  apiKeyReminder: "Safe's hosted services need an API key: set YKSAFE_API_KEY (see docs/services.md).",
+  apiKeyReminder: "Safe's hosted services need an API key: set YKWALLET_API_KEY (see docs/services.md).",
   /** Name of the service's answer, in errors about it. */
   confirmationsContext: 'answer of the Queue Service',
 };

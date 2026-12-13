@@ -1,6 +1,6 @@
-name: Pack yksafe
+name: Pack ykwallet
 description: >-
-  Builds dist/ and packs yksafe.tgz, with the fields of package.json that only a clone uses left out. Run it after
+  Builds dist/ and packs ykwallet.tgz, with the fields of package.json that only a clone uses left out. Run it after
   every other yarn command: it edits package.json in the working tree.
 
 runs:
@@ -18,4 +18,4 @@ runs:
 
     - name: Pack
       shell: bash
-      run: npm pack --ignore-scripts && mv yksafe-*.tgz yksafe.tgz
+      run: npm pack --ignore-scripts && mv ykwallet-*.tgz ykwallet.tgz

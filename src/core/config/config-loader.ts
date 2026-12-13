@@ -18,7 +18,7 @@ import {
 } from '#src/core/config/config.constants.ts';
 
 /**
- * Finds the configuration file: `yksafe/config.json` in `$XDG_CONFIG_HOME`, or in `~/.config` when that is unset.
+ * Finds the configuration file: `ykwallet/config.json` in `$XDG_CONFIG_HOME`, or in `~/.config` when that is unset.
  *
  * @param {ConfigEnvironment} environment - The validated environment.
  * @param {string} homeDirectory - The user's home directory.
@@ -90,7 +90,7 @@ async function readConfig(
 
 /**
  * Loads the configuration: the environment variables and the file. The file holds no secret and refuses an API key:
- * the key only comes from `YKSAFE_API_KEY`, for example from a password manager. Without a file, `yksafe` is offline.
+ * the key only comes from `YKWALLET_API_KEY`, for example from a password manager. Without a file, `ykwallet` is offline.
  *
  * @param {ConfigSources} sources - The environment, the home directory and the file system.
  *

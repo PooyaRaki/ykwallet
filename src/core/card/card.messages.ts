@@ -3,7 +3,7 @@ import { localize } from '#src/shared/i18n/localize.ts';
 /** The English text of a YubiKey's OpenPGP card: the reference every other locale follows. */
 const EN = {
   /** A card whose signature slot holds no key. */
-  emptySlot: 'Signature slot is empty (run yksafe setup first)',
+  emptySlot: 'Signature slot is empty (run ykwallet setup first)',
   /** A card that rejects the Yubico GET VERSION command. */
   notYubiKey: 'Card is not a YubiKey (GET VERSION rejected)',
   /** A card new enough for the KDF-DO that did not report it. */
@@ -34,11 +34,11 @@ const EN = {
     'The user PIN is blocked; unblock it with the admin PIN: gpg --card-edit, then admin, passwd and option 2',
   /** Refusal when the PW3 retry counter is 0: it may mean someone tried to guess the admin PIN. */
   adminPinBlocked:
-    'The admin PIN is blocked, so someone may have tried to guess it; the card can only be wiped: run yksafe setup, ' +
+    'The admin PIN is blocked, so someone may have tried to guess it; the card can only be wiped: run ykwallet setup, ' +
     'which offers to wipe it',
   /** Refusal when the PW1 and PW3 retry counters are both 0: only a wipe makes the card usable again. */
   bothPinsBlocked:
-    'The user and admin PINs are both blocked; the card can only be wiped: run yksafe setup, which offers to wipe it',
+    'The user and admin PINs are both blocked; the card can only be wiped: run ykwallet setup, which offers to wipe it',
 };
 
 /** The text of a YubiKey's OpenPGP card, in the locale of the environment. */

@@ -1,12 +1,12 @@
 import { localize } from '#src/shared/i18n/localize.ts';
 
-/** The English text of `yksafe sign`: the reference every other locale follows. */
+/** The English text of `ykwallet sign`: the reference every other locale follows. */
 const EN = {
   /** Usage line: the two flows, offline from the transaction JSON and online from its hash. */
-  usage: "Usage: yksafe sign ['<safe-tx-json>' | <safeTxHash> --chain-id <id>] [options]",
-  /** Help of `yksafe sign --help`: the usage line, the two flows and the options. */
+  usage: "Usage: ykwallet sign ['<safe-tx-json>' | <safeTxHash> --chain-id <id>] [options]",
+  /** Help of `ykwallet sign --help`: the usage line, the two flows and the options. */
   help:
-    "Usage: yksafe sign ['<safe-tx-json>' | <safeTxHash> --chain-id <id>] [options]\n" +
+    "Usage: ykwallet sign ['<safe-tx-json>' | <safeTxHash> --chain-id <id>] [options]\n" +
     '\n' +
     'Shows a Safe transaction, asks you to confirm it, and signs its hash with the OpenPGP key of a YubiKey.\n' +
     '\n' +
@@ -18,7 +18,7 @@ const EN = {
     '                                 fill in a form you move through with the arrow keys.\n' +
     '\n' +
     'After the signature is printed, it offers to add it to the Safe Queue Service (online mode), or to end\n' +
-    'there. See yksafe mode and docs/services.md.\n' +
+    'there. See ykwallet mode and docs/services.md.\n' +
     '\n' +
     'Options:\n' +
     '  --chain-id <id>           The chain of the Safe (online flow only)\n' +
@@ -43,7 +43,7 @@ const EN = {
   /** The push was skipped (Ctrl+C, or an answer that is neither yes nor no); the command to push later follows. */
   notPushed: (retry: string): string => `Not pushed. Push it later with: ${retry}`,
   /** The command that pushes a signature by hand: the hash, then the signature. */
-  pushCommand: (safeTxHash: string, signature: string): string => `yksafe push ${safeTxHash} ${signature}`,
+  pushCommand: (safeTxHash: string, signature: string): string => `ykwallet push ${safeTxHash} ${signature}`,
   /** Prompt for the explicit confirmation of the transaction; it names {@link EN.confirmAnswer}. */
   confirmPrompt: 'Type "sign" to sign this transaction with the YubiKey (anything else aborts): ',
   /** The only confirmation that proceeds to the PIN prompt; printable ASCII. */
@@ -57,9 +57,9 @@ const EN = {
   /** Shown in a danger box when `--i-accept-old-firmware` lets a card with EUCLEAK-vulnerable firmware sign. */
   oldFirmwareWarning:
     '--i-accept-old-firmware given: signing with firmware whose key can be extracted with physical access',
-  /** One line on `yksafe sign`, for the overview. */
+  /** One line on `ykwallet sign`, for the overview. */
   summary: 'Sign a Safe transaction with a YubiKey',
 };
 
-/** The text of `yksafe sign`, in the locale of the environment. */
+/** The text of `ykwallet sign`, in the locale of the environment. */
 export const SIGN_MESSAGES: typeof EN = localize<typeof EN>({ en: EN });

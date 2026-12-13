@@ -1,13 +1,13 @@
 # Contributing
 
-Thanks for helping with yksafe. It signs Safe transactions with a hardware key, so a change is judged first on whether
+Thanks for helping with ykwallet. It signs Safe transactions with a hardware key, so a change is judged first on whether
 signing stays safe, then on whether the code stays small and easy to read.
 
 ## Before you start
 
 - **A security flaw** goes to a private advisory, never a public issue: see
   [Reporting a vulnerability](SECURITY.md#reporting-a-vulnerability).
-- **A bug**: open an issue with the version (`yksafe --version` or the commit), the operating system, the YubiKey
+- **A bug**: open an issue with the version (`ykwallet --version` or the commit), the operating system, the YubiKey
   firmware, what you ran and what happened. Never paste a PIN, a seed phrase or anything else you would not publish.
 - **A feature or a larger change**: open an issue first, so we agree on the approach before you write the code. A small
   fix can go straight to a pull request.
@@ -38,7 +38,7 @@ review catches most often:
 
 ## Changes that need extra care
 
-- **Card I/O, `yksafe setup` or the PC/SC transport.** The tests use a fake card. Run the matching items of the
+- **Card I/O, `ykwallet setup` or the PC/SC transport.** The tests use a fake card. Run the matching items of the
   [hardware checklist](docs/setup-hardware-checklist.md) on a **spare** YubiKey, never one that holds a real key, and
   list in the pull request which items you ran and on which operating system.
 - **Behavior.** If you change a command, an option, an error, or anything [SECURITY.md](SECURITY.md) describes, update
@@ -60,7 +60,7 @@ coverage thresholds. `yarn run fix` applies Biome's safe fixes. When a test fail
 ## Commits
 
 - Use [Conventional Commits](https://www.conventionalcommits.org/) titles, in the imperative and lower case:
-  `feat(address): add yksafe address to print a proven signer address`. `git log` shows the scopes in use.
+  `feat(address): add ykwallet address to print a proven signer address`. `git log` shows the scopes in use.
 - Add a body that says what changed and why.
 - Give each commit one reason. A refactor, a fix, a feature, docs, and CI or tooling go in separate commits; tests go
   with the code they test.

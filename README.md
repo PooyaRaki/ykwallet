@@ -1,39 +1,39 @@
-# YubiKey Safe Signer
+# ykwallet
 
-[![CI](https://github.com/PooyaRaki/yubikey-safe-signer/actions/workflows/ci.yml/badge.svg)](https://github.com/PooyaRaki/yubikey-safe-signer/actions/workflows/ci.yml)
+[![CI](https://github.com/PooyaRaki/ykwallet/actions/workflows/ci.yml/badge.svg)](https://github.com/PooyaRaki/ykwallet/actions/workflows/ci.yml)
 [![License: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-blue)](LICENSE.md)
-[![Node.js](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FPooyaRaki%2Fyubikey-safe-signer%2Fmain%2Fpackage.json&query=%24.engines.node&label=node&color=green&logo=nodedotjs&logoColor=white)](https://nodejs.org)
-[![Yarn](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FPooyaRaki%2Fyubikey-safe-signer%2Fmain%2Fpackage.json&query=%24.packageManager&label=yarn&color=blue&logo=yarn&logoColor=white)](https://yarnpkg.com)
+[![Node.js](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FPooyaRaki%2Fykwallet%2Fmain%2Fpackage.json&query=%24.engines.node&label=node&color=green&logo=nodedotjs&logoColor=white)](https://nodejs.org)
+[![Yarn](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FPooyaRaki%2Fykwallet%2Fmain%2Fpackage.json&query=%24.packageManager&label=yarn&color=blue&logo=yarn&logoColor=white)](https://yarnpkg.com)
 
 Sign [Safe](https://safe.global) multisig transactions offline, from the command line, with the OpenPGP signature key
 of a YubiKey.
 
 Not affiliated with or endorsed by Yubico or Safe Ecosystem Foundation.
 
-`yksafe sign` takes a Safe transaction as JSON, computes its EIP-712 `safeTxHash`, shows what it does, and has the
+`ykwallet sign` takes a Safe transaction as JSON, computes its EIP-712 `safeTxHash`, shows what it does, and has the
 YubiKey sign it over PC/SC. The result is a 65-byte owner signature (`r‖s‖v`) that Safe accepts.
 
 ## Highlights
 
-- 🔌 **Offline by default.** Nothing touches the network until you run `yksafe mode online`. Offline, you give the
-  transaction as JSON or build it in the terminal, field by field or in a form. Online, `yksafe sign <safeTxHash>`
+- 🔌 **Offline by default.** Nothing touches the network until you run `ykwallet mode online`. Offline, you give the
+  transaction as JSON or build it in the terminal, field by field or in a form. Online, `ykwallet sign <safeTxHash>`
   fetches the pending transaction from the Safe Transaction Service, and the signature can go straight to the Safe
   Queue Service.
 - 🧮 **Computes the hash itself.** A `safeTxHash` given in the JSON must match it.
 - 🔍 **Shows what you sign.** Decodes ERC-20 calls, Safe configuration changes and MultiSend batches, and warns about
   risky calls. Refuses any DELEGATECALL except a MultiSend batch to a published Safe MultiSend contract.
-- 🛡️ **Enforces a [card policy](SECURITY.md#card-policy).** Checked once, right after the cards are found: `yksafe sign`
-  and `yksafe address` never offer a card that breaks it or has a blocked user or admin PIN. Only firmware older than
-  5.7 can be let through, by `yksafe sign --i-accept-old-firmware`.
-- 🔒 **Read-only signing.** `yksafe sign` and `yksafe address` never write to the card. Only `yksafe setup` does.
-- 🪪 **Proven addresses.** `yksafe address` prints a key's signer address only after the card signs a random challenge
+- 🛡️ **Enforces a [card policy](SECURITY.md#card-policy).** Checked once, right after the cards are found: `ykwallet sign`
+  and `ykwallet address` never offer a card that breaks it or has a blocked user or admin PIN. Only firmware older than
+  5.7 can be let through, by `ykwallet sign --i-accept-old-firmware`.
+- 🔒 **Read-only signing.** `ykwallet sign` and `ykwallet address` never write to the card. Only `ykwallet setup` does.
+- 🪪 **Proven addresses.** `ykwallet address` prints a key's signer address only after the card signs a random challenge
   with the user PIN that recovers to it, so a device cannot report an address whose key it does not hold.
 
 ## Requirements
 
 - Node.js at the version `engines.node` in [package.json](package.json) names, or later. The tool reaches the card
   through `node:ffi`, which Node still marks experimental, so a later Node release may break it. On an older Node,
-  `yksafe` refuses to run and says which version it needs.
+  `ykwallet` refuses to run and says which version it needs.
 - A YubiKey with firmware 5.7+.
 - The system smart card (PC/SC) service, which the tool calls through `node:ffi`; no compiler is needed.
   - Linux: `pcscd`. On Debian/Ubuntu:
@@ -49,8 +49,8 @@ YubiKey sign it over PC/SC. The result is a 65-byte owner signature (`r‖s‖v`
 ## Install
 
 ```sh
-npm install --global yksafe
-yksafe --help
+npm install --global ykwallet
+ykwallet --help
 ```
 
 Install the PC/SC service first, as [Requirements](#requirements) says. Each release is built from this repository by
@@ -60,25 +60,25 @@ instead, see [Development](docs/development.md).
 ## Quick start
 
 ```sh
-yksafe setup                                       # once per YubiKey: creates or restores the key, prints its address
-yksafe address                                     # any time: proves the key with the user PIN, prints its address
-yksafe sign "$(cat tx.json)" --signer 0x<address>  # prints the signature
-yksafe sign                                        # or build the transaction in the terminal
+ykwallet setup                                       # once per YubiKey: creates or restores the key, prints its address
+ykwallet address                                     # any time: proves the key with the user PIN, prints its address
+ykwallet sign "$(cat tx.json)" --signer 0x<address>  # prints the signature
+ykwallet sign                                        # or build the transaction in the terminal
 ```
 
 Or let the Safe services carry the transaction and the signature ([offline and online mode](docs/services.md)):
 
 ```sh
-yksafe mode online                       # once; the services are asked for the first time they are needed
-yksafe sign 0x<safeTxHash> --chain-id 1  # fetches, signs, then offers to push the signature
+ykwallet mode online                       # once; the services are asked for the first time they are needed
+ykwallet sign 0x<safeTxHash> --chain-id 1  # fetches, signs, then offers to push the signature
 ```
 
-Add the address `yksafe setup` prints as an owner of your Safe. [Transaction JSON](docs/transaction-json.md) shows
+Add the address `ykwallet setup` prints as an owner of your Safe. [Transaction JSON](docs/transaction-json.md) shows
 what goes in `tx.json`. `setup`, `address` and `sign` need an interactive terminal, and only the result (the address,
 the signature or the fetched transaction) goes to stdout, so `> file` captures it.
 
 > [!WARNING]
-> `yksafe setup` **writes to the card**. Read [Seed-backed keys](SECURITY.md#seed-backed-keys) and pass the
+> `ykwallet setup` **writes to the card**. Read [Seed-backed keys](SECURITY.md#seed-backed-keys) and pass the
 > [hardware checklist](docs/setup-hardware-checklist.md) on a spare YubiKey before you use it for a real key.
 
 > [!TIP]
@@ -88,7 +88,7 @@ the signature or the fetched transaction) goes to stdout, so `> file` captures i
 
 Read these in order the first time:
 
-1. [Hardware checklist](docs/setup-hardware-checklist.md): manual checks of `yksafe setup` on a spare YubiKey
+1. [Hardware checklist](docs/setup-hardware-checklist.md): manual checks of `ykwallet setup` on a spare YubiKey
 2. [Setting up a YubiKey](docs/setup.md): seed or on-card key, the setup steps, failures and interrupts
 3. [Signing a transaction](docs/sign.md): the signing steps, options and exit codes
 4. [Verify a release](docs/verify.md): provenance, checksums, and rebuilding from the tag
@@ -98,8 +98,8 @@ Reference:
 | Guide                                        | Covers                                                     |
 | -------------------------------------------- | ---------------------------------------------------------- |
 | [Transaction JSON](docs/transaction-json.md) | The fields, where to copy them from, and what gets decoded |
-| [Offline and online mode](docs/services.md)  | `yksafe mode`, the Safe services and their configuration   |
-| [Setup FAQ](docs/setup-faq.md)               | The errors `yksafe setup` can stop with, and their fixes   |
+| [Offline and online mode](docs/services.md)  | `ykwallet mode`, the Safe services and their configuration |
+| [Setup FAQ](docs/setup-faq.md)               | The errors `ykwallet setup` can stop with, and their fixes |
 | [Security](SECURITY.md)                      | Threat model, card policy, supply chain, reporting a flaw  |
 
 ## Development

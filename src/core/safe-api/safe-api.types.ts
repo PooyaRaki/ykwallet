@@ -47,7 +47,7 @@ export interface TransactionRequest {
 export interface SignatureRequest {
   /** The transaction the signature confirms, lower-case. */
   readonly safeTxHash: Hex;
-  /** A 65-byte owner signature (`r‖s‖v`, `v` 27 or 28), as `yksafe sign` prints it, lower-case. */
+  /** A 65-byte owner signature (`r‖s‖v`, `v` 27 or 28), as `ykwallet sign` prints it, lower-case. */
   readonly signature: Hex;
 }
 
@@ -70,7 +70,7 @@ export interface ServiceTransaction {
   readonly isExecuted: boolean;
 }
 
-/** The transaction JSON `yksafe sign` takes (see docs/transaction-json.md), in its field order. */
+/** The transaction JSON `ykwallet sign` takes (see docs/transaction-json.md), in its field order. */
 export interface TransactionJson {
   readonly safeAddress: Address;
   readonly chainId: number;
@@ -96,7 +96,7 @@ export type MissingService =
 
 /** What a call to the Safe services needs: the configuration, the network, and a terminal to ask for a service. */
 export interface UpstreamDependencies {
-  /** Says whether `yksafe` is online and where the services are; saves a service the user gives. */
+  /** Says whether `ykwallet` is online and where the services are; saves a service the user gives. */
   readonly config: ConfigModule;
   readonly http: HttpFetch;
   /** Asks for a service missing from the configuration; `undefined` without a terminal, when that is an error. */

@@ -16,12 +16,12 @@ import type { FakeHttpAnswer, RecordedRequest } from '#src/testing/fake-services
 import { fakeHash, fakeApiKey, fakeAddress, fakeServiceUrl, fakeOwnerSignature } from '#src/testing/faker.ts';
 
 /**
- * Runs `yksafe push` against fake services.
+ * Runs `ykwallet push` against fake services.
  *
  * @param {readonly string[]} args - The arguments after `push`.
  * @param {readonly FakeHttpAnswer[]} answers - The service's answers, in order.
  * @param {Readonly<Record<string, unknown>>} [config] - The configuration file, online unless it sets `mode` (default: online, no service).
- * @param {string} [apiKey] - `YKSAFE_API_KEY`, if set.
+ * @param {string} [apiKey] - `YKWALLET_API_KEY`, if set.
  *
  * @returns {Promise<{ exitCode: number; stdout: string; stderr: string; requests: RecordedRequest[] }>} The exit code,
  * the outputs and the requests sent.
@@ -34,7 +34,7 @@ async function runPush(
 ): Promise<{ exitCode: number; stdout: string; stderr: string; requests: RecordedRequest[] }> {
   const stdout = new FakeOutput();
   const stderr = new FakeOutput();
-  const environment = apiKey === undefined ? {} : { YKSAFE_API_KEY: apiKey };
+  const environment = apiKey === undefined ? {} : { YKWALLET_API_KEY: apiKey };
   const { sources } = fakeConfig({ config: { mode: 'online', ...config }, environment });
   const http = new FakeHttp(answers);
   const exitCode = await runPushCommand(args, {

@@ -60,7 +60,7 @@ describe('runSignCommand PIN tries', () => {
     expect(stdout).toBe('');
     expect(stderr).toContain(
       'unavailable: The admin PIN is blocked, so someone may have tried to guess it; the card can only be wiped: run ' +
-        'yksafe setup, which offers to wipe it',
+        'ykwallet setup, which offers to wipe it',
     );
     expect(stderr).toEndWith(errorLine(YUBIKEY_MESSAGES.noCompliantKey));
     expect(card.headers).not.toContain('00200081');

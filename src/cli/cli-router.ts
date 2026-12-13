@@ -43,7 +43,7 @@ function findCommand(commands: readonly CliCommand[], name: string): CliCommand 
 }
 
 /**
- * Answers `yksafe help [name]`: the overview without a name, that command's help with one.
+ * Answers `ykwallet help [name]`: the overview without a name, that command's help with one.
  *
  * @param {CliDependencies} deps - The arguments, the outputs and the commands.
  * @param {string | undefined} name - The command name after `help`, if any.
@@ -59,7 +59,7 @@ function answerHelp(deps: CliDependencies, name: string | undefined): number {
 }
 
 /**
- * Routes the `yksafe` command line: help, the version, or one subcommand. Help and the version go to stdout; an
+ * Routes the `ykwallet` command line: help, the version, or one subcommand. Help and the version go to stdout; an
  * unknown command, or an option where the command belongs, is one `Error:` line on stderr. A `-h` or `--help`
  * anywhere after a command name prints that command's help instead of running it, so the commands never see it.
  *

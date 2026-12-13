@@ -114,7 +114,7 @@ describe('postUpstreamSignature', () => {
     const owner = fakeAddress();
     const safeTxHash = fakeHash();
     const signature = fakeOwnerSignature();
-    const options = { config: { mode: 'online' }, environment: { YKSAFE_API_KEY: fakeApiKey() } };
+    const options = { config: { mode: 'online' }, environment: { YKWALLET_API_KEY: fakeApiKey() } };
     const { deps, http, screen, text } = upstream(options, [signatureAdded(owner, safeTxHash, signature)], ['\r']);
     expect(await postUpstreamSignature(deps, { safeTxHash, signature })).toEqual([owner]);
     expect(http.requests[0]?.url).toStartWith('https://api.safe.global/queue/');

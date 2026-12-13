@@ -44,7 +44,7 @@ function fakeConfigFiles(contents: Map<string, string>): ConfigFiles {
  */
 export function fakeConfig(options: FakeConfigOptions = {}): FakeConfig {
   const homeDirectory = faker.system.directoryPath();
-  const configPath = join(homeDirectory, '.config', 'yksafe', 'config.json');
+  const configPath = join(homeDirectory, '.config', 'ykwallet', 'config.json');
   const { config } = options;
   const contents = new Map<string, string>();
   if (config !== undefined) {

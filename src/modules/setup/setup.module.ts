@@ -4,7 +4,7 @@ import type { CliCommand } from '#src/core/terminal/terminal.types.ts';
 import type { SetupModuleDependencies } from '#src/modules/setup/setup.types.ts';
 
 /**
- * Builds the setup module: the `yksafe setup` command, bound to its dependencies.
+ * Builds the setup module: the `ykwallet setup` command, bound to its dependencies.
  *
  * @param {SetupModuleDependencies} deps - The streams, signals, the YubiKey module, the random source and the clock.
  *

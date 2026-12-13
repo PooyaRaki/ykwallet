@@ -1,11 +1,11 @@
 # Setting up a YubiKey
 
-`yksafe setup` puts a secp256k1 key in the OpenPGP signature slot of a YubiKey (a new one, or one restored from its
+`ykwallet setup` puts a secp256k1 key in the OpenPGP signature slot of a YubiKey (a new one, or one restored from its
 seed phrase), turns on the card settings
-`yksafe sign` needs, and prints the key's Ethereum address.
+`ykwallet sign` needs, and prints the key's Ethereum address.
 
 > [!WARNING]
-> Unlike `yksafe sign`, `yksafe setup` **writes to the card**. Read [Seed-backed keys](../SECURITY.md#seed-backed-keys)
+> Unlike `ykwallet sign`, `ykwallet setup` **writes to the card**. Read [Seed-backed keys](../SECURITY.md#seed-backed-keys)
 > first, and pass the [hardware checklist](setup-hardware-checklist.md) on a spare YubiKey before you use it for a real
 > key.
 
@@ -56,7 +56,7 @@ step 6 changes only the card's counter: each wrong PIN uses up one of its tries.
    paper. Printable ASCII, 1 to 256 bytes, typed twice.
 8. **Back up or confirm.**
    - Option 1: write the 24 words on paper, in order, then type `done`. Never type them into a computer (except into
-     `yksafe setup` option 3, to restore the key) or photograph them. The screen and scrollback are then cleared.
+     `ykwallet setup` option 3, to restore the key) or photograph them. The screen and scrollback are then cleared.
    - Option 2: answer `y` to `Generate the key on the YubiKey? It cannot be backed up.`; anything else aborts.
    - Option 3: type the 24 words in order, one per prompt (`Word 3 of 24:`). Nothing you type is shown. A word that is
      not in the BIP-39 English list (it must match exactly, in lower case) is asked again, up to 3 attempts. Once all
@@ -71,25 +71,25 @@ step 6 changes only the card's counter: each wrong PIN uses up one of its tries.
     card.
 
 With option 1 or 3, keep the paper (and the passphrase, apart from it) safe: anyone who has both can sign as this owner
-without the YubiKey. If you declined a setting `yksafe sign` requires, setup says so, and `yksafe sign` refuses the card
+without the YubiKey. If you declined a setting `ykwallet sign` requires, setup says so, and `ykwallet sign` refuses the card
 until you turn it on.
 
-Only the address goes to stdout, so `yksafe setup > address.txt` works. Exit codes are the same as for
-[`yksafe sign`](sign.md#exit-codes).
+Only the address goes to stdout, so `ykwallet setup > address.txt` works. Exit codes are the same as for
+[`ykwallet sign`](sign.md#exit-codes).
 
 ## When something goes wrong
 
 - **Setup stops with an error:** look it up in the [setup FAQ](setup-faq.md).
 - **A step after the key write fails** (the fingerprint, the generation time, the touch policy or the PIN setting), or
-  a chosen setting reads back off: the key is on the card. Setup prints the address, what `yksafe sign` still refuses,
+  a chosen setting reads back off: the key is on the card. Setup prints the address, what `ykwallet sign` still refuses,
   and one `Error:` line naming the step, then exits `1`. After a failed fingerprint or generation time, the touch and
   PIN-once writes were not attempted.
-  - Touch or PIN setting off: `yksafe sign` refuses the card until you fix it with `gpg` or `ykman`.
-  - Fingerprint failed: `yksafe sign` still works, but `gpg` and `ykman` show the slot as empty (or with the old
+  - Touch or PIN setting off: `ykwallet sign` refuses the card until you fix it with `gpg` or `ykman`.
+  - Fingerprint failed: `ykwallet sign` still works, but `gpg` and `ykman` show the slot as empty (or with the old
     fingerprint of a replaced key). Running setup again makes a new key and a new address with options 1 and 2, and
     puts back the same key and address with option 3.
   - Generation time failed: cosmetic only.
 - **Interrupted** (Ctrl+C, SIGTERM or SIGHUP) while the key is imported or generated: the signal waits until that step
   is done, then setup exits `130` (`143`, `129`) without printing the address. The new key is on the card, and
-  `yksafe address` proves the key and prints its address. With option 2 the old key is gone, so check that address
+  `ykwallet address` proves the key and prints its address. With option 2 the old key is gone, so check that address
   before you rely on the card.

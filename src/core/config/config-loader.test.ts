@@ -17,7 +17,7 @@ describe('loadConfig', () => {
     const queueService = fakeServiceUrl();
     const apiKey = fakeApiKey();
     const config = { txServices: { [chainId]: `${txService}/` }, queueService: `${queueService}//` };
-    const { sources, configPath } = fakeConfig({ config, environment: { YKSAFE_API_KEY: apiKey } });
+    const { sources, configPath } = fakeConfig({ config, environment: { YKWALLET_API_KEY: apiKey } });
     expect(await loadConfig(sources)).toEqual({
       mode: 'offline',
       txServices: { [chainId]: txService },
@@ -70,15 +70,15 @@ describe('loadConfig', () => {
 });
 
 describe('loadConfig refusals', () => {
-  it('refuses an API key in the file, whatever its value, and points to YKSAFE_API_KEY', async () => {
+  it('refuses an API key in the file, whatever its value, and points to YKWALLET_API_KEY', async () => {
     const apiKey = faker.helpers.arrayElement([fakeApiKey(), '', null, faker.number.int()]);
     const { sources } = fakeConfig({ config: { queueService: fakeServiceUrl(), apiKey } });
     await expect(loadConfig(sources)).rejects.toThrow(`Invalid configuration: ✖ ${CONFIG_MESSAGES.apiKeyInFile}`);
   });
 
-  it('refuses an API key in the file even when YKSAFE_API_KEY is set', async () => {
+  it('refuses an API key in the file even when YKWALLET_API_KEY is set', async () => {
     const config = { apiKey: fakeApiKey() };
-    const { sources } = fakeConfig({ config, environment: { YKSAFE_API_KEY: fakeApiKey() } });
+    const { sources } = fakeConfig({ config, environment: { YKWALLET_API_KEY: fakeApiKey() } });
     await expect(loadConfig(sources)).rejects.toThrow(CONFIG_MESSAGES.apiKeyInFile);
   });
 
@@ -108,7 +108,7 @@ describe('loadConfig file', () => {
   it('looks in $XDG_CONFIG_HOME when it is an absolute path', async () => {
     const configHome = faker.system.directoryPath();
     const { sources } = fakeConfig({ config: {}, environment: { XDG_CONFIG_HOME: configHome } });
-    expect((await loadConfig(sources)).path).toBe(join(configHome, 'yksafe', 'config.json'));
+    expect((await loadConfig(sources)).path).toBe(join(configHome, 'ykwallet', 'config.json'));
   });
 
   it.each(['', faker.system.directoryPath().slice(1)])(
@@ -129,8 +129,8 @@ describe('loadConfig file', () => {
 });
 
 describe('loadConfig API key', () => {
-  it('ignores an empty YKSAFE_API_KEY', async () => {
-    const { sources } = fakeConfig({ config: {}, environment: { YKSAFE_API_KEY: '' } });
+  it('ignores an empty YKWALLET_API_KEY', async () => {
+    const { sources } = fakeConfig({ config: {}, environment: { YKWALLET_API_KEY: '' } });
     expect((await loadConfig(sources)).apiKey).toBeUndefined();
   });
 
@@ -138,8 +138,8 @@ describe('loadConfig API key', () => {
     ['a space', `${fakeApiKey()} ${fakeApiKey()}`],
     ['a newline', `${fakeApiKey()}\n`],
     ['a non-ASCII character', `${fakeApiKey()}é`],
-  ])('refuses a YKSAFE_API_KEY with %s, without showing it', async (_name, apiKey) => {
-    const { sources } = fakeConfig({ config: {}, environment: { YKSAFE_API_KEY: apiKey } });
+  ])('refuses a YKWALLET_API_KEY with %s, without showing it', async (_name, apiKey) => {
+    const { sources } = fakeConfig({ config: {}, environment: { YKWALLET_API_KEY: apiKey } });
     const failure = loadConfig(sources);
     await expect(failure).rejects.toThrow(`Invalid environment: ✖ ${CONFIG_MESSAGES.apiKeyFormat}`);
     await expect(failure).rejects.not.toThrow(apiKey);

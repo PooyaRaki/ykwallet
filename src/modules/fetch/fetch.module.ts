@@ -4,7 +4,7 @@ import type { CliCommand } from '#src/core/terminal/terminal.types.ts';
 import type { FetchModuleDependencies } from '#src/modules/fetch/fetch.types.ts';
 
 /**
- * Builds the fetch module: the `yksafe fetch` command, bound to its dependencies.
+ * Builds the fetch module: the `ykwallet fetch` command, bound to its dependencies.
  *
  * @param {FetchModuleDependencies} deps - The streams, the configuration and the network.
  *

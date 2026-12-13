@@ -1,12 +1,12 @@
 # Setup FAQ
 
-Errors `yksafe setup` can stop with, what they mean, and how to fix them. Setup prints each error as one `Error: …` line
+Errors `ykwallet setup` can stop with, what they mean, and how to fix them. Setup prints each error as one `Error: …` line
 on stderr and exits with code `1`. Unless the answer says otherwise, nothing was written to the card.
 
 - [`SCardEstablishContext error: Access denied.(0x8010006a)`](#scardestablishcontext-error-access-denied0x8010006a)
 - [`No YubiKey found. Run: gpgconf --kill scdaemon`](#no-yubikey-found-run-gpgconf---kill-scdaemon)
 - [`This command must be run on an interactive terminal (stdin is not a TTY)`](#this-command-must-be-run-on-an-interactive-terminal-stdin-is-not-a-tty)
-- [`Usage: yksafe setup`](#usage-yksafe-setup)
+- [`Usage: ykwallet setup`](#usage-ykwallet-setup)
 - [`Firmware … is vulnerable to EUCLEAK (YSA-2024-03)`](#firmware--is-vulnerable-to-eucleak-ysa-2024-03)
 - [`The YubiKey was reset: every OpenPGP key on it is gone …`](#the-yubikey-was-reset-every-openpgp-key-on-it-is-gone-)
 - [`The card reset stopped before anything was deleted …`](#the-card-reset-stopped-before-anything-was-deleted-)
@@ -30,7 +30,7 @@ If it prints `Not authorized.`, polkit is the cause.
 
 **Fix:** use one of these.
 
-- Run `yksafe setup` from a terminal on the machine's own screen.
+- Run `ykwallet setup` from a terminal on the machine's own screen.
 - Add a polkit rule that lets your user use `pcscd` from any session:
 
   ```sh
@@ -66,23 +66,23 @@ plugged in, or its CCID (smart card) interface is turned off.
 ## `This command must be run on an interactive terminal (stdin is not a TTY)`
 
 **Cause:** setup reads PINs with echo off, so it needs a real terminal. Input was piped or redirected
-(`echo … | yksafe setup`, `yksafe setup < file`), or it was started from a tool with no terminal.
+(`echo … | ykwallet setup`, `ykwallet setup < file`), or it was started from a tool with no terminal.
 
-**Fix:** run `yksafe setup` directly in a terminal. Redirecting stdout (`yksafe setup > address.txt`) is fine.
+**Fix:** run `ykwallet setup` directly in a terminal. Redirecting stdout (`ykwallet setup > address.txt`) is fine.
 
-## `yksafe setup must write to a terminal, but its stderr is redirected to a file or pipe`
+## `ykwallet setup must write to a terminal, but its stderr is redirected to a file or pipe`
 
-**Cause:** stderr was redirected (`yksafe setup 2> log.txt`, `yksafe setup 2>&1 | tee …`) or captured by a tool. Setup
+**Cause:** stderr was redirected (`ykwallet setup 2> log.txt`, `ykwallet setup 2>&1 | tee …`) or captured by a tool. Setup
 shows the seed phrase on stderr, so it would land in that file or pipe. Setup stops before it talks to any card.
 
-**Fix:** run `yksafe setup` directly in a terminal without redirecting stderr. Redirecting stdout is fine:
-`yksafe setup > address.txt` writes only the address there.
+**Fix:** run `ykwallet setup` directly in a terminal without redirecting stderr. Redirecting stdout is fine:
+`ykwallet setup > address.txt` writes only the address there.
 
-## `Usage: yksafe setup`
+## `Usage: ykwallet setup`
 
 **Cause:** setup was given an argument. It takes none.
 
-**Fix:** run `yksafe setup` on its own.
+**Fix:** run `ykwallet setup` on its own.
 
 ## `Firmware … is vulnerable to EUCLEAK (YSA-2024-03)`
 
@@ -98,7 +98,7 @@ firmware cannot be upgraded.
 started (and you answered `y` to `Wipe the card now?`). Setup wiped the card's OpenPGP app: every OpenPGP key on it is
 deleted, the PINs are the factory defaults (`123456` and `12345678`) and PIN hashing (KDF) is off.
 
-**Fix:** run `yksafe setup` again to set up the blank card; it turns PIN hashing back on. If the old key was a Safe owner, the Safe has lost that
+**Fix:** run `ykwallet setup` again to set up the blank card; it turns PIN hashing back on. If the old key was a Safe owner, the Safe has lost that
 signer: replace it with the new address, or, if it was made with option 1, put it back with option 3 (restore from its
 seed phrase and passphrase).
 
@@ -107,7 +107,7 @@ seed phrase and passphrase).
 **Cause:** setup blocks the user PIN with random PINs before the wipe, as `ykman openpgp reset` does, and the card did
 not answer as expected. The card is unchanged: the key is still on it and the admin PIN is still blocked.
 
-**Fix:** run `yksafe setup` again to retry. If it stops again, wipe the card with `ykman openpgp reset`.
+**Fix:** run `ykwallet setup` again to retry. If it stops again, wipe the card with `ykman openpgp reset`.
 
 ## `Setup aborted by user` after `Wipe the card now?`
 
@@ -128,7 +128,7 @@ unplugged and another plugged in.
 **Cause:** with option 3, the 24 words you typed are all in the BIP-39 list, but their checksum is wrong: a word is
 mistyped as another word of the list, two words are swapped, or a word is missing. Nothing was written to the card.
 
-**Fix:** check the paper and run `yksafe setup` again, typing the words in order. Setup never says which word is wrong,
+**Fix:** check the paper and run `ykwallet setup` again, typing the words in order. Setup never says which word is wrong,
 so that no word of your phrase is shown.
 
 ## `Gave up after 3 failed attempts: That is not a word of the BIP-39 English list`
@@ -136,7 +136,7 @@ so that no word of your phrase is shown.
 **Cause:** with option 3, one word was typed 3 times in a row as something that is not in the BIP-39 English list. Words
 must match exactly, in lower case, and be at most 8 letters. Nothing was written to the card.
 
-**Fix:** run `yksafe setup` again and type that word as it is on the paper, in lower case.
+**Fix:** run `ykwallet setup` again and type that word as it is on the paper, in lower case.
 
 ## `Setup stopped at the …`
 

@@ -1,5 +1,5 @@
 {
-  "name": "yksafe",
+  "name": "ykwallet",
   "version": "0.1.0",
   "description": "Sign Safe multisig transactions offline with a YubiKey's OpenPGP key. Not affiliated with or endorsed by Yubico or Safe Ecosystem Foundation.",
   "keywords": [
@@ -15,14 +15,14 @@
   "license": "PolyForm-Noncommercial-1.0.0",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/PooyaRaki/yubikey-safe-signer.git"
+    "url": "git+https://github.com/PooyaRaki/ykwallet.git"
   },
-  "homepage": "https://github.com/PooyaRaki/yubikey-safe-signer#readme",
+  "homepage": "https://github.com/PooyaRaki/ykwallet#readme",
   "bugs": {
-    "url": "https://github.com/PooyaRaki/yubikey-safe-signer/issues"
+    "url": "https://github.com/PooyaRaki/ykwallet/issues"
   },
   "type": "module",
-  "bin": "dist/yksafe.js",
+  "bin": "dist/ykwallet.js",
   "files": [
     "dist",
     "README.md",
@@ -39,7 +39,7 @@
     "#src/*": "./src/*"
   },
   "scripts": {
-    "yksafe": "node src/main.ts",
+    "ykwallet": "node src/main.ts",
     "sign": "node src/main.ts sign",
     "setup": "node src/main.ts setup",
     "address": "node src/main.ts address",
