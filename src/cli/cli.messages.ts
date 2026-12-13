@@ -18,6 +18,8 @@ const EN = {
       '  -V, --version   Show the version',
       '',
       'Run ykwallet help <command> for the help of one command.',
+      '',
+      'Not affiliated with or endorsed by Yubico or Safe Ecosystem Foundation.',
     ].join('\n');
   },
   /** The first argument names no command; the name follows. */

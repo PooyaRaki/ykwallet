@@ -128,6 +128,13 @@ describe('runCli help and version', () => {
     },
   );
 
+  it('ends the overview with the line that it is not affiliated with Yubico or Safe', async () => {
+    const run = await runWith(['--help']);
+    expect(run.outcome.stdout).toEndWith(
+      '\n\nNot affiliated with or endorsed by Yubico or Safe Ecosystem Foundation.\n',
+    );
+  });
+
   it.each([[['-V']], [['--version']]])('prints the version for -V and --version (%j)', async (args) => {
     const run = await runWith(args);
     expect(run.outcome).toEqual(printed(run.version));
