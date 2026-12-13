@@ -1,0 +1,75 @@
+/** Runs a command with the arguments typed after its path, and resolves its exit code. */
+export type CommandHandler = (args: readonly string[]) => Promise<number>;
+
+/** Validates a command's arguments without running it: returns when they are valid, throws the command's error otherwise. */
+export type ArgumentsCheck = (args: readonly string[]) => void;
+
+/** A route that runs a command. */
+export interface CommandRoute {
+  /** Discriminates a command from a group. */
+  readonly kind: 'command';
+  /** The words that reach it: `['sign']`, or a flag's spellings, `['-V', '--version']`. */
+  readonly names: readonly string[];
+  /** One line for the overview of its level. */
+  readonly summary: string;
+  /** The full help, for `<path> --help`; left out only by the help route itself. */
+  readonly help?: string;
+  /** Validates the arguments after the path without running the command. */
+  readonly check: ArgumentsCheck;
+  /** Runs the command with the arguments after the path. */
+  readonly run: CommandHandler;
+}
+
+/** A route that holds other routes, as `safe` holds `fetch`, `sign` and `push`. */
+export interface GroupRoute {
+  /** Discriminates a group from a command. */
+  readonly kind: 'group';
+  /** The words that reach it, `['safe']`. */
+  readonly names: readonly string[];
+  /** One line for the overview of its level. */
+  readonly summary: string;
+  /** The routes one level down. */
+  readonly children: readonly Route[];
+}
+
+/** One node of the route tree. */
+export type Route = CommandRoute | GroupRoute;
+
+/** The typed words reached a route, or none at all. */
+export interface RouteFound {
+  /** Discriminates a match from an unknown word. */
+  readonly kind: 'found';
+  /** The deepest route reached; `undefined` when no word was given. */
+  readonly route: Route | undefined;
+  /** The words that reached it, as typed. */
+  readonly path: readonly string[];
+  /** The words after the path: a command's arguments. */
+  readonly rest: readonly string[];
+}
+
+/** A typed word named no route at its level. */
+export interface RouteUnknown {
+  /** Discriminates an unknown word from a match. */
+  readonly kind: 'unknown';
+  /** The word, as typed. */
+  readonly word: string;
+  /** The path of the level it was typed at. */
+  readonly path: readonly string[];
+}
+
+/** What resolving typed words against the route tree found. */
+export type RouteMatch = RouteFound | RouteUnknown;
+
+/** The options a command declares, keyed by the long flag without its dashes (`chain-id`), as `parseArgs` takes them. */
+export type OptionTypes = Readonly<Record<string, 'string' | 'boolean'>>;
+
+/** Options as typed, keyed by the flag with its dashes (`--signer`): the value, or `true` when none was given. */
+export type ParsedOptions = Record<string, string | true>;
+
+/** A command's arguments, read but not yet validated. */
+export interface ParsedArguments {
+  /** The words that are not options, in order. */
+  readonly positionals: readonly string[];
+  /** Every option typed, known or not. */
+  readonly options: ParsedOptions;
+}

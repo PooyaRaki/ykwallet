@@ -13,6 +13,7 @@ import { HOSTED_CHAIN_NAMES } from '#src/core/safe-api/safe-api.constants.ts';
 import { type Hex, getAddress, type Address, encodeFunctionData } from 'viem';
 import { MULTISEND_DEPLOYMENTS } from '#src/modules/sign/safe/safe.constants.ts';
 import type { SafeTxFixture, FakePackageJson } from '#src/testing/testing.types.ts';
+import type { Route, GroupRoute, CommandRoute } from '#src/core/router/router.types.ts';
 import {
   testAbi,
   PRINTABLE_ASCII,
@@ -378,4 +379,54 @@ export function fakeUnhostedChainId(): number {
  */
 export function fakeOwnerSignature(): Hex {
   return `0x${fakeBytes(64).toString('hex')}${faker.helpers.arrayElement(['1b', '1c'])}`;
+}
+
+/**
+ * A random lower-case word, long enough that two of them never collide within one test.
+ *
+ * @returns {string} Twelve lower-case letters.
+ */
+export function fakeWord(): string {
+  return faker.string.alpha({ length: 12, casing: 'lower' });
+}
+
+/**
+ * A random long flag.
+ *
+ * @returns {string} `--` followed by a random word.
+ */
+export function fakeFlag(): string {
+  return `--${fakeWord()}`;
+}
+
+/**
+ * A command route with a random name, summary and help, that accepts any arguments and resolves a random exit code.
+ *
+ * @param {Partial<CommandRoute>} [overrides] - Fields to replace.
+ *
+ * @returns {CommandRoute} The route.
+ */
+export function fakeCommandRoute(overrides: Partial<CommandRoute> = {}): CommandRoute {
+  const exitCode = faker.number.int({ min: 0, max: 255 });
+  return {
+    kind: 'command',
+    names: [fakeWord()],
+    summary: faker.lorem.sentence(),
+    help: faker.lorem.paragraph(),
+    check: (): void => undefined,
+    run: (): Promise<number> => Promise.resolve(exitCode),
+    ...overrides,
+  };
+}
+
+/**
+ * A group route with a random name and summary.
+ *
+ * @param {readonly Route[]} children - The routes it holds.
+ * @param {readonly string[]} [names] - Its names; one random word when left out.
+ *
+ * @returns {GroupRoute} The route.
+ */
+export function fakeGroupRoute(children: readonly Route[], names?: readonly string[]): GroupRoute {
+  return { kind: 'group', names: names ?? [fakeWord()], summary: faker.lorem.sentence(), children };
 }
