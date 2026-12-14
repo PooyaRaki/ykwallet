@@ -51,7 +51,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "biome lint --error-on-warnings .",
     "ci:biome": "biome ci --error-on-warnings .",
-    "audit": "yarn npm audit --all --recursive --severity high",
+    "audit": "yarn npm audit --all --recursive --severity low",
     "format": "biome format --write .",
     "check": "yarn dedupe --check && yarn constraints && biome check --error-on-warnings . && tsc --noEmit && yarn coverage",
     "fix": "biome check --write .",
