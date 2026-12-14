@@ -299,24 +299,32 @@ export function bindPcscNative(binding: PcscBinding): PcscNative {
 
 /**
  * Runs an action with the FFI experimental warning dropped; every other warning passes through. `process.emitWarning`
- * is restored afterwards, also when the action throws.
+ * is restored afterwards, also when the action throws, unless something else replaced it meanwhile: that replacement
+ * is left in place.
  *
  * @param {() => Promise<T>} action - The action, typically the import of `node:ffi`.
  *
  * @returns {Promise<T>} What the action resolves to.
  */
-export async function withoutFfiWarning<T>(action: () => Promise<T>): Promise<T> {
+export function withoutFfiWarning<T>(action: () => Promise<T>): Promise<T> {
   const original = process.emitWarning;
-  process.emitWarning = function emitWarning(warning: string | Error, ...rest: unknown[]): void {
+  /**
+   * Passes every warning but the FFI one on to the original `emitWarning`.
+   *
+   * @param {string | Error} warning - The warning.
+   * @param {...unknown} rest - The other arguments of `emitWarning`, passed on as they are.
+   */
+  function emitWarning(warning: string | Error, ...rest: unknown[]): void {
     if (!isFfiWarning(warning)) {
       Reflect.apply(original, process, [warning, ...rest]);
     }
-  };
-  try {
-    return await action();
-  } finally {
-    process.emitWarning = original;
   }
+  process.emitWarning = emitWarning;
+  return Promise.try(action).finally(() => {
+    if (process.emitWarning === emitWarning) {
+      process.emitWarning = original;
+    }
+  });
 }
 
 /**
