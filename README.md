@@ -1,6 +1,7 @@
 # ykwallet
 
 [![CI](https://github.com/PooyaRaki/ykwallet/actions/workflows/ci.yml/badge.svg)](https://github.com/PooyaRaki/ykwallet/actions/workflows/ci.yml)
+[![codecov](https://codecov.io/gh/PooyaRaki/ykwallet/graph/badge.svg)](https://codecov.io/gh/PooyaRaki/ykwallet)
 [![License: AGPL-3.0-only](https://img.shields.io/badge/license-AGPL--3.0--only-blue)](LICENSE)
 [![Node.js](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FPooyaRaki%2Fykwallet%2Fmain%2Fpackage.json&query=%24.engines.node&label=node&color=green&logo=nodedotjs&logoColor=white)](https://nodejs.org)
 [![Yarn](https://img.shields.io/badge/dynamic/regex?url=https%3A%2F%2Fraw.githubusercontent.com%2FPooyaRaki%2Fykwallet%2Fmain%2Fpackage.json&search=%22packageManager%22%3A%20%22yarn%40(%5B%5E%2B%22%5D%2B)&replace=%241&label=yarn&color=blue&logo=yarn&logoColor=white)](https://yarnpkg.com)
