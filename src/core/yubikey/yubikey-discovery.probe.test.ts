@@ -5,6 +5,7 @@ import { fakeReaderNames } from '#src/testing/faker.ts';
 import { FakeReader } from '#src/testing/fake-reader.ts';
 import { FakeContext } from '#src/testing/fake-context.ts';
 import { CODE_POINT as CP } from '#src/testing/testing.constants.ts';
+import type { ReaderProbeResult } from '#src/core/yubikey/yubikey.types.ts';
 import { probeYubiKeyReaders } from '#src/core/yubikey/yubikey-discovery.ts';
 import { delay, select, remainingListeners } from '#src/testing/pcsc-test-helpers.ts';
 
@@ -12,28 +13,44 @@ const timing = { timeoutMs: 60, settleMs: 10 } as const;
 /** Two YubiKey reader names; readerA sorts before readerB. */
 const [readerA = '', readerB = ''] = fakeReaderNames(2);
 
+/**
+ * Probes while two YubiKey readers with a card and one other reader come in, the second YubiKey a moment later.
+ *
+ * @returns {Promise<{ context: FakeContext; yubiKeys: FakeReader[]; other: FakeReader; result: ReaderProbeResult<string>[] }>}
+ * The context, the YubiKey readers in the order they came in, the other reader, and what the probe found.
+ */
+async function probeArrivingReaders(): Promise<{
+  context: FakeContext;
+  yubiKeys: FakeReader[];
+  other: FakeReader;
+  result: ReaderProbeResult<string>[];
+}> {
+  const context = new FakeContext();
+  const first = new FakeReader(readerB, { card: fakeCard() });
+  const second = new FakeReader(readerA, { card: fakeCard() });
+  const other = new FakeReader('ACS ACR122U', { card: fakeCard() });
+  const result = probeYubiKeyReaders(() => context, select, timing);
+  context.attach(other);
+  context.attach(first);
+  await delay(2);
+  context.attach(second);
+  return { context, yubiKeys: [first, second], other, result: await result };
+}
+
 describe('probeYubiKeyReaders', () => {
   it('probes every YubiKey reader with a card, exclusively, resetting the card after each', async () => {
-    const context = new FakeContext();
-    const first = new FakeReader(readerB, { card: fakeCard() });
-    const second = new FakeReader(readerA, { card: fakeCard() });
-    const other = new FakeReader('ACS ACR122U', { card: fakeCard() });
-    const result = probeYubiKeyReaders(() => context, select, timing);
-    context.attach(other);
-    context.attach(first);
-    await delay(2);
-    context.attach(second);
-    expect(await result).toStrictEqual([
+    const { context, yubiKeys, other, result } = await probeArrivingReaders();
+    expect(result).toStrictEqual([
       { readerName: readerA, available: true, value: '9000' },
       { readerName: readerB, available: true, value: '9000' },
     ]);
-    for (const reader of [first, second]) {
-      expect(reader.connectCount).toBe(1);
-      expect(reader.disconnectCount).toBe(1);
-    }
+    expect(yubiKeys.map((reader) => [reader.connectCount, reader.disconnectCount])).toStrictEqual([
+      [1, 1],
+      [1, 1],
+    ]);
     expect(other.connectCount).toBe(0);
     expect(context.closeCount).toBe(1);
-    expect(remainingListeners(context, [first, second])).toBe(0);
+    expect(remainingListeners(context, yubiKeys)).toBe(0);
   });
 
   it('ignores readers that show up after the settle delay', async () => {

@@ -7,12 +7,26 @@ import { signWithCard } from '#src/core/card/card-signer.ts';
 const hash: Hex = fakeHash();
 
 describe('signWithCard', () => {
-  it('reads the PIN, verifies it, zeroes it, then signs and returns a low-s signature recovering to the signer', async () => {
+  it('returns a low-s signature recovering to the signer', async () => {
+    const card = fakeCard();
+    const signature = await signWithCard({
+      transmit: card.transmit,
+      hash,
+      signer: card.address,
+      kdf: { kind: 'none' },
+      readPin: () => Promise.resolve(Buffer.from(fakePin())),
+      onAwaitingTouch: () => undefined,
+    });
+    expect(await recoverAddress({ hash, signature })).toBe(card.address);
+    expect(BigInt(`0x${signature.slice(66, 130)}`) <= 2n ** 255n).toBe(true);
+  });
+
+  it('reads the PIN, verifies it and zeroes it, then waits for the touch and signs', async () => {
     const card = fakeCard();
     const typed = fakePin();
     const pin = Buffer.from(typed);
     const events: string[] = [];
-    const signature = await signWithCard({
+    await signWithCard({
       transmit: card.transmit,
       hash,
       signer: card.address,
@@ -25,14 +39,14 @@ describe('signWithCard', () => {
         events.push('touch');
       },
     });
-    expect(await recoverAddress({ hash, signature })).toBe(card.address);
-    expect(BigInt(`0x${signature.slice(66, 130)}`) <= 2n ** 255n).toBe(true);
     expect(events).toStrictEqual(['pin', 'touch']);
     expect(card.headers).toStrictEqual(['00200081', '002A9E9A']);
     expect(card.verifiedPins).toStrictEqual([Buffer.from(typed)]);
     expect(pin.every((byte) => byte === 0)).toBe(true);
   });
+});
 
+describe('signWithCard when the card misbehaves', () => {
   it('zeroes the PIN and does not sign when VERIFY fails', async () => {
     const card = fakeCard({ verifyResponse: '63 C2' });
     const pin = Buffer.from(fakePin());

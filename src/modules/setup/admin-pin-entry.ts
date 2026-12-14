@@ -103,6 +103,26 @@ async function askAdminPin(
   if (await doesCardAccept(transmit, adminPin, slot.info.kdf)) {
     return { kind: 'verified', adminPin };
   }
+  return await afterWrongAdminPin(transmit, slot, triesLeft, io);
+}
+
+/**
+ * Reports a wrong admin PIN, then asks again with the tries the card reports now, unless that was the final try.
+ *
+ * @param {Transmit} transmit - Sends one raw APDU to the card.
+ * @param {SlotIdentity} slot - The card info (KDF) and the address of the key in the signature slot.
+ * @param {number} triesLeft - Admin PIN tries left before the wrong PIN.
+ * @param {PromptIo} io - The terminal to read from and the stream to print to.
+ *
+ * @returns {Promise<AdminPinEntry>} The PIN accepted later, or `blocked` (`warned`) when no try is left.
+ * @throws {InputCancelledError} On Ctrl+C or Ctrl+D.
+ */
+async function afterWrongAdminPin(
+  transmit: Transmit,
+  slot: SlotIdentity,
+  triesLeft: number,
+  io: PromptIo,
+): Promise<AdminPinEntry> {
   writeLine(io.stderr, `${EMOJI.unavailable} ${SETUP_MESSAGES.wrongAdminPin}`, 'warning');
   if (triesLeft === 1) {
     return { kind: 'blocked', warned: true };

@@ -110,9 +110,12 @@ describe('runSignCommand, push offer', () => {
     expect(await signerOf(stdout, hash)).toBe(card.address);
     expect(stderr).toContain(`${pushPrompt}y\n`);
     expect(stderr).toEndWith(`${EMOJI.success} ${SIGN_MESSAGES.pushed(card.address)}\n`);
-    expect(http.requests).toHaveLength(1);
-    expect(http.requests[0]?.url).toBe(`${queueService}/api/v1/multisig-transactions/${hash}/signatures`);
-    expect(http.requests[0]?.init.body).toBe(JSON.stringify({ signatures: [stdout.trim()] }));
+    expect(http.requests).toMatchObject([
+      {
+        url: `${queueService}/api/v1/multisig-transactions/${hash}/signatures`,
+        init: { body: JSON.stringify({ signatures: [stdout.trim()] }) },
+      },
+    ]);
   });
 
   it("asks for the Queue Service the first time, offering Safe's hosted one", async () => {

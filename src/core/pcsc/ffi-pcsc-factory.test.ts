@@ -32,18 +32,23 @@ describe('createWorkerPort', () => {
     expect(Atomics.load(wake, 0)).toBe(1);
   });
 
-  it('forwards messages and crashes to the listeners', () => {
+  it('forwards messages to the listener', () => {
     const worker = new FakeWorkerHandle();
     const port = createWorkerPort(worker, wakeFlag());
     const onMessage = vi.fn();
-    const onError = vi.fn();
     port.onMessage(onMessage);
-    port.onError(onError);
     const message = { type: 'reader', name: fakeReaderName() };
-    const crash = new Error(faker.lorem.sentence());
     worker.emit('message', message);
-    worker.emit('error', crash);
     expect(onMessage).toHaveBeenCalledWith(message);
+  });
+
+  it('forwards crashes to the listener', () => {
+    const worker = new FakeWorkerHandle();
+    const port = createWorkerPort(worker, wakeFlag());
+    const onError = vi.fn();
+    port.onError(onError);
+    const crash = new Error(faker.lorem.sentence());
+    worker.emit('error', crash);
     expect(onError).toHaveBeenCalledWith(crash);
   });
 

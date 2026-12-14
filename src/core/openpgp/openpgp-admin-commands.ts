@@ -18,6 +18,29 @@ import {
 } from '#src/core/openpgp/openpgp.constants.ts';
 
 /**
+ * Builds the data of an admin PIN change, `oldVerifier ‖ newVerifier`. Both verifiers are zeroed here.
+ *
+ * @param {Buffer} oldPin - The current raw admin PIN bytes, already checked; not modified.
+ * @param {Buffer} newPin - The new raw admin PIN bytes, already checked; not modified.
+ * @param {KdfParameters} kdf - The card's KDF parameters.
+ *
+ * @returns {Buffer} The concatenated verifiers; the caller must zero it.
+ * @throws {Error} If the KDF iteration count exceeds `MAX_KDF_ITERATION_OCTETS`.
+ */
+function adminPinChangeData(oldPin: Buffer, newPin: Buffer, kdf: KdfParameters): Buffer {
+  let oldVerifier: Buffer | undefined;
+  let newVerifier: Buffer | undefined;
+  try {
+    oldVerifier = derivePinVerifier(oldPin, kdf, 'admin');
+    newVerifier = derivePinVerifier(newPin, kdf, 'admin');
+    return Buffer.concat([oldVerifier, newVerifier]);
+  } finally {
+    oldVerifier?.fill(0);
+    newVerifier?.fill(0);
+  }
+}
+
+/**
  * Verifies the admin PIN (PW3), applying the card's KDF first. The derived verifier and the encoded APDU are zeroed
  * after transmit; the caller owns `pin` and must zero it.
  *
@@ -161,7 +184,7 @@ export async function resetUserPin(transmit: Transmit, newPin: Buffer, kdf: KdfP
 
 /**
  * Changes the admin PIN (PW3), sending `oldVerifier ‖ newVerifier`. Both verifiers, their concatenation and the
- * encoded APDU are zeroed after transmit; the caller owns both raw PINs and must zero them.
+ * encoded APDU are zeroed; the caller owns both raw PINs and must zero them.
  *
  * @param {Transmit} transmit - Sends one raw APDU to the card.
  * @param {Buffer} oldPin - The current raw admin PIN bytes (8–127; not modified).
@@ -178,13 +201,8 @@ export async function changeAdminPin(
 ): Promise<void> {
   const checkedOld = parseWith(adminPinBytesSchema, oldPin, OPENPGP_MESSAGES.command.oldAdminPin);
   const checkedNew = parseWith(adminPinBytesSchema, newPin, OPENPGP_MESSAGES.command.newAdminPin);
-  let oldVerifier: Buffer | undefined;
-  let newVerifier: Buffer | undefined;
-  let data: Buffer | undefined;
+  const data = adminPinChangeData(checkedOld, checkedNew, kdf);
   try {
-    oldVerifier = derivePinVerifier(checkedOld, kdf, 'admin');
-    newVerifier = derivePinVerifier(checkedNew, kdf, 'admin');
-    data = Buffer.concat([oldVerifier, newVerifier]);
     await sendCommand(transmit, {
       ins: OPENPGP_INS.CHANGE_REFERENCE_DATA,
       params: OPENPGP_PARAMS.CHANGE_PW3,
@@ -193,8 +211,6 @@ export async function changeAdminPin(
       sensitive: true,
     });
   } finally {
-    oldVerifier?.fill(0);
-    newVerifier?.fill(0);
-    data?.fill(0);
+    data.fill(0);
   }
 }

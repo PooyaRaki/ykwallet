@@ -31,6 +31,23 @@ function readBit(entropy: Buffer, checksum: Buffer, position: number): number {
 }
 
 /**
+ * Reads the 11 bits of one word index from entropy followed by its checksum.
+ *
+ * @param {Buffer} entropy - The entropy, left unchanged.
+ * @param {Buffer} checksum - The SHA-256 of the entropy, left unchanged.
+ * @param {number} word - The word's position in the mnemonic, from 0.
+ *
+ * @returns {number} The word index, below 2048.
+ */
+function readWordIndex(entropy: Buffer, checksum: Buffer, word: number): number {
+  let index = 0;
+  for (let bit = 0; bit < BITS_PER_WORD; bit += 1) {
+    index = (index << 1) | readBit(entropy, checksum, word * BITS_PER_WORD + bit);
+  }
+  return index;
+}
+
+/**
  * Splits entropy and its checksum into 11-bit word indices.
  *
  * @param {Buffer} entropy - 16 to 32 bytes, a multiple of 4; the caller zeroes it.
@@ -43,16 +60,25 @@ function entropyToWords(entropy: Buffer): Uint16Array {
     const entropyBits = entropy.length * BITS_PER_BYTE;
     const words = new Uint16Array((entropyBits + entropyBits / ENTROPY_BITS_PER_CHECKSUM_BIT) / BITS_PER_WORD);
     for (let word = 0; word < words.length; word += 1) {
-      let index = 0;
-      for (let bit = 0; bit < BITS_PER_WORD; bit += 1) {
-        index = (index << 1) | readBit(entropy, checksum, word * BITS_PER_WORD + bit);
-      }
-      words[word] = index;
+      words[word] = readWordIndex(entropy, checksum, word);
     }
     return words;
   } finally {
     checksum.fill(0);
   }
+}
+
+/**
+ * Sets one bit of the entropy, counted from the most significant bit of the first byte.
+ *
+ * @param {Buffer} entropy - The entropy being packed; changed in place.
+ * @param {number} position - The bit's position, below the entropy's bit count.
+ * @param {number} bit - 0 or 1.
+ */
+function setEntropyBit(entropy: Buffer, position: number, bit: number): void {
+  const byte = Math.floor(position / BITS_PER_BYTE);
+  const shifted = bit << (BITS_PER_BYTE - 1 - (position % BITS_PER_BYTE));
+  entropy.writeUInt8(entropy.readUInt8(byte) | shifted, byte);
 }
 
 /**
@@ -71,10 +97,7 @@ function wordsToEntropy(words: Uint16Array): Buffer {
       const position = wordIndex * BITS_PER_WORD + bitInWord;
       // The bits past the entropy are the checksum, which the entropy does not hold.
       if (position < entropyBits) {
-        const bit = (word >> (BITS_PER_WORD - 1 - bitInWord)) & 1;
-        const byte = Math.floor(position / BITS_PER_BYTE);
-        const shifted = bit << (BITS_PER_BYTE - 1 - (position % BITS_PER_BYTE));
-        entropy.writeUInt8(entropy.readUInt8(byte) | shifted, byte);
+        setEntropyBit(entropy, position, (word >> (BITS_PER_WORD - 1 - bitInWord)) & 1);
       }
     }
   }

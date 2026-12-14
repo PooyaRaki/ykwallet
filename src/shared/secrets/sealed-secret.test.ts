@@ -15,9 +15,7 @@ describe('SealedSecret', () => {
     secret.openInto(target, offset);
 
     expect(secret).toHaveLength(32);
-    expect(target.subarray(offset, offset + 32)).toStrictEqual(expected);
-    expect(target.subarray(0, offset)).toStrictEqual(before.subarray(0, offset));
-    expect(target.subarray(offset + 32)).toStrictEqual(before.subarray(offset + 32));
+    expect(target).toStrictEqual(Buffer.concat([before.subarray(0, offset), expected, before.subarray(offset + 32)]));
   });
 
   it('zeroes the plaintext it was given', () => {

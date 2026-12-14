@@ -61,6 +61,30 @@ async function send(http: HttpFetch, request: ServiceRequest): Promise<HttpRespo
 }
 
 /**
+ * Collects the chunks of a body until it ends or grows past the limit.
+ *
+ * @param {AsyncIterable<Uint8Array> | Iterable<Uint8Array>} body - The body as it arrives.
+ * @param {Uint8Array[]} chunks - Receives the chunks read within the limit.
+ *
+ * @returns {Promise<number>} The bytes read, the chunk that crossed the limit included.
+ * @throws {Error} Whatever reading the body throws (a failure or a timeout).
+ */
+async function collectChunks(
+  body: AsyncIterable<Uint8Array> | Iterable<Uint8Array>,
+  chunks: Uint8Array[],
+): Promise<number> {
+  let size = 0;
+  for await (const chunk of body) {
+    size += chunk.byteLength;
+    if (size > MAX_RESPONSE_BYTES) {
+      return size;
+    }
+    chunks.push(chunk);
+  }
+  return size;
+}
+
+/**
  * Reads the answer's body, stopping as soon as it grows past the limit, so a service cannot fill the memory.
  *
  * @param {HttpResponse} response - The response.
@@ -71,16 +95,9 @@ async function send(http: HttpFetch, request: ServiceRequest): Promise<HttpRespo
  */
 async function readBody(response: HttpResponse, url: string): Promise<string> {
   const chunks: Uint8Array[] = [];
-  let size = 0;
+  let size: number;
   try {
-    const body: AsyncIterable<Uint8Array> | Iterable<Uint8Array> = response.body ?? [];
-    for await (const chunk of body) {
-      size += chunk.byteLength;
-      if (size > MAX_RESPONSE_BYTES) {
-        break;
-      }
-      chunks.push(chunk);
-    }
+    size = await collectChunks(response.body ?? [], chunks);
   } catch (error) {
     throw new Error(SAFE_API_MESSAGES.unreachable(url, failureReason(error)), { cause: error });
   }

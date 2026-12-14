@@ -148,10 +148,8 @@ describe.each(Object.values(PCSC_ABIS))('the $platform binding: the card', (abi)
     const result = native.transmit(card, command, 4096);
     expect(result.ok && Buffer.from(result.value).equals(lib.reply)).toBe(true);
     const [call] = lib.transmits;
-    expect(call?.sent.equals(command)).toBe(true);
+    expect(call).toMatchObject({ sent: command, pci: lib.getSymbol('g_rgSCardT1Pci'), handle: lib.card });
     expect(call?.send.every((byte) => byte === 0)).toBe(true);
-    expect(call?.pci).toBe(lib.getSymbol('g_rgSCardT1Pci'));
-    expect(call?.handle).toBe(lib.card);
   });
 
   it('uses the T=0 PCI for a T=0 card', () => {

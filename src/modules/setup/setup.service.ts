@@ -31,6 +31,8 @@ import type {
   PinPlan,
   KeyOrigin,
   KeySource,
+  SetupPlan,
+  SeedOrigin,
   WriteHooks,
   SetupResult,
   SetupChoices,
@@ -118,7 +120,31 @@ function writeHooks(context: SetupSessionContext): WriteHooks {
 }
 
 /**
- * Reads the passphrase, makes the 24-word mnemonic, derives the key from it (sealed in memory) and shows the words
+ * Reads the passphrase of a seed and derives the key from the seed's words and the passphrase (sealed in memory). The
+ * passphrase buffer is zeroed on every path.
+ *
+ * @param {Uint16Array} words - Indices into the English wordlist; left unchanged, the caller zeroes them.
+ * @param {SeedOrigin} origin - Whether the seed is new or restored, for the prompt.
+ * @param {SetupSessionContext} context - Random source and terminal.
+ *
+ * @returns {Promise<DerivedKey>} The derived key; the caller destroys it.
+ * @throws {Error} If the prompt is refused or cancelled, or the words are not a valid mnemonic.
+ */
+async function deriveWithPassphrase(
+  words: Uint16Array,
+  origin: SeedOrigin,
+  context: SetupSessionContext,
+): Promise<DerivedKey> {
+  const passphrase = await askPassphrase(origin, context.io);
+  try {
+    return await deriveSigningKey(words, passphrase, context.random);
+  } finally {
+    passphrase.fill(0);
+  }
+}
+
+/**
+ * Makes the 24-word mnemonic, reads the passphrase, derives the key from them (sealed in memory) and shows the words
  * until the user has them on paper. The passphrase buffer and the word indices are zeroed on every path; the words
  * never exist as a string.
  *
@@ -128,23 +154,18 @@ function writeHooks(context: SetupSessionContext): WriteHooks {
  * @throws {Error} If a prompt is refused or cancelled; the derived key is then already destroyed.
  */
 async function prepareSeedKey(context: SetupSessionContext): Promise<DerivedKey> {
-  const { io, random } = context;
-  let passphrase: Buffer | undefined;
-  let words: Uint16Array | undefined;
-  let derived: DerivedKey | undefined;
+  const words = createMnemonic(context.random);
   try {
-    passphrase = await askPassphrase('seed', io);
-    words = createMnemonic(random);
-    derived = await deriveSigningKey(words, passphrase, random);
-    passphrase?.fill(0);
-    await showSeed(words, io);
+    const derived = await deriveWithPassphrase(words, 'seed', context);
+    try {
+      await showSeed(words, context.io);
+    } catch (error) {
+      derived.key.destroy();
+      throw error;
+    }
     return derived;
-  } catch (error) {
-    derived?.key.destroy();
-    throw error;
   } finally {
-    passphrase?.fill(0);
-    words?.fill(0);
+    words.fill(0);
   }
 }
 
@@ -159,16 +180,11 @@ async function prepareSeedKey(context: SetupSessionContext): Promise<DerivedKey>
  * @throws {Error} If the phrase is invalid, or a prompt is refused or cancelled; nothing is derived then.
  */
 async function prepareRestoredKey(context: SetupSessionContext): Promise<DerivedKey> {
-  const { io, random } = context;
-  let words: Uint16Array | undefined;
-  let passphrase: Buffer | undefined;
+  const words = await readSeedPhrase(context.io);
   try {
-    words = await readSeedPhrase(io);
-    passphrase = await askPassphrase('restore', io);
-    return await deriveSigningKey(words, passphrase, random);
+    return await deriveWithPassphrase(words, 'restore', context);
   } finally {
-    words?.fill(0);
-    passphrase?.fill(0);
+    words.fill(0);
   }
 }
 
@@ -194,6 +210,45 @@ async function prepareKey(origin: KeyOrigin, context: SetupSessionContext): Prom
 }
 
 /**
+ * Writes the card and checks what it reads back.
+ *
+ * @param {Transmit} transmit - Sends one raw APDU to the card in the session.
+ * @param {SetupSessionContext} context - Clock, terminal and signal handlers.
+ * @param {SetupPlan} plan - What to write: the settings, the PINs and the key.
+ * @param {KeyOrigin} origin - Where the key was made, for the check and the result.
+ *
+ * @returns {Promise<SetupResult>} The new key's address, the step that failed after the key or the chosen setting
+ * that reads back off (if any), and the policy items the card still misses.
+ * @throws {Error} If a write fails before the key is on the card, the key read back is not the one setup put there,
+ * or a read fails.
+ */
+async function writeAndCheck(
+  transmit: Transmit,
+  context: SetupSessionContext,
+  plan: SetupPlan,
+  origin: KeyOrigin,
+): Promise<SetupResult> {
+  context.io.stderr.write(sectionHeading(`${EMOJI.write} ${SETUP_MESSAGES.writeTitle}`, painterFor(context.io.stderr)));
+  const { publicKey, failedStep } = await writeSetup(transmit, plan, writeHooks(context));
+  const address = publicKeyToAddress(bufferToHex(publicKey));
+  const check = await checkSetup(transmit, address, failedStep === undefined ? plan.settings : KEY_ONLY_CHECK, origin);
+  return { address, failedStep, origin, ...check };
+}
+
+/**
+ * Zeroes the PINs of a run and destroys its sealed key, if it has one.
+ *
+ * @param {PinPlan} pins - The PINs typed for this run.
+ * @param {KeySource | undefined} keySource - The key prepared for the card, if it got that far.
+ */
+function releaseSecrets(pins: PinPlan, keySource: KeySource | undefined): void {
+  zeroPins(pins);
+  if (keySource !== undefined && keySource.origin !== 'card') {
+    keySource.key.key.destroy();
+  }
+}
+
+/**
  * Steps 7 to 10 of {@link runSetupCommand}: the PINs, the key (a seed and its backup, or the no-backup confirmation),
  * the write and the check. Every PIN and passphrase buffer is zeroed and a sealed key destroyed when this returns or
  * throws.
@@ -214,30 +269,25 @@ async function createAndWriteKey(
   slot: SlotIdentity,
   choices: SetupChoices,
 ): Promise<SetupResult> {
-  const { origin, settings } = choices;
-  const { info } = slot;
-  const entry = await readCheckedAdminPin(transmit, info, slot.address, context.io);
+  const entry = await readCheckedAdminPin(transmit, slot.info, slot.address, context.io);
   if (entry.kind === 'blocked') {
     return entry.warned ? await wipeCard(transmit, context) : await offerWipe(transmit, slot.address, context);
   }
-  const pins = await readPinPlan(entry.adminPin, settings, context.io);
+  const pins = await readPinPlan(entry.adminPin, choices.settings, context.io);
   let keySource: KeySource | undefined;
   try {
-    keySource = await prepareKey(origin, context);
-    const createdAt = Math.floor(context.now() / MILLISECONDS_PER_SECOND);
-    const plan = { settings, pins, kdf: info.kdf, keySource, createdAt, random: context.random };
-    context.io.stderr.write(
-      sectionHeading(`${EMOJI.write} ${SETUP_MESSAGES.writeTitle}`, painterFor(context.io.stderr)),
-    );
-    const { publicKey, failedStep } = await writeSetup(transmit, plan, writeHooks(context));
-    const address = publicKeyToAddress(bufferToHex(publicKey));
-    const check = await checkSetup(transmit, address, failedStep === undefined ? settings : KEY_ONLY_CHECK, origin);
-    return { address, failedStep, origin, ...check };
+    keySource = await prepareKey(choices.origin, context);
+    const plan = {
+      settings: choices.settings,
+      pins,
+      kdf: slot.info.kdf,
+      keySource,
+      createdAt: Math.floor(context.now() / MILLISECONDS_PER_SECOND),
+      random: context.random,
+    };
+    return await writeAndCheck(transmit, context, plan, choices.origin);
   } finally {
-    zeroPins(pins);
-    if (keySource !== undefined && keySource.origin !== 'card') {
-      keySource.key.key.destroy();
-    }
+    releaseSecrets(pins, keySource);
   }
 }
 

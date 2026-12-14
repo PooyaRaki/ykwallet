@@ -7,6 +7,7 @@ import type {
   OptionValue,
   ParsedOptions,
   ParsedArguments,
+  CommandArguments,
 } from '#src/core/router/router.types.ts';
 
 /**
@@ -52,6 +53,29 @@ function refuseOption(token: OptionToken, word: string, parsed: ParsedOptions, p
 }
 
 /**
+ * Reads one flag into the flags read so far, after refusing it if no schema could judge it.
+ *
+ * @param {OptionToken} token - The flag, as `parseArgs` read it.
+ * @param {Token | undefined} next - The token after it, if any.
+ * @param {ParsedOptions} parsed - The flags read so far; the flag is added to it.
+ * @param {CommandArguments} command - The command's arguments, declared options and path.
+ *
+ * @returns {number | undefined} The index of the next word when the flag took it as its value, else `undefined`.
+ * @throws {Error} For a repeated flag or grouped short flags.
+ */
+function readOption(
+  token: OptionToken,
+  next: Token | undefined,
+  parsed: ParsedOptions,
+  command: CommandArguments,
+): number | undefined {
+  refuseOption(token, command.args[token.index] ?? token.rawName, parsed, command.path);
+  const { value, takesNext } = optionValue(token, next, command.options);
+  parsed[token.rawName] = value;
+  return takesNext ? token.index + 1 : undefined;
+}
+
+/**
  * Reads a command's arguments into positionals and options, refusing what no schema could see once they are read: a
  * flag typed twice (the second would hide the first), the `--` terminator, and several short flags in one word. Every
  * other flag is kept as typed, known or not, for the command's schema to judge.
@@ -68,25 +92,18 @@ export function readArguments(args: readonly string[], options: OptionTypes, pat
   // parseArgs is told no options, so it reads every flag alone and never takes a following word as a value, even one
   // starting with `-`; optionValue pairs a value with its flag instead.
   const { tokens } = parseArgs({ args: [...args], strict: false, allowPositionals: true, tokens: true });
-  const positionals: string[] = [];
   const parsed: ParsedOptions = {};
-  const valueWords = new Set<number>();
+  const valueWords = new Set<number | undefined>();
   for (const [position, token] of tokens.entries()) {
     if (token.kind === 'option-terminator') {
       throw new Error(ROUTER_MESSAGES.unknownOption('--', path));
     }
-    if (token.kind === 'positional') {
-      if (!valueWords.has(token.index)) {
-        positionals.push(token.value);
-      }
-    } else {
-      refuseOption(token, args[token.index] ?? token.rawName, parsed, path);
-      const { value, takesNext } = optionValue(token, tokens[position + 1], options);
-      parsed[token.rawName] = value;
-      if (takesNext) {
-        valueWords.add(token.index + 1);
-      }
+    if (token.kind === 'option') {
+      valueWords.add(readOption(token, tokens[position + 1], parsed, { args, options, path }));
     }
   }
+  const positionals = tokens.flatMap((token: Token): string[] =>
+    token.kind === 'positional' && !valueWords.has(token.index) ? [token.value] : [],
+  );
   return { positionals, options: parsed };
 }

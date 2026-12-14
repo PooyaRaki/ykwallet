@@ -70,11 +70,10 @@ describe('runFetchCommand', () => {
     const chainId = fakeChainId();
     const service = fakeServiceUrl();
     const { hash } = request(fixture, { chainId });
-    const config = { txServices: { [chainId]: service } };
     const { exitCode, stdout, stderr, urls } = await runFetch(
       [hash, '--chain-id', String(chainId)],
       transactionAnswers(fixture),
-      config,
+      { txServices: { [chainId]: service } },
       fakeApiKey(),
     );
     expect(stderr).toBe('');

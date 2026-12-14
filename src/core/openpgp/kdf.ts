@@ -1,3 +1,4 @@
+import type { Hash } from '@noble/hashes/utils.js';
 import type { RandomBytes } from '#src/shared/secrets/secrets.types.ts';
 import { OPENPGP_MESSAGES } from '#src/core/openpgp/openpgp.messages.ts';
 import type { KdfDoSetup, PinReference, KdfParameters } from '#src/core/openpgp/openpgp.types.ts';
@@ -40,6 +41,28 @@ function tlv(tag: number, value: Buffer): Buffer {
 }
 
 /**
+ * Hashes a block over and over until `octets` bytes went in, the last time only part of it, and copies the digest out.
+ *
+ * @param {T} hash - A fresh hash; the caller destroys it.
+ * @param {Buffer} block - The repeated `salt ‖ pin` block, left unchanged; the caller zeroes it.
+ * @param {number} octets - How many bytes to hash in all.
+ *
+ * @returns {Buffer} The digest, in a buffer of its own; the caller must zero it.
+ */
+function digestRepeated<T extends Hash<T>>(hash: T, block: Buffer, octets: number): Buffer {
+  let remaining = octets;
+  while (remaining >= block.length) {
+    hash.update(block);
+    remaining -= block.length;
+  }
+  hash.update(block.subarray(0, remaining));
+  const digest = hash.digest();
+  const verifier = Buffer.from(digest);
+  digest.fill(0);
+  return verifier;
+}
+
+/**
  * OpenPGP iterated and salted S2K (RFC 4880 §3.7.1.3): hashes `salt ‖ pin` repeated and truncated to
  * `max(count, salt.length + pin.length)` octets. Every intermediate buffer is zeroed before returning.
  *
@@ -60,21 +83,43 @@ function iteratedSaltedS2k(
   const block = repeatToBlock(unit);
   const hash = HASHES[kdf.hashAlgorithm].create();
   try {
-    let remaining = Math.max(kdf.iterationCount, unit.length);
-    while (remaining >= block.length) {
-      hash.update(block);
-      remaining -= block.length;
-    }
-    hash.update(block.subarray(0, remaining));
-    const digest = hash.digest();
-    const verifier = Buffer.from(digest);
-    digest.fill(0);
-    return verifier;
+    return digestRepeated(hash, block, Math.max(kdf.iterationCount, unit.length));
   } finally {
     unit.fill(0);
     block.fill(0);
     hash.destroy();
   }
+}
+
+/**
+ * Encodes the S2K iteration count of a new KDF-DO.
+ *
+ * @returns {Buffer} The count as a 4-byte big-endian number.
+ */
+function encodeIterationCount(): Buffer {
+  const iterationCount = Buffer.alloc(KDF_ITERATION_COUNT_LENGTH);
+  iterationCount.writeUInt32BE(KDF_SETUP_ITERATION_COUNT);
+  return iterationCount;
+}
+
+/**
+ * Hashes the default user and admin PINs with a new KDF, for the card to accept them once the KDF is on. The PINs and
+ * their hashes are zeroed here.
+ *
+ * @param {KdfParameters} kdf - The new KDF parameters.
+ *
+ * @returns {Buffer} The PW1 and PW3 initial hash TLVs of the KDF-DO.
+ */
+function encodeInitialPinHashes(kdf: KdfParameters): Buffer {
+  const userPin = Buffer.from(DEFAULT_USER_PIN, 'utf8');
+  const adminPin = Buffer.from(DEFAULT_ADMIN_PIN, 'utf8');
+  const userHash = derivePinVerifier(userPin, kdf);
+  const adminHash = derivePinVerifier(adminPin, kdf, 'admin');
+  const encoded = Buffer.concat([tlv(KDF_TAG.PW1_INITIAL_HASH, userHash), tlv(KDF_TAG.PW3_INITIAL_HASH, adminHash)]);
+  for (const intermediate of [userPin, adminPin, userHash, adminHash]) {
+    intermediate.fill(0);
+  }
+  return encoded;
 }
 
 /**
@@ -129,24 +174,14 @@ export function createKdfDo(random: RandomBytes): KdfDoSetup {
     pw1Salt,
     pw3Salt,
   };
-  const userPin = Buffer.from(DEFAULT_USER_PIN, 'utf8');
-  const adminPin = Buffer.from(DEFAULT_ADMIN_PIN, 'utf8');
-  const userHash = derivePinVerifier(userPin, kdf);
-  const adminHash = derivePinVerifier(adminPin, kdf, 'admin');
-  const iterationCount = Buffer.alloc(KDF_ITERATION_COUNT_LENGTH);
-  iterationCount.writeUInt32BE(KDF_SETUP_ITERATION_COUNT);
   const encoded = Buffer.concat([
     tlv(KDF_TAG.ALGORITHM, Buffer.from([KDF_ALGORITHM.ITERATED_SALTED_S2K])),
     tlv(KDF_TAG.HASH_ALGORITHM, Buffer.from([KDF_HASH_ID.SHA256])),
-    tlv(KDF_TAG.ITERATION_COUNT, iterationCount),
+    tlv(KDF_TAG.ITERATION_COUNT, encodeIterationCount()),
     tlv(KDF_TAG.PW1_SALT, pw1Salt),
     tlv(KDF_TAG.RESETTING_CODE_SALT, resettingCodeSalt),
     tlv(KDF_TAG.PW3_SALT, pw3Salt),
-    tlv(KDF_TAG.PW1_INITIAL_HASH, userHash),
-    tlv(KDF_TAG.PW3_INITIAL_HASH, adminHash),
+    encodeInitialPinHashes(kdf),
   ]);
-  for (const intermediate of [userPin, adminPin, userHash, adminHash]) {
-    intermediate.fill(0);
-  }
   return { kdf, encoded };
 }

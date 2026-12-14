@@ -113,8 +113,7 @@
                 ]
               }
             },
-            "noMisleadingReturnType": "off",
-            "noExcessiveStatementsPerFunction": "off"
+            "noMisleadingReturnType": "off"
           }
         }
       }

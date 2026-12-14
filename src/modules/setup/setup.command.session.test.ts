@@ -7,9 +7,39 @@ import { fakeSetupCard } from '#src/testing/fake-setup-card.ts';
 import { areAllResetAndReleased } from '#src/testing/sign-run.ts';
 import { isStillPending } from '#src/testing/is-still-pending.ts';
 import { SETUP_WRITE_HEADER } from '#src/testing/testing.constants.ts';
+import type { Run, FakeSetupCard } from '#src/testing/testing.types.ts';
 import { runSetup, writeHeaders, plainSetupAnswers } from '#src/testing/setup-run.ts';
 
 const { PUT_ATTRIBUTES, IMPORT }: typeof SETUP_WRITE_HEADER = SETUP_WRITE_HEADER;
+
+/**
+ * Starts a setup whose user types Ctrl+C as the key write begins (at PUT DATA of the key attributes).
+ *
+ * @returns {{ card: FakeSetupCard; terminal: FakeTerminal; signals: FakeSignals; reader: FakeReader; run: Promise<Run> }}
+ * The card, the fakes, the reader, and the run, which never settles: once the signal is handled, the process exits.
+ */
+function interruptKeyWrite(): {
+  card: FakeSetupCard;
+  terminal: FakeTerminal;
+  signals: FakeSignals;
+  reader: FakeReader;
+  run: Promise<Run>;
+} {
+  const card = fakeSetupCard();
+  const terminal = new FakeTerminal();
+  const signals = new FakeSignals();
+  const interruptingCard = {
+    transmit: (apdu: Buffer): Promise<Buffer> => {
+      if (apdu.subarray(0, 4).toString('hex').toUpperCase() === PUT_ATTRIBUTES) {
+        terminal.type('\u0003');
+      }
+      return card.transmit(apdu);
+    },
+  };
+  const reader = new FakeReader(fakeReaderName(), { card: interruptingCard });
+  const run = runSetup([], [[reader]], plainSetupAnswers(card.adminPin), { terminal, signals });
+  return { card, terminal, signals, reader, run };
+}
 
 describe('runSetupCommand session', () => {
   it('refuses a card swapped between discovery and the session, before writing anything', async () => {
@@ -30,20 +60,7 @@ describe('runSetupCommand session', () => {
   });
 
   it('holds a Ctrl+C typed during the key write back until the import is done, then resets and exits 130', async () => {
-    const card = fakeSetupCard();
-    const terminal = new FakeTerminal();
-    const signals = new FakeSignals();
-    const interruptingCard = {
-      transmit: (apdu: Buffer) => {
-        if (apdu.subarray(0, 4).toString('hex').toUpperCase() === PUT_ATTRIBUTES) {
-          terminal.type('\u0003');
-        }
-        return card.transmit(apdu);
-      },
-    };
-    const reader = new FakeReader(fakeReaderName(), { card: interruptingCard });
-    // The run never settles: once the signal is handled, the process exits.
-    const run = runSetup([], [[reader]], plainSetupAnswers(card.adminPin), { terminal, signals });
+    const { card, terminal, signals, reader, run } = interruptKeyWrite();
     expect(await signals.exited).toBe(130);
     expect(await isStillPending(run)).toBe(true);
     expect(signals.raised).toStrictEqual(['SIGINT']);

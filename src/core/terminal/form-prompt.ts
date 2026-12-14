@@ -75,6 +75,35 @@ async function askField(field: FormField, io: PromptIo, fallback: string | undef
 }
 
 /**
+ * Draws the notice under a form, once: it is dropped after it is shown.
+ *
+ * @param {FormState} state - The form; its notice is cleared.
+ * @param {TextOutput} output - Where the notice is drawn.
+ */
+function drawNotice(state: FormState, output: TextOutput): void {
+  if (state.notice !== undefined) {
+    writeLine(output, `${EMOJI.alert} ${state.notice}`, 'warning');
+    state.notice = undefined;
+  }
+}
+
+/**
+ * Finishes a form when every field has a value; otherwise sets a notice naming the fields still missing.
+ *
+ * @param {FormState} state - The form; its notice is set when a field is missing.
+ *
+ * @returns {Record<string, string> | undefined} Each field's value, by key; `undefined` while a field is missing.
+ */
+function finishForm(state: FormState): Record<string, string> | undefined {
+  const missing = state.fields.filter((each) => !state.values.has(each.key)).map((each) => each.label);
+  if (missing.length === 0) {
+    return Object.fromEntries(state.values);
+  }
+  state.notice = TERMINAL_MESSAGES.formIncomplete(missing);
+  return undefined;
+}
+
+/**
  * Draws a form: the title, each field with its value, the finishing row, the selected row marked, then the notice.
  *
  * @param {FormState} state - The fields, the values, the selected row and the notice (dropped once shown).
@@ -92,10 +121,7 @@ function drawForm(state: FormState, request: FormRequest, output: TextOutput): v
   }
   const isDone = state.selected === state.fields.length;
   writeLine(output, `${isDone ? CURSOR.marker : ' '} ${request.done}`, isDone ? 'success' : 'muted');
-  if (state.notice !== undefined) {
-    writeLine(output, `${EMOJI.alert} ${state.notice}`, 'warning');
-    state.notice = undefined;
-  }
+  drawNotice(state, output);
 }
 
 /**
@@ -123,12 +149,7 @@ async function applyKey(
     state.values.set(field.key, await askField(field, io, state.values.get(field.key)));
     return undefined;
   }
-  const missing = state.fields.filter((each) => !state.values.has(each.key)).map((each) => each.label);
-  if (missing.length === 0) {
-    return Object.fromEntries(state.values);
-  }
-  state.notice = TERMINAL_MESSAGES.formIncomplete(missing);
-  return undefined;
+  return finishForm(state);
 }
 
 /**

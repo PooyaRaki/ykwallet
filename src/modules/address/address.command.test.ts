@@ -4,12 +4,12 @@ import { hexBytes } from '#src/testing/hex-bytes.ts';
 import { expect, describe, test as it } from 'vitest';
 import { FakeReader } from '#src/testing/fake-reader.ts';
 import { runAddress } from '#src/testing/address-run.ts';
-import { FakeSignals } from '#src/testing/fake-signals.ts';
-import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import { derivePinVerifier } from '#src/core/openpgp/kdf.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
 import { areAllResetAndReleased } from '#src/testing/sign-run.ts';
+import type { Run, FakeCard } from '#src/testing/testing.types.ts';
 import { ROUTER_MESSAGES } from '#src/core/router/router.messages.ts';
+import { cancelledAtTouch } from '#src/testing/cancelled-at-touch.ts';
 import { ADDRESS_PATH } from '#src/modules/address/address.constants.ts';
 import { YUBIKEY_MESSAGES } from '#src/core/yubikey/yubikey.messages.ts';
 import { ADDRESS_MESSAGES } from '#src/modules/address/address.messages.ts';
@@ -29,42 +29,56 @@ const discoveryHeaders = [
   '00478100',
 ];
 
+/**
+ * Runs the address command to the end over one fake card, recording each length the random source is asked for.
+ *
+ * @returns {Promise<{ run: Run; card: FakeCard; reader: FakeReader; lengths: number[] }>} The run, the card, its
+ * reader, and the lengths asked for.
+ */
+async function proveAddress(): Promise<{ run: Run; card: FakeCard; reader: FakeReader; lengths: number[] }> {
+  const card = fakeCard();
+  const reader = new FakeReader(readerName, { card });
+  const lengths: number[] = [];
+  /**
+   * Records each requested length and returns faker bytes.
+   *
+   * @param {number} length - Bytes requested.
+   *
+   * @returns {Buffer} That many random bytes.
+   */
+  function random(length: number): Buffer {
+    lengths.push(length);
+    return fakeBytes(length);
+  }
+  const run = await runAddress([], [[reader]], ['y\r', `${pin}\r`], { random });
+  return { run, card, reader, lengths };
+}
+
 describe('runAddressCommand', () => {
   it('has the card sign a fresh random challenge with the user PIN, then prints only the address', async () => {
-    const card = fakeCard();
-    const reader = new FakeReader(readerName, { card });
-    const lengths: number[] = [];
-    /**
-     * Records each requested length and returns faker bytes.
-     *
-     * @param {number} length - Bytes requested.
-     *
-     * @returns {Buffer} That many random bytes.
-     */
-    function random(length: number): Buffer {
-      lengths.push(length);
-      return fakeBytes(length);
-    }
-    const { exitCode, stdout, stderr, terminal, contexts, signals } = await runAddress(
-      [],
-      [[reader]],
-      ['y\r', `${pin}\r`],
-      { random },
-    );
-    expect(exitCode).toBe(0);
-    expect(stdout).toBe(`${card.address}\n`);
+    const { run, card, lengths } = await proveAddress();
+    expect(run.exitCode).toBe(0);
+    expect(run.stdout).toBe(`${card.address}\n`);
     expect(lengths).toStrictEqual([32]);
+    expect(card.verifiedPins).toStrictEqual([derivePinVerifier(Buffer.from(pin), card.kdf)]);
+    expect(card.headers).toStrictEqual([...discoveryHeaders, ...discoveryHeaders, '00200081', '002A9E9A']);
+  });
+
+  it('asks to use the key, explains the proof, asks for the PIN and the touch, and never shows the PIN', async () => {
+    const { stderr } = (await proveAddress()).run;
     expect(stderr).toContain(`${visiblePrompt('Use this YubiKey? [y/N]: ')}y\n`);
     expect(stderr).toContain(`${EMOJI.key} ${ADDRESS_MESSAGES.proofNotice}\n`);
     expect(stderr).toContain(`PIN tries left: 3\n${maskedPrompt('YubiKey user PIN: ')}\n`);
     expect(stderr).toContain('Touch your YubiKey');
     expect(stderr).toEndWith(`${EMOJI.success} ${ADDRESS_MESSAGES.proven}\n`);
     expect(stderr).not.toContain(pin);
-    expect(card.verifiedPins).toStrictEqual([derivePinVerifier(Buffer.from(pin), card.kdf)]);
-    expect(card.headers).toStrictEqual([...discoveryHeaders, ...discoveryHeaders, '00200081', '002A9E9A']);
-    expect(terminal.rawModes).toStrictEqual([true, false]);
-    expect(signals.handlerCount()).toBe(0);
-    expect(areAllResetAndReleased([reader], contexts)).toBe(true);
+  });
+
+  it('restores the terminal, removes its signal handlers, and resets and releases the card', async () => {
+    const { run, reader } = await proveAddress();
+    expect(run.terminal.rawModes).toStrictEqual([true, false]);
+    expect(run.signals.handlerCount()).toBe(0);
+    expect(areAllResetAndReleased([reader], run.contexts)).toBe(true);
   });
 
   it('refuses any argument before touching a card or the terminal', async () => {
@@ -153,15 +167,7 @@ describe('runAddressCommand card policy', () => {
 
 describe('runAddressCommand signals', () => {
   it('raises SIGINT on Ctrl+C during the touch wait, resets the card, exits 130 and prints no address', async () => {
-    const signals = new FakeSignals();
-    const terminal = new FakeTerminal();
-    const card = fakeCard({
-      beforeSign: async () => {
-        terminal.type('\u0003');
-        await signals.exited;
-        throw new Error('Card Reader not connected');
-      },
-    });
+    const { signals, terminal, card } = cancelledAtTouch();
     const discovery = new FakeReader(readerName, { card });
     const session = new FakeReader(readerName, { card });
     const { stdout, contexts } = await runAddress([], [[discovery], [session]], ['y\r', `${pin}\r`], {

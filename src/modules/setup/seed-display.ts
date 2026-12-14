@@ -8,7 +8,7 @@ import { readVisibleLine } from '#src/core/terminal/tty-input.ts';
 import { SETUP_MESSAGES } from '#src/modules/setup/setup.messages.ts';
 import { SEED_WORD_MAX_BYTES } from '#src/core/crypto/crypto.constants.ts';
 import { InvalidAnswerError } from '#src/core/terminal/invalid-answer-error.ts';
-import type { PromptIo, TerminalIo } from '#src/core/terminal/terminal.types.ts';
+import type { PromptIo, TerminalIo, TerminalOutput } from '#src/core/terminal/terminal.types.ts';
 import { CLEAR_SCREEN, SEED_COLUMNS, SEED_WORD_SLOT } from '#src/modules/setup/setup.constants.ts';
 
 /**
@@ -50,6 +50,49 @@ async function waitForDone(io: PromptIo): Promise<void> {
 }
 
 /**
+ * Writes one word over the next slot of a laid-out screen, padded with spaces to the slot width.
+ *
+ * @param {Buffer} screen - The laid-out screen bytes; changed in place.
+ * @param {number} index - The word's index into the English wordlist.
+ * @param {number} from - Where to look for the next slot, in bytes.
+ *
+ * @returns {number} Where the slot after this one may start.
+ * @throws {Error} If the word is missing or too long for its slot, or no slot is left.
+ */
+function fillNextSlot(screen: Buffer, index: number, from: number): number {
+  const word = wordlist[index];
+  const slot = screen.indexOf(SEED_WORD_SLOT, from, 'utf8');
+  if (word === undefined || word.length > SEED_WORD_MAX_BYTES || slot === -1) {
+    throw new Error(SETUP_MESSAGES.seedGridMismatch);
+  }
+  screen.fill(' ', slot, slot + SEED_WORD_MAX_BYTES);
+  screen.write(word, slot, 'ascii');
+  return slot + SEED_WORD_MAX_BYTES;
+}
+
+/**
+ * Lays out the seed screen, with an empty slot for each word: the boxed grid, then the note under it.
+ *
+ * @param {number} wordCount - How many words the seed has.
+ * @param {TerminalOutput} stderr - Where the screen is shown; it must be a terminal.
+ *
+ * @returns {string} The screen, holding no word.
+ * @throws {Error} If stderr is not a terminal.
+ */
+function seedLayout(wordCount: number, stderr: TerminalOutput): string {
+  if (stderr.isTTY !== true) {
+    throw new Error(SETUP_MESSAGES.stderrRedirected);
+  }
+  const paint = painterFor(stderr);
+  const grid = drawBox(
+    gridRows(wordCount),
+    { title: `${EMOJI.seed} ${SETUP_MESSAGES.seedTitle}`, role: 'warning' },
+    paint,
+  );
+  return `\n${grid}\n${paint(SETUP_MESSAGES.seedNote, 'warning')}`;
+}
+
+/**
  * Lays out the rows of the seed grid, numbered cells 4 to a row, with a NUL slot where each word goes.
  *
  * @param {number} wordCount - How many words the grid holds.
@@ -80,14 +123,7 @@ export function gridRows(wordCount: number): string[] {
 export function fillSlots(screen: Buffer, words: Uint16Array): void {
   let from = 0;
   for (const index of words) {
-    const word = wordlist[index];
-    const slot = screen.indexOf(SEED_WORD_SLOT, from, 'utf8');
-    if (word === undefined || word.length > SEED_WORD_MAX_BYTES || slot === -1) {
-      throw new Error(SETUP_MESSAGES.seedGridMismatch);
-    }
-    screen.fill(' ', slot, slot + SEED_WORD_MAX_BYTES);
-    screen.write(word, slot, 'ascii');
-    from = slot + SEED_WORD_MAX_BYTES;
+    from = fillNextSlot(screen, index, from);
   }
   if (screen.indexOf(SEED_WORD_SLOT, from, 'utf8') >= 0) {
     throw new Error(SETUP_MESSAGES.seedGridMismatch);
@@ -105,16 +141,7 @@ export function fillSlots(screen: Buffer, words: Uint16Array): void {
  * @throws {InputCancelledError} On Ctrl+C or Ctrl+D.
  */
 export async function showSeed(words: Uint16Array, io: TerminalIo): Promise<void> {
-  if (io.stderr.isTTY !== true) {
-    throw new Error(SETUP_MESSAGES.stderrRedirected);
-  }
-  const paint = painterFor(io.stderr);
-  const grid = drawBox(
-    gridRows(words.length),
-    { title: `${EMOJI.seed} ${SETUP_MESSAGES.seedTitle}`, role: 'warning' },
-    paint,
-  );
-  const layout = `\n${grid}\n${paint(SETUP_MESSAGES.seedNote, 'warning')}`;
+  const layout = seedLayout(words.length, io.stderr);
   const screen = Buffer.alloc(Buffer.byteLength(layout));
   try {
     screen.write(layout);

@@ -48,6 +48,20 @@ function warnAboutOldFirmware(key: AvailableYubiKey, stderr: TextOutput): void {
 }
 
 /**
+ * Words the warning for a push that did not happen: skipped at a question, or failed.
+ *
+ * @param {unknown} error - Why the push did not happen.
+ * @param {string} retry - The `ykwallet safe push` command to retry with.
+ *
+ * @returns {string} The warning, on one line.
+ */
+function pushWarning(error: unknown, retry: string): string {
+  const wasSkipped = error instanceof InvalidAnswerError || error instanceof InputCancelledError;
+  const reason = toPrintable(errorMessage(error).replaceAll(/\s*\n\s*/gu, ' '));
+  return wasSkipped ? SIGN_MESSAGES.notPushed(retry) : SIGN_MESSAGES.pushFailed(reason, retry);
+}
+
+/**
  * Gets the transaction JSON: as given, built by the user (asked how first), or fetched from the Transaction Service in
  * online mode, which checks it hashes to the hash asked for (see `fetchUpstreamTransaction`).
  *
@@ -167,9 +181,6 @@ export async function offerPush(signed: SignedTransaction, io: PromptIo, deps: S
       writeLine(io.stderr, `${EMOJI.success} ${SIGN_MESSAGES.pushed(owner)}`, 'success');
     }
   } catch (error) {
-    const wasSkipped = error instanceof InvalidAnswerError || error instanceof InputCancelledError;
-    const reason = toPrintable(errorMessage(error).replaceAll(/\s*\n\s*/gu, ' '));
-    const warning = wasSkipped ? SIGN_MESSAGES.notPushed(retry) : SIGN_MESSAGES.pushFailed(reason, retry);
-    writeLine(io.stderr, `${EMOJI.alert} ${warning}`, 'warning');
+    writeLine(io.stderr, `${EMOJI.alert} ${pushWarning(error, retry)}`, 'warning');
   }
 }

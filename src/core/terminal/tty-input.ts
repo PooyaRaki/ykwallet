@@ -206,6 +206,51 @@ function escapeDepth(byte: number, depth: number): number {
 }
 
 /**
+ * Appends one byte of secret input to the working buffer.
+ *
+ * @param {Buffer} working - The fixed buffer the input is typed into.
+ * @param {number} length - How many bytes it holds so far.
+ * @param {number} byte - The byte typed.
+ * @param {string} label - What is being entered, for the error.
+ *
+ * @returns {number} The new length.
+ * @throws {EntryRefusedError} If the buffer is full.
+ */
+function appendSecretByte(working: Buffer, length: number, byte: number, label: string): number {
+  if (length >= working.length) {
+    throw new EntryRefusedError(TERMINAL_MESSAGES.tooLong(label, working.length));
+  }
+  working[length] = byte;
+  return length + 1;
+}
+
+/**
+ * Applies one keystroke to a line of free text and echoes the change: backspace removes the last character, printable
+ * ASCII is appended, and anything else is ignored.
+ *
+ * @param {string} line - The line so far.
+ * @param {number} byte - The byte typed.
+ * @param {TextInputRequest} request - The label, the most characters accepted and the echo limit.
+ * @param {TextOutput} output - Where the echo is written.
+ *
+ * @returns {string} The line after the keystroke.
+ * @throws {EntryRefusedError} If a character would make the line longer than `maxLength`.
+ */
+function editTextLine(line: string, byte: number, request: TextInputRequest, output: TextOutput): string {
+  let edited = line;
+  if (isBackspace(byte)) {
+    edited = line.slice(0, -1);
+  } else if (byte >= PRINTABLE_ASCII.FIRST && byte <= PRINTABLE_ASCII.LAST) {
+    if (line.length === request.maxLength) {
+      throw new EntryRefusedError(TERMINAL_MESSAGES.tooManyCharacters(request.label, request.maxLength));
+    }
+    edited = line + String.fromCharCode(byte);
+  }
+  echoChange(output, line, edited, request.echoLimit);
+  return edited;
+}
+
+/**
  * Reads secret input (the PIN) from the raw terminal into a fixed buffer, echoing nothing. Keystrokes typed before
  * the prompt is written are discarded. The input is never turned into a string, nor trimmed. The working buffer is
  * zeroed on every path.
@@ -237,12 +282,7 @@ export async function readMaskedInput(
         return false;
       }
       assertNotControlKey(byte, label);
-      if (length < maxBytes) {
-        working[length] = byte;
-        length += 1;
-      } else {
-        throw new EntryRefusedError(TERMINAL_MESSAGES.tooLong(label, maxBytes));
-      }
+      length = appendSecretByte(working, length, byte, label);
       return false;
     });
     const result = Buffer.alloc(length);
@@ -312,7 +352,7 @@ export async function readTextLine(
   output: TextOutput,
   request: TextInputRequest,
 ): Promise<string> {
-  const { label, maxLength, echoLimit } = request;
+  const { label } = request;
   let line = '';
   let depth = 0;
   await terminal.read(output, styledPrompt(request.prompt, EMOJI.answer, output), (byte) => {
@@ -325,16 +365,7 @@ export async function readTextLine(
     if (isEnter(byte)) {
       return true;
     }
-    const before = line;
-    if (isBackspace(byte)) {
-      line = line.slice(0, -1);
-    } else if (byte >= PRINTABLE_ASCII.FIRST && byte <= PRINTABLE_ASCII.LAST) {
-      if (line.length === maxLength) {
-        throw new EntryRefusedError(TERMINAL_MESSAGES.tooManyCharacters(label, maxLength));
-      }
-      line += String.fromCharCode(byte);
-    }
-    echoChange(output, before, line, echoLimit);
+    line = editTextLine(line, byte, request, output);
     return false;
   });
   return line;

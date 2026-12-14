@@ -79,6 +79,23 @@ export class RawTerminal {
    * ("Terminal input closed"), or whatever the handler throws.
    */
   async read(output: TextOutput, prompt: string, onByte: ByteHandler, options?: ReadOptions): Promise<void> {
+    this.assertCanRead();
+    this.state = 'reading';
+    try {
+      const shouldKeep = options?.keepTypeAhead === true;
+      await this.settleTypeAhead(shouldKeep);
+      await this.awaitAnswer(output, prompt, onByte, shouldKeep);
+    } finally {
+      this.endRead();
+    }
+  }
+
+  /**
+   * Refuses a prompt the terminal cannot take now.
+   *
+   * @throws {Error} If the terminal is closed, another prompt is active, or stdin has ended or failed.
+   */
+  private assertCanRead(): void {
     if (this.state === 'closed') {
       throw new Error(TERMINAL_MESSAGES.closed);
     }
@@ -86,52 +103,103 @@ export class RawTerminal {
       throw new Error(TERMINAL_MESSAGES.promptActive);
     }
     this.assertInputOpen();
-    this.state = 'reading';
+  }
+
+  /**
+   * Discards type-ahead before a prompt, unless it is kept: the bytes left over from the last answer are dropped and
+   * whatever arrives during the drain time is discarded.
+   *
+   * @param {boolean} shouldKeep - Whether the prompt keeps type-ahead.
+   *
+   * @throws {Error} If the terminal closed during the drain (Ctrl+C typed ahead, or a signal), or stdin ended or failed.
+   */
+  private async settleTypeAhead(shouldKeep: boolean): Promise<void> {
+    if (!shouldKeep) {
+      this.dropPending();
+      await new Promise((wake) => {
+        setTimeout(wake, this.options.drainMs ?? TYPE_AHEAD_DRAIN_MS);
+      });
+    }
+    if (this.isClosed()) {
+      // Closed during the drain: no input will ever arrive.
+      throw new Error(TERMINAL_MESSAGES.closed);
+    }
+    this.assertInputOpen();
+  }
+
+  /**
+   * Writes the prompt and feeds keystrokes to the handler until the answer is complete. A newline is written when the
+   * prompt ends, on every path.
+   *
+   * @param {TextOutput} output - Where the prompt and the closing newline are written.
+   * @param {string} prompt - The prompt text.
+   * @param {ByteHandler} onByte - Called for each byte typed; returns `true` when the answer is complete.
+   * @param {boolean} shouldKeep - Whether the bytes after the answer are kept for the next prompt.
+   *
+   * @throws {Error} If stdin ends or fails ("Terminal input closed"), or whatever the handler throws.
+   */
+  private async awaitAnswer(
+    output: TextOutput,
+    prompt: string,
+    onByte: ByteHandler,
+    shouldKeep: boolean,
+  ): Promise<void> {
+    const { promise: done, resolve, reject } = Promise.withResolvers<void>();
+    this.handler = this.answerHandler(onByte, shouldKeep, resolve, reject);
+    this.failPrompt = reject;
+    output.write(prompt);
+    if (shouldKeep) {
+      this.feedPending();
+    }
     try {
-      const shouldKeep = options?.keepTypeAhead === true;
-      if (!shouldKeep) {
-        this.dropPending();
-        await new Promise((wake) => {
-          setTimeout(wake, this.options.drainMs ?? TYPE_AHEAD_DRAIN_MS);
-        });
-      }
-      if (this.isClosed()) {
-        // Closed during the drain (Ctrl+C typed ahead, or a signal): no input will ever arrive.
-        throw new Error(TERMINAL_MESSAGES.closed);
-      }
-      this.assertInputOpen();
-      const { promise: done, resolve, reject } = Promise.withResolvers<void>();
-      this.handler = (chunk: Buffer): void => {
-        try {
-          const end = chunk.findIndex((byte) => onByte(byte));
-          if (end !== -1) {
-            this.handler = undefined;
-            if (shouldKeep) {
-              this.keepRest(chunk.subarray(end + 1));
-            }
-            resolve();
-          }
-        } catch (error) {
-          this.handler = undefined;
-          reject(error);
-        }
-      };
-      this.failPrompt = reject;
-      output.write(prompt);
-      if (shouldKeep) {
-        this.feedPending();
-      }
-      try {
-        await done;
-      } finally {
-        output.write('\n');
-      }
+      await done;
     } finally {
-      this.handler = undefined;
-      this.failPrompt = undefined;
-      if (this.state === 'reading') {
-        this.state = 'idle';
+      output.write('\n');
+    }
+  }
+
+  /**
+   * Builds the chunk handler of a prompt: it feeds each byte to the prompt's handler and settles the answer once the
+   * handler reports completion or throws.
+   *
+   * @param {ByteHandler} onByte - Called for each byte typed; returns `true` when the answer is complete.
+   * @param {boolean} shouldKeep - Whether the bytes after the answer are kept for the next prompt.
+   * @param {() => void} resolve - Completes the answer.
+   * @param {(error: unknown) => void} reject - Fails the answer.
+   *
+   * @returns {(chunk: Buffer) => void} The handler; it unsets itself once the answer is settled.
+   */
+  private answerHandler(
+    onByte: ByteHandler,
+    shouldKeep: boolean,
+    resolve: () => void,
+    reject: (error: unknown) => void,
+  ): (chunk: Buffer) => void {
+    return (chunk: Buffer): void => {
+      try {
+        const end = chunk.findIndex((byte) => onByte(byte));
+        if (end !== -1) {
+          this.handler = undefined;
+          if (shouldKeep) {
+            this.keepRest(chunk.subarray(end + 1));
+          }
+          resolve();
+        }
+      } catch (error) {
+        this.handler = undefined;
+        reject(error);
       }
+    };
+  }
+
+  /**
+   * Ends a prompt: no handler is left, and the terminal is idle again unless it was closed meanwhile.
+   */
+  private endRead(): void {
+    this.handler = undefined;
+    this.failPrompt = undefined;
+    if (this.state === 'reading') {
+      this.state = 'idle';
     }
   }
 

@@ -7,10 +7,11 @@ import { derivePinVerifier } from '#src/core/openpgp/kdf.ts';
 import { checkSetup } from '#src/modules/setup/setup-check.ts';
 import { writeSetup } from '#src/modules/setup/card-writer.ts';
 import { fakeSetupCard } from '#src/testing/fake-setup-card.ts';
-import type { KeySource } from '#src/modules/setup/setup.types.ts';
+import type { FakeSetupCard } from '#src/testing/testing.types.ts';
 import { SETUP_MESSAGES } from '#src/modules/setup/setup.messages.ts';
 import { computeFingerprint } from '#src/core/openpgp/fingerprint.ts';
 import { SETUP_WRITE_HEADER } from '#src/testing/testing.constants.ts';
+import type { KeySource, SetupPlan } from '#src/modules/setup/setup.types.ts';
 import { MAX_KEY_WRITE_ATTEMPTS } from '#src/modules/setup/setup.constants.ts';
 import { signalHoldLog, recordingHooks } from '#src/testing/recording-hooks.ts';
 import { seedKeyOf, fakeSetupPlan, fullSetupPlan } from '#src/testing/fake-setup-plan.ts';
@@ -28,6 +29,18 @@ const {
   PUT_UIF,
   PUT_PW_STATUS,
 }: typeof SETUP_WRITE_HEADER = SETUP_WRITE_HEADER;
+
+/**
+ * Writes a plan with every setting and PIN change on to a fresh fake setup card.
+ *
+ * @returns {Promise<{ card: FakeSetupCard; plan: SetupPlan }>} The card after the write, and the plan written.
+ */
+async function writeFullSetup(): Promise<{ card: FakeSetupCard; plan: SetupPlan }> {
+  const card = fakeSetupCard();
+  const plan = fullSetupPlan(card.adminPin);
+  await writeSetup(card.transmit, plan, recordingHooks());
+  return { card, plan };
+}
 
 describe('writeSetup', () => {
   it('writes a full plan in order, and the card then passes the check', async () => {
@@ -78,16 +91,18 @@ describe('writeSetup', () => {
 });
 
 describe('writeSetup values written', () => {
-  it('writes the new PINs hashed with the new KDF, and the fingerprint, time, touch and PIN policy', async () => {
-    const card = fakeSetupCard();
-    const plan = fullSetupPlan(card.adminPin);
-    await writeSetup(card.transmit, plan, recordingHooks());
+  it('writes the new PINs hashed with the new KDF', async () => {
+    const { card, plan } = await writeFullSetup();
     const kdf = parseKdfDo(card.state.kdfDo);
     expect(kdf.kind).toBe('iterated-salted-s2k');
     expect(card.state.adminVerifier).toStrictEqual(
       derivePinVerifier(plan.pins.newAdminPin ?? Buffer.alloc(0), kdf, 'admin'),
     );
     expect(card.state.userVerifier).toStrictEqual(derivePinVerifier(plan.pins.newUserPin ?? Buffer.alloc(0), kdf));
+  });
+
+  it('writes the key with its fingerprint and generation time, and turns on touch and the PIN policy', async () => {
+    const { card, plan } = await writeFullSetup();
     expect(card.state.publicKey).toStrictEqual(seedKeyOf(plan).publicKey);
     expect(card.state.fingerprint).toStrictEqual(computeFingerprint(seedKeyOf(plan).publicKey, plan.createdAt));
     const time = Buffer.alloc(4);

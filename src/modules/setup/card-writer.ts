@@ -107,6 +107,32 @@ async function turnOnKdf(transmit: Transmit, plan: SetupPlan, step: PinStep): Pr
 }
 
 /**
+ * Changes the admin PIN to the new one, if one was chosen, and verifies the new one.
+ *
+ * @param {Transmit} transmit - Sends one raw APDU to the card.
+ * @param {SetupPlan} plan - The setup plan.
+ * @param {PinStep} step - Runs one step.
+ * @param {KdfParameters} kdf - The KDF in force on the card now.
+ *
+ * @throws {Error} At the first failure, naming the step and what the PINs are now.
+ */
+async function setNewAdminPin(transmit: Transmit, plan: SetupPlan, step: PinStep, kdf: KdfParameters): Promise<void> {
+  const { newAdminPin } = plan.pins;
+  if (newAdminPin === undefined) {
+    return;
+  }
+  const oldPin = currentAdminPin(plan);
+  try {
+    await step(SETUP_MESSAGES.writeStep.adminPin, () => changeAdminPin(transmit, oldPin, newAdminPin, kdf), {
+      admin: 'new',
+    });
+  } finally {
+    oldPin.fill(0);
+  }
+  await step(SETUP_MESSAGES.writeStep.verifyNewAdminPin, () => verifyAdminPin(transmit, newAdminPin, kdf));
+}
+
+/**
  * Verifies the admin PIN, turns the KDF on if chosen, and sets the new PINs, leaving PW3 verified.
  *
  * @param {Transmit} transmit - Sends one raw APDU to the card.
@@ -116,23 +142,13 @@ async function turnOnKdf(transmit: Transmit, plan: SetupPlan, step: PinStep): Pr
  * @throws {Error} At the first failure, naming the step and what the PINs are now.
  */
 async function preparePins(transmit: Transmit, plan: SetupPlan, step: PinStep): Promise<void> {
-  const { adminPin, newAdminPin, newUserPin } = plan.pins;
+  const { adminPin, newUserPin } = plan.pins;
   await step(SETUP_MESSAGES.writeStep.verifyAdminPin, () => verifyAdminPin(transmit, adminPin, plan.kdf));
   const kdf = plan.settings.enableKdf ? await turnOnKdf(transmit, plan, step) : plan.kdf;
   if (newUserPin !== undefined) {
     await step(SETUP_MESSAGES.writeStep.userPin, () => resetUserPin(transmit, newUserPin, kdf), { user: 'new' });
   }
-  if (newAdminPin !== undefined) {
-    const oldPin = currentAdminPin(plan);
-    try {
-      await step(SETUP_MESSAGES.writeStep.adminPin, () => changeAdminPin(transmit, oldPin, newAdminPin, kdf), {
-        admin: 'new',
-      });
-    } finally {
-      oldPin.fill(0);
-    }
-    await step(SETUP_MESSAGES.writeStep.verifyNewAdminPin, () => verifyAdminPin(transmit, newAdminPin, kdf));
-  }
+  await setNewAdminPin(transmit, plan, step, kdf);
 }
 
 /**

@@ -53,10 +53,14 @@ describe('runSignCommand transaction verification', () => {
     );
     expect(exitCode).toBe(0);
     expect(await signerOf(stdout, hash)).toBe(card.address);
-    expect(stderr).toContain(`  Nonce:           ${nonce}\n`);
-    expect(stderr).toContain('  Call:            ERC-20 transfer\n');
-    expect(stderr).toContain(`  safeTxHash:      ${hash}\n`);
-    expect(stderr).toContain(`${EMOJI.alert} WARNING: Nonzero gasPrice (1)`);
+    expect(
+      [
+        `  Nonce:           ${nonce}\n`,
+        '  Call:            ERC-20 transfer\n',
+        `  safeTxHash:      ${hash}\n`,
+        `${EMOJI.alert} WARNING: Nonzero gasPrice (1)`,
+      ].filter((line) => !stderr.includes(line)),
+    ).toStrictEqual([]);
   });
 
   it('aborts with exit 1 before the PIN prompt unless the user types exactly "sign"', async () => {
@@ -68,14 +72,12 @@ describe('runSignCommand transaction verification', () => {
       [[reader]],
       ['Sign\r', `${pin}\r`],
     );
-    expect(exitCode).toBe(1);
-    expect(stdout).toBe('');
+    expect({ exitCode, stdout }).toStrictEqual({ exitCode: 1, stdout: '' });
     expect(stderr).toEndWith(
       `(anything else aborts): ****\n${errorLine('Invalid Confirmation: not an accepted answer')}`,
     );
     expect(stderr).not.toContain('YubiKey user PIN');
-    expect(card.headers).not.toContain('00200081');
-    expect(card.headers).not.toContain('002A9E9A');
+    expect(card.headers.filter((header) => header === '00200081' || header === '002A9E9A')).toStrictEqual([]);
     expect(areAllResetAndReleased([reader], contexts)).toBe(true);
     expect(terminal.rawModes).toStrictEqual([true, false]);
   });

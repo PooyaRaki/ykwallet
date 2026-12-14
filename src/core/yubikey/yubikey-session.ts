@@ -1,11 +1,11 @@
 import { isAddressEqual } from 'viem';
 import type { Transmit } from '#src/core/apdu/apdu.types.ts';
-import type { PcscReader } from '#src/core/pcsc/pcsc.types.ts';
 import type { KeyIdentity } from '#src/core/card/card.types.ts';
 import { readKeyIdentity } from '#src/core/card/card-identity.ts';
 import { waitForReaders } from '#src/core/yubikey/reader-wait.ts';
 import { createTransmit } from '#src/core/yubikey/card-channel.ts';
 import { YUBIKEY_MESSAGES } from '#src/core/yubikey/yubikey.messages.ts';
+import type { PcscReader, PcscContext } from '#src/core/pcsc/pcsc.types.ts';
 import type {
   SessionWork,
   SessionAccess,
@@ -15,6 +15,54 @@ import type {
   VerifiedSessionWork,
   YubiKeyModuleDependencies,
 } from '#src/core/yubikey/yubikey.types.ts';
+
+/**
+ * Connects to the card in a reader found with a card.
+ *
+ * @param {PcscReader} reader - The reader holding the card.
+ * @param {PcscContext} pcsc - The PC/SC context, released when the connection closes.
+ * @param {SessionAccess['allowlist']} allowlist - The only commands the connection's transmit will send.
+ *
+ * @returns {Promise<YubiKeyConnection>} The connection; `close()` disconnects once, however often it is called.
+ * @throws {Error} If the connection fails.
+ */
+async function openConnection(
+  reader: PcscReader,
+  pcsc: PcscContext,
+  allowlist: SessionAccess['allowlist'],
+): Promise<YubiKeyConnection> {
+  await reader.connect();
+  let closing: Promise<void> | undefined;
+  return {
+    transmit: createTransmit(reader, allowlist),
+    close: (): Promise<void> => {
+      closing ??= reader.disconnect().finally(() => pcsc.close());
+      return closing;
+    },
+  };
+}
+
+/**
+ * Runs `work` on an open connection and closes it. If `work` fails, its error is thrown even if closing fails too;
+ * if only closing fails, that error is thrown.
+ *
+ * @param {YubiKeyConnection} connection - The open connection.
+ * @param {SessionWork<T>} work - What to do with the open card.
+ *
+ * @returns {Promise<T>} Whatever `work` returns.
+ * @throws {Error} If `work` or closing fails.
+ */
+async function runThenClose<T>(connection: YubiKeyConnection, work: SessionWork<T>): Promise<T> {
+  let result: T;
+  try {
+    result = await work(connection.transmit);
+  } catch (error) {
+    await connection.close().catch(() => undefined);
+    throw error;
+  }
+  await connection.close();
+  return result;
+}
 
 /**
  * Opens one exclusive connection to the card in the named reader.
@@ -42,15 +90,7 @@ async function connect(
     if (reader === undefined) {
       throw new Error(goneMessage);
     }
-    await reader.connect();
-    let closing: Promise<void> | undefined;
-    return {
-      transmit: createTransmit(reader, allowlist),
-      close: (): Promise<void> => {
-        closing ??= reader.disconnect().finally(() => pcsc.close());
-        return closing;
-      },
-    };
+    return await openConnection(reader, pcsc, allowlist);
   } catch (error) {
     pcsc.close();
     throw error;
@@ -80,15 +120,7 @@ export async function withKeySession<T>(
   const connection = await connect(deps, key.readerName, access.allowlist);
   const release = access.guard(connection.close);
   try {
-    let result: T;
-    try {
-      result = await work(connection.transmit);
-    } catch (error) {
-      await connection.close().catch(() => undefined);
-      throw error;
-    }
-    await connection.close();
-    return result;
+    return await runThenClose(connection, work);
   } finally {
     release();
   }

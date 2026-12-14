@@ -233,6 +233,39 @@ function writeKdf(state: FakeSetupCardState, data: Buffer): void {
 }
 
 /**
+ * Lists the writes the fake models that need PW3 verified, each applying its data to the card's state.
+ *
+ * @param {FakeSetupCardState} state - The card's state; a write updates it in place.
+ * @param {Buffer} data - A copy of the command data.
+ *
+ * @returns {Record<string, () => void>} The writes, keyed by CLA INS P1 P2 as upper-case hex.
+ */
+function adminWrites(state: FakeSetupCardState, data: Buffer): Record<string, () => void> {
+  return {
+    '00DA00C1': (): void => {
+      state.attributes = data;
+    },
+    '00DA00C4': (): void => {
+      state.pinValidity = data.at(0) ?? 0x01;
+    },
+    '00DA00C7': (): void => {
+      state.fingerprint = data;
+    },
+    '00DA00CE': (): void => {
+      state.generationTime = data;
+    },
+    '00DA00D6': (): void => {
+      state.uif = data;
+    },
+    '00DA00F9': (): void => writeKdf(state, data),
+    '002C0281': (): void => {
+      state.userVerifier = data;
+      state.userPinTries = FAKE_PIN_TRIES;
+    },
+  };
+}
+
+/**
  * Applies a command that needs PW3 verified first.
  *
  * @param {FakeSetupCardModel} card - The card; its state is updated in place.
@@ -242,45 +275,22 @@ function writeKdf(state: FakeSetupCardState, data: Buffer): void {
  * @returns {Buffer | undefined} The response, or `undefined` for a command the fake does not model.
  */
 function adminWrite(card: FakeSetupCardModel, header: string, data: Buffer): Buffer | undefined {
-  const { state } = card;
-  const writes: Record<string, () => void> = {
-    '00DA00C1': () => {
-      state.attributes = data;
-    },
-    '00DA00C4': () => {
-      state.pinValidity = data.at(0) ?? 0x01;
-    },
-    '00DA00C7': () => {
-      state.fingerprint = data;
-    },
-    '00DA00CE': () => {
-      state.generationTime = data;
-    },
-    '00DA00D6': () => {
-      state.uif = data;
-    },
-    '00DA00F9': () => writeKdf(state, data),
-    '002C0281': () => {
-      state.userVerifier = data;
-      state.userPinTries = FAKE_PIN_TRIES;
-    },
-  };
   if (header === '00DB3FFF') {
-    return importKey(state, data);
+    return importKey(card.state, data);
   }
   if (header === '00478000') {
-    return generateKey(state);
+    return generateKey(card.state);
   }
   if (header === card.options.ignoreWrite) {
     return OK;
   }
-  const write = writes[header];
+  const write = adminWrites(card.state, data)[header];
   write?.();
   return write === undefined ? undefined : OK;
 }
 
 /**
- * Answers one allowed APDU from the card's state.
+ * Answers a command that needs PW3 verified: refused until it is, and refused as unexpected when not modelled.
  *
  * @param {FakeSetupCardModel} card - The card; its state is updated in place.
  * @param {string} header - CLA INS P1 P2 as upper-case hex.
@@ -289,13 +299,30 @@ function adminWrite(card: FakeSetupCardModel, header: string, data: Buffer): Buf
  * @returns {Buffer} The response, status word included.
  * @throws {Error} For a command the fake does not model.
  */
-function answer(card: FakeSetupCardModel, header: string, data: Buffer): Buffer {
-  const { options, state } = card;
-  if (state.terminated) {
-    return answerTerminated(state, header);
+function answerAdminWrite(card: FakeSetupCardModel, header: string, data: Buffer): Buffer {
+  if (!card.state.adminVerified) {
+    return SECURITY_NOT_SATISFIED;
   }
+  const response = adminWrite(card, header, data);
+  if (response === undefined) {
+    throw new Error(`unexpected ${header}`);
+  }
+  return response;
+}
+
+/**
+ * Lists the commands the fake answers without PW3, each reading (or for VERIFY, CHANGE and TERMINATE, updating) the
+ * card's state.
+ *
+ * @param {FakeSetupCardModel} card - The card; a command may update its state in place.
+ * @param {Buffer} data - A copy of the command data.
+ *
+ * @returns {Record<string, () => Buffer>} The answers, keyed by CLA INS P1 P2 as upper-case hex.
+ */
+function cardReads(card: FakeSetupCardModel, data: Buffer): Record<string, () => Buffer> {
+  const { options, state } = card;
   const publicKey = state.publicKey === undefined ? undefined : (options.readBackPublicKey ?? state.publicKey);
-  const reads: Record<string, () => Buffer> = {
+  return {
     '00A40400': () => OK,
     '00CA004F': () => hexBytes(`D2 76 00 01 24 01 03 04 00 06 ${card.serial} 00 00 90 00`),
     '00F10000': () => hexBytes(`${options.firmware ?? '05 07 02'} 90 00`),
@@ -313,18 +340,35 @@ function answer(card: FakeSetupCardModel, header: string, data: Buffer): Buffer 
     '00E60000': () => terminate(state),
     '00440000': () => CONDITIONS_NOT_SATISFIED,
   };
-  const read = reads[header];
-  if (read !== undefined) {
-    return read();
+}
+
+/**
+ * Answers one allowed APDU from the card's state.
+ *
+ * @param {FakeSetupCardModel} card - The card; its state is updated in place.
+ * @param {string} header - CLA INS P1 P2 as upper-case hex.
+ * @param {Buffer} data - A copy of the command data.
+ *
+ * @returns {Buffer} The response, status word included.
+ * @throws {Error} For a command the fake does not model.
+ */
+function answer(card: FakeSetupCardModel, header: string, data: Buffer): Buffer {
+  if (card.state.terminated) {
+    return answerTerminated(card.state, header);
   }
-  if (!state.adminVerified) {
-    return SECURITY_NOT_SATISFIED;
-  }
-  const response = adminWrite(card, header, data);
-  if (response === undefined) {
-    throw new Error(`unexpected ${header}`);
-  }
-  return response;
+  const read = cardReads(card, data)[header];
+  return read === undefined ? answerAdminWrite(card, header, data) : read();
+}
+
+/**
+ * Copies the data of a short command APDU.
+ *
+ * @param {Buffer} apdu - The command APDU.
+ *
+ * @returns {Buffer} A copy of its data; empty when it has none.
+ */
+function commandData(apdu: Buffer): Buffer {
+  return apdu.length > 5 ? Buffer.from(apdu.subarray(5, 5 + (apdu[4] ?? 0))) : Buffer.alloc(0);
 }
 
 /**
@@ -364,9 +408,7 @@ export function fakeSetupCard(options: FakeSetupCardOptions = {}): FakeSetupCard
         failuresLeft -= 1;
         return Promise.resolve(MEMORY_FAILURE);
       }
-      const hasData = apdu.length > 5;
-      const data = hasData ? Buffer.from(apdu.subarray(5, 5 + (apdu[4] ?? 0))) : Buffer.alloc(0);
-      return Promise.resolve(answer(card, header, data));
+      return Promise.resolve(answer(card, header, commandData(apdu)));
     } catch (error) {
       return Promise.reject(error);
     }

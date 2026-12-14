@@ -43,11 +43,11 @@ function startSession<T>(
 }
 
 describe('withKeySession', () => {
-  it('connects exclusively to the named reader only, and resets the card once at the end', async () => {
+  it('connects exclusively to the named reader only', async () => {
     const other = new FakeReader(readerA, { card: fakeCard() });
     const chosen = new FakeReader(readerB, { card: fakeCard() });
     let listenersDuringWork = -1;
-    const { context, session, guard } = startSession(readerB, async (transmit) => {
+    const { context, session } = startSession(readerB, async (transmit) => {
       listenersDuringWork = remainingListeners(context, [other, chosen]);
       expect(context.closeCount).toBe(0);
       return await select(transmit);
@@ -58,7 +58,13 @@ describe('withKeySession', () => {
     expect(listenersDuringWork).toBe(0);
     expect([other.connectCount, chosen.connectCount]).toStrictEqual([0, 1]);
     expect(() => other.emit('error', new Error('SCardGetStatusChange failed'))).not.toThrow();
+  });
 
+  it('resets the card once at the end, however often the session is closed', async () => {
+    const chosen = new FakeReader(readerB, { card: fakeCard() });
+    const { context, session, guard } = startSession(readerB, select);
+    context.attach(chosen);
+    await session;
     const close = guard.mock.calls[0]?.[0];
     await Promise.all([close?.(), close?.()]);
     expect(chosen.disconnectCount).toBe(1);

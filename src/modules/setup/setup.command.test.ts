@@ -8,11 +8,13 @@ import { deriveSigningKey } from '#src/core/crypto/seed.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import { wordIndices } from '#src/testing/mnemonic-words.ts';
 import { wordlist } from '@scure/bip39/wordlists/english.js';
+import type { FakeReader } from '#src/testing/fake-reader.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
 import { areAllResetAndReleased } from '#src/testing/sign-run.ts';
 import { SETUP_PATH } from '#src/modules/setup/setup.constants.ts';
 import { ROUTER_MESSAGES } from '#src/core/router/router.messages.ts';
 import { SETUP_MESSAGES } from '#src/modules/setup/setup.messages.ts';
+import type { Run, FakeSetupCard } from '#src/testing/testing.types.ts';
 import { SEED_GRID_LINE, SETUP_WRITE_HEADER } from '#src/testing/testing.constants.ts';
 import { fakeFlag, fakeBytes, fakeNewPin, fakePublicKey, fakePassphrase } from '#src/testing/faker.ts';
 import {
@@ -39,34 +41,56 @@ const {
   PUT_GENERATION_TIME,
 }: typeof SETUP_WRITE_HEADER = SETUP_WRITE_HEADER;
 
-describe('runSetupCommand', () => {
-  it('sets up an empty card with every setting, new PINs and a passphrase, and prints only the address', async () => {
-    const { card, reader } = cardInReader();
-    const newAdminPin = fakeNewPin('admin');
-    const newUserPin = fakeNewPin('user');
-    const passphrase = fakePassphrase(faker.number.int({ min: 12, max: 64 }));
-    const answers = ['y', '1', 'y', 'y', card.adminPin, newAdminPin, newAdminPin, newUserPin, newUserPin];
-    const typed = [...answers, passphrase, passphrase, 'done'].map((answer) => `${answer}\r`);
-    const { exitCode, stdout, stderr, terminal, contexts, signals } = await runSetup([], [[reader]], typed);
+/**
+ * Sets up an empty card with every setting, new PINs and a new seed with a passphrase.
+ *
+ * @returns {Promise<{ run: Run; card: FakeSetupCard; reader: FakeReader; passphrase: string; secrets: string[] }>}
+ * The run, the card and its reader, the passphrase, and every secret typed (the PINs and the passphrase).
+ */
+async function setUpEmptyCard(): Promise<{
+  run: Run;
+  card: FakeSetupCard;
+  reader: FakeReader;
+  passphrase: string;
+  secrets: string[];
+}> {
+  const { card, reader } = cardInReader();
+  const [newAdminPin, newUserPin] = [fakeNewPin('admin'), fakeNewPin('user')];
+  const passphrase = fakePassphrase(faker.number.int({ min: 12, max: 64 }));
+  const answers = ['y', '1', 'y', 'y', card.adminPin, newAdminPin, newAdminPin, newUserPin, newUserPin];
+  const typed = [...answers, passphrase, passphrase, 'done'].map((answer) => `${answer}\r`);
+  const run = await runSetup([], [[reader]], typed);
+  return { run, card, reader, passphrase, secrets: [card.adminPin.toString(), newAdminPin, newUserPin, passphrase] };
+}
 
-    expect(exitCode).toBe(0);
+describe('runSetupCommand', () => {
+  it('sets up an empty card with a new seed and prints only the address, which the seed on screen backs up', async () => {
+    const { run, card, passphrase } = await setUpEmptyCard();
+    expect(run.exitCode).toBe(0);
     const address = slotAddress(card);
-    expect(stdout).toBe(`${address}\n`);
-    const backup = await deriveSigningKey(wordIndices(seedOnScreen(stderr)), Buffer.from(passphrase), fakeBytes);
+    expect(run.stdout).toBe(`${address}\n`);
+    const backup = await deriveSigningKey(wordIndices(seedOnScreen(run.stderr)), Buffer.from(passphrase), fakeBytes);
     expect(address).toBe(addressOf(backup.publicKey));
     backup.key.destroy();
-    expect(afterClear(stderr)).toContain(`${EMOJI.party} ${SETUP_MESSAGES.addressTitle}`);
-    expect(afterClear(stderr)).toContain(`│   ${address}   │`);
-    expect(afterClear(stderr)).toContain(`${EMOJI.safe} ${SETUP_MESSAGES.safeOwnerNote.seed}`);
-    expect(stderr).not.toContain(SETUP_MESSAGES.policyReminder(''));
-    for (const secret of [card.adminPin.toString(), newAdminPin, newUserPin, passphrase]) {
-      expect(stderr).not.toContain(secret);
-    }
+  });
+
+  it('shows the address and the Safe owner note once the screen is cleared, and never shows a secret', async () => {
+    const { run, card, secrets } = await setUpEmptyCard();
+    const shown = afterClear(run.stderr);
+    expect(shown).toContain(`${EMOJI.party} ${SETUP_MESSAGES.addressTitle}`);
+    expect(shown).toContain(`│   ${slotAddress(card)}   │`);
+    expect(shown).toContain(`${EMOJI.safe} ${SETUP_MESSAGES.safeOwnerNote.seed}`);
+    expect(run.stderr).not.toContain(SETUP_MESSAGES.policyReminder(''));
+    expect(secrets.filter((secret) => run.stderr.includes(secret))).toStrictEqual([]);
+  });
+
+  it('turns on touch and the PIN policy, restores the terminal, and resets and releases the card', async () => {
+    const { run, card, reader } = await setUpEmptyCard();
     expect(card.state.uif).toStrictEqual(Buffer.from([0x02, 0x20]));
     expect(card.state.pinValidity).toBe(0);
-    expect(terminal.rawModes).toStrictEqual([true, false]);
-    expect(signals.handlerCount()).toBe(0);
-    expect(areAllResetAndReleased([reader], contexts)).toBe(true);
+    expect(run.terminal.rawModes).toStrictEqual([true, false]);
+    expect(run.signals.handlerCount()).toBe(0);
+    expect(areAllResetAndReleased([reader], run.contexts)).toBe(true);
   });
 
   it('reminds of the sign policy item left off, and writes the key and the touch policy', async () => {
@@ -97,15 +121,17 @@ describe('runSetupCommand on a card with the KDF on', () => {
   it('keeps the KDF, requires a new admin PIN in place of the factory one and offers a new user PIN', async () => {
     const { card, reader } = cardInReader({ kdfDo: createKdfDo(fakeBytes).encoded });
     const newAdminPin = fakeNewPin('admin');
-    const typed = ['y\r', '1\r', 'n\r', `${card.adminPin}\r`, `${newAdminPin}\r`, `${newAdminPin}\r`, 'n\r'];
     const passphrase = fakePassphrase();
-    typed.push(`${passphrase}\r`, `${passphrase}\r`, 'done\r');
-    const { exitCode, stdout, stderr } = await runSetup([], [[reader]], typed);
+    const typed = ['y', '1', 'n', card.adminPin, newAdminPin, newAdminPin, 'n', passphrase, passphrase, 'done'];
+    const { exitCode, stdout, stderr } = await runSetup(
+      [],
+      [[reader]],
+      typed.map((answer) => `${answer}\r`),
+    );
     expect(exitCode).toBe(0);
     expect(stdout).toBe(`${slotAddress(card)}\n`);
     expect(stderr).toContain(SETUP_MESSAGES.kdfAlreadyOn);
-    expect(writeHeaders(card.headers)).not.toContain(PUT_KDF);
-    expect(writeHeaders(card.headers)).not.toContain(RESET_PW1);
+    expect(writeHeaders(card.headers).filter((header) => header === PUT_KDF || header === RESET_PW1)).toStrictEqual([]);
   });
 
   it('keeps the KDF and the PINs when the admin PIN is not the factory one, offering both new PINs', async () => {
@@ -114,13 +140,14 @@ describe('runSetupCommand on a card with the KDF on', () => {
     const passphrase = fakePassphrase();
     const typed = ['y\r', '1\r', 'n\r', `${adminPin}\r`, 'n\r', 'n\r', `${passphrase}\r`, `${passphrase}\r`, 'done\r'];
     const { exitCode, stdout, stderr } = await runSetup([], [[reader]], typed);
-    expect(exitCode).toBe(0);
-    expect(stdout).toBe(`${slotAddress(card)}\n`);
+    expect({ exitCode, stdout }).toStrictEqual({ exitCode: 0, stdout: `${slotAddress(card)}\n` });
     expect(stderr).toContain(SETUP_MESSAGES.kdfAlreadyOn);
     expect(stderr).not.toContain(adminPin.toString());
-    expect(writeHeaders(card.headers)).not.toContain(PUT_KDF);
-    expect(writeHeaders(card.headers)).not.toContain(RESET_PW1);
-    expect(writeHeaders(card.headers)).not.toContain(CHANGE_PW3);
+    expect(
+      writeHeaders(card.headers).filter(
+        (header) => header === PUT_KDF || header === RESET_PW1 || header === CHANGE_PW3,
+      ),
+    ).toStrictEqual([]);
   });
 });
 

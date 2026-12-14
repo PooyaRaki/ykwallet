@@ -309,8 +309,12 @@ export class FakeFfiLibrary implements FfiLibrary {
       const state = this.states.get(name) ?? SCARD_STATE_EMPTY;
       const doesDiffer = current !== SCARD_STATE_UNAWARE && state !== (current & ~SCARD_STATE_CHANGED);
       hasChanged ||= doesDiffer || current === SCARD_STATE_UNAWARE;
-      const event = doesDiffer ? state | SCARD_STATE_CHANGED : state;
-      writeInteger(states, this.abi.dwordType, BigInt(event), index * size + eventStateOffset);
+      writeInteger(
+        states,
+        this.abi.dwordType,
+        BigInt(doesDiffer ? state | SCARD_STATE_CHANGED : state),
+        index * size + eventStateOffset,
+      );
     }
     return hasChanged ? SCARD_S_SUCCESS : SCARD_E_TIMEOUT;
   }

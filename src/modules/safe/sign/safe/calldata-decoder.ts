@@ -32,6 +32,68 @@ import {
 } from 'viem';
 
 /**
+ * Reads one packed transaction of a MultiSend payload.
+ *
+ * @param {PackedReader} reader - The payload reader, positioned at a transaction's operation byte.
+ *
+ * @returns {MultiSendTransaction} The transaction; the reader is moved past it.
+ * @throws {Error} "Malformed MultiSend payload" on an overrun or a bad operation.
+ */
+function readMultiSendTransaction(reader: PackedReader): MultiSendTransaction {
+  const operation = readOperation(reader);
+  const to = getAddress(bytesToHex(reader.take(MULTISEND_LAYOUT.TO_BYTES)));
+  const value = bytesToBigInt(reader.take(MULTISEND_LAYOUT.VALUE_BYTES));
+  const dataLength = bytesToBigInt(reader.take(MULTISEND_LAYOUT.DATA_LENGTH_BYTES));
+  return { operation, to, value, data: bytesToHex(reader.take(dataLength)) };
+}
+
+/**
+ * Expands a `multiSend(bytes)` call into its inner transactions, when the Safe DELEGATECALLs a verified MultiSend.
+ *
+ * @param {Hex} payload - The `transactions` argument of the call.
+ * @param {Hex} selector - The call's function selector, for an unknown result.
+ * @param {MultiSendDeployment} [deployment] - The published MultiSend the Safe DELEGATECALLs; `undefined` otherwise.
+ *
+ * @returns {DecodedCall} The batch with each inner call decoded, or unknown when the batch does not run as the Safe.
+ * @throws {Error} If the payload is malformed or has too many transactions.
+ */
+function decodeMultiSend(payload: Hex, selector: Hex, deployment?: MultiSendDeployment): DecodedCall {
+  if (deployment === undefined) {
+    return { kind: 'unknown', selector, reason: SAFE_MESSAGES.multiSendNotRun };
+  }
+  const transactions = parseMultiSendTransactions(payload);
+  return {
+    kind: 'multiSend',
+    deployment,
+    transactions: transactions.map((transaction) => ({ transaction, call: decodeCalldata(transaction.data) })),
+  };
+}
+
+/**
+ * Decodes calldata that holds at least a selector: a known function with its arguments, or unknown.
+ *
+ * @param {Hex} calldata - The calldata, in lower case.
+ * @param {Hex} selector - Its first four bytes.
+ * @param {MultiSendDeployment} [deployment] - The published MultiSend the Safe DELEGATECALLs; `undefined` otherwise.
+ *
+ * @returns {DecodedCall} What the calldata does, for display.
+ * @throws {Error} If the `multiSend` payload of a verified deployment is malformed or has too many transactions.
+ */
+function decodeSelected(calldata: Hex, selector: Hex, deployment?: MultiSendDeployment): DecodedCall {
+  if (!KNOWN_SELECTORS.has(selector)) {
+    return { kind: 'unknown', selector, reason: SAFE_MESSAGES.unknownSelector };
+  }
+  const call = decodeCanonical(calldata);
+  if (call === undefined) {
+    return { kind: 'unknown', selector, reason: SAFE_MESSAGES.nonCanonicalArguments };
+  }
+  if (call.functionName !== 'multiSend') {
+    return { kind: 'function', name: call.functionName, args: nameArguments(call) };
+  }
+  return decodeMultiSend(call.args[0], selector, deployment);
+}
+
+/**
  * Reads the operation byte of a packed transaction.
  *
  * @param {PackedReader} reader - The payload reader, positioned at an operation byte.
@@ -109,12 +171,7 @@ export function parseMultiSendTransactions(payload: Hex): MultiSendTransaction[]
     if (transactions.length === MAX_MULTISEND_TRANSACTIONS) {
       throw new Error(SAFE_MESSAGES.tooManyTransactions);
     }
-    const operation = readOperation(reader);
-    const to = getAddress(bytesToHex(reader.take(MULTISEND_LAYOUT.TO_BYTES)));
-    const value = bytesToBigInt(reader.take(MULTISEND_LAYOUT.VALUE_BYTES));
-    const dataLength = bytesToBigInt(reader.take(MULTISEND_LAYOUT.DATA_LENGTH_BYTES));
-    const data = bytesToHex(reader.take(dataLength));
-    transactions.push({ operation, to, value, data });
+    transactions.push(readMultiSendTransaction(reader));
   }
   if (transactions.length === 0) {
     throw new Error(SAFE_MESSAGES.malformedMultiSend);
@@ -143,24 +200,5 @@ export function decodeCalldata(data: Hex, deployment?: MultiSendDeployment): Dec
   if (size(calldata) < SELECTOR_BYTES) {
     return { kind: 'unknown', selector: undefined, reason: SAFE_MESSAGES.calldataTooShort };
   }
-  const selector = slice(calldata, 0, SELECTOR_BYTES);
-  if (!KNOWN_SELECTORS.has(selector)) {
-    return { kind: 'unknown', selector, reason: SAFE_MESSAGES.unknownSelector };
-  }
-  const call = decodeCanonical(calldata);
-  if (call === undefined) {
-    return { kind: 'unknown', selector, reason: SAFE_MESSAGES.nonCanonicalArguments };
-  }
-  if (call.functionName !== 'multiSend') {
-    return { kind: 'function', name: call.functionName, args: nameArguments(call) };
-  }
-  if (deployment === undefined) {
-    return { kind: 'unknown', selector, reason: SAFE_MESSAGES.multiSendNotRun };
-  }
-  const transactions = parseMultiSendTransactions(call.args[0]);
-  return {
-    kind: 'multiSend',
-    deployment,
-    transactions: transactions.map((transaction) => ({ transaction, call: decodeCalldata(transaction.data) })),
-  };
+  return decodeSelected(calldata, slice(calldata, 0, SELECTOR_BYTES), deployment);
 }

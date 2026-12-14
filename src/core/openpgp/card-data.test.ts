@@ -106,6 +106,10 @@ describe('parseSignatureFingerprint', () => {
       fingerprints.subarray(0, 20),
     );
   });
+});
+
+describe('parseSignatureFingerprint with malformed data', () => {
+  const fingerprints = fakeBytes(60);
 
   it('throws when 73 is missing', () => {
     expect(() => parseSignatureFingerprint(Buffer.concat([hexBytes('4F 01'), fakeBytes(1)]))).toThrow('(73)');

@@ -1,4 +1,4 @@
-import type { Frame } from '#src/shared/validation/validation.types.ts';
+import type { Frame, ScanStep } from '#src/shared/validation/validation.types.ts';
 
 /**
  * Finds the end of the string literal starting at `start` (a `"`), skipping escaped characters.
@@ -68,6 +68,25 @@ function recordKey(frame: Frame, literal: string): string | undefined {
 }
 
 /**
+ * Scans the JSON text at one index: a whole string literal, recorded as a key where one is expected, or one other
+ * character, tracked when it opens or closes a container.
+ *
+ * @param {string} text - Valid JSON text.
+ * @param {number} index - Where to scan, outside any string literal.
+ * @param {Frame[]} frames - The open containers, innermost last; updated in place.
+ *
+ * @returns {ScanStep} Where to scan next, and the key if it is a duplicate.
+ */
+function scanAt(text: string, index: number, frames: Frame[]): ScanStep {
+  if (text[index] !== '"') {
+    trackStructure(frames, text[index]);
+    return { next: index + 1, duplicate: undefined };
+  }
+  const end = endOfString(text, index);
+  return { next: end, duplicate: recordKey(frames.at(-1), text.slice(index, end)) };
+}
+
+/**
  * Finds the first key that occurs twice in the same JSON object, at any depth. `JSON.parse` silently keeps the last
  * occurrence, so a file could show one value to a reviewer's tool and another to this one. Keys are compared after
  * decoding their escapes (`"to"` is `"to"`).
@@ -80,17 +99,11 @@ export function findDuplicateKey(text: string): string | undefined {
   const frames: Frame[] = [];
   let index = 0;
   while (index < text.length) {
-    if (text[index] === '"') {
-      const end = endOfString(text, index);
-      const duplicate = recordKey(frames.at(-1), text.slice(index, end));
-      if (duplicate !== undefined) {
-        return duplicate;
-      }
-      index = end;
-    } else {
-      trackStructure(frames, text[index]);
-      index += 1;
+    const step = scanAt(text, index, frames);
+    if (step.duplicate !== undefined) {
+      return step.duplicate;
     }
+    index = step.next;
   }
   return undefined;
 }

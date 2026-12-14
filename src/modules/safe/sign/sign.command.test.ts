@@ -1,7 +1,6 @@
 import type { Hex } from 'viem';
 import { FakeHttp } from '#src/testing/fake-http.ts';
 import { fakeCard } from '#src/testing/fake-card.ts';
-import { hexBytes } from '#src/testing/hex-bytes.ts';
 import { expect, describe, test as it } from 'vitest';
 import { char, escaped } from '#src/testing/unicode.ts';
 import { FakeOutput } from '#src/testing/fake-output.ts';
@@ -12,13 +11,13 @@ import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import { derivePinVerifier } from '#src/core/openpgp/kdf.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
 import { transactionJson } from '#src/testing/safe-tx-fixture.ts';
-import type { SafeTxFixture } from '#src/testing/testing.types.ts';
 import { createConfigModule } from '#src/core/config/config.module.ts';
 import { SIGN_MESSAGES } from '#src/modules/safe/sign/sign.messages.ts';
 import { runSignCommand } from '#src/modules/safe/sign/sign.command.ts';
 import { YUBIKEY_MESSAGES } from '#src/core/yubikey/yubikey.messages.ts';
 import { createYubiKeyModule } from '#src/core/yubikey/yubikey.module.ts';
 import { timing, CODE_POINT as CP } from '#src/testing/testing.constants.ts';
+import type { Run, FakeCard, SafeTxFixture } from '#src/testing/testing.types.ts';
 import { errorLine, maskedPrompt, visiblePrompt } from '#src/testing/screen-text.ts';
 import { runSign, signerOf, areAllResetAndReleased } from '#src/testing/sign-run.ts';
 import { parseSigningRequest } from '#src/modules/safe/sign/safe/safe-transaction.ts';
@@ -61,19 +60,46 @@ function signerOfHash(stdout: string): Promise<Hex | undefined> {
   return signerOf(stdout, hash);
 }
 
+/**
+ * Signs {@link txJson} with the only key connected, confirming it, typing "sign" and the PIN.
+ *
+ * @returns {Promise<{ run: Run; card: FakeCard; reader: FakeReader }>} The run, the card and its reader.
+ */
+async function signWithOnlyKey(): Promise<{ run: Run; card: FakeCard; reader: FakeReader }> {
+  const card = fakeCard();
+  const reader = new FakeReader(readerName, { card });
+  const run = await runSign([txJson], [[reader]], ['y\r', 'sign\r', `${pin}\r`]);
+  return { run, card, reader };
+}
+
+/**
+ * Builds two keys with different serials, in two readers.
+ *
+ * @returns {{ cards: [FakeCard, FakeCard]; readers: FakeReader[] }} The cards, and their readers in the same order.
+ */
+function twoKeys(): { cards: [FakeCard, FakeCard]; readers: FakeReader[] } {
+  const first = fakeCard();
+  const second = fakeCard({ serial: otherSerial(first.serial) });
+  const [firstReader = '', secondReader = ''] = fakeReaderNames(2);
+  return {
+    cards: [first, second],
+    readers: [new FakeReader(firstReader, { card: first }), new FakeReader(secondReader, { card: second })],
+  };
+}
+
 describe('runSignCommand', () => {
   it('discovers, confirms the only key, checks it again, reads the PIN and prints only the signature', async () => {
-    const card = fakeCard();
-    const reader = new FakeReader(readerName, { card });
-    const { exitCode, stdout, stderr, terminal, contexts, signals } = await runSign(
-      [txJson],
-      [[reader]],
-      ['y\r', 'sign\r', `${pin}\r`],
-    );
-    expect(exitCode).toBe(0);
-    expect(signals.handlerCount()).toBe(0);
-    expect(signals.exitCodes).toStrictEqual([]);
-    expect(await signerOfHash(stdout)).toBe(card.address);
+    const { run, card } = await signWithOnlyKey();
+    expect(run.exitCode).toBe(0);
+    expect(await signerOfHash(run.stdout)).toBe(card.address);
+    expect(card.verifiedPins).toStrictEqual([derivePinVerifier(Buffer.from(pin), card.kdf)]);
+    const discovery = ['00A40400', '00CA004F', '00F10000', '00CA00D6', '00CA00C4', '00CA00F9', '00CA006E', '00478100'];
+    expect(card.headers).toStrictEqual([...discovery, ...discovery, '00200081', '002A9E9A']);
+  });
+
+  it('asks to use the key, shows the transaction, asks for "sign" before the PIN, and never shows the PIN', async () => {
+    const { run, card } = await signWithOnlyKey();
+    const { stderr } = run;
     expect(stderr).toContain(`${visiblePrompt('Use this YubiKey? [y/N]: ')}y\n`);
     expect(stderr).toContain(
       `│   safeTxHash:      ${hash}\n│   Signer:          ${card.address}\n${EMOJI.success} Warnings: none\n`,
@@ -83,96 +109,33 @@ describe('runSignCommand', () => {
     );
     expect(stderr).toContain('Touch your YubiKey');
     expect(stderr).not.toContain(pin);
-    expect(card.verifiedPins).toStrictEqual([derivePinVerifier(Buffer.from(pin), card.kdf)]);
-    expect(terminal.rawModes).toStrictEqual([true, false]);
-    expect(terminal.listenerCount('data')).toBe(0);
-    expect(contexts).toHaveLength(2);
-    expect(reader.connectCount).toBe(2);
-    expect(areAllResetAndReleased([reader], contexts)).toBe(true);
-    const discovery = ['00A40400', '00CA004F', '00F10000', '00CA00D6', '00CA00C4', '00CA00F9', '00CA006E', '00478100'];
-    expect(card.headers).toStrictEqual([...discovery, ...discovery, '00200081', '002A9E9A']);
   });
 
-  it('picks the key matching --signer without a selection prompt, and lets the user pick otherwise', async () => {
-    const cardA = fakeCard();
-    const cardB = fakeCard({ serial: otherSerial(cardA.serial) });
-    const [readerA = '', readerB = ''] = fakeReaderNames(2);
-    const readers = [new FakeReader(readerA, { card: cardA }), new FakeReader(readerB, { card: cardB })];
+  it('restores the terminal and the signal handlers, and resets and releases the card after each session', async () => {
+    const { run, reader } = await signWithOnlyKey();
+    expect(run.signals.handlerCount()).toBe(0);
+    expect(run.signals.exitCodes).toStrictEqual([]);
+    expect(run.terminal.rawModes).toStrictEqual([true, false]);
+    expect(run.terminal.listenerCount('data')).toBe(0);
+    expect(run.contexts).toHaveLength(2);
+    expect(reader.connectCount).toBe(2);
+    expect(areAllResetAndReleased([reader], run.contexts)).toBe(true);
+  });
 
-    const pinned = await runSign([txJson, '--signer', cardB.address], [readers], ['sign\r', `${pin}\r`]);
+  it('picks the key matching --signer without a selection prompt', async () => {
+    const { cards, readers } = twoKeys();
+    const pinned = await runSign([txJson, '--signer', cards[1].address], [readers], ['sign\r', `${pin}\r`]);
     expect(pinned.exitCode).toBe(0);
-    expect(await signerOfHash(pinned.stdout)).toBe(cardB.address);
+    expect(await signerOfHash(pinned.stdout)).toBe(cards[1].address);
     expect(pinned.stderr).not.toContain('Select a YubiKey');
+  });
 
+  it('lets the user pick a key without --signer', async () => {
+    const { cards, readers } = twoKeys();
     const picked = await runSign([txJson], [readers], ['1\r', 'sign\r', `${pin}\r`]);
     expect(picked.exitCode).toBe(0);
-    expect(await signerOfHash(picked.stdout)).toBe(cardA.address);
+    expect(await signerOfHash(picked.stdout)).toBe(cards[0].address);
     expect(picked.stderr).toContain('Select a YubiKey [1-2]: 1\n');
-  });
-});
-
-describe('runSignCommand card policy', () => {
-  it('refuses a card that violates the policy at discovery, listing why, without opening a session', async () => {
-    const card = fakeCard({ uif: '00 20' });
-    const reader = new FakeReader(readerName, { card });
-    const { exitCode, stdout, stderr, terminal, contexts } = await runSign(
-      [txJson, '--signer', card.address],
-      [[reader]],
-    );
-    expect(exitCode).toBe(1);
-    expect(stdout).toBe('');
-    expect(stderr).toContain(`  -) ${EMOJI.unavailable} unavailable: card policy: Signature touch policy is off`);
-    expect(stderr).toEndWith(errorLine(YUBIKEY_MESSAGES.noCompliantKey));
-    expect(terminal.rawModes).toStrictEqual([true, false]);
-    expect(stderr).not.toContain('YubiKey user PIN');
-    expect(contexts).toHaveLength(1);
-    expect(card.headers).not.toContain('00200081');
-    expect(areAllResetAndReleased([reader], contexts)).toBe(true);
-  });
-
-  it('refuses old firmware at discovery without the override, naming it', async () => {
-    const card = fakeCard({ firmware: '05 04 03' });
-    const reader = new FakeReader(readerName, { card });
-    const { exitCode, stderr } = await runSign([txJson], [[reader]]);
-    expect(exitCode).toBe(1);
-    expect(stderr).toContain('Firmware 5.4.3 is vulnerable to EUCLEAK');
-    expect(stderr).toContain('(override with --i-accept-old-firmware)');
-    expect(stderr).not.toContain(`${EMOJI.alert} WARNING`);
-  });
-
-  it('signs old firmware with a loud warning when the override is given', async () => {
-    const card = fakeCard({ firmware: '05 04 03' });
-    const reader = new FakeReader(readerName, { card });
-    const args = [txJson, '--signer', card.address, '--i-accept-old-firmware'];
-    const { exitCode, stdout, stderr } = await runSign(args, [[reader]], ['sign\r', `${pin}\r`]);
-    expect(exitCode).toBe(0);
-    expect(await signerOfHash(stdout)).toBe(card.address);
-    expect(stderr).toContain(`${EMOJI.alert} WARNING`);
-  });
-});
-
-describe('runSignCommand without the KDF', () => {
-  const kdfOff: Buffer = hexBytes('81 01 00');
-
-  it('refuses a card without the KDF before asking for the PIN', async () => {
-    const card = fakeCard({ kdfDo: kdfOff });
-    const reader = new FakeReader(readerName, { card });
-    const { exitCode, stdout, stderr } = await runSign([txJson, '--signer', card.address], [[reader]]);
-    expect(exitCode).toBe(1);
-    expect(stdout).toBe('');
-    expect(stderr).toContain('unavailable: card policy: PIN hashing (KDF) is off');
-    expect(card.headers).not.toContain('00200081');
-  });
-
-  it('refuses a card without the KDF even with the old-firmware override, sending no PIN', async () => {
-    const card = fakeCard({ kdfDo: kdfOff });
-    const reader = new FakeReader(readerName, { card });
-    const args = [txJson, '--signer', card.address, '--i-accept-old-firmware'];
-    const { exitCode, stdout, stderr } = await runSign(args, [[reader]], ['sign\r', `${pin}\r`]);
-    expect(exitCode).toBe(1);
-    expect(stdout).toBe('');
-    expect(stderr).toEndWith(errorLine(YUBIKEY_MESSAGES.noCompliantKey));
-    expect(card.verifiedPins).toStrictEqual([]);
   });
 });
 

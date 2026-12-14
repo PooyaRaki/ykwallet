@@ -6,6 +6,7 @@ import type {
   PcscRequest,
   ConnectedCard,
   PcscWorkerMessage,
+  ReaderStateUpdate,
 } from '#src/core/pcsc/pcsc.types.ts';
 import {
   SCARD_S_SUCCESS,
@@ -127,25 +128,41 @@ export class PcscEngine {
       return this.failure(listed.code);
     }
     const events = [...this.forgetGone(new Set(listed.value)), ...this.announceNew(listed.value)];
+    return [...events, ...this.pollStatus()];
+  }
+
+  /**
+   * Checks, without waiting, for status changes of the watched readers.
+   *
+   * @returns {PcscWorkerMessage[]} One `status` event per changed reader, or the poll failure's events.
+   */
+  private pollStatus(): PcscWorkerMessage[] {
     const queries = [...this.readers]
       .filter(([, reader]) => reader.watched)
       .map(([name, reader]) => ({ name, currentState: reader.state }));
     const changes = this.native.getStatusChange(this.context, queries);
     if (!changes.ok) {
-      return [...events, ...this.failure(changes.code)];
+      return this.failure(changes.code);
     }
-    for (const change of changes.value) {
-      const reader = this.readers.get(change.name);
-      if (reader !== undefined) {
-        reader.state = change.eventState;
-        events.push({
-          type: 'status',
-          reader: change.name,
-          state: change.eventState & SCARD_STATE_MASK & ~SCARD_STATE_CHANGED,
-        });
-      }
+    return changes.value.flatMap((change: ReaderStateUpdate): PcscWorkerMessage[] => this.recordStatus(change));
+  }
+
+  /**
+   * Records the new state of a reader, for the next poll to wait on.
+   *
+   * @param {ReaderStateUpdate} change - The reader's new state, as PC/SC reported it.
+   *
+   * @returns {PcscWorkerMessage[]} The `status` event, or nothing for a reader no longer tracked.
+   */
+  private recordStatus(change: ReaderStateUpdate): PcscWorkerMessage[] {
+    const reader = this.readers.get(change.name);
+    if (reader === undefined) {
+      return [];
     }
-    return events;
+    reader.state = change.eventState;
+    return [
+      { type: 'status', reader: change.name, state: change.eventState & SCARD_STATE_MASK & ~SCARD_STATE_CHANGED },
+    ];
   }
 
   /**
@@ -229,20 +246,34 @@ export class PcscEngine {
   private transmit(id: number, reader: string, command: ArrayBuffer, responseLength: number): PcscWorkerMessage {
     const bytes = new Uint8Array(command);
     try {
-      const card = this.cards.get(reader);
-      if (card === undefined) {
-        return { type: 'failed', id, message: PCSC_MESSAGES.notConnected };
-      }
-      const result = this.native.transmit(card, bytes, responseLength);
-      if (!result.ok) {
-        return { type: 'failed', id, message: pcscError(result.code, 'SCardTransmit').message };
-      }
-      const response = new ArrayBuffer(result.value.length);
-      new Uint8Array(response).set(result.value);
-      return { type: 'transmitted', id, response };
+      return this.transmitBytes(id, reader, bytes, responseLength);
     } finally {
       bytes.fill(0);
     }
+  }
+
+  /**
+   * Sends one APDU to the card in a reader.
+   *
+   * @param {number} id - The request id.
+   * @param {string} reader - The reader name.
+   * @param {Uint8Array} bytes - The APDU; the caller zeroes it.
+   * @param {number} responseLength - The largest response accepted, in bytes.
+   *
+   * @returns {PcscWorkerMessage} `transmitted` with the response, or `failed`.
+   */
+  private transmitBytes(id: number, reader: string, bytes: Uint8Array, responseLength: number): PcscWorkerMessage {
+    const card = this.cards.get(reader);
+    if (card === undefined) {
+      return { type: 'failed', id, message: PCSC_MESSAGES.notConnected };
+    }
+    const result = this.native.transmit(card, bytes, responseLength);
+    if (!result.ok) {
+      return { type: 'failed', id, message: pcscError(result.code, 'SCardTransmit').message };
+    }
+    const response = new ArrayBuffer(result.value.length);
+    new Uint8Array(response).set(result.value);
+    return { type: 'transmitted', id, response };
   }
 
   /**

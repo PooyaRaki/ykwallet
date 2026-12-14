@@ -29,26 +29,35 @@ function signerOfHash(stdout: string): Promise<Hex | undefined> {
   return signerOf(stdout, hash);
 }
 
-describe('runSignCommand PIN tries', () => {
+describe('runSignCommand with a blocked PIN', () => {
   it.each([[[]], [['--i-accept-old-firmware']]])(
-    'refuses a blocked PIN at discovery, before the key choice, the transaction and the confirmation (%p)',
+    'refuses a blocked PIN at discovery, naming how to unblock it (%p)',
     async (extra) => {
       const card = fakeCard({ pwStatus: '00 7F 7F 7F 00 00 03' });
       const reader = new FakeReader(readerName, { card });
-      const { exitCode, stdout, stderr, contexts } = await runSign([txJson, ...extra], [[reader]], ['y\r']);
+      const { exitCode, stdout, stderr } = await runSign([txJson, ...extra], [[reader]], ['y\r']);
       expect(exitCode).toBe(1);
       expect(stderr).toContain(
         'unavailable: The user PIN is blocked; unblock it with the admin PIN: gpg --card-edit, then admin, passwd and ' +
           'option 2',
       );
       expect(stderr).toEndWith(errorLine(YUBIKEY_MESSAGES.noCompliantKey));
+      expect(stdout).toBe('');
+    },
+  );
+
+  it.each([[[]], [['--i-accept-old-firmware']]])(
+    'refuses a blocked PIN before the key choice, the transaction and the confirmation, sending no PIN (%p)',
+    async (extra) => {
+      const card = fakeCard({ pwStatus: '00 7F 7F 7F 00 00 03' });
+      const reader = new FakeReader(readerName, { card });
+      const { stderr, contexts } = await runSign([txJson, ...extra], [[reader]], ['y\r']);
       expect(stderr).not.toContain('Use this YubiKey?');
-      expect(contexts).toHaveLength(1);
       expect(stderr).not.toContain('Safe transaction to sign');
       expect(stderr).not.toContain('Type "sign"');
+      expect(contexts).toHaveLength(1);
       expect(card.headers).not.toContain('00200081');
       expect(areAllResetAndReleased([reader], contexts)).toBe(true);
-      expect(stdout).toBe('');
     },
   );
 
@@ -65,7 +74,9 @@ describe('runSignCommand PIN tries', () => {
     expect(stderr).toEndWith(errorLine(YUBIKEY_MESSAGES.noCompliantKey));
     expect(card.headers).not.toContain('00200081');
   });
+});
 
+describe('runSignCommand on the last PIN try', () => {
   it('signs on the last try only after "yes"', async () => {
     const card = fakeCard({ pwStatus: '00 7F 7F 7F 01 00 03' });
     const reader = new FakeReader(readerName, { card });

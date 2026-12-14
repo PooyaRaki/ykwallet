@@ -35,18 +35,22 @@ describe('runSetupCommand restoring a seed phrase', () => {
     const { card, reader } = cardInReader();
     const phrase = fakeSeedPhrase();
     const passphrase = fakePassphrase(faker.number.int({ min: 12, max: 64 }));
-    const typed = restoreSetupAnswers(card.adminPin, phrase, passphrase);
-    const { exitCode, stdout, stderr } = await runSetup([], [[reader]], typed);
+    const { exitCode, stdout, stderr } = await runSetup(
+      [],
+      [[reader]],
+      restoreSetupAnswers(card.adminPin, phrase, passphrase),
+    );
 
     expect(exitCode).toBe(0);
     expect(stdout).toBe(`${await restoredAddress(phrase, passphrase)}\n`);
     expect(slotAddress(card)).toBe(await restoredAddress(phrase, passphrase));
     expect(mnemonicRuns(`${stdout}${stderr}`, phrase, 2)).toStrictEqual([]);
-    expect(stderr).not.toContain(passphrase);
-    expect(stderr).not.toContain(CLEAR_SCREEN);
-    expect(stderr).not.toContain(SETUP_MESSAGES.seedDonePrompt);
     expect(stderr).toContain(SETUP_MESSAGES.safeOwnerNote.restore);
-    expect(stderr).not.toContain(SETUP_MESSAGES.safeOwnerNote.seed);
+    expect(
+      [passphrase, CLEAR_SCREEN, SETUP_MESSAGES.seedDonePrompt, SETUP_MESSAGES.safeOwnerNote.seed].filter((text) =>
+        stderr.includes(text),
+      ),
+    ).toStrictEqual([]);
   });
 
   it('stops before writing when the words fail the checksum, before asking for the passphrase', async () => {
@@ -55,13 +59,11 @@ describe('runSetupCommand restoring a seed phrase', () => {
     const typed = restoreSetupAnswers(card.adminPin, phrase, fakePassphrase());
     const { exitCode, stdout, stderr } = await runSetup([], [[reader]], typed);
 
-    expect(exitCode).toBe(1);
-    expect(stdout).toBe('');
+    expect({ exitCode, stdout }).toStrictEqual({ exitCode: 1, stdout: '' });
     expect(errorLines(stderr)).toStrictEqual([`Error: ${SETUP_MESSAGES.invalidSeedPhrase}`]);
     expect(card.headers).not.toContain(SETUP_WRITE_HEADER.IMPORT);
     expect(card.state.publicKey).toBeUndefined();
-    expect(stderr).not.toContain(SETUP_MESSAGES.passphraseTitle);
-    expect(stderr).not.toContain('Destroy');
+    expect([SETUP_MESSAGES.passphraseTitle, 'Destroy'].filter((text) => stderr.includes(text))).toStrictEqual([]);
     expect(mnemonicRuns(stderr, phrase, 2)).toStrictEqual([]);
   });
 

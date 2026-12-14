@@ -25,6 +25,23 @@ function s2k(
   return { kind: 'iterated-salted-s2k', hashAlgorithm, iterationCount, pw1Salt: salt, pw3Salt: undefined };
 }
 
+/**
+ * Lists the tags of a flat sequence of single-byte-tag, short-length TLVs.
+ *
+ * @param {Buffer} encoded - The TLV sequence.
+ *
+ * @returns {number[]} Each element's tag, in order.
+ */
+function topLevelTags(encoded: Buffer): number[] {
+  const tags: number[] = [];
+  let offset = 0;
+  while (offset < encoded.length) {
+    tags.push(encoded.readUInt8(offset));
+    offset += 2 + encoded.readUInt8(offset + 1);
+  }
+  return tags;
+}
+
 describe('derivePinVerifier', () => {
   it('returns a copy of the PIN when KDF is off', () => {
     const typed = fakePin();
@@ -104,13 +121,7 @@ describe('createKdfDo', () => {
     const { kdf, encoded } = createKdfDo(fakeBytes);
     const userHash = derivePinVerifier(Buffer.from(DEFAULT_USER_PIN), kdf);
     const adminHash = derivePinVerifier(Buffer.from(DEFAULT_ADMIN_PIN), kdf, 'admin');
-    const tags: number[] = [];
-    let offset = 0;
-    while (offset < encoded.length) {
-      tags.push(encoded.readUInt8(offset));
-      offset += 2 + encoded.readUInt8(offset + 1);
-    }
-    expect(tags).toStrictEqual([0x81, 0x82, 0x83, 0x84, 0x85, 0x86, 0x87, 0x88]);
+    expect(topLevelTags(encoded)).toStrictEqual([0x81, 0x82, 0x83, 0x84, 0x85, 0x86, 0x87, 0x88]);
     expect(encoded.subarray(0, 12).toString('hex')).toBe('810103820108830400780000');
     expect(encoded.subarray(-68).toString('hex')).toBe(
       `8720${userHash.toString('hex')}8820${adminHash.toString('hex')}`,

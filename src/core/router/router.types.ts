@@ -82,6 +82,16 @@ export interface ParsedArguments {
   readonly options: ParsedOptions;
 }
 
+/** A command's raw arguments with what is needed to read them. */
+export interface CommandArguments {
+  /** The arguments after the command's path, as typed. */
+  readonly args: readonly string[];
+  /** The options the command declares. */
+  readonly options: OptionTypes;
+  /** The command's path, for the `--help` hint of an error. */
+  readonly path: readonly string[];
+}
+
 /** One word or part of a word as `parseArgs` reads it with `tokens: true`. */
 export type Token = NonNullable<ReturnType<typeof parseArgs>['tokens']>[number];
 

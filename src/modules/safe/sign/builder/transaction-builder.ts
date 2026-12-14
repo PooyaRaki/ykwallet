@@ -27,6 +27,47 @@ function jsonSource(values: Record<string, string>): TransactionSource {
 }
 
 /**
+ * Lists the ways to give a transaction and asks for one.
+ *
+ * @param {TerminalIo} io - The terminal and stderr.
+ *
+ * @returns {Promise<string>} The answer typed: one of the `BUILD_METHOD` values, or a prefix of one.
+ * @throws {InputCancelledError} On Ctrl+C or Ctrl+D.
+ */
+async function askMethod(io: TerminalIo): Promise<string> {
+  const { methods } = BUILDER_MESSAGES;
+  writeLine(io.stderr, BUILDER_MESSAGES.methodTitle, 'heading');
+  for (const [index, method] of methods.entries()) {
+    writeLine(io.stderr, `  ${index + 1}. ${method}`, 'value');
+  }
+  return await readVisibleLine(io.terminal, io.stderr, {
+    prompt: BUILDER_MESSAGES.methodPrompt(methods.length),
+    label: BUILDER_MESSAGES.methodLabel,
+    validAnswers: Object.values(BUILD_METHOD),
+  });
+}
+
+/**
+ * Asks for the safeTxHash and chain of a pending transaction to fetch.
+ *
+ * @param {TerminalIo} io - The terminal and stderr.
+ * @param {ConfigModule} config - The configuration: a fetch is refused in offline mode before the hash is asked for.
+ *
+ * @returns {Promise<TransactionSource>} The hash to fetch, and its chain.
+ * @throws {Error} In offline mode, or if a value is invalid.
+ * @throws {InputCancelledError} On Ctrl+C or Ctrl+D.
+ */
+async function askPendingTransaction(io: TerminalIo, config: ConfigModule): Promise<TransactionSource> {
+  await loadOnlineConfig(config);
+  const { safeTxHash, chainId } = await askFieldByField(pendingTransactionFields(), io);
+  const request = {
+    safeTxHash: parseWith(hash32Schema, safeTxHash, 'safeTxHash'),
+    chainId: parseWith(chainIdSchema, chainId, 'chainId'),
+  };
+  return { kind: 'service', request };
+}
+
+/**
  * Asks how to give the transaction, then gets it that way: the safeTxHash and chain to fetch, or the fields of a
  * transaction built here (one by one, or in a form).
  *
@@ -38,24 +79,9 @@ function jsonSource(values: Record<string, string>): TransactionSource {
  * @throws {InputCancelledError} On Ctrl+C or Ctrl+D.
  */
 export async function askTransactionSource(io: TerminalIo, config: ConfigModule): Promise<TransactionSource> {
-  const { methods } = BUILDER_MESSAGES;
-  writeLine(io.stderr, BUILDER_MESSAGES.methodTitle, 'heading');
-  for (const [index, method] of methods.entries()) {
-    writeLine(io.stderr, `  ${index + 1}. ${method}`, 'value');
-  }
-  const answer = await readVisibleLine(io.terminal, io.stderr, {
-    prompt: BUILDER_MESSAGES.methodPrompt(methods.length),
-    label: BUILDER_MESSAGES.methodLabel,
-    validAnswers: Object.values(BUILD_METHOD),
-  });
+  const answer = await askMethod(io);
   if (answer === BUILD_METHOD.FETCH) {
-    await loadOnlineConfig(config);
-    const { safeTxHash, chainId } = await askFieldByField(pendingTransactionFields(), io);
-    const request = {
-      safeTxHash: parseWith(hash32Schema, safeTxHash, 'safeTxHash'),
-      chainId: parseWith(chainIdSchema, chainId, 'chainId'),
-    };
-    return { kind: 'service', request };
+    return await askPendingTransaction(io, config);
   }
   if (answer === BUILD_METHOD.FIELDS) {
     return jsonSource(await askFieldByField(transactionFields(), io));

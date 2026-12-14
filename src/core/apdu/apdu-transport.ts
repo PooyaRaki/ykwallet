@@ -79,21 +79,38 @@ async function exchange(transmit: Transmit, apdu: Buffer): Promise<ApduResponse>
 async function collectChainedResponse(transmit: Transmit, firstResponse: ApduResponse): Promise<ApduResponse> {
   let response = firstResponse;
   const chunks = [response.data];
-  let totalBytes = response.data.length;
-  let followUps = 0;
   while (hasMoreData(response)) {
-    if (followUps >= MAX_CHAINED_RESPONSES) {
+    if (chunks.length > MAX_CHAINED_RESPONSES) {
       throw new Error(APDU_MESSAGES.chainTooLong);
     }
-    followUps += 1;
     response = await exchange(transmit, encodeGetResponse(response.sw2));
     chunks.push(response.data);
-    totalBytes += response.data.length;
-    if (totalBytes > MAX_TOTAL_RESPONSE_BYTES) {
+    if (chunks.reduce((total: number, chunk: Buffer): number => total + chunk.length, 0) > MAX_TOTAL_RESPONSE_BYTES) {
       throw new Error(APDU_MESSAGES.responseTooLarge);
     }
   }
   return { ...response, data: Buffer.concat(chunks) };
+}
+
+/**
+ * Sends a command's first APDU. For a `sensitive` command, the encoded APDU is zeroed once the exchange ends, whether
+ * it succeeded or not.
+ *
+ * @param {Transmit} transmit - Sends one raw APDU to the card.
+ * @param {ApduCommand} command - The command to send.
+ *
+ * @returns {Promise<ApduResponse>} The card's first response, before any chaining.
+ * @throws {Error} If transmit rejects the APDU or the response is malformed.
+ */
+async function exchangeCommand(transmit: Transmit, command: ApduCommand): Promise<ApduResponse> {
+  const apdu = encodeCommand(command);
+  try {
+    return await exchange(transmit, apdu);
+  } finally {
+    if (command.sensitive === true) {
+      apdu.fill(0);
+    }
+  }
 }
 
 /**
@@ -108,15 +125,7 @@ async function collectChainedResponse(transmit: Transmit, firstResponse: ApduRes
  * @throws {Error} If `transmit` refuses the command (not on the session's allowlist).
  */
 export async function sendCommand(transmit: Transmit, command: ApduCommand): Promise<Buffer> {
-  const apdu = encodeCommand(command);
-  let firstResponse: ApduResponse;
-  try {
-    firstResponse = await exchange(transmit, apdu);
-  } finally {
-    if (command.sensitive === true) {
-      apdu.fill(0);
-    }
-  }
+  const firstResponse = await exchangeCommand(transmit, command);
   const response = await collectChainedResponse(transmit, firstResponse);
   if (!isSuccess(response)) {
     throw createStatusError(command.description, response);

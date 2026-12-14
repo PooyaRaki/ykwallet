@@ -21,6 +21,33 @@ async function readOnlyChannel(): Promise<{ transmit: ReturnType<typeof createTr
   return { transmit: createTransmit(reader, READ_COMMANDS), headers: card.headers };
 }
 
+/**
+ * Runs an action while recording every `Buffer.fill`: the bytes before and after each call.
+ *
+ * @param {() => Promise<void>} action - What to run; the spy is restored when it settles.
+ *
+ * @returns {Promise<{ before: Buffer; after: Buffer }[]>} Copies of each filled buffer, before and after the fill.
+ */
+async function recordingFills(action: () => Promise<void>): Promise<{ before: Buffer; after: Buffer }[]> {
+  const fills: { before: Buffer; after: Buffer }[] = [];
+  const originalFill: Buffer['fill'] = Buffer.prototype.fill;
+  const fill = vi.spyOn(Buffer.prototype, 'fill').mockImplementation(function recordingFill(
+    this: Buffer,
+    ...args: unknown[]
+  ) {
+    const before = Buffer.from(this);
+    Reflect.apply(originalFill, this, args);
+    fills.push({ before, after: Buffer.from(this) });
+    return this;
+  });
+  try {
+    await action();
+  } finally {
+    fill.mockRestore();
+  }
+  return fills;
+}
+
 describe('createTransmit allowlist', () => {
   it('rejects an APDU outside the allowlist without transmitting it', async () => {
     const { transmit, headers } = await readOnlyChannel();
@@ -39,22 +66,9 @@ describe('createTransmit allowlist', () => {
     const { transmit, headers } = await readOnlyChannel();
     const pin = Buffer.from(fakePin());
     const verify: ApduCommand = { ins: 0x20, params: [0x00, 0x81], data: pin, description: 'PIN', sensitive: true };
-    const zeroFills: { before: Buffer; after: Buffer }[] = [];
-    const originalFill: Buffer['fill'] = Buffer.prototype.fill;
-    const fill = vi.spyOn(Buffer.prototype, 'fill').mockImplementation(function recordingFill(
-      this: Buffer,
-      ...args: unknown[]
-    ) {
-      const before = Buffer.from(this);
-      Reflect.apply(originalFill, this, args);
-      zeroFills.push({ before, after: Buffer.from(this) });
-      return this;
-    });
-    try {
+    const zeroFills = await recordingFills(async () => {
       await expect(sendCommand(transmit, verify)).rejects.toThrow('INS=20 P1=00 P2=81');
-    } finally {
-      fill.mockRestore();
-    }
+    });
     expect(headers).toStrictEqual([]);
     const rejected = Buffer.concat([hexBytes('00 20 00 81'), Buffer.from([pin.length]), pin]);
     const zeroed = zeroFills.find(({ before }) => before.equals(rejected));

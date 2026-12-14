@@ -71,6 +71,25 @@ function withService(file: ConfigFile, service: MissingService, url: string): Co
 }
 
 /**
+ * Announces which service is missing, on the terminal it will be asked on.
+ *
+ * @param {PromptIo | undefined} io - The terminal, or `undefined` when there is none to ask on.
+ * @param {MissingService} service - Which service is missing.
+ *
+ * @returns {PromptIo} The terminal.
+ * @throws {Error} Without a terminal: the error names the missing service.
+ */
+function announceMissing(io: PromptIo | undefined, service: MissingService): PromptIo {
+  const isQueue = service.kind === 'queueService';
+  if (io === undefined) {
+    throw new Error(isQueue ? SAFE_API_MESSAGES.noQueueService : SAFE_API_MESSAGES.noTxService(service.chainId));
+  }
+  const missing = isQueue ? SAFE_API_MESSAGES.queueServiceMissing : SAFE_API_MESSAGES.txServiceMissing(service.chainId);
+  writeLine(io.stderr, `${EMOJI.settings} ${missing}`, 'heading');
+  return io;
+}
+
+/**
  * Asks for a missing service, offering Safe's hosted one when there is one, and saves it in the configuration file.
  *
  * @param {UpstreamDependencies} deps - The configuration and the terminal.
@@ -80,18 +99,7 @@ function withService(file: ConfigFile, service: MissingService, url: string): Co
  * @throws {Error} Without a terminal to ask on, or if the file cannot be written.
  */
 async function askAndSave(deps: UpstreamDependencies, service: MissingService): Promise<AppConfig> {
-  const io = deps.prompts;
-  if (service.kind === 'queueService') {
-    if (io === undefined) {
-      throw new Error(SAFE_API_MESSAGES.noQueueService);
-    }
-    writeLine(io.stderr, `${EMOJI.settings} ${SAFE_API_MESSAGES.queueServiceMissing}`, 'heading');
-  } else {
-    if (io === undefined) {
-      throw new Error(SAFE_API_MESSAGES.noTxService(service.chainId));
-    }
-    writeLine(io.stderr, `${EMOJI.settings} ${SAFE_API_MESSAGES.txServiceMissing(service.chainId)}`, 'heading');
-  }
+  const io = announceMissing(deps.prompts, service);
   const url = await askServiceUrl(io, service);
   const config = await deps.config.update((file) => withService(file, service, url));
   writeLine(io.stderr, `${EMOJI.write} ${SAFE_API_MESSAGES.saved(config.path)}`, 'success');

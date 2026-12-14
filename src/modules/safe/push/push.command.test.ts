@@ -57,21 +57,25 @@ describe('runPushCommand', () => {
     const hash = fakeHash();
     const signature = fakeOwnerSignature();
     const owner = fakeAddress();
-    const config = { queueService };
     const { exitCode, stdout, stderr, requests } = await runPush(
       [hash, signature.toUpperCase().replace('0X', '0x')],
       [signatureAdded(owner, hash, signature)],
-      config,
+      { queueService },
       apiKey,
     );
     expect(exitCode).toBe(0);
     expect(stdout).toBe(`${owner}\n`);
     expect(stderr).toBe(`${EMOJI.success} ${PUSH_MESSAGES.added(owner)}\n`);
-    expect(requests).toHaveLength(1);
-    expect(requests[0]?.url).toBe(`${queueService}/api/v1/multisig-transactions/${hash}/signatures`);
-    expect(requests[0]?.init.method).toBe('POST');
-    expect(requests[0]?.init.headers).toMatchObject({ authorization: `Bearer ${apiKey}` });
-    expect(requests[0]?.init.body).toBe(JSON.stringify({ signatures: [signature] }));
+    expect(requests).toMatchObject([
+      {
+        url: `${queueService}/api/v1/multisig-transactions/${hash}/signatures`,
+        init: {
+          method: 'POST',
+          headers: { authorization: `Bearer ${apiKey}` },
+          body: JSON.stringify({ signatures: [signature] }),
+        },
+      },
+    ]);
   });
 
   it('shows why the service refused the signature', async () => {

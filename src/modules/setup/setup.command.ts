@@ -34,6 +34,21 @@ function problemAfterKey(result: SetupResult): string | undefined {
 }
 
 /**
+ * Prints the address in a box on stderr and bare on stdout.
+ *
+ * @param {string} address - The address of the key in the signature slot.
+ * @param {CommandIo} deps - Provides stdout and stderr.
+ */
+function showAddress(address: string, deps: CommandIo): void {
+  const paint = painterFor(deps.stderr);
+  const lines = ['', `  ${paint(address, 'value')}  `, ''];
+  deps.stderr.write(
+    `\n${drawBox(lines, { title: emojiTitle(EMOJI.party, SETUP_MESSAGES.addressTitle), role: 'success' }, paint)}`,
+  );
+  deps.stdout.write(`${address}\n`);
+}
+
+/**
  * Prints the address in a box on stderr and bare on stdout, then on stderr the Safe owner note (only when nothing went wrong) and the policy items
  * the card still misses.
  *
@@ -43,12 +58,7 @@ function problemAfterKey(result: SetupResult): string | undefined {
  * @throws {Error} Naming the failed step or the setting that reads back off, if there is one.
  */
 function reportResult(result: SetupResult, deps: CommandIo): void {
-  const paint = painterFor(deps.stderr);
-  const lines = ['', `  ${paint(result.address, 'value')}  `, ''];
-  deps.stderr.write(
-    `\n${drawBox(lines, { title: emojiTitle(EMOJI.party, SETUP_MESSAGES.addressTitle), role: 'success' }, paint)}`,
-  );
-  deps.stdout.write(`${result.address}\n`);
+  showAddress(result.address, deps);
   const problem = problemAfterKey(result);
   if (problem === undefined) {
     writeLine(deps.stderr, `${EMOJI.safe} ${SETUP_MESSAGES.safeOwnerNote[result.origin]}`, 'success');

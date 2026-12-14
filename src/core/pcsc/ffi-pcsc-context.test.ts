@@ -85,19 +85,17 @@ describe('FfiPcscContext errors', () => {
   it('emits a context error, and a reader error on its reader', () => {
     const { port, context, readers } = contextWithReaders(1);
     const [reader] = readers;
-    const contextErrors: string[] = [];
-    const readerErrors: string[] = [];
+    const errors: string[] = [];
     context.on('error', (error: Error) => {
-      contextErrors.push(error.message);
+      errors.push(`context: ${error.message}`);
     });
     reader?.on('error', (error: Error) => {
-      readerErrors.push(error.message);
+      errors.push(`reader: ${error.message}`);
     });
     const [first, second] = [faker.lorem.sentence(), faker.lorem.sentence()];
     port.deliver({ type: 'error', message: first });
     port.deliver({ type: 'error', reader: reader?.name, message: second });
-    expect(contextErrors).toStrictEqual([first]);
-    expect(readerErrors).toStrictEqual([second]);
+    expect(errors).toStrictEqual([`context: ${first}`, `reader: ${second}`]);
   });
 
   it('drops an error nobody listens to instead of throwing', () => {

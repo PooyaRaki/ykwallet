@@ -26,6 +26,25 @@ function subtractOrder(value: Buffer, difference: Buffer): number {
 }
 
 /**
+ * Adds two 32-byte big-endian numbers byte by byte.
+ *
+ * @param {Buffer} left - The first number, left unchanged.
+ * @param {Buffer} right - The second number, left unchanged.
+ * @param {Buffer} sum - Receives the low 32 bytes of the sum; the caller owns and zeroes it.
+ *
+ * @returns {number} The carry out of the top byte: 0 or 1.
+ */
+function addScalars(left: Buffer, right: Buffer, sum: Buffer): number {
+  let carry = 0;
+  for (let index = SCALAR_BYTES - 1; index >= 0; index -= 1) {
+    const result = left.readUInt8(index) + right.readUInt8(index) + carry;
+    sum.writeUInt8(result & BYTE_MAX, index);
+    carry = result >> BITS_PER_BYTE;
+  }
+  return carry;
+}
+
+/**
  * Checks a 32-byte big-endian number is a valid private key, in [1, n - 1].
  *
  * @param {Buffer} key - The candidate key, left unchanged.
@@ -51,12 +70,7 @@ export function assertValidPrivateKey(key: Buffer): void {
  */
 export function addModOrder(left: Buffer, right: Buffer): Buffer {
   const sum = Buffer.alloc(SCALAR_BYTES);
-  let carry = 0;
-  for (let index = SCALAR_BYTES - 1; index >= 0; index -= 1) {
-    const result = left.readUInt8(index) + right.readUInt8(index) + carry;
-    sum.writeUInt8(result & BYTE_MAX, index);
-    carry = result >> BITS_PER_BYTE;
-  }
+  const carry = addScalars(left, right, sum);
   const reduced = Buffer.alloc(SCALAR_BYTES);
   const borrow = subtractOrder(sum, reduced);
   // Both inputs are below n, so the sum is below 2n: one subtraction of n is enough when the sum reaches n.

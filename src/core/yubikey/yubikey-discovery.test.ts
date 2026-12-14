@@ -18,17 +18,40 @@ const timing = { timeoutMs: 60, settleMs: 5 } as const;
  */
 const acceptAll: CardCheck = (): undefined => undefined;
 
+/**
+ * Runs a discovery over a fake context, attaching the readers once it has started.
+ *
+ * @param {(createContext: () => FakeContext) => Promise<T>} discover - The discovery to run.
+ * @param {readonly FakeReader[]} readers - The readers to attach, in order.
+ *
+ * @returns {Promise<T>} What the discovery found.
+ */
+async function discoverWith<T>(
+  discover: (createContext: () => FakeContext) => Promise<T>,
+  readers: readonly FakeReader[],
+): Promise<T> {
+  const context = new FakeContext();
+  const pending = discover(() => context);
+  for (const reader of readers) {
+    context.attach(reader);
+  }
+  return await pending;
+}
+
 describe('discoverYubiKeys', () => {
   it('lists each YubiKey with serial, firmware and address, and the unusable ones with a reason', async () => {
-    const context = new FakeContext();
     const [firstReader = '', busyReader = '', secondReader = ''] = fakeReaderNames(3);
     const first = fakeCard();
     const second = fakeCard({ firmware: '05 04 03' });
-    const pending = discoverYubiKeys(() => context, timing, acceptAll);
-    context.attach(new FakeReader(firstReader, { card: first }));
-    context.attach(new FakeReader(busyReader, { connectError: new Error('Sharing violation') }));
-    context.attach(new FakeReader(secondReader, { card: second }));
-    expect(await pending).toStrictEqual([
+    const found = await discoverWith(
+      (createContext) => discoverYubiKeys(createContext, timing, acceptAll),
+      [
+        new FakeReader(firstReader, { card: first }),
+        new FakeReader(busyReader, { connectError: new Error('Sharing violation') }),
+        new FakeReader(secondReader, { card: second }),
+      ],
+    );
+    expect(found).toStrictEqual([
       {
         available: true,
         readerName: firstReader,
@@ -52,7 +75,6 @@ describe('discoverYubiKeys', () => {
 
 describe('discoverYubiKeys card check', () => {
   it('lists a card the check refuses as unavailable and refused, with the reason, and passes it the card info', async () => {
-    const context = new FakeContext();
     const [refusedReader = '', acceptedReader = ''] = fakeReaderNames(2);
     const refusedCard = fakeCard();
     const acceptedCard = fakeCard();
@@ -69,10 +91,11 @@ describe('discoverYubiKeys card check', () => {
       checked.push(info.serial);
       return info.serial === refusedCard.serial ? reason : undefined;
     };
-    const pending = discoverYubiKeys(() => context, timing, check);
-    context.attach(new FakeReader(refusedReader, { card: refusedCard }));
-    context.attach(new FakeReader(acceptedReader, { card: acceptedCard }));
-    expect(await pending).toMatchObject([
+    const found = await discoverWith(
+      (createContext) => discoverYubiKeys(createContext, timing, check),
+      [new FakeReader(refusedReader, { card: refusedCard }), new FakeReader(acceptedReader, { card: acceptedCard })],
+    );
+    expect(found).toMatchObject([
       { available: false, readerName: refusedReader, reason, refused: true },
       { available: true, readerName: acceptedReader, address: acceptedCard.address },
     ]);
@@ -96,17 +119,20 @@ describe('empty cards in discovery', () => {
   });
 
   it('discoverSetupCandidates lists an empty card with no address, and keyed cards with their address', async () => {
-    const context = new FakeContext();
     const [emptyReader = '', busyReader = '', keyedReader = '', unprintedReader = ''] = fakeReaderNames(4);
     const empty = fakeCard({ emptySlot: true });
     const keyed = fakeCard();
     const unprinted = fakeCard({ fingerprint: Buffer.alloc(20) });
-    const pending = discoverSetupCandidates(() => context, timing);
-    context.attach(new FakeReader(emptyReader, { card: empty }));
-    context.attach(new FakeReader(busyReader, { connectError: new Error('Sharing violation') }));
-    context.attach(new FakeReader(keyedReader, { card: keyed }));
-    context.attach(new FakeReader(unprintedReader, { card: unprinted }));
-    expect(await pending).toMatchObject([
+    const found = await discoverWith(
+      (createContext) => discoverSetupCandidates(createContext, timing),
+      [
+        new FakeReader(emptyReader, { card: empty }),
+        new FakeReader(busyReader, { connectError: new Error('Sharing violation') }),
+        new FakeReader(keyedReader, { card: keyed }),
+        new FakeReader(unprintedReader, { card: unprinted }),
+      ],
+    );
+    expect(found).toMatchObject([
       { available: true, readerName: emptyReader, serial: empty.serial, address: undefined },
       { available: false, readerName: busyReader, reason: 'Sharing violation' },
       { available: true, readerName: keyedReader, serial: keyed.serial, address: keyed.address },

@@ -38,6 +38,28 @@ async function readWord(position: number, io: PromptIo): Promise<number> {
 }
 
 /**
+ * Reads the 24 words of a seed phrase, one hidden prompt each, without checking the phrase.
+ *
+ * @param {PromptIo} io - The terminal to read from and the stream to print to.
+ *
+ * @returns {Promise<Uint16Array>} 24 indices into the English wordlist; the caller zeroes them.
+ * @throws {Error} The give-up error if one word is refused 3 times; the indices read so far are zeroed.
+ * @throws {InputCancelledError} On Ctrl+C or Ctrl+D; the indices read so far are zeroed.
+ */
+async function readWords(io: PromptIo): Promise<Uint16Array> {
+  const words = new Uint16Array(RESTORED_WORD_COUNT);
+  try {
+    for (let position = 0; position < RESTORED_WORD_COUNT; position += 1) {
+      words[position] = await retryEntry(() => readWord(position + 1, io), io);
+    }
+  } catch (error) {
+    words.fill(0);
+    throw error;
+  }
+  return words;
+}
+
+/**
  * Reads the 24 words of a seed phrase, one hidden prompt each, and checks the phrase. A word not in the list is asked
  * again at once, up to 3 attempts. Nothing typed is shown, and no error names a word.
  *
@@ -53,15 +75,7 @@ export async function readSeedPhrase(io: PromptIo): Promise<Uint16Array> {
   io.stderr.write(
     `${sectionHeading(emojiTitle(EMOJI.seed, SETUP_MESSAGES.seedEntryTitle), paint)}${paint(SETUP_MESSAGES.seedEntryExplanation, 'muted')}`,
   );
-  const words = new Uint16Array(RESTORED_WORD_COUNT);
-  try {
-    for (let position = 0; position < RESTORED_WORD_COUNT; position += 1) {
-      words[position] = await retryEntry(() => readWord(position + 1, io), io);
-    }
-  } catch (error) {
-    words.fill(0);
-    throw error;
-  }
+  const words = await readWords(io);
   try {
     assertValidMnemonic(words);
   } catch (error) {

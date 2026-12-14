@@ -62,6 +62,22 @@ function childData(parentKey: Buffer, index: number): Buffer {
 }
 
 /**
+ * Adds a derivation tweak to a parent private key (the key half of BIP-32 CKDpriv).
+ *
+ * @param {Buffer} tweak - The left half of the child HMAC, left unchanged; the caller zeroes it.
+ * @param {Buffer} parentKey - The parent private key, left unchanged; the caller zeroes it.
+ *
+ * @returns {Buffer} The child private key, in a buffer of its own; the caller zeroes it.
+ * @throws {Error} If the tweak or the child key is invalid (probability below 2^-127).
+ */
+function tweakPrivateKey(tweak: Buffer, parentKey: Buffer): Buffer {
+  assertValidPrivateKey(tweak);
+  const key = addModOrder(tweak, parentKey);
+  assertValidPrivateKey(key);
+  return key;
+}
+
+/**
  * Derives one private child (BIP-32 CKDpriv).
  *
  * @param {ExtendedKey} parent - The parent node, left unchanged; the caller zeroes it.
@@ -76,16 +92,31 @@ function deriveChild(parent: ExtendedKey, index: number, hmac: HmacSha512): Exte
   const tweak = splitDigest(hmac(parent.chainCode, data));
   data.fill(0);
   try {
-    assertValidPrivateKey(tweak.key);
-    const key = addModOrder(tweak.key, parent.key);
-    assertValidPrivateKey(key);
-    return { key, chainCode: tweak.chainCode };
+    return { key: tweakPrivateKey(tweak.key, parent.key), chainCode: tweak.chainCode };
   } catch (error) {
     tweak.chainCode.fill(0);
     throw error;
   } finally {
     tweak.key.fill(0);
   }
+}
+
+/**
+ * Derives one private child and zeroes its parent (BIP-32 CKDpriv). The parent is zeroed only once the child exists,
+ * so a failed derivation leaves it for the caller to zero.
+ *
+ * @param {ExtendedKey} parent - The parent node; zeroed here once the child is derived.
+ * @param {number} index - The child index, hardened from 2^31.
+ * @param {HmacSha512} hmac - Computes the HMAC-SHA512 of the derivation.
+ *
+ * @returns {ExtendedKey} The child node, in buffers of its own; the caller zeroes them.
+ * @throws {Error} If the child is invalid (probability below 2^-127).
+ */
+function replaceWithChild(parent: ExtendedKey, index: number, hmac: HmacSha512): ExtendedKey {
+  const child = deriveChild(parent, index, hmac);
+  parent.key.fill(0);
+  parent.chainCode.fill(0);
+  return child;
 }
 
 /**
@@ -105,10 +136,7 @@ export function derivePrivateKey(seed: Uint8Array, path: readonly number[], hmac
   try {
     assertValidPrivateKey(node.key);
     for (const index of path) {
-      const child = deriveChild(node, index, computeHmac);
-      node.key.fill(0);
-      node.chainCode.fill(0);
-      node = child;
+      node = replaceWithChild(node, index, computeHmac);
     }
   } catch (error) {
     node.key.fill(0);

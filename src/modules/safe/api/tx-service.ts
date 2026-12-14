@@ -78,6 +78,32 @@ function assertValidTransaction(json: TransactionJson): void {
 }
 
 /**
+ * Fetches a transaction from the chain's Transaction Service and refuses one already executed.
+ *
+ * @param {AppConfig} config - The configuration: the API key.
+ * @param {HttpFetch} http - Sends the request.
+ * @param {string} baseUrl - The chain's Transaction Service.
+ * @param {TransactionRequest} args - The safeTxHash and the chain.
+ *
+ * @returns {Promise<ServiceTransaction>} The pending transaction, as the service describes it.
+ * @throws {Error} If the answer is invalid or the transaction is already executed.
+ */
+async function fetchPendingTransaction(
+  config: AppConfig,
+  http: HttpFetch,
+  baseUrl: string,
+  args: TransactionRequest,
+): Promise<ServiceTransaction> {
+  const transactionUrl = `${baseUrl}${TX_SERVICE_TRANSACTION_PATH}${args.safeTxHash}/`;
+  const answer = await requestJson(http, { url: transactionUrl, apiKey: config.apiKey });
+  const transaction = parseWith(serviceTransactionSchema, answer, SAFE_API_MESSAGES.transactionContext);
+  if (transaction.isExecuted) {
+    throw new Error(SAFE_API_MESSAGES.executed(args.safeTxHash));
+  }
+  return transaction;
+}
+
+/**
  * Fetches a pending transaction and its Safe's version from the chain's Transaction Service, and checks them. The
  * service is not trusted: the transaction is validated as `ykwallet safe sign` validates it, and refused unless its fields
  * hash to the hash that was asked for.
@@ -96,14 +122,7 @@ export async function fetchTransaction(
   args: TransactionRequest,
 ): Promise<TransactionJson> {
   const baseUrl = txServiceOf(config, args.chainId);
-
-  const transactionUrl = `${baseUrl}${TX_SERVICE_TRANSACTION_PATH}${args.safeTxHash}/`;
-  const answer = await requestJson(http, { url: transactionUrl, apiKey: config.apiKey });
-  const transaction = parseWith(serviceTransactionSchema, answer, SAFE_API_MESSAGES.transactionContext);
-  if (transaction.isExecuted) {
-    throw new Error(SAFE_API_MESSAGES.executed(args.safeTxHash));
-  }
-
+  const transaction = await fetchPendingTransaction(config, http, baseUrl, args);
   const safeUrl = `${baseUrl}${SAFE_PATH}${transaction.safe}/`;
   const safe = await requestJson(http, { url: safeUrl, apiKey: config.apiKey });
   const json = toTransactionJson(transaction, args, parseWith(safeVersionSchema, safe, SAFE_API_MESSAGES.safeContext));

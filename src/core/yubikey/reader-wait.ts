@@ -7,6 +7,27 @@ function ignoreError(): void {
 }
 
 /**
+ * Listens to a PC/SC context for its errors and for the readers it announces.
+ *
+ * @param {PcscContext} pcsc - The PC/SC context.
+ * @param {(error: Error) => void} onError - Called on a PC/SC error.
+ * @param {(reader: PcscReader) => void} onReader - Called for each reader announced.
+ *
+ * @returns {() => void} Removes the reader listener; the error listener stays, so a late error is still handled.
+ */
+function listenToContext(
+  pcsc: PcscContext,
+  onError: (error: Error) => void,
+  onReader: (reader: PcscReader) => void,
+): () => void {
+  pcsc.on('error', onError);
+  pcsc.on('reader', onReader);
+  return (): void => {
+    pcsc.removeListener('reader', onReader);
+  };
+}
+
+/**
  * Waits for the first accepted reader with a card, then `settleMs` more to collect others. Readers whose card is
  * removed or that are unplugged before then are dropped. The `reader`, `status` and `end` listeners are removed once
  * done; `error` listeners stay attached but are ignored after that, so a late PC/SC error cannot crash the process.
@@ -88,8 +109,6 @@ export function waitForReaders(pcsc: PcscContext, wait: ReaderWait): Promise<Pcs
     });
   }
 
-  pcsc.on('error', finish);
-  pcsc.on('reader', onReader);
-  cleanups.push(() => pcsc.removeListener('reader', onReader));
+  cleanups.push(listenToContext(pcsc, finish, onReader));
   return promise;
 }

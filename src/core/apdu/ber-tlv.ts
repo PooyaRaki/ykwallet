@@ -23,6 +23,23 @@ function readUnsigned(buffer: Buffer, offset: number, byteCount: number): number
 }
 
 /**
+ * Reads one byte after the first of a multi-byte tag.
+ *
+ * @param {Buffer} buffer - The bytes holding the tag field.
+ * @param {number} tagOffset - Index of the tag's first byte.
+ * @param {number} byteOffset - Index of the byte to read.
+ *
+ * @returns {number} The byte (0 to 255).
+ * @throws {Error} If the tag would grow past `BER.MAX_TAG_BYTES`, or the buffer ends first.
+ */
+function readSubsequentTagByte(buffer: Buffer, tagOffset: number, byteOffset: number): number {
+  if (byteOffset - tagOffset >= BER.MAX_TAG_BYTES) {
+    throw new Error(APDU_MESSAGES.tagTooLong);
+  }
+  return readByte(buffer, byteOffset);
+}
+
+/**
  * Decodes a BER tag field: one byte, or more when the first byte's tag number bits are all set (1F) and, after it,
  * for as long as a byte has bit 8 set.
  *
@@ -37,10 +54,7 @@ function readBerTag(buffer: Buffer, offset: number): BerTag {
   let nextOffset = offset + 1;
   let hasMoreTagBytes = (tag & BER.TAG_NUMBER_MASK) === BER.TAG_NUMBER_MASK;
   while (hasMoreTagBytes) {
-    if (nextOffset - offset >= BER.MAX_TAG_BYTES) {
-      throw new Error(APDU_MESSAGES.tagTooLong);
-    }
-    const tagByte = readByte(buffer, nextOffset);
+    const tagByte = readSubsequentTagByte(buffer, offset, nextOffset);
     tag = (tag << BITS_PER_BYTE) | tagByte;
     nextOffset += 1;
     hasMoreTagBytes = (tagByte & BER.MORE_TAG_BYTES) !== 0;

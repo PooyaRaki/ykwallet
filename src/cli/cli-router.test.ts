@@ -56,17 +56,16 @@ interface Tree {
 }
 
 /**
- * Builds a tree with random names, so nothing in the router can rely on a hard-coded flag.
+ * Builds a help route that records the paths it is asked about and answers 0.
  *
- * @param {Partial<CommandRoute>} [childOverrides] - Fields to replace in the group's command.
+ * @param {string} helpFlag - Its long flag; its short flag is random.
  *
- * @returns {Tree} The tree.
+ * @returns {RecordingRoute} The route and what it recorded.
  */
-function tree(childOverrides: Partial<CommandRoute> = {}): Tree {
-  const helpFlag = fakeFlag();
+function recordingHelp(helpFlag: string): RecordingRoute {
   const { kind, summary, check } = recording().route;
   const runs: (readonly string[])[] = [];
-  const helpRoute: CommandRoute = {
+  const route: CommandRoute = {
     kind,
     names: [`-${fakeWord().charAt(0)}`, helpFlag],
     summary,
@@ -76,7 +75,19 @@ function tree(childOverrides: Partial<CommandRoute> = {}): Tree {
       return Promise.resolve(0);
     },
   };
-  const help: RecordingRoute = { route: helpRoute, runs, exitCode: 0 };
+  return { route, runs, exitCode: 0 };
+}
+
+/**
+ * Builds a tree with random names, so nothing in the router can rely on a hard-coded flag.
+ *
+ * @param {Partial<CommandRoute>} [childOverrides] - Fields to replace in the group's command.
+ *
+ * @returns {Tree} The tree.
+ */
+function tree(childOverrides: Partial<CommandRoute> = {}): Tree {
+  const helpFlag = fakeFlag();
+  const help = recordingHelp(helpFlag);
   const version = recording({ names: [fakeFlag()] });
   const command = recording();
   const child = recording(childOverrides);

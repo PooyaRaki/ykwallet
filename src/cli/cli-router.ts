@@ -27,6 +27,31 @@ async function routeWords(deps: CliDependencies, help: CommandRoute): Promise<nu
 }
 
 /**
+ * Refuses a help flag typed among a command's arguments: the arguments are checked first, so a wrong one is reported
+ * as itself, and only valid ones get the "help alone" refusal.
+ *
+ * @param {CliDependencies} deps - Stderr, for the refusal.
+ * @param {CommandRoute} command - The command the words reach.
+ * @param {readonly string[]} rest - The command's arguments, without the help flag.
+ * @param {Error} alone - The "help alone" refusal.
+ *
+ * @returns {number} Always 1.
+ */
+function refuseHelpAmongArguments(
+  deps: CliDependencies,
+  command: CommandRoute,
+  rest: readonly string[],
+  alone: Error,
+): number {
+  try {
+    command.check(rest);
+  } catch (error) {
+    return reportFailure(error, deps.stderr);
+  }
+  return reportFailure(alone, deps.stderr);
+}
+
+/**
  * Routes words that hold a help flag. Help runs only when the flag is the last word, given once, straight after a
  * valid path. Every other word is checked as if the help flag were not there, so a wrong word before or after it is
  * reported as itself (a command checks its own arguments); only words that are all valid get the "help alone" refusal.
@@ -38,20 +63,14 @@ async function routeWords(deps: CliDependencies, help: CommandRoute): Promise<nu
  * @returns {Promise<number>} Help's exit code, or 1 for any refusal.
  */
 async function routeHelp(deps: CliDependencies, help: CommandRoute, first: number): Promise<number> {
-  const flag = deps.args[first] ?? '';
   const words = deps.args.filter((arg) => !help.names.includes(arg));
   const match = resolveRoute(deps.routes, words);
   if (match.kind === 'unknown') {
     return reportFailure(unknownWord(match.word, match.path), deps.stderr);
   }
-  const alone = new Error(ROUTER_MESSAGES.helpAlone(flag, match.path));
+  const alone = new Error(ROUTER_MESSAGES.helpAlone(deps.args[first] ?? '', match.path));
   if (match.route?.kind === 'command' && match.rest.length > 0) {
-    try {
-      match.route.check(match.rest);
-    } catch (error) {
-      return reportFailure(error, deps.stderr);
-    }
-    return reportFailure(alone, deps.stderr);
+    return refuseHelpAmongArguments(deps, match.route, match.rest, alone);
   }
   if (match.rest.length > 0 || words.length !== deps.args.length - 1 || first !== deps.args.length - 1) {
     return reportFailure(alone, deps.stderr);

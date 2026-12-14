@@ -32,6 +32,33 @@ const exitCodes = [
   ['SIGHUP', 129],
 ] as const;
 
+/**
+ * Installs the signal handlers over a recording session, and holds signals back while work runs that ends on demand.
+ *
+ * @param {FakeSignals} signals - The fake process signals.
+ *
+ * @returns {{ calls: string[]; finish: () => void; work: Promise<void> }} The log of the work, the close and the
+ * before-exit callback; the function that ends the work; and the work's promise as `deferWhile` returned it.
+ */
+function deferringSession(signals: FakeSignals): { calls: string[]; finish: () => void; work: Promise<void> } {
+  const { close, calls } = recordingClose();
+  const handlers = installSignalHandlers(
+    signals,
+    () => {
+      calls.push('beforeExit');
+    },
+    1000,
+  );
+  handlers.guardSession(close);
+  const { promise, resolve } = Promise.withResolvers<void>();
+  const work = handlers.deferWhile(() =>
+    promise.then(() => {
+      calls.push('work done');
+    }),
+  );
+  return { calls, finish: resolve, work };
+}
+
 describe('installSignalHandlers outside a card session', () => {
   it.each(exitCodes)('on %s, runs beforeExit and exits with %d', async (signal, code) => {
     const signals = new FakeSignals();
@@ -150,26 +177,12 @@ describe('installSignalHandlers when beforeExit throws (the terminal is gone)', 
 describe('installSignalHandlers deferWhile with a signal', () => {
   it('holds a signal until the work resolves, then closes the session and exits', async () => {
     const signals = new FakeSignals();
-    const { close, calls } = recordingClose();
-    const handlers = installSignalHandlers(
-      signals,
-      () => {
-        calls.push('beforeExit');
-      },
-      1000,
-    );
-    handlers.guardSession(close);
-    const { promise, resolve } = Promise.withResolvers<void>();
-    const work = handlers.deferWhile(() =>
-      promise.then(() => {
-        calls.push('work done');
-      }),
-    );
+    const { calls, finish, work } = deferringSession(signals);
     signals.raise('SIGTERM');
     await Promise.resolve();
     expect(signals.exitCodes).toStrictEqual([]);
     expect(calls).toStrictEqual([]);
-    resolve();
+    finish();
     expect(await signals.exited).toBe(143);
     expect(calls).toStrictEqual(['work done', 'close', 'beforeExit']);
     expect(await isStillPending(work)).toBe(true);

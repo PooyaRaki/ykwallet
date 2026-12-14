@@ -19,6 +19,30 @@ function blockedPinRefusal(info: CardInfo): string | undefined {
 }
 
 /**
+ * Joins a card's firmware and setting violations into one refusal. The override hint is added only when old firmware
+ * is the sole violation and the rule allows overriding it.
+ *
+ * @param {string | undefined} firmware - The firmware violation, or `undefined` when the firmware is accepted.
+ * @param {readonly string[]} settings - The setting violations, possibly none.
+ * @param {OldFirmwareRule} oldFirmware - Whether old firmware is refused, refused with the override hint, or accepted.
+ *
+ * @returns {string | undefined} The one-line refusal, or `undefined` when there is no violation.
+ */
+function violationRefusal(
+  firmware: string | undefined,
+  settings: readonly string[],
+  oldFirmware: OldFirmwareRule,
+): string | undefined {
+  const violations = firmware === undefined ? settings : [firmware, ...settings];
+  if (violations.length === 0) {
+    return undefined;
+  }
+  const isFirmwareOnly = firmware !== undefined && settings.length === 0;
+  const hint = isFirmwareOnly && oldFirmware === 'overridable' ? CARD_MESSAGES.oldFirmwareOverrideHint : '';
+  return `${CARD_MESSAGES.policyRefused(violations.join('; '))}${hint}`;
+}
+
+/**
  * Says whether the firmware is old enough to leak the key (EUCLEAK, YSA-2024-03). It is the one policy gap `ykwallet safe sign`
  * lets through on request, so cards that cannot be upgraded can still sign.
  *
@@ -82,12 +106,5 @@ export function policyRefusal(info: CardInfo, oldFirmware: OldFirmwareRule): str
     return blocked;
   }
   const firmware = oldFirmware === 'accept' ? undefined : firmwareViolation(info);
-  const settings = settingViolations(info);
-  const violations = firmware === undefined ? settings : [firmware, ...settings];
-  if (violations.length === 0) {
-    return undefined;
-  }
-  const isFirmwareOnly = firmware !== undefined && settings.length === 0;
-  const hint = isFirmwareOnly && oldFirmware === 'overridable' ? CARD_MESSAGES.oldFirmwareOverrideHint : '';
-  return `${CARD_MESSAGES.policyRefused(violations.join('; '))}${hint}`;
+  return violationRefusal(firmware, settingViolations(info), oldFirmware);
 }
