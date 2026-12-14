@@ -2,11 +2,11 @@
 // arguments or stdout.
 import { drawBox } from '#src/core/terminal/layout.ts';
 import { toPrintable } from '#src/shared/text/printable.ts';
-import { askYesNo } from '#src/core/terminal/yes-no-prompt.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
 import { SIGN_COMMANDS } from '#src/core/apdu/apdu.constants.ts';
 import { errorMessage } from '#src/shared/text/error-message.ts';
 import { readVisibleLine } from '#src/core/terminal/tty-input.ts';
+import { isAnsweredYes } from '#src/core/terminal/yes-no-prompt.ts';
 import { isVersionOlderThan } from '#src/shared/version/version.ts';
 import { MIN_SAFE_FIRMWARE } from '#src/core/card/card.constants.ts';
 import { writeLine, painterFor } from '#src/core/terminal/painter.ts';
@@ -158,7 +158,7 @@ export async function signTransaction(
 export async function offerPush(signed: SignedTransaction, io: PromptIo, deps: SignModuleDependencies): Promise<void> {
   const retry = SIGN_MESSAGES.pushCommand(signed.safeTxHash, signed.signature);
   try {
-    if (!(await askYesNo(SIGN_MESSAGES.pushQuestion, false, io))) {
+    if (!(await isAnsweredYes(SIGN_MESSAGES.pushQuestion, false, io))) {
       return;
     }
     const upstream = { config: deps.config, http: deps.http, prompts: io };
@@ -166,9 +166,9 @@ export async function offerPush(signed: SignedTransaction, io: PromptIo, deps: S
       writeLine(io.stderr, `${EMOJI.success} ${SIGN_MESSAGES.pushed(owner)}`, 'success');
     }
   } catch (error) {
-    const skipped = error instanceof InvalidAnswerError || error instanceof InputCancelledError;
+    const wasSkipped = error instanceof InvalidAnswerError || error instanceof InputCancelledError;
     const reason = toPrintable(errorMessage(error).replaceAll(/\s*\n\s*/gu, ' '));
-    const warning = skipped ? SIGN_MESSAGES.notPushed(retry) : SIGN_MESSAGES.pushFailed(reason, retry);
+    const warning = wasSkipped ? SIGN_MESSAGES.notPushed(retry) : SIGN_MESSAGES.pushFailed(reason, retry);
     writeLine(io.stderr, `${EMOJI.alert} ${warning}`, 'warning');
   }
 }

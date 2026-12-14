@@ -8,8 +8,8 @@ import { deriveSigningKey } from '#src/core/crypto/seed.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import { wordIndices } from '#src/testing/mnemonic-words.ts';
 import { wordlist } from '@scure/bip39/wordlists/english.js';
-import { allResetAndReleased } from '#src/testing/sign-run.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
+import { areAllResetAndReleased } from '#src/testing/sign-run.ts';
 import { SETUP_PATH } from '#src/modules/setup/setup.constants.ts';
 import { ROUTER_MESSAGES } from '#src/core/router/router.messages.ts';
 import { SETUP_MESSAGES } from '#src/modules/setup/setup.messages.ts';
@@ -67,7 +67,7 @@ describe('runSetupCommand', () => {
     expect(card.state.pinValidity).toBe(0);
     expect(terminal.rawModes).toEqual([true, false]);
     expect(signals.handlerCount()).toBe(0);
-    expect(allResetAndReleased([reader], contexts)).toBe(true);
+    expect(areAllResetAndReleased([reader], contexts)).toBe(true);
   });
 
   it('reminds of the sign policy item left off, and writes the key and the touch policy', async () => {

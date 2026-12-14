@@ -19,8 +19,8 @@ import { runSignCommand } from '#src/modules/safe/sign/sign.command.ts';
 import { YUBIKEY_MESSAGES } from '#src/core/yubikey/yubikey.messages.ts';
 import { createYubiKeyModule } from '#src/core/yubikey/yubikey.module.ts';
 import { timing, CODE_POINT as CP } from '#src/testing/testing.constants.ts';
-import { runSign, signerOf, allResetAndReleased } from '#src/testing/sign-run.ts';
 import { errorLine, maskedPrompt, visiblePrompt } from '#src/testing/screen-text.ts';
+import { runSign, signerOf, areAllResetAndReleased } from '#src/testing/sign-run.ts';
 import { parseSigningRequest } from '#src/modules/safe/sign/safe/safe-transaction.ts';
 import {
   fakePin,
@@ -88,7 +88,7 @@ describe('runSignCommand', () => {
     expect(terminal.listenerCount('data')).toBe(0);
     expect(contexts).toHaveLength(2);
     expect(reader.connectCount).toBe(2);
-    expect(allResetAndReleased([reader], contexts)).toBe(true);
+    expect(areAllResetAndReleased([reader], contexts)).toBe(true);
     const discovery = ['00A40400', '00CA004F', '00F10000', '00CA00D6', '00CA00C4', '00CA00F9', '00CA006E', '00478100'];
     expect(card.headers).toEqual([...discovery, ...discovery, '00200081', '002A9E9A']);
   });
@@ -127,7 +127,7 @@ describe('runSignCommand card policy', () => {
     expect(stderr).not.toContain('YubiKey user PIN');
     expect(contexts).toHaveLength(1);
     expect(card.headers).not.toContain('00200081');
-    expect(allResetAndReleased([reader], contexts)).toBe(true);
+    expect(areAllResetAndReleased([reader], contexts)).toBe(true);
   });
 
   it('refuses old firmware at discovery without the override, naming it', async () => {
@@ -184,7 +184,7 @@ describe('runSignCommand refusals', () => {
     const { exitCode, stderr, contexts } = await runSign([txJson, '--signer', card.address], [[original], [swapped]]);
     expect(exitCode).toBe(1);
     expect(stderr).toEndWith(`Error: ${YUBIKEY_MESSAGES.keyChanged(readerName)}\n`);
-    expect(allResetAndReleased([original, swapped], contexts)).toBe(true);
+    expect(areAllResetAndReleased([original, swapped], contexts)).toBe(true);
   });
 
   it('aborts when the serial changed after selection', async () => {
@@ -205,7 +205,7 @@ describe('runSignCommand refusals', () => {
     expect(stdout).toBe('');
     expect(stderr).toEndWith('YubiKey user PIN: \nPIN entry cancelled\n');
     expect(card.headers).not.toContain('00200081');
-    expect(allResetAndReleased([reader], contexts)).toBe(true);
+    expect(areAllResetAndReleased([reader], contexts)).toBe(true);
   });
 });
 
@@ -220,7 +220,7 @@ describe('runSignCommand failures', () => {
     );
     expect(exitCode).toBe(1);
     expect(stderr).toEndWith('Error: PIN failed (SW=63C2: wrong PIN, 2 tries left)\n');
-    expect(allResetAndReleased([reader], contexts)).toBe(true);
+    expect(areAllResetAndReleased([reader], contexts)).toBe(true);
   });
 
   it('rejects bad arguments before touching PC/SC or the terminal, on a single line', async () => {

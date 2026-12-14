@@ -8,7 +8,7 @@ import { fakeSetupCard } from '#src/testing/fake-setup-card.ts';
 import { ApduStatusError } from '#src/core/apdu/apdu-response.ts';
 import { SealedSecret } from '#src/shared/secrets/sealed-secret.ts';
 import type { KdfParameters } from '#src/core/openpgp/openpgp.types.ts';
-import { allZeroed, withAllocations } from '#src/testing/prompt-run.ts';
+import { areAllZeroed, withAllocations } from '#src/testing/prompt-run.ts';
 import { DATA_OBJECT_TAG, KEY_IMPORT_HEADER, SECP256K1_ATTRIBUTES } from '#src/core/openpgp/openpgp.constants.ts';
 import {
   putData,
@@ -25,17 +25,17 @@ const none: KdfParameters = { kind: 'none' };
 /**
  * Builds S2K parameters with random salts.
  *
- * @param {boolean} withPw3Salt - Whether the KDF-DO carries a PW3 salt.
+ * @param {boolean} hasPw3Salt - Whether the KDF-DO carries a PW3 salt.
  *
  * @returns {KdfParameters} Parameters with a small iteration count.
  */
-function s2k(withPw3Salt: boolean): KdfParameters {
+function s2k(hasPw3Salt: boolean): KdfParameters {
   return {
     kind: 'iterated-salted-s2k',
     hashAlgorithm: 'sha256',
     iterationCount: 100,
     pw1Salt: fakeBytes(8),
-    pw3Salt: withPw3Salt ? fakeBytes(8) : undefined,
+    pw3Salt: hasPw3Salt ? fakeBytes(8) : undefined,
   };
 }
 
@@ -96,7 +96,7 @@ describe('importSignatureKey', () => {
     const { buffers } = await withAllocations(() => importSignatureKey(answering('90 00').transmit, key));
     const built = buffers.filter((buffer) => buffer.length === importDataLength);
     expect(built).toHaveLength(1);
-    expect(allZeroed(built)).toBe(true);
+    expect(areAllZeroed(built)).toBe(true);
   });
 });
 

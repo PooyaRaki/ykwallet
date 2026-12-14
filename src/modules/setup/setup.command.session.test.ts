@@ -3,8 +3,8 @@ import { fakeReaderName } from '#src/testing/faker.ts';
 import { FakeReader } from '#src/testing/fake-reader.ts';
 import { FakeSignals } from '#src/testing/fake-signals.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
-import { allResetAndReleased } from '#src/testing/sign-run.ts';
 import { fakeSetupCard } from '#src/testing/fake-setup-card.ts';
+import { areAllResetAndReleased } from '#src/testing/sign-run.ts';
 import { SETUP_WRITE_HEADER } from '#src/testing/testing.constants.ts';
 import { runSetup, writeHeaders, plainSetupAnswers } from '#src/testing/setup-run.ts';
 
@@ -25,7 +25,7 @@ describe('runSetupCommand session', () => {
     expect(exitCode).toBe(1);
     expect(stderr).toContain('is not the one selected (serial changed)');
     expect(writeHeaders(swapped.headers)).toEqual([]);
-    expect(allResetAndReleased([discovery, session], contexts)).toBe(true);
+    expect(areAllResetAndReleased([discovery, session], contexts)).toBe(true);
   });
 
   it('holds a Ctrl+C typed during the key write back until the import is done, then resets and exits 130', async () => {

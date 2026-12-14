@@ -37,10 +37,10 @@ export class FakePcscNative implements PcscNative {
    * Plugs in a reader.
    *
    * @param {string} name - The reader name.
-   * @param {boolean} [present] - Whether a card is in it (default `false`).
+   * @param {boolean} [isPresent] - Whether a card is in it (default `false`).
    */
-  plugReader(name: string, present?: boolean): void {
-    this.states.set(name, present === true ? SCARD_STATE_PRESENT : SCARD_STATE_EMPTY);
+  plugReader(name: string, isPresent?: boolean): void {
+    this.states.set(name, isPresent === true ? SCARD_STATE_PRESENT : SCARD_STATE_EMPTY);
   }
 
   /**
@@ -56,10 +56,10 @@ export class FakePcscNative implements PcscNative {
    * Inserts or removes the card of a plugged-in reader.
    *
    * @param {string} name - The reader name.
-   * @param {boolean} present - Whether a card is in it.
+   * @param {boolean} isPresent - Whether a card is in it.
    */
-  setPresent(name: string, present: boolean): void {
-    this.plugReader(name, present);
+  setPresent(name: string, isPresent: boolean): void {
+    this.plugReader(name, isPresent);
   }
 
   /**

@@ -55,8 +55,8 @@ async function blockUserPin(transmit: Transmit, triesLeft: number, random: Rando
  */
 async function assertFactoryState(transmit: Transmit): Promise<void> {
   const { info, address } = await readSlotIdentity(transmit);
-  const triesRestored = info.pinTriesLeft === FACTORY_PIN_TRIES && info.adminPinTriesLeft === FACTORY_PIN_TRIES;
-  if (address !== undefined || !triesRestored) {
+  const areTriesRestored = info.pinTriesLeft === FACTORY_PIN_TRIES && info.adminPinTriesLeft === FACTORY_PIN_TRIES;
+  if (address !== undefined || !areTriesRestored) {
     throw new Error(SETUP_MESSAGES.resetUnfinished);
   }
 }

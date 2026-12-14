@@ -206,14 +206,14 @@ export function fakeWordIndices(count?: number): Uint16Array {
 /**
  * The address of a random published Safe MultiSend or MultiSendCallOnly deployment, checksummed.
  *
- * @param {boolean} [defaultsZeroToSelf] - Pick only among the deployments that do (`true`) or do not (`false`) send a
+ * @param {boolean} [doesDefaultZeroToSelf] - Pick only among the deployments that do (`true`) or do not (`false`) send a
  *   zero inner target to the Safe; any deployment when left out.
  *
  * @returns {Address} The deployment's address.
  */
-export function fakeMultiSendAddress(defaultsZeroToSelf?: boolean): Address {
+export function fakeMultiSendAddress(doesDefaultZeroToSelf?: boolean): Address {
   const candidates = [...MULTISEND_DEPLOYMENTS].filter(
-    ([, deployment]) => defaultsZeroToSelf === undefined || deployment.defaultsZeroToSelf === defaultsZeroToSelf,
+    ([, deployment]) => doesDefaultZeroToSelf === undefined || deployment.defaultsZeroToSelf === doesDefaultZeroToSelf,
   );
   return getAddress(faker.helpers.arrayElement(candidates)[0]);
 }

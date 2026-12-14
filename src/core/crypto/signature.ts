@@ -30,7 +30,7 @@ function buildCandidates(scalars: SignatureScalars): Hex[] {
  *
  * @returns {Promise<boolean>} `true` when the recovered address equals `signer`.
  */
-async function recoversTo(hash: Hex, signature: Hex, signer: Hex): Promise<boolean> {
+async function doesRecoverTo(hash: Hex, signature: Hex, signer: Hex): Promise<boolean> {
   return isAddressEqual(await recoverAddress({ hash, signature }), signer);
 }
 
@@ -86,7 +86,7 @@ export function parseRawSignature(rawSignature: Buffer): SignatureScalars {
  */
 export async function toRecoverableSignature(hash: Hex, scalars: SignatureScalars, signer: Hex): Promise<Hex> {
   const candidates = buildCandidates(scalars);
-  const matches = await Promise.all(candidates.map((candidate) => recoversTo(hash, candidate, signer)));
+  const matches = await Promise.all(candidates.map((candidate) => doesRecoverTo(hash, candidate, signer)));
   const signature = candidates.find((_candidate, index) => matches[index] === true);
   if (signature === undefined) {
     throw new Error(CRYPTO_MESSAGES.wrongSigner);

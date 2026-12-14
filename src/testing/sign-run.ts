@@ -84,7 +84,7 @@ export async function runSign(
  *
  * @returns {boolean} `true` when nothing was left connected or open.
  */
-export function allResetAndReleased(readers: readonly FakeReader[], contexts: readonly FakeContext[]): boolean {
+export function areAllResetAndReleased(readers: readonly FakeReader[], contexts: readonly FakeContext[]): boolean {
   return (
     readers.every((reader) => reader.disconnectCount === reader.connectCount) &&
     contexts.every((context) => context.closeCount === 1)

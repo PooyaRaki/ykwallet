@@ -1,9 +1,9 @@
 import type { Hex, Address } from 'viem';
 import { drawBox } from '#src/core/terminal/layout.ts';
 import { painterFor } from '#src/core/terminal/painter.ts';
-import { askYesNo } from '#src/core/terminal/yes-no-prompt.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
 import { readVisibleLine } from '#src/core/terminal/tty-input.ts';
+import { isAnsweredYes } from '#src/core/terminal/yes-no-prompt.ts';
 import type { PromptIo } from '#src/core/terminal/terminal.types.ts';
 import { SETUP_MESSAGES } from '#src/modules/setup/setup.messages.ts';
 import type { WipeWarningKind } from '#src/modules/setup/setup.types.ts';
@@ -43,9 +43,9 @@ export async function confirmOverwrite(address: Address, io: PromptIo): Promise<
  * @returns {Promise<boolean>} `true` only for `y` or `Y`.
  * @throws {InputCancelledError} On Ctrl+C or Ctrl+D.
  */
-export async function confirmWipe(io: PromptIo): Promise<boolean> {
+export async function isWipeConfirmed(io: PromptIo): Promise<boolean> {
   try {
-    return await askYesNo(SETUP_MESSAGES.wipeQuestion, false, io);
+    return await isAnsweredYes(SETUP_MESSAGES.wipeQuestion, false, io);
   } catch (error) {
     if (error instanceof InvalidAnswerError) {
       return false;

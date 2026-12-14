@@ -70,11 +70,11 @@ export class FakeReader extends EventEmitter implements PcscReader {
   }
 
   /**
-   * Emits a status with or without a card present.
+   * Emits a status with or without a card isPresent.
    *
-   * @param {boolean} present - Whether a card is inserted.
+   * @param {boolean} isPresent - Whether a card is inserted.
    */
-  setCardPresent(present: boolean): void {
-    this.emit('status', present);
+  setCardPresent(isPresent: boolean): void {
+    this.emit('status', isPresent);
   }
 }

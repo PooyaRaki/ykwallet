@@ -16,11 +16,11 @@ function stringEndResult(
   expected: string,
   end: 'start' | 'end',
 ): SyncMatcherResult {
-  const pass: boolean =
+  const isPassing: boolean =
     typeof received === 'string' && (end === 'start' ? received.startsWith(expected) : received.endsWith(expected));
-  const not: string = pass ? 'not ' : '';
+  const not: string = isPassing ? 'not ' : '';
   return {
-    pass,
+    pass: isPassing,
     message: (): string =>
       `expected ${context.utils.printReceived(received)} ${not}to ${end} with ${context.utils.printExpected(expected)}`,
   };

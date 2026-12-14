@@ -47,7 +47,7 @@ const EN = {
   /** The accepted answers of a yes/no question, either case. */
   yesNoAnswers: ['y', 'Y', 'n', 'N'],
   /** The answer hint of a yes/no question, with the default as the capital letter. */
-  yesNoHint: (defaultYes: boolean): string => (defaultYes ? 'Y/n' : 'y/N'),
+  yesNoHint: (isDefaultYes: boolean): string => (isDefaultYes ? 'Y/n' : 'y/N'),
 };
 
 /** The text of the terminal layer, in the locale of the environment. */

@@ -24,8 +24,8 @@ function optionValue(token: OptionToken, next: Token | undefined, options: Optio
   if (token.value !== undefined) {
     return { value: token.value, takesNext: false };
   }
-  const takesValue = token.rawName === `--${token.name}` && options[token.name] === 'string';
-  if (takesValue && next?.kind === 'positional' && next.index === token.index + 1) {
+  const doesTakeValue = token.rawName === `--${token.name}` && options[token.name] === 'string';
+  if (doesTakeValue && next?.kind === 'positional' && next.index === token.index + 1) {
     return { value: next.value, takesNext: true };
   }
   return { value: true, takesNext: false };

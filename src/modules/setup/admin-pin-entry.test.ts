@@ -12,7 +12,7 @@ import { readCheckedAdminPin } from '#src/modules/setup/admin-pin-entry.ts';
 import { InputCancelledError } from '#src/core/terminal/input-cancelled-error.ts';
 import { fakeNewPin, fakePublicKey, fakePassphrase } from '#src/testing/faker.ts';
 import { answerInstead, blockingOnWrongAdminPin } from '#src/testing/fake-transmits.ts';
-import { allZeroed, failureOf, runPrompt, successOf, withAllocations } from '#src/testing/prompt-run.ts';
+import { failureOf, runPrompt, successOf, areAllZeroed, withAllocations } from '#src/testing/prompt-run.ts';
 
 /**
  * A random admin PIN of a valid length that is not the card's.
@@ -74,7 +74,7 @@ describe('readCheckedAdminPin final try', () => {
     );
     expect(successOf(result)).toEqual({ kind: 'blocked', warned: true });
     expect(card.state.adminPinTries).toBe(0);
-    expect(allZeroed(buffers)).toBe(true);
+    expect(areAllZeroed(buffers)).toBe(true);
   });
 
   it('returns an unwarned block when the card drops to 0 tries on a try without the warning', async () => {
@@ -111,7 +111,7 @@ describe('readCheckedAdminPin card failures', () => {
     expect(failureOf(result)).toBeInstanceOf(ApduStatusError);
     expect(card.state.adminPinTries).toBe(3);
     expect(result.screen).not.toContain(SETUP_MESSAGES.wrongAdminPin);
-    expect(allZeroed(buffers)).toBe(true);
+    expect(areAllZeroed(buffers)).toBe(true);
   });
 
   it('rethrows when the card is unplugged at the check, without asking again', async () => {
@@ -157,7 +157,7 @@ describe('readCheckedAdminPin entries', () => {
     expect(failureOf(result)).toBeInstanceOf(InputCancelledError);
     expect(result.screen).toContain(`${EMOJI.unavailable} ${SETUP_MESSAGES.adminPinLength}\n`);
     expect(result.screen.split(SETUP_MESSAGES.adminPinPrompt).length - 1).toBe(2);
-    expect(allZeroed(buffers)).toBe(true);
+    expect(areAllZeroed(buffers)).toBe(true);
   });
 
   it('gives up after three entries of the wrong length, spending no card try', async () => {

@@ -9,7 +9,7 @@ import type { SafeTxFixture } from '#src/testing/testing.types.ts';
 import { computeSafeTxHash } from '#src/modules/safe/tx/tx-hash.ts';
 import { safeTransactionSchema } from '#src/modules/safe/tx/tx.schemas.ts';
 import { multiSendData, transactionJson } from '#src/testing/safe-tx-fixture.ts';
-import { runSign, signerOf, allResetAndReleased } from '#src/testing/sign-run.ts';
+import { runSign, signerOf, areAllResetAndReleased } from '#src/testing/sign-run.ts';
 import {
   fakePin,
   fakeHash,
@@ -76,7 +76,7 @@ describe('runSignCommand transaction verification', () => {
     expect(stderr).not.toContain('YubiKey user PIN');
     expect(card.headers).not.toContain('00200081');
     expect(card.headers).not.toContain('002A9E9A');
-    expect(allResetAndReleased([reader], contexts)).toBe(true);
+    expect(areAllResetAndReleased([reader], contexts)).toBe(true);
     expect(terminal.rawModes).toEqual([true, false]);
   });
 });

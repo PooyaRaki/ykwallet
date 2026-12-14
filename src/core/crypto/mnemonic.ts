@@ -128,9 +128,9 @@ export function assertValidMnemonic(words: Uint16Array): void {
   const entropy = wordsToEntropy(words);
   const expected = entropyToWords(entropy);
   entropy.fill(0);
-  const matches = expected.every((index, position) => index === words[position]);
+  const doesMatch = expected.every((index, position) => index === words[position]);
   expected.fill(0);
-  if (!matches) {
+  if (!doesMatch) {
     throw new Error(CRYPTO_MESSAGES.invalidMnemonic);
   }
 }

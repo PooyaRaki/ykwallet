@@ -26,7 +26,7 @@ import type { InteractivePhase } from '#src/core/terminal/terminal.types.ts';
 import { askKeyOrigin, confirmNoBackup } from '#src/modules/setup/key-origin.ts';
 import { readPinPlan, askPassphrase } from '#src/modules/setup/setup-secrets.ts';
 import { KEY_ONLY_CHECK, MILLISECONDS_PER_SECOND } from '#src/modules/setup/setup.constants.ts';
-import { confirmWipe, showWipeWarning, confirmOverwrite } from '#src/modules/setup/setup-confirm.ts';
+import { isWipeConfirmed, showWipeWarning, confirmOverwrite } from '#src/modules/setup/setup-confirm.ts';
 import type {
   PinPlan,
   KeyOrigin,
@@ -86,7 +86,7 @@ async function wipeCard(transmit: Transmit, context: SetupSessionContext): Promi
  */
 async function offerWipe(transmit: Transmit, address: Hex | undefined, context: SetupSessionContext): Promise<never> {
   showWipeWarning('blocked', address, context.io);
-  if (!(await confirmWipe(context.io))) {
+  if (!(await isWipeConfirmed(context.io))) {
     throw new Error(SETUP_MESSAGES.aborted);
   }
   return await wipeCard(transmit, context);

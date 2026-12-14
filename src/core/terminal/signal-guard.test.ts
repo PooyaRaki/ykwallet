@@ -57,7 +57,6 @@ describe('installSignalHandlers inside a card session', () => {
     expect(await signals.exited).toBe(code);
     expect(calls).toEqual(['close', 'beforeExit']);
   });
-
 });
 
 describe('installSignalHandlers when closing the session fails', () => {
@@ -87,7 +86,6 @@ describe('installSignalHandlers when closing the session fails', () => {
     signals.emit('SIGTERM');
     expect(await signals.exited).toBe(143);
   });
-
 });
 
 describe('installSignalHandlers with signals while closing', () => {

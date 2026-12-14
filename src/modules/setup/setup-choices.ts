@@ -1,7 +1,7 @@
 import type { CardInfo } from '#src/core/card/card.types.ts';
 import { sectionHeading } from '#src/core/terminal/layout.ts';
-import { askYesNo } from '#src/core/terminal/yes-no-prompt.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
+import { isAnsweredYes } from '#src/core/terminal/yes-no-prompt.ts';
 import type { PromptIo } from '#src/core/terminal/terminal.types.ts';
 import { SETUP_MESSAGES } from '#src/modules/setup/setup.messages.ts';
 import { writeLine, painterFor } from '#src/core/terminal/painter.ts';
@@ -26,12 +26,12 @@ function note(line: string, io: PromptIo): void {
  *
  * @returns {Promise<boolean>} `true` only if the setting is off and the user wants it on.
  */
-async function offer(isOn: boolean, copy: SettingCopy, io: PromptIo): Promise<boolean> {
+async function isOfferAccepted(isOn: boolean, copy: SettingCopy, io: PromptIo): Promise<boolean> {
   if (isOn) {
     note(copy.alreadyOn, io);
     return false;
   }
-  return await askYesNo(copy.question, false, io);
+  return await isAnsweredYes(copy.question, false, io);
 }
 
 /**
@@ -47,10 +47,10 @@ async function offer(isOn: boolean, copy: SettingCopy, io: PromptIo): Promise<bo
  */
 export async function askSettings(info: CardInfo, io: PromptIo): Promise<SettingsPlan> {
   io.stderr.write(sectionHeading(`${EMOJI.settings} ${SETUP_MESSAGES.settingsTitle}`, painterFor(io.stderr)));
-  const enableKdf: boolean = info.kdf.kind === 'none';
-  note(enableKdf ? SETUP_MESSAGES.kdfWillBeOn : SETUP_MESSAGES.kdfAlreadyOn, io);
-  const setTouchFixed = info.signatureTouchPolicy !== 'fixed';
-  note(setTouchFixed ? SETUP_MESSAGES.touchWillBeFixed : SETUP_MESSAGES.touchAlreadyFixed, io);
-  const setPinOnce = await offer(!info.pinValidForMultipleSignatures, SETUP_MESSAGES.pinOnceSetting, io);
-  return { enableKdf, setTouchFixed, setPinOnce };
+  const shouldEnableKdf: boolean = info.kdf.kind === 'none';
+  note(shouldEnableKdf ? SETUP_MESSAGES.kdfWillBeOn : SETUP_MESSAGES.kdfAlreadyOn, io);
+  const shouldSetTouchFixed = info.signatureTouchPolicy !== 'fixed';
+  note(shouldSetTouchFixed ? SETUP_MESSAGES.touchWillBeFixed : SETUP_MESSAGES.touchAlreadyFixed, io);
+  const setPinOnce = await isOfferAccepted(!info.pinValidForMultipleSignatures, SETUP_MESSAGES.pinOnceSetting, io);
+  return { enableKdf: shouldEnableKdf, setTouchFixed: shouldSetTouchFixed, setPinOnce };
 }

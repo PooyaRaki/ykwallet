@@ -144,7 +144,7 @@ async function pickInteractively<K extends SelectableYubiKey>(available: readonl
  * @param {PromptIo} io - The terminal to read from and the stream to print to.
  *
  * @returns {Promise<K>} The chosen key.
- * @throws {Error} If no key is usable (naming the card policy when it refused a card), two usable keys share a serial or address, `--signer` matches no key, or the
+ * @throws {Error} If no key is usable (naming the card policy when it isRefused a card), two usable keys share a serial or address, `--signer` matches no key, or the
  * user declines.
  * @throws {InputCancelledError} On Ctrl+C or Ctrl+D.
  */
@@ -156,8 +156,8 @@ export async function selectYubiKey<K extends SelectableYubiKey>(
   const available = keys.filter((key): key is K => key.available);
   if (available.length === 0) {
     printKeyList(keys, io.stderr);
-    const refused = keys.some((key) => !key.available && key.refused === true);
-    throw new Error(refused ? YUBIKEY_MESSAGES.noCompliantKey : YUBIKEY_MESSAGES.noUsable);
+    const isRefused = keys.some((key) => !key.available && key.refused === true);
+    throw new Error(isRefused ? YUBIKEY_MESSAGES.noCompliantKey : YUBIKEY_MESSAGES.noUsable);
   }
   assertUniqueIdentities(keys, available, io.stderr);
   if (signer !== undefined) {

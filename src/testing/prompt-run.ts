@@ -87,6 +87,6 @@ export async function withAllocations<T>(run: () => Promise<T>): Promise<{ value
  *
  * @returns {boolean} `false` for an empty list (the test observed nothing) or if any byte is non-zero.
  */
-export function allZeroed(buffers: readonly Buffer[]): boolean {
+export function areAllZeroed(buffers: readonly Buffer[]): boolean {
   return buffers.length > 0 && buffers.every((buffer) => buffer.every((byte) => byte === 0));
 }

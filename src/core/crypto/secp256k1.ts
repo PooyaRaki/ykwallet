@@ -34,9 +34,9 @@ function subtractOrder(value: Buffer, difference: Buffer): number {
  */
 export function assertValidPrivateKey(key: Buffer): void {
   const scratch = Buffer.alloc(SCALAR_BYTES);
-  const belowOrder = subtractOrder(key, scratch) === 1;
+  const isBelowOrder = subtractOrder(key, scratch) === 1;
   scratch.fill(0);
-  if (!belowOrder || key.every((byte) => byte === 0)) {
+  if (!isBelowOrder || key.every((byte) => byte === 0)) {
     throw new Error(CRYPTO_MESSAGES.invalidDerivedKey);
   }
 }
@@ -60,9 +60,9 @@ export function addModOrder(left: Buffer, right: Buffer): Buffer {
   const reduced = Buffer.alloc(SCALAR_BYTES);
   const borrow = subtractOrder(sum, reduced);
   // Both inputs are below n, so the sum is below 2n: one subtraction of n is enough when the sum reaches n.
-  const reachesOrder = carry === 1 || borrow === 0;
-  (reachesOrder ? sum : reduced).fill(0);
-  return reachesOrder ? reduced : sum;
+  const doesReachOrder = carry === 1 || borrow === 0;
+  (doesReachOrder ? sum : reduced).fill(0);
+  return doesReachOrder ? reduced : sum;
 }
 
 /**

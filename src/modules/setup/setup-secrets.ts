@@ -1,9 +1,9 @@
 import { painterFor } from '#src/core/terminal/painter.ts';
 import { sectionHeading } from '#src/core/terminal/layout.ts';
-import { askYesNo } from '#src/core/terminal/yes-no-prompt.ts';
 import { retryEntry } from '#src/modules/setup/entry-retry.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
 import { readMaskedInput } from '#src/core/terminal/tty-input.ts';
+import { isAnsweredYes } from '#src/core/terminal/yes-no-prompt.ts';
 import type { PromptIo } from '#src/core/terminal/terminal.types.ts';
 import { PRINTABLE_ASCII } from '#src/shared/text/text.constants.ts';
 import { CRYPTO_MESSAGES } from '#src/core/crypto/crypto.messages.ts';
@@ -67,19 +67,19 @@ function assertValidPassphrase(entry: Buffer): void {
 
 /**
  * Asks whether to set a new PIN (default yes) and, if so, reads it, offering to type it again each time it is
- * refused (3 attempts in all). A required PIN is read without asking.
+ * refused (3 attempts in all). A isRequired PIN is read without asking.
  *
  * @param {PinReference} reference - Which PIN is being changed.
- * @param {boolean} required - Whether the new PIN must be set (KDF turned on, or the factory admin PIN typed).
+ * @param {boolean} isRequired - Whether the new PIN must be set (KDF turned on, or the factory admin PIN typed).
  * @param {PromptIo} io - The terminal to read from and the stream to print to.
  *
  * @returns {Promise<Buffer | undefined>} The new PIN bytes (the caller must zero them), or `undefined` if declined.
  * @throws {Error} If the PIN is refused 3 times, or refused and the user declines to try again.
  * @throws {InputCancelledError} On Ctrl+C or Ctrl+D.
  */
-async function offerNewPin(reference: PinReference, required: boolean, io: PromptIo): Promise<Buffer | undefined> {
+async function offerNewPin(reference: PinReference, isRequired: boolean, io: PromptIo): Promise<Buffer | undefined> {
   const question = SETUP_MESSAGES.newPinQuestion(SETUP_MESSAGES.pinName[reference]);
-  const wanted = required || (await askYesNo(question, true, io));
+  const wanted = isRequired || (await isAnsweredYes(question, true, io));
   if (!wanted) {
     return undefined;
   }

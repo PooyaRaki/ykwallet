@@ -65,7 +65,7 @@ function showTriesLeft(triesLeft: number, address: Hex | undefined, io: PromptIo
  * @returns {Promise<boolean>} `true` when the card accepted it, `false` for a wrong PIN.
  * @throws {Error} Any other card failure (the PIN is zeroed first).
  */
-async function cardAccepts(transmit: Transmit, adminPin: Buffer, kdf: KdfParameters): Promise<boolean> {
+async function doesCardAccept(transmit: Transmit, adminPin: Buffer, kdf: KdfParameters): Promise<boolean> {
   try {
     await verifyAdminPin(transmit, adminPin, kdf);
     return true;
@@ -100,7 +100,7 @@ async function askAdminPin(
   }
   showTriesLeft(triesLeft, slot.address, io);
   const adminPin = await retryEntry(() => readAdminPin(io), io);
-  if (await cardAccepts(transmit, adminPin, slot.info.kdf)) {
+  if (await doesCardAccept(transmit, adminPin, slot.info.kdf)) {
     return { kind: 'verified', adminPin };
   }
   writeLine(io.stderr, `${EMOJI.unavailable} ${SETUP_MESSAGES.wrongAdminPin}`, 'warning');

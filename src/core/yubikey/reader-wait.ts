@@ -22,7 +22,7 @@ export function waitForReaders(pcsc: PcscContext, wait: ReaderWait): Promise<Pcs
   const { promise, resolve, reject } = Promise.withResolvers<PcscReader[]>();
   const present = new Map<string, PcscReader>();
   const cleanups: (() => void)[] = [];
-  let finished = false;
+  let isFinished = false;
   let settleTimer: ReturnType<typeof setTimeout> | undefined;
   const timeoutTimer = setTimeout(() => finish(new Error(wait.notFoundMessage)), wait.timing.timeoutMs);
 
@@ -32,10 +32,10 @@ export function waitForReaders(pcsc: PcscContext, wait: ReaderWait): Promise<Pcs
    * @param {Error} [error] - Failure, or undefined to resolve with the present readers.
    */
   function finish(error?: Error): void {
-    if (finished) {
+    if (isFinished) {
       return;
     }
-    finished = true;
+    isFinished = true;
     clearTimeout(timeoutTimer);
     clearTimeout(settleTimer);
     for (const cleanup of cleanups) {
@@ -62,10 +62,10 @@ export function waitForReaders(pcsc: PcscContext, wait: ReaderWait): Promise<Pcs
     /**
      * Records whether the reader holds a card, and starts the settle delay at the first card.
      *
-     * @param {boolean} cardPresent - Whether a card is in the reader now.
+     * @param {boolean} isCardPresent - Whether a card is in the reader now.
      */
-    function onStatus(cardPresent: boolean): void {
-      if (!cardPresent) {
+    function onStatus(isCardPresent: boolean): void {
+      if (!isCardPresent) {
         present.delete(reader.name);
         return;
       }

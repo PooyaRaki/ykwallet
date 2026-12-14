@@ -66,7 +66,7 @@ function isForbidden(layer: string, path: string): boolean {
   if (target === layer) {
     return false;
   }
-  if (rankOf(target) >= rankOf(layer) || reachesIntoPrivateGroup(layer, target)) {
+  if (rankOf(target) >= rankOf(layer) || doesReachIntoPrivateGroup(layer, target)) {
     return true;
   }
   return !(OPEN_LAYERS.has(target) || layer === 'testing' || PUBLIC_FILE_PATTERN.test(path));
@@ -81,7 +81,7 @@ function isForbidden(layer: string, path: string): boolean {
  * @returns {boolean} `true` when the target sits under a private group the importer is not in; the test helpers are
  * exempt.
  */
-function reachesIntoPrivateGroup(layer: string, target: string): boolean {
+function doesReachIntoPrivateGroup(layer: string, target: string): boolean {
   return [...PRIVATE_GROUPS].some(
     (group) =>
       target.startsWith(`${group}/`) && layer !== group && !layer.startsWith(`${group}/`) && layer !== 'testing',

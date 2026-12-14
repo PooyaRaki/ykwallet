@@ -1,9 +1,9 @@
 import { painterFor } from '#src/core/terminal/painter.ts';
 import { sectionHeading } from '#src/core/terminal/layout.ts';
-import { askYesNo } from '#src/core/terminal/yes-no-prompt.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
 import { readVisibleLine } from '#src/core/terminal/tty-input.ts';
 import type { KeyOrigin } from '#src/modules/setup/setup.types.ts';
+import { isAnsweredYes } from '#src/core/terminal/yes-no-prompt.ts';
 import type { PromptIo } from '#src/core/terminal/terminal.types.ts';
 import { SETUP_MESSAGES } from '#src/modules/setup/setup.messages.ts';
 import { KEY_ORIGIN_ANSWERS } from '#src/modules/setup/setup.constants.ts';
@@ -64,7 +64,7 @@ export async function askKeyOrigin(io: PromptIo): Promise<KeyOrigin> {
  * @throws {InputCancelledError} On Ctrl+C or Ctrl+D.
  */
 export async function confirmNoBackup(io: PromptIo): Promise<void> {
-  if (!(await askYesNo(SETUP_MESSAGES.noBackupQuestion, false, io))) {
+  if (!(await isAnsweredYes(SETUP_MESSAGES.noBackupQuestion, false, io))) {
     throw new Error(SETUP_MESSAGES.aborted);
   }
 }

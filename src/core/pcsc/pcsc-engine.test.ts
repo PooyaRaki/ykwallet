@@ -22,14 +22,14 @@ import {
 /**
  * An engine over a fake library with one reader already announced and polled.
  *
- * @param {boolean} [present] - Whether a card is in the reader (default `true`).
+ * @param {boolean} [isPresent] - Whether a card is in the reader (default `true`).
  *
  * @returns {{ native: FakePcscNative; engine: PcscEngine; reader: string }} The fake, the engine and the reader name.
  */
-function engineWithReader(present?: boolean): { native: FakePcscNative; engine: PcscEngine; reader: string } {
+function engineWithReader(isPresent?: boolean): { native: FakePcscNative; engine: PcscEngine; reader: string } {
   const native = new FakePcscNative();
   const reader = fakeReaderName();
-  native.plugReader(reader, present ?? true);
+  native.plugReader(reader, isPresent ?? true);
   const engine = PcscEngine.open(native);
   engine.poll();
   return { native, engine, reader };

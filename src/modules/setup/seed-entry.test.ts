@@ -6,7 +6,7 @@ import { readSeedPhrase } from '#src/modules/setup/seed-entry.ts';
 import { SETUP_MESSAGES } from '#src/modules/setup/setup.messages.ts';
 import { InputCancelledError } from '#src/core/terminal/input-cancelled-error.ts';
 import { fakeSeedWord, fakeSeedPhrase, fakeInvalidSeedPhrase } from '#src/testing/faker.ts';
-import { allZeroed, failureOf, runPrompt, successOf, withAllocations } from '#src/testing/prompt-run.ts';
+import { failureOf, runPrompt, successOf, areAllZeroed, withAllocations } from '#src/testing/prompt-run.ts';
 
 /**
  * Turns a phrase into one typed entry per word.
@@ -92,7 +92,7 @@ describe('readSeedPhrase failures', () => {
 
     expect(failureOf(result)).toEqual(new Error(SETUP_MESSAGES.invalidSeedPhrase));
     expect(mnemonicRuns(result.screen, phrase, 2)).toEqual([]);
-    expect(allZeroed(buffers)).toBe(true);
+    expect(areAllZeroed(buffers)).toBe(true);
   });
 
   it('zeroes every entry when cancelled at word 12', async () => {
@@ -102,6 +102,6 @@ describe('readSeedPhrase failures', () => {
     );
 
     expect(failureOf(result)).toBeInstanceOf(InputCancelledError);
-    expect(allZeroed(buffers)).toBe(true);
+    expect(areAllZeroed(buffers)).toBe(true);
   });
 });

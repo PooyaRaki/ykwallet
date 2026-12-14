@@ -7,7 +7,7 @@ import { SETUP_MESSAGES } from '#src/modules/setup/setup.messages.ts';
 import { InputCancelledError } from '#src/core/terminal/input-cancelled-error.ts';
 import { DEFAULT_USER_PIN, DEFAULT_ADMIN_PIN } from '#src/core/openpgp/openpgp.constants.ts';
 import { readNewPin, readPinPlan, askPassphrase } from '#src/modules/setup/setup-secrets.ts';
-import { allZeroed, failureOf, runPrompt, successOf, withAllocations } from '#src/testing/prompt-run.ts';
+import { failureOf, runPrompt, successOf, areAllZeroed, withAllocations } from '#src/testing/prompt-run.ts';
 
 const noSettings: SettingsPlan = { enableKdf: false, setTouchFixed: false, setPinOnce: false };
 const kdfSettings: SettingsPlan = { ...noSettings, enableKdf: true };
@@ -35,7 +35,7 @@ describe('readNewPin', () => {
       runPrompt([`${pin}\r`, '\u0003'], (io) => readNewPin('admin', io)),
     );
     expect(failureOf(result)).toBeInstanceOf(InputCancelledError);
-    expect(allZeroed(buffers)).toBe(true);
+    expect(areAllZeroed(buffers)).toBe(true);
   });
 
   it('cancels on Ctrl+C at the first prompt', async () => {
@@ -54,7 +54,7 @@ describe('readNewPin refusals', () => {
     const error = asError(failureOf(result));
     expect(error.message).toBe('The two entries do not match');
     expect(error.message + result.screen).not.toContain(first);
-    expect(allZeroed(buffers)).toBe(true);
+    expect(areAllZeroed(buffers)).toBe(true);
   });
 
   it.each([
@@ -66,7 +66,7 @@ describe('readNewPin refusals', () => {
       runPrompt([`${pin}\r`, `${pin}\r`], (io) => readNewPin(reference, io)),
     );
     expect(asError(failureOf(result)).message).toBe(message);
-    expect(allZeroed(buffers)).toBe(true);
+    expect(areAllZeroed(buffers)).toBe(true);
   });
 
   it('rejects a too long PIN while it is typed', async () => {
@@ -82,7 +82,7 @@ describe('readNewPin refusals', () => {
       runPrompt([`${defaultPin}\r`, `${defaultPin}\r`], (io) => readNewPin(reference, io)),
     );
     expect(asError(failureOf(result)).message).toBe(`The new ${reference} PIN must not be the factory default`);
-    expect(allZeroed(buffers)).toBe(true);
+    expect(areAllZeroed(buffers)).toBe(true);
   });
 });
 
@@ -165,7 +165,7 @@ describe('readPinPlan zeroing on failure', () => {
     expect(failureOf(result)).toBeInstanceOf(InputCancelledError);
     expect(result.screen).toContain('The new admin PIN must not be the factory default');
     expect(adminPin.every((byte) => byte === 0)).toBe(true);
-    expect(allZeroed(buffers)).toBe(true);
+    expect(areAllZeroed(buffers)).toBe(true);
   });
 
   it('zeroes the admin PIN and the new admin PIN when the user PIN step is cancelled', async () => {
@@ -176,7 +176,7 @@ describe('readPinPlan zeroing on failure', () => {
     );
     expect(failureOf(result)).toBeInstanceOf(InputCancelledError);
     expect(adminPin.every((byte) => byte === 0)).toBe(true);
-    expect(allZeroed(buffers)).toBe(true);
+    expect(areAllZeroed(buffers)).toBe(true);
   });
 });
 
@@ -215,7 +215,7 @@ describe('askPassphrase', () => {
     );
     expect(failureOf(result)).toBeInstanceOf(InputCancelledError);
     expect(result.screen).toContain('The two entries do not match');
-    expect(allZeroed(buffers)).toBe(true);
+    expect(areAllZeroed(buffers)).toBe(true);
   });
 });
 
@@ -227,7 +227,7 @@ describe('askPassphrase refusals', () => {
     );
     expect(failureOf(result)).toBeInstanceOf(InputCancelledError);
     expect(result.screen).toContain('printable ASCII');
-    expect(allZeroed(buffers)).toBe(true);
+    expect(areAllZeroed(buffers)).toBe(true);
   });
 
   it('refuses an empty passphrase', async () => {

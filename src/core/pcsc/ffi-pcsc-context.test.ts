@@ -51,7 +51,7 @@ describe('FfiPcscContext readers', () => {
     const { port, readers } = contextWithReaders(1);
     const [reader] = readers;
     const statuses: boolean[] = [];
-    reader?.on('status', (cardPresent: boolean) => statuses.push(cardPresent));
+    reader?.on('status', (isCardPresent: boolean) => statuses.push(isCardPresent));
     port.deliver({ type: 'status', reader: reader?.name, state: SCARD_STATE_PRESENT });
     port.deliver({ type: 'status', reader: reader?.name, state: 0 });
     expect(statuses).toEqual([true, false]);

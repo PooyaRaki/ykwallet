@@ -35,15 +35,15 @@ function readUnsigned(buffer: Buffer, offset: number, byteCount: number): number
 function readBerTag(buffer: Buffer, offset: number): BerTag {
   let tag = readByte(buffer, offset);
   let nextOffset = offset + 1;
-  let continues = (tag & BER.TAG_NUMBER_MASK) === BER.TAG_NUMBER_MASK;
-  while (continues) {
+  let hasMoreTagBytes = (tag & BER.TAG_NUMBER_MASK) === BER.TAG_NUMBER_MASK;
+  while (hasMoreTagBytes) {
     if (nextOffset - offset >= BER.MAX_TAG_BYTES) {
       throw new Error(APDU_MESSAGES.tagTooLong);
     }
     const tagByte = readByte(buffer, nextOffset);
     tag = (tag << BITS_PER_BYTE) | tagByte;
     nextOffset += 1;
-    continues = (tagByte & BER.MORE_TAG_BYTES) !== 0;
+    hasMoreTagBytes = (tagByte & BER.MORE_TAG_BYTES) !== 0;
   }
   return { tag, lengthOffset: nextOffset };
 }

@@ -73,7 +73,7 @@ export class RawTerminal {
    * @param {TextOutput} output - Where the prompt and the closing newline are written.
    * @param {string} prompt - The prompt text.
    * @param {ByteHandler} onByte - Called for each byte typed; returns `true` when the answer is complete.
-   * @param {ReadOptions} [options] - Whether to keep type-ahead (default: discard it).
+   * @param {ReadOptions} [options] - Whether to shouldKeep type-ahead (default: discard it).
    *
    * @throws {Error} If the terminal is closed (before or during the drain), another prompt is active, stdin ends or fails
    * ("Terminal input closed"), or whatever the handler throws.
@@ -88,8 +88,8 @@ export class RawTerminal {
     this.assertInputOpen();
     this.state = 'reading';
     try {
-      const keep = options?.keepTypeAhead === true;
-      if (!keep) {
+      const shouldKeep = options?.keepTypeAhead === true;
+      if (!shouldKeep) {
         this.dropPending();
         await new Promise((wake) => setTimeout(wake, this.options.drainMs ?? TYPE_AHEAD_DRAIN_MS));
       }
@@ -104,7 +104,7 @@ export class RawTerminal {
           const end = chunk.findIndex((byte) => onByte(byte));
           if (end !== -1) {
             this.handler = undefined;
-            if (keep) {
+            if (shouldKeep) {
               this.keepRest(chunk.subarray(end + 1));
             }
             resolve();
@@ -116,7 +116,7 @@ export class RawTerminal {
       };
       this.failPrompt = reject;
       output.write(prompt);
-      if (keep) {
+      if (shouldKeep) {
         this.feedPending();
       }
       try {

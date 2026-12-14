@@ -63,7 +63,7 @@ function readInteger(buffer: Buffer, type: FfiIntegerType, offset: number): numb
  *
  * @returns {boolean} True when they match.
  */
-function matches(argument: FfiArgument, type: string): boolean {
+function doesMatch(argument: FfiArgument, type: string): boolean {
   if (type === 'buffer') {
     return Buffer.isBuffer(argument);
   }
@@ -140,8 +140,8 @@ export class FakeFfiLibrary implements FfiLibrary {
    */
   constructor(abi: PcscAbi) {
     this.abi = abi;
-    const signed = abi.handleType.startsWith('int');
-    const bits = BigInt(integerWidth(abi.handleType) * 8 - (signed ? 1 : 0));
+    const isSigned = abi.handleType.startsWith('int');
+    const bits = BigInt(integerWidth(abi.handleType) * 8 - (isSigned ? 1 : 0));
     this.context = faker.number.bigInt({ min: 1n, max: 2n ** bits - 1n });
     this.card = faker.number.bigInt({ min: 1n, max: 2n ** bits - 1n });
   }
@@ -163,10 +163,10 @@ export class FakeFfiLibrary implements FfiLibrary {
    * Plugs in a reader.
    *
    * @param {string} name - The reader name.
-   * @param {boolean} present - Whether a card is in it.
+   * @param {boolean} isPresent - Whether a card is in it.
    */
-  plugReader(name: string, present: boolean): void {
-    this.states.set(name, present ? SCARD_STATE_PRESENT : SCARD_STATE_EMPTY);
+  plugReader(name: string, isPresent: boolean): void {
+    this.states.set(name, isPresent ? SCARD_STATE_PRESENT : SCARD_STATE_EMPTY);
   }
 
   /**
@@ -212,7 +212,7 @@ export class FakeFfiLibrary implements FfiLibrary {
     return (...args: FfiArgument[]): number | bigint => {
       if (
         args.length !== signature.arguments.length ||
-        args.some((arg, i) => !matches(arg, signature.arguments[i] ?? ''))
+        args.some((arg, i) => !doesMatch(arg, signature.arguments[i] ?? ''))
       ) {
         throw new Error(`${name}: arguments do not match the signature`);
       }
@@ -289,16 +289,16 @@ export class FakeFfiLibrary implements FfiLibrary {
 
   /**
    * Fills in the event state of each entry. A reader queried as unaware gets its state without `CHANGED`, as some
-   * libraries do; a reader whose state differs gets it with `CHANGED`.
+   * libraries do; a reader whose state doesDiffer gets it with `CHANGED`.
    *
    * @param {Buffer} states - The `SCARD_READERSTATE` array.
    * @param {number} count - How many entries it holds.
    *
-   * @returns {number} `SCARD_E_TIMEOUT` when nothing changed, else success.
+   * @returns {number} `SCARD_E_TIMEOUT` when nothing hasChanged, else success.
    */
   private statusChange(states: Buffer, count: number): number {
     const { size, currentStateOffset, eventStateOffset } = this.abi.readerState;
-    let changed = false;
+    let hasChanged = false;
     for (let index = 0; index < count; index += 1) {
       const name =
         this.pointers
@@ -307,12 +307,12 @@ export class FakeFfiLibrary implements FfiLibrary {
           .replace(TRAILING_NUL, '') ?? '';
       const current = readInteger(states, this.abi.dwordType, index * size + currentStateOffset);
       const state = this.states.get(name) ?? SCARD_STATE_EMPTY;
-      const differs = current !== SCARD_STATE_UNAWARE && state !== (current & ~SCARD_STATE_CHANGED);
-      changed ||= differs || current === SCARD_STATE_UNAWARE;
-      const event = differs ? state | SCARD_STATE_CHANGED : state;
+      const doesDiffer = current !== SCARD_STATE_UNAWARE && state !== (current & ~SCARD_STATE_CHANGED);
+      hasChanged ||= doesDiffer || current === SCARD_STATE_UNAWARE;
+      const event = doesDiffer ? state | SCARD_STATE_CHANGED : state;
       writeInteger(states, this.abi.dwordType, BigInt(event), index * size + eventStateOffset);
     }
-    return changed ? SCARD_S_SUCCESS : SCARD_E_TIMEOUT;
+    return hasChanged ? SCARD_S_SUCCESS : SCARD_E_TIMEOUT;
   }
 
   /**

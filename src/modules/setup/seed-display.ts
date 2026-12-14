@@ -37,10 +37,10 @@ function askDone(io: PromptIo): Promise<string> {
  * @throws {Error} If the terminal input closes.
  */
 async function waitForDone(io: PromptIo): Promise<void> {
-  let confirmed = false;
-  while (!confirmed) {
+  let isConfirmed = false;
+  while (!isConfirmed) {
     try {
-      confirmed = (await askDone(io)) === SETUP_MESSAGES.seedDoneAnswer;
+      isConfirmed = (await askDone(io)) === SETUP_MESSAGES.seedDoneAnswer;
     } catch (error) {
       if (!(error instanceof InvalidAnswerError)) {
         throw error;

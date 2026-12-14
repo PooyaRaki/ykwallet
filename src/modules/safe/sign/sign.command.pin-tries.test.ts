@@ -7,8 +7,8 @@ import { transactionJson } from '#src/testing/safe-tx-fixture.ts';
 import type { SafeTxFixture } from '#src/testing/testing.types.ts';
 import { errorLine, visiblePrompt } from '#src/testing/screen-text.ts';
 import { YUBIKEY_MESSAGES } from '#src/core/yubikey/yubikey.messages.ts';
-import { runSign, signerOf, allResetAndReleased } from '#src/testing/sign-run.ts';
 import { fakePin, fakeReaderName, fakeSafeTxFixture } from '#src/testing/faker.ts';
+import { runSign, signerOf, areAllResetAndReleased } from '#src/testing/sign-run.ts';
 import { parseSigningRequest } from '#src/modules/safe/sign/safe/safe-transaction.ts';
 
 const fixture: SafeTxFixture = fakeSafeTxFixture();
@@ -47,7 +47,7 @@ describe('runSignCommand PIN tries', () => {
       expect(stderr).not.toContain('Safe transaction to sign');
       expect(stderr).not.toContain('Type "sign"');
       expect(card.headers).not.toContain('00200081');
-      expect(allResetAndReleased([reader], contexts)).toBe(true);
+      expect(areAllResetAndReleased([reader], contexts)).toBe(true);
       expect(stdout).toBe('');
     },
   );

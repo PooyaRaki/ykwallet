@@ -87,7 +87,7 @@ export function policyRefusal(info: CardInfo, oldFirmware: OldFirmwareRule): str
   if (violations.length === 0) {
     return undefined;
   }
-  const onlyFirmware = firmware !== undefined && settings.length === 0;
-  const hint = onlyFirmware && oldFirmware === 'overridable' ? CARD_MESSAGES.oldFirmwareOverrideHint : '';
+  const isFirmwareOnly = firmware !== undefined && settings.length === 0;
+  const hint = isFirmwareOnly && oldFirmware === 'overridable' ? CARD_MESSAGES.oldFirmwareOverrideHint : '';
   return `${CARD_MESSAGES.policyRefused(violations.join('; '))}${hint}`;
 }

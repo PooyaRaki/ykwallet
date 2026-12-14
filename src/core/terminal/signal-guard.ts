@@ -41,8 +41,8 @@ export function installSignalHandlers(
   timeoutMs: number = SIGNAL_CLOSE_TIMEOUT_MS,
 ): SignalHandlers {
   let closeSession: (() => Promise<void>) | undefined;
-  let closing = false;
-  let deferring = false;
+  let isClosing = false;
+  let isDeferring = false;
   let pendingCode: number | undefined;
 
   /**
@@ -65,11 +65,11 @@ export function installSignalHandlers(
    * @param {number} code - The exit code of the signal being handled.
    */
   function handleSignal(code: number): void {
-    if (closeSession === undefined || closing) {
+    if (closeSession === undefined || isClosing) {
       exit(code);
       return;
     }
-    closing = true;
+    isClosing = true;
     closeWithin(closeSession, timeoutMs).then(
       () => exit(code),
       () => exit(code),
@@ -77,9 +77,9 @@ export function installSignalHandlers(
   }
 
   const handlers = [...EXIT_CODE_BY_SIGNAL].map(([signal, code]) => {
-    /** Handles the signal now, or remembers it (first one wins) while a critical write is deferring signals. */
+    /** Handles the signal now, or remembers it (first one wins) while a critical write is isDeferring signals. */
     function onSignal(): void {
-      if (!deferring) {
+      if (!isDeferring) {
         handleSignal(code);
       } else if (pendingCode === undefined) {
         pendingCode = code;
@@ -107,11 +107,11 @@ export function installSignalHandlers(
      * @throws {unknown} What `work` threw, when no signal is pending.
      */
     deferWhile: async <T>(work: () => Promise<T>): Promise<T> => {
-      deferring = true;
+      isDeferring = true;
       try {
         return await work();
       } finally {
-        deferring = false;
+        isDeferring = false;
         if (pendingCode !== undefined) {
           handleSignal(pendingCode);
           pendingCode = undefined;

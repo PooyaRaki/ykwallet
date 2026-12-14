@@ -3,7 +3,7 @@ import { asError } from '#src/testing/as-error.ts';
 import { derivePrivateKey } from '#src/core/crypto/bip32.ts';
 import { fakeBytes, fakeScalar } from '#src/testing/faker.ts';
 import type { HmacSha512 } from '#src/core/crypto/crypto.types.ts';
-import { allZeroed, withAllocations } from '#src/testing/prompt-run.ts';
+import { areAllZeroed, withAllocations } from '#src/testing/prompt-run.ts';
 import { SECP256K1_N, DERIVATION_PATH } from '#src/core/crypto/crypto.constants.ts';
 
 const INVALID_KEY = 'The derived key is not a valid secp256k1 key; run setup again';
@@ -74,7 +74,7 @@ describe('derivePrivateKey on an invalid key', () => {
     const { error, buffers } = await failedDerivation([digest]);
 
     expect(error.message).toBe(INVALID_KEY);
-    expect(allZeroed(buffers)).toBe(true);
+    expect(areAllZeroed(buffers)).toBe(true);
     expect(digest.every((byte) => byte === 0)).toBe(true);
   });
 
@@ -85,7 +85,7 @@ describe('derivePrivateKey on an invalid key', () => {
     const { error, buffers } = await failedDerivation([master, tweak]);
 
     expect(error.message).toBe(INVALID_KEY);
-    expect(allZeroed(buffers)).toBe(true);
+    expect(areAllZeroed(buffers)).toBe(true);
   });
 
   it('refuses a child key that sums to zero, and zeroes every buffer it made', async () => {
@@ -96,6 +96,6 @@ describe('derivePrivateKey on an invalid key', () => {
     const { error, buffers } = await failedDerivation([master, tweak]);
 
     expect(error.message).toBe(INVALID_KEY);
-    expect(allZeroed(buffers)).toBe(true);
+    expect(areAllZeroed(buffers)).toBe(true);
   });
 });

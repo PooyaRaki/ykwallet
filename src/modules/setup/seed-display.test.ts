@@ -50,7 +50,7 @@ function cellColumns(screen: string): number[][] {
  *
  * @returns {boolean} `true` when each byte of each chunk is 0.
  */
-function allZeroed(chunks: readonly Uint8Array[]): boolean {
+function areAllZeroed(chunks: readonly Uint8Array[]): boolean {
   return chunks.every((chunk) => chunk.every((byte) => byte === 0));
 }
 
@@ -87,7 +87,7 @@ describe('showSeed bytes', () => {
     const result = await runPrompt(['done\r'], (io) => showSeed(words, io));
 
     expect(result.screenBytes).toHaveLength(1);
-    expect(allZeroed(result.screenBytes)).toBe(true);
+    expect(areAllZeroed(result.screenBytes)).toBe(true);
   });
 
   it('leaves the words for the caller to zero', async () => {
@@ -121,7 +121,7 @@ describe('showSeed failures', () => {
     const result = await runPrompt(['\u0003'], (io) => showSeed(words, io));
     expect(failureOf(result)).toBeInstanceOf(InputCancelledError);
     expect(result.screen).toEndWith(CLEAR_SCREEN);
-    expect(allZeroed(result.screenBytes)).toBe(true);
+    expect(areAllZeroed(result.screenBytes)).toBe(true);
   });
 
   it('fails, and still clears the screen and zeroes the words, when stdin ends at the prompt', async () => {
@@ -132,7 +132,7 @@ describe('showSeed failures', () => {
     expect(settled.status).toBe('rejected');
     expect(settled.status === 'rejected' ? asError(settled.reason).message : '').toBe('Terminal input closed');
     expect(terminal.screen.text).toEndWith(CLEAR_SCREEN);
-    expect(allZeroed(terminal.screen.byteChunks)).toBe(true);
+    expect(areAllZeroed(terminal.screen.byteChunks)).toBe(true);
   });
 
   it('shows nothing when a word index is outside the wordlist, and still clears the screen', async () => {

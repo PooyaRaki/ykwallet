@@ -7,8 +7,8 @@ import { runAddress } from '#src/testing/address-run.ts';
 import { FakeSignals } from '#src/testing/fake-signals.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import { derivePinVerifier } from '#src/core/openpgp/kdf.ts';
-import { allResetAndReleased } from '#src/testing/sign-run.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
+import { areAllResetAndReleased } from '#src/testing/sign-run.ts';
 import { ROUTER_MESSAGES } from '#src/core/router/router.messages.ts';
 import { ADDRESS_PATH } from '#src/modules/address/address.constants.ts';
 import { YUBIKEY_MESSAGES } from '#src/core/yubikey/yubikey.messages.ts';
@@ -64,7 +64,7 @@ describe('runAddressCommand', () => {
     expect(card.headers).toEqual([...discoveryHeaders, ...discoveryHeaders, '00200081', '002A9E9A']);
     expect(terminal.rawModes).toEqual([true, false]);
     expect(signals.handlerCount()).toBe(0);
-    expect(allResetAndReleased([reader], contexts)).toBe(true);
+    expect(areAllResetAndReleased([reader], contexts)).toBe(true);
   });
 
   it('refuses any argument before touching a card or the terminal', async () => {
@@ -96,7 +96,7 @@ describe('runAddressCommand refusals', () => {
     expect(stdout).toBe('');
     expect(stderr).toEndWith('Error: Signature does not recover to the YubiKey address\n');
     expect(stderr).not.toContain(ADDRESS_MESSAGES.proven);
-    expect(allResetAndReleased([reader], contexts)).toBe(true);
+    expect(areAllResetAndReleased([reader], contexts)).toBe(true);
   });
 
   it('prints no address and does not sign when the card refuses the PIN', async () => {
@@ -147,7 +147,7 @@ describe('runAddressCommand card policy', () => {
     expect(stdout).toBe('');
     expect(stderr).toEndWith(`Error: ${YUBIKEY_MESSAGES.keyChanged(readerName)}\n`);
     expect(stderr).not.toContain('YubiKey user PIN');
-    expect(allResetAndReleased([original, swapped], contexts)).toBe(true);
+    expect(areAllResetAndReleased([original, swapped], contexts)).toBe(true);
   });
 });
 
@@ -171,7 +171,7 @@ describe('runAddressCommand signals', () => {
     expect(signals.raised).toEqual(['SIGINT']);
     expect(signals.exitCodes).toEqual([130]);
     expect(session.disconnectCount).toBe(1);
-    expect(allResetAndReleased([discovery, session], contexts)).toBe(true);
+    expect(areAllResetAndReleased([discovery, session], contexts)).toBe(true);
     expect(terminal.rawModes).toEqual([true, false]);
     expect(stdout).toBe('');
   });

@@ -53,14 +53,14 @@ describe('withRawTerminal', () => {
   it('fails before the body runs when stdin is not a terminal', async () => {
     const terminal = new FakeTerminal(false);
     const signals = new FakeSignals();
-    let ran = false;
+    let hasRun = false;
     await expect(
       withRawTerminal({ terminal, signals }, () => {
-        ran = true;
+        hasRun = true;
         return Promise.resolve();
       }),
     ).rejects.toThrow();
-    expect([ran, terminal.rawModes, signals.handlerCount()]).toEqual([false, [], 0]);
+    expect([hasRun, terminal.rawModes, signals.handlerCount()]).toEqual([false, [], 0]);
   });
 });
 

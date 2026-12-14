@@ -33,12 +33,12 @@ export class FakeTerminal extends EventEmitter implements TerminalInput {
   }
 
   /**
-   * Records a raw-mode switch.
+   * Records a raw-isRaw switch.
    *
-   * @param {boolean} mode - `true` to enter raw mode.
+   * @param {boolean} isRaw - `true` to enter raw isRaw.
    */
-  setRawMode(mode: boolean): void {
-    this.rawModes.push(mode);
+  setRawMode(isRaw: boolean): void {
+    this.rawModes.push(isRaw);
   }
 
   /** Records a resume. */

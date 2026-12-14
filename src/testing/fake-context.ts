@@ -13,14 +13,14 @@ export class FakeContext extends EventEmitter implements PcscContext {
   }
 
   /**
-   * Announces a reader, optionally with a card present right away.
+   * Announces a reader, optionally with a card isPresent right away.
    *
    * @param {FakeReader} reader - The reader to announce.
-   * @param {boolean} [present] - Whether a card is inserted at once (default `true`).
+   * @param {boolean} [isPresent] - Whether a card is inserted at once (default `true`).
    */
-  attach(reader: FakeReader, present?: boolean): void {
+  attach(reader: FakeReader, isPresent?: boolean): void {
     this.emit('reader', reader);
-    if (present ?? true) {
+    if (isPresent ?? true) {
       reader.setCardPresent(true);
     }
   }

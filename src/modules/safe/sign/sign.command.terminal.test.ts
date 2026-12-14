@@ -7,8 +7,8 @@ import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import { derivePinVerifier } from '#src/core/openpgp/kdf.ts';
 import { transactionJson } from '#src/testing/safe-tx-fixture.ts';
 import type { SafeTxFixture } from '#src/testing/testing.types.ts';
-import { runSign, signerOf, allResetAndReleased } from '#src/testing/sign-run.ts';
 import { fakePin, fakeReaderName, fakeSafeTxFixture } from '#src/testing/faker.ts';
+import { runSign, signerOf, areAllResetAndReleased } from '#src/testing/sign-run.ts';
 import { parseSigningRequest } from '#src/modules/safe/sign/safe/safe-transaction.ts';
 
 const fixture: SafeTxFixture = fakeSafeTxFixture();
@@ -60,7 +60,7 @@ describe('runSignCommand signals', () => {
     expect(rawModesAtExit).toEqual([true, false]);
     expect(signals.exitCodes).toEqual([code]);
     expect(session.disconnectCount).toBe(1);
-    expect(allResetAndReleased([discovery, session], contexts)).toBe(true);
+    expect(areAllResetAndReleased([discovery, session], contexts)).toBe(true);
     expect(signals.handlerCount()).toBe(0);
     expect(stdout).toBe('');
   });
@@ -145,7 +145,7 @@ describe('runSignCommand terminal input', () => {
     expect(signals.raised).toEqual(['SIGINT']);
     expect(signals.exitCodes).toEqual([130]);
     expect(session.disconnectCount).toBe(1);
-    expect(allResetAndReleased([discovery, session], contexts)).toBe(true);
+    expect(areAllResetAndReleased([discovery, session], contexts)).toBe(true);
     expect(terminal.rawModes).toEqual([true, false]);
     expect(stdout).toBe('');
   });
@@ -170,7 +170,7 @@ describe('runSignCommand end of terminal input', () => {
       expect(stderr).toEndWith('Error: Terminal input closed\n');
       expect(card.verifiedPins).toEqual([]);
       expect(session.disconnectCount).toBe(1);
-      expect(allResetAndReleased([discovery, session], contexts)).toBe(true);
+      expect(areAllResetAndReleased([discovery, session], contexts)).toBe(true);
       expect(terminal.rawModes).toEqual([true, false]);
       expect(stdout).toBe('');
     },
