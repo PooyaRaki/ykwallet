@@ -1,18 +1,23 @@
 name: Trivy vulnerability scan
-description: Scan the repository filesystem for high severity vulnerabilities.
+description: Scan the repository filesystem for known vulnerabilities, of any severity.
 
 runs:
   using: composite
   steps:
+    # `version` pins the Trivy binary the action downloads; the action's SHA alone does not. `cache: false` downloads
+    # a fresh vulnerability database each run instead of restoring one another run saved.
     - name: Run Trivy vulnerability scanner
       uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
       with:
-        scan-type: "fs"
-        scan-ref: "."
-        format: "table"
+        version: v0.77.0
+        cache: "false"
+        scan-type: fs
+        scan-ref: .
+        format: table
         exit-code: "1"
-        ignore-unfixed: true
-        vuln-type: "os,library"
-        severity: "CRITICAL,HIGH"
+        ignore-unfixed: false
+        vuln-type: os,library
+        scanners: vuln,secret
+        severity: UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL
       env:
         TRIVY_INCLUDE_DEV_DEPS: true
