@@ -16,7 +16,17 @@ ykwallet mode online     # allows the Safe services
 ykwallet mode offline    # back to no network at all
 ```
 
-In offline mode, everything that needs a Safe service is refused with an error that names `ykwallet mode online`.
+Some commands run in one mode only, and are refused in the other with an error that names the command that switches:
+
+| Command               | Runs in                                                                     |
+| --------------------- | --------------------------------------------------------------------------- |
+| `ykwallet setup`      | Offline mode only: the seed phrase never meets a machine set to go online   |
+| `ykwallet safe fetch` | Online mode only                                                            |
+| `ykwallet safe push`  | Online mode only                                                            |
+| everything else       | Both modes; `ykwallet safe sign` needs online mode only to use the services |
+
+The check is the mode in the configuration file, made once by the CLI before any of these commands runs; it does not
+probe the network. `--help` works in either mode.
 
 ## The configuration file
 

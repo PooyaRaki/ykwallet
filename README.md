@@ -18,7 +18,7 @@ Signing is organized by what you sign, one command group each. The first group i
 
 | Command               | Does                                                                       |
 | --------------------- | -------------------------------------------------------------------------- |
-| `ykwallet setup`      | Creates or restores the key on a YubiKey and sets its PINs and policy      |
+| `ykwallet setup`      | Creates or restores the key on a YubiKey and sets its PINs (offline mode)  |
 | `ykwallet address`    | Proves the key with the user PIN, then prints its signer address           |
 | `ykwallet mode`       | Shows or switches between offline (the default) and online mode            |
 | `ykwallet safe sign`  | Signs a Safe transaction, given as JSON, built in the terminal, or fetched |

@@ -11,7 +11,7 @@ src/
   main.ts            reads the process and runs the app (Nest's main.ts)
   app.module.ts      builds every module and wires them; no logic of its own (Nest's AppModule)
   app.route.ts       registers each feature module's route at the top level (Nest's RouterModule)
-  cli/               the router: an old Node.js refused, then the words walked down the route tree
+  cli/               the router: an old Node.js refused, the words walked down the route tree, the mode guard
   modules/           the commands; they never import each other
     setup/           ykwallet setup: prompts, seed phrase entry and display, card writer, card reset, the check after
     mode/            ykwallet mode: shows or switches between offline and online mode
@@ -35,7 +35,8 @@ src/
     pcsc/            module: the system PC/SC library through node:ffi, run by a worker thread behind an adapter
     terminal/        library: raw mode, prompts and forms, styling, signals, failure reporting, the command runner
     config/          module: the configuration file (~/.config/ykwallet/config.json): the mode and the services
-  shared/            plain helpers: async, encoding, HTTP types, i18n, printable text, validation, sealed secrets, versions
+  shared/            plain helpers: async, connectivity mode, encoding, HTTP types, i18n, printable text, validation,
+                     sealed secrets, versions
   testing/           fakes and fixtures for the tests; production code never imports it
 ```
 
@@ -91,6 +92,12 @@ runs only as the last word, straight after a valid path; anything typed before i
 reported as itself. An unknown word names itself and the `--help` of the level it was typed at. Every command reads
 its arguments with `readArguments`, which refuses repeated flags, `--`, grouped short flags and a flag missing its
 value, and validates them with one zod schema in its `<name>.schemas.ts`: nothing typed is ignored.
+
+A command that runs in one mode only says so on its route (`mode: MODE.OFFLINE` on `setup`, `MODE.ONLINE` on
+`safe fetch` and `safe push`). Before running it, the CLI checks its arguments, reads the mode from the configuration
+and refuses it in the other mode, naming `ykwallet mode` with the mode it needs
+([`cli/mode-guard.ts`](../src/cli/mode-guard.ts), a Nest guard reading route metadata). No command checks the mode
+itself; `safe sign` runs in both, and the Safe services library still refuses itself offline.
 
 ## Layers
 
