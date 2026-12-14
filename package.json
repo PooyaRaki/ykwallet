@@ -53,7 +53,7 @@
     "ci:biome": "biome ci --error-on-warnings .",
     "audit": "yarn npm audit --all --recursive --severity high",
     "format": "biome format --write .",
-    "check": "yarn dedupe --check && biome check --error-on-warnings . && tsc --noEmit && yarn coverage",
+    "check": "yarn dedupe --check && yarn constraints && biome check --error-on-warnings . && tsc --noEmit && yarn coverage",
     "fix": "biome check --write .",
     "test": "vitest run",
     "coverage": "vitest run --coverage"
@@ -76,7 +76,7 @@
     "vite": "8.4.0",
     "vitest": "5.1.2"
   },
-  "packageManager": "yarn@4.19.0",
+  "packageManager": "yarn@4.19.0+sha512.2cb9e5a36f7f11f2bc6ff444830d87368d419e0d83b6a0fb6077d3e6fed0f476c9514dff4ba4d84b049bd34ef32954e550f264ad2fbbfebcba6c89e869530bba",
   "resolutions": {
     "node-gyp/tar": "8.0.4"
   }
