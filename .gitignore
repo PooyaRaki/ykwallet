@@ -5,3 +5,4 @@ docs/superpowers/
 *.log
 .yarn/
 dist/
+.claude/skills/
