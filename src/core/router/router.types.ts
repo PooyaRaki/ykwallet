@@ -1,4 +1,5 @@
 import type { parseArgs } from 'node:util';
+import type { ConnectivityMode } from '#src/shared/connectivity/connectivity.types.ts';
 
 /** Runs a command with the arguments typed after its path, and resolves its exit code. */
 export type CommandHandler = (args: readonly string[]) => Promise<number>;
@@ -16,6 +17,11 @@ export interface CommandRoute {
   readonly summary: string;
   /** The full help, for `<path> --help`; left out only by the help route itself. */
   readonly help?: string;
+  /**
+   * The only mode the command runs in; left out when it runs in both. The CLI refuses it in the other mode before it
+   * runs, naming the command that switches, so no command checks the mode itself.
+   */
+  readonly mode?: ConnectivityMode;
   /**
    * Validates the arguments after the path without running the command. The CLI never checks the help route: help
    * runs only as the last word, so its check is only a guard that refuses any word.

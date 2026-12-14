@@ -2,6 +2,7 @@ import type { AppRuntime } from '#src/app.types.ts';
 import { FakeHttp } from '#src/testing/fake-http.ts';
 import { createAppModule } from '#src/app.module.ts';
 import { expect, describe, test as it } from 'vitest';
+import { CLI_MESSAGES } from '#src/cli/cli.messages.ts';
 import { errorLine } from '#src/testing/screen-text.ts';
 import { FakeOutput } from '#src/testing/fake-output.ts';
 import { fakeConfig } from '#src/testing/fake-config.ts';
@@ -16,10 +17,20 @@ import { ROUTER_MESSAGES } from '#src/core/router/router.messages.ts';
 import { SETUP_MESSAGES } from '#src/modules/setup/setup.messages.ts';
 import { PUSH_MESSAGES } from '#src/modules/safe/push/push.messages.ts';
 import { SIGN_MESSAGES } from '#src/modules/safe/sign/sign.messages.ts';
+import { SAFE_API_MESSAGES } from '#src/modules/safe/api/api.messages.ts';
 import { FETCH_MESSAGES } from '#src/modules/safe/fetch/fetch.messages.ts';
 import { ADDRESS_MESSAGES } from '#src/modules/address/address.messages.ts';
 import { VERSION_MESSAGES } from '#src/modules/version/version.messages.ts';
-import { fakeFlag, fakeBytes, fakeVersion, fakeTimestamp, fakePackageJson } from '#src/testing/faker.ts';
+import {
+  fakeFlag,
+  fakeHash,
+  fakeBytes,
+  fakeChainId,
+  fakeVersion,
+  fakeTimestamp,
+  fakePackageJson,
+  fakeOwnerSignature,
+} from '#src/testing/faker.ts';
 
 /** A command path from before `safe`, or the old `help` command, as help text might still name them. */
 const OLD_PATH = /ykwallet (?:fetch|sign|push|help)\b/u;
@@ -116,6 +127,39 @@ describe('createAppModule routing', () => {
     expect(await createAppModule(runtime).run(args)).toBe(1);
     expect(runtime.stderr.text).toBe(errorLine(message));
     expect(runtime.stdout.text).toBe('');
+  });
+});
+
+describe('createAppModule mode', () => {
+  it.each([
+    [['safe', 'fetch', fakeHash(), '--chain-id', String(fakeChainId())], CLI_MESSAGES.onlineOnly(['safe', 'fetch'])],
+    [['safe', 'push', fakeHash(), fakeOwnerSignature()], CLI_MESSAGES.onlineOnly(['safe', 'push'])],
+  ])('refuses %j offline before anything is sent', async (args, message) => {
+    const runtime = fakeRuntime();
+    expect(await createAppModule(runtime).run(args)).toBe(1);
+    expect(runtime.stderr.text).toBe(errorLine(message));
+  });
+
+  it('routes fetch and push online to their modules, which ask for their services', async () => {
+    const chainId = fakeChainId();
+    const runtime = {
+      ...fakeRuntime(),
+      terminal: new FakeTerminal(false),
+      configSources: fakeConfig({ config: { mode: 'online' } }).sources,
+    };
+    const app = createAppModule(runtime);
+    expect(await app.run(['safe', 'fetch', fakeHash(), '--chain-id', String(chainId)])).toBe(1);
+    expect(await app.run(['safe', 'push', fakeHash(), fakeOwnerSignature()])).toBe(1);
+    const lines = [SAFE_API_MESSAGES.noTxService(chainId), SAFE_API_MESSAGES.noQueueService];
+    expect(runtime.stderr.text).toBe(lines.map(errorLine).join(''));
+  });
+
+  it('refuses setup online, and still shows its help', async () => {
+    const runtime = { ...fakeRuntime(), configSources: fakeConfig({ config: { mode: 'online' } }).sources };
+    expect(await createAppModule(runtime).run(['setup'])).toBe(1);
+    expect(runtime.stderr.text).toBe(errorLine(CLI_MESSAGES.offlineOnly(['setup'])));
+    expect(await createAppModule(runtime).run(['setup', '--help'])).toBe(0);
+    expect(runtime.stdout.text).toBe(`${SETUP_MESSAGES.help}\n`);
   });
 });
 

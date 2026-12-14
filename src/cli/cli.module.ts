@@ -7,20 +7,21 @@ import type { CliModule, CliModuleDependencies } from '#src/cli/cli.types.ts';
 
 /**
  * Builds the CLI module: the router over the route tree, behind the check that refuses a Node.js older than
- * `engines.node` before anything else runs.
+ * `engines.node` before anything else runs, and the check that refuses a command in the mode it does not run in.
  *
- * @param {CliModuleDependencies} deps - The `package.json`, the running Node.js, stderr and the top-level routes.
+ * @param {CliModuleDependencies} deps - The `package.json`, the running Node.js, stderr, the top-level routes and the
+ * configuration.
  *
  * @returns {CliModule} The command line, ready to run.
  * @throws {Error} If `package.json` has no `engines.node`, the Node.js version is malformed, or no route is the help
  * route.
  */
 export function createCliModule(deps: CliModuleDependencies): CliModule {
-  const { stderr, routes } = deps;
+  const { stderr, routes, config } = deps;
   const node = { current: versionSchema.parse(deps.nodeVersion), minimum: minimumNodeSchema.parse(deps.packageJson) };
   findHelpRoute(routes);
   return {
     run: async (args: readonly string[]): Promise<number> =>
-      refuseUnsupportedNode(node, stderr) ?? (await runCli({ args, stderr, routes })),
+      refuseUnsupportedNode(node, stderr) ?? (await runCli({ args, stderr, routes, config })),
   };
 }

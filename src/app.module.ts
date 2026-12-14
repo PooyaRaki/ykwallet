@@ -41,5 +41,6 @@ export function createAppModule(runtime: AppRuntime): CliModule {
     help,
     version: createVersionModule({ stdout, stderr, packageJson: runtime.packageJson }),
   });
-  return createCliModule({ packageJson: runtime.packageJson, nodeVersion: runtime.nodeVersion, stderr, routes });
+  const { packageJson, nodeVersion } = runtime;
+  return createCliModule({ packageJson, nodeVersion, stderr, routes, config });
 }

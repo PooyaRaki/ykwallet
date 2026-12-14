@@ -19,6 +19,8 @@ const EN = {
     'YubiKey itself) or restores one from its seed phrase, sets the PINs and the signing policy, and prints the\n' +
     'address. It writes to the card, and replaces a key already there only after you type overwrite.\n' +
     '\n' +
+    'Offline mode only (see ykwallet mode).\n' +
+    '\n' +
     'Options:\n' +
     '  -h, --help   Show this help',
   /** Refusal when stderr is redirected: prompts and the seed phrase would go to a file or pipe instead of the screen. */

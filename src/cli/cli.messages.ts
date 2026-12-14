@@ -7,6 +7,12 @@ const EN = {
   /** The running Node.js is older than the package supports; the running and the oldest supported versions follow. */
   nodeTooOld: (current: string, minimum: string): string =>
     `ykwallet needs Node.js ${minimum} or later, and this is Node.js ${current}. Install a newer Node.js and run it again.`,
+  /** A command that runs only online was run offline; the command's path follows. */
+  onlineOnly: (path: readonly string[]): string =>
+    `${['ykwallet', ...path].join(' ')} works only in online mode, and ykwallet is offline. Switch to online mode with: ykwallet mode online`,
+  /** A command that runs only offline was run online; the command's path follows. */
+  offlineOnly: (path: readonly string[]): string =>
+    `${['ykwallet', ...path].join(' ')} works only in offline mode, and ykwallet is online. Switch to offline mode with: ykwallet mode offline`,
 };
 
 /** The text of the `ykwallet` command itself, in the locale of the environment. */
