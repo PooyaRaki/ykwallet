@@ -53,7 +53,7 @@ describe('runSetupCommand', () => {
     expect(exitCode).toBe(0);
     const address = slotAddress(card);
     expect(stdout).toBe(`${address}\n`);
-    const backup = deriveSigningKey(wordIndices(seedOnScreen(stderr)), Buffer.from(passphrase), fakeBytes);
+    const backup = await deriveSigningKey(wordIndices(seedOnScreen(stderr)), Buffer.from(passphrase), fakeBytes);
     expect(address).toBe(addressOf(backup.publicKey));
     backup.key.destroy();
     expect(afterClear(stderr)).toContain(`${EMOJI.party} ${SETUP_MESSAGES.addressTitle}`);

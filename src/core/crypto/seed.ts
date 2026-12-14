@@ -1,7 +1,8 @@
 // Mnemonic to signing key with no string and no bigint holding a secret: the mnemonic and the passphrase stay in byte
 // buffers, PBKDF2 and the HMACs run in Node's OpenSSL (which clears its copies when it frees them), and every buffer
 // is zeroed as soon as it is used.
-import { pbkdf2Sync } from 'node:crypto';
+import { pbkdf2 } from 'node:crypto';
+import { promisify } from 'node:util';
 import { publicKeyOf } from '#src/core/crypto/secp256k1.ts';
 import { derivePrivateKey } from '#src/core/crypto/bip32.ts';
 import type { DerivedKey } from '#src/core/crypto/crypto.types.ts';
@@ -16,6 +17,15 @@ import {
   BIP39_SALT_PREFIX,
   BIP39_PBKDF2_ROUNDS,
 } from '#src/core/crypto/crypto.constants.ts';
+
+/** PBKDF2 on libuv's thread pool, so signals and the terminal stay responsive while it runs. */
+const pbkdf2Async: (
+  password: Buffer,
+  salt: Buffer,
+  iterations: number,
+  keyLength: number,
+  digest: string,
+) => Promise<Buffer> = promisify(pbkdf2);
 
 /**
  * Builds the BIP-39 PBKDF2 salt, `mnemonic` followed by the passphrase.
@@ -41,15 +51,15 @@ function passphraseSalt(passphrase: Buffer): Buffer {
  * @param {Uint16Array} words - Indices into the English wordlist; left unchanged, the caller zeroes them.
  * @param {Buffer} passphrase - Printable ASCII; left unchanged.
  *
- * @returns {Buffer} The seed; the caller zeroes it.
+ * @returns {Promise<Buffer>} The seed; the caller zeroes it.
  * @throws {Error} If the words are not a valid mnemonic, or the passphrase is not printable ASCII.
  */
-export function deriveBip39Seed(words: Uint16Array, passphrase: Buffer): Buffer {
+export async function deriveBip39Seed(words: Uint16Array, passphrase: Buffer): Promise<Buffer> {
   assertValidMnemonic(words);
   const salt = passphraseSalt(passphrase);
   const password = encodeMnemonic(words);
   try {
-    return pbkdf2Sync(password, salt, BIP39_PBKDF2_ROUNDS, BIP39_SEED_BYTES, 'sha512');
+    return await pbkdf2Async(password, salt, BIP39_PBKDF2_ROUNDS, BIP39_SEED_BYTES, 'sha512');
   } finally {
     password.fill(0);
     salt.fill(0);
@@ -63,11 +73,15 @@ export function deriveBip39Seed(words: Uint16Array, passphrase: Buffer): Buffer 
  * @param {Buffer} passphrase - Printable ASCII; left unchanged.
  * @param {RandomBytes} random - Source of the sealing key and nonce.
  *
- * @returns {DerivedKey} The sealed private key and its 65-byte uncompressed public key.
+ * @returns {Promise<DerivedKey>} The sealed private key and its 65-byte uncompressed public key.
  * @throws {Error} If the words are not a valid mnemonic, or the passphrase is not printable ASCII.
  */
-export function deriveSigningKey(words: Uint16Array, passphrase: Buffer, random: RandomBytes): DerivedKey {
-  const seed = deriveBip39Seed(words, passphrase);
+export async function deriveSigningKey(
+  words: Uint16Array,
+  passphrase: Buffer,
+  random: RandomBytes,
+): Promise<DerivedKey> {
+  const seed = await deriveBip39Seed(words, passphrase);
   let privateKey: Buffer | undefined;
   try {
     privateKey = derivePrivateKey(seed, DERIVATION_PATH);

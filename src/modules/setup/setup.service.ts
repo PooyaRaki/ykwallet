@@ -135,7 +135,7 @@ async function prepareSeedKey(context: SetupSessionContext): Promise<DerivedKey>
   try {
     passphrase = await askPassphrase('seed', io);
     words = createMnemonic(random);
-    derived = deriveSigningKey(words, passphrase, random);
+    derived = await deriveSigningKey(words, passphrase, random);
     passphrase?.fill(0);
     await showSeed(words, io);
     return derived;
@@ -165,7 +165,7 @@ async function prepareRestoredKey(context: SetupSessionContext): Promise<Derived
   try {
     words = await readSeedPhrase(io);
     passphrase = await askPassphrase('restore', io);
-    return deriveSigningKey(words, passphrase, random);
+    return await deriveSigningKey(words, passphrase, random);
   } finally {
     words?.fill(0);
     passphrase?.fill(0);

@@ -29,8 +29,8 @@ const SEED_VECTORS: readonly (readonly [string, string])[] = [
 ];
 
 describe('deriveBip39Seed', () => {
-  it.each(SEED_VECTORS)('derives the published seed of %s', (mnemonic, seed) => {
-    const derived = deriveBip39Seed(wordIndices(mnemonic), Buffer.from(VECTOR_PASSPHRASE, 'ascii'));
+  it.each(SEED_VECTORS)('derives the published seed of %s', async (mnemonic, seed) => {
+    const derived = await deriveBip39Seed(wordIndices(mnemonic), Buffer.from(VECTOR_PASSPHRASE, 'ascii'));
 
     expect(derived.toString('hex')).toBe(seed);
   });
@@ -38,43 +38,49 @@ describe('deriveBip39Seed', () => {
   it.each([
     ['a byte above ASCII', 0xc3],
     ['a control byte', 0x09],
-  ])('refuses a passphrase with %s, which BIP-39 normalisation could change', (_name, byte) => {
+  ])('refuses a passphrase with %s, which BIP-39 normalisation could change', async (_name, byte) => {
     const passphrase = Buffer.from(fakePassphrase(), 'ascii');
     passphrase[faker.number.int({ min: 0, max: passphrase.length - 1 })] = byte;
 
-    expect(() => deriveBip39Seed(createMnemonic(fakeBytes), passphrase)).toThrow(CRYPTO_MESSAGES.passphraseNotAscii);
+    await expect(deriveBip39Seed(createMnemonic(fakeBytes), passphrase)).rejects.toThrow(
+      CRYPTO_MESSAGES.passphraseNotAscii,
+    );
   });
 
-  it('leaves the passphrase for the caller to zero', () => {
+  it('leaves the passphrase for the caller to zero', async () => {
     const passphrase = Buffer.from(fakePassphrase(), 'ascii');
     const copy = Buffer.from(passphrase);
 
-    deriveBip39Seed(createMnemonic(fakeBytes), passphrase);
+    await deriveBip39Seed(createMnemonic(fakeBytes), passphrase);
 
     expect(passphrase).toEqual(copy);
   });
 });
 
 describe('deriveSigningKey', () => {
-  it('derives the published Hardhat address', () => {
-    const derived = deriveSigningKey(wordIndices(HARDHAT_MNEMONIC), Buffer.alloc(0), fakeBytes);
+  it('derives the published Hardhat address', async () => {
+    const derived = await deriveSigningKey(wordIndices(HARDHAT_MNEMONIC), Buffer.alloc(0), fakeBytes);
 
     expect(addressOf(derived.publicKey)).toBe(HARDHAT_ADDRESS);
   });
 
-  it.each([undefined, 1, 256])('applies a passphrase of length %p like viem does', (length) => {
+  it.each([undefined, 1, 256])('applies a passphrase of length %p like viem does', async (length) => {
     const words = createMnemonic(fakeBytes);
     const passphrase = fakePassphrase(length);
 
-    const withPassphrase = deriveSigningKey(words, Buffer.from(passphrase, 'ascii'), fakeBytes);
-    const without = deriveSigningKey(words, Buffer.alloc(0), fakeBytes);
+    const withPassphrase = await deriveSigningKey(words, Buffer.from(passphrase, 'ascii'), fakeBytes);
+    const without = await deriveSigningKey(words, Buffer.alloc(0), fakeBytes);
 
     expect(addressOf(withPassphrase.publicKey)).toBe(mnemonicToAccount(mnemonicText(words), { passphrase }).address);
     expect(withPassphrase.publicKey).not.toEqual(without.publicKey);
   });
 
-  it('seals the private key that belongs to the public key', () => {
-    const derived = deriveSigningKey(createMnemonic(fakeBytes), Buffer.from(fakePassphrase(), 'ascii'), fakeBytes);
+  it('seals the private key that belongs to the public key', async () => {
+    const derived = await deriveSigningKey(
+      createMnemonic(fakeBytes),
+      Buffer.from(fakePassphrase(), 'ascii'),
+      fakeBytes,
+    );
     const privateKey = Buffer.alloc(derived.key.length);
 
     derived.key.openInto(privateKey, 0);
@@ -86,21 +92,21 @@ describe('deriveSigningKey', () => {
     privateKey.fill(0);
   });
 
-  it('leaves the words for the caller to zero', () => {
+  it('leaves the words for the caller to zero', async () => {
     const words = createMnemonic(fakeBytes);
     const copy = Uint16Array.from(words);
 
-    deriveSigningKey(words, Buffer.from(fakePassphrase(), 'ascii'), fakeBytes);
+    await deriveSigningKey(words, Buffer.from(fakePassphrase(), 'ascii'), fakeBytes);
 
     expect(words).toEqual(copy);
   });
 
-  it('refuses words with a wrong checksum, without naming them', () => {
+  it('refuses words with a wrong checksum, without naming them', async () => {
     const words = createMnemonic(fakeBytes);
     const last = words.length - 1;
     words[last] = (words[last] ?? 0) ^ faker.number.int({ min: 1, max: 255 });
 
-    expect(() => deriveSigningKey(words, Buffer.from(fakePassphrase(), 'ascii'), fakeBytes)).toThrow(
+    await expect(deriveSigningKey(words, Buffer.from(fakePassphrase(), 'ascii'), fakeBytes)).rejects.toThrow(
       INVALID_MNEMONIC_ONLY,
     );
   });

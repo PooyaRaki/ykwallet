@@ -22,10 +22,10 @@ import {
  * @param {string} phrase - The words, separated by single spaces.
  * @param {string} passphrase - The passphrase.
  *
- * @returns {string} The checksummed address of the key at `m/44'/60'/0'/0/0`.
+ * @returns {Promise<string>} The checksummed address of the key at `m/44'/60'/0'/0/0`.
  */
-function restoredAddress(phrase: string, passphrase: string): string {
-  const derived = deriveSigningKey(wordIndices(phrase), Buffer.from(passphrase, 'ascii'), fakeBytes);
+async function restoredAddress(phrase: string, passphrase: string): Promise<string> {
+  const derived = await deriveSigningKey(wordIndices(phrase), Buffer.from(passphrase, 'ascii'), fakeBytes);
   derived.key.destroy();
   return addressOf(derived.publicKey);
 }
@@ -39,8 +39,8 @@ describe('runSetupCommand restoring a seed phrase', () => {
     const { exitCode, stdout, stderr } = await runSetup([], [[reader]], typed);
 
     expect(exitCode).toBe(0);
-    expect(stdout).toBe(`${restoredAddress(phrase, passphrase)}\n`);
-    expect(slotAddress(card)).toBe(restoredAddress(phrase, passphrase));
+    expect(stdout).toBe(`${await restoredAddress(phrase, passphrase)}\n`);
+    expect(slotAddress(card)).toBe(await restoredAddress(phrase, passphrase));
     expect(mnemonicRuns(`${stdout}${stderr}`, phrase, 2)).toEqual([]);
     expect(stderr).not.toContain(passphrase);
     expect(stderr).not.toContain(CLEAR_SCREEN);
@@ -73,7 +73,7 @@ describe('runSetupCommand restoring a seed phrase', () => {
     const { exitCode, stdout } = await runSetup([], [[reader]], [select, 'overwrite\r', ...rest]);
 
     expect(exitCode).toBe(0);
-    expect(stdout).toBe(`${restoredAddress(phrase, passphrase)}\n`);
-    expect(slotAddress(card)).toBe(restoredAddress(phrase, passphrase));
+    expect(stdout).toBe(`${await restoredAddress(phrase, passphrase)}\n`);
+    expect(slotAddress(card)).toBe(await restoredAddress(phrase, passphrase));
   });
 });
