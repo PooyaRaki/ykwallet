@@ -36,6 +36,12 @@ export interface ApduResponse {
   readonly sw2: number;
 }
 
+/** What an {@link ApduStatusError} is created with: the status word, and the error that caused it, if any. */
+export interface ApduStatusErrorOptions extends ErrorOptions {
+  /** The status word, SW1 ‖ SW2, as a 16-bit integer. */
+  readonly statusWord: number;
+}
+
 /** A decoded BER-TLV length field. */
 export interface BerLength {
   /** Number of bytes in the value. */

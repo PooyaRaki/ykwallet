@@ -1,8 +1,8 @@
 import { readByte } from '#src/shared/encoding/bytes.ts';
 import { toPaddedHex } from '#src/shared/encoding/hex.ts';
 import { APDU_MESSAGES } from '#src/core/apdu/apdu.messages.ts';
-import type { ApduResponse } from '#src/core/apdu/apdu.types.ts';
 import { BYTE_MAX, BITS_PER_BYTE } from '#src/shared/encoding/encoding.constants.ts';
+import type { ApduResponse, ApduStatusErrorOptions } from '#src/core/apdu/apdu.types.ts';
 import { SW, STATUS_WORD_LENGTH, PIN_BLOCKED_STATUS_WORD } from '#src/core/apdu/apdu.constants.ts';
 
 /**
@@ -59,12 +59,12 @@ export class ApduStatusError extends Error {
    * Creates the error for a rejected command.
    *
    * @param {string} message - Human-readable description, including the formatted status word.
-   * @param {number} statusWord - SW1 ‖ SW2 as a 16-bit integer.
+   * @param {ApduStatusErrorOptions} options - The status word, and the error that caused this one, if any.
    */
-  constructor(message: string, statusWord: number) {
-    super(message);
+  constructor(message: string, options: ApduStatusErrorOptions) {
+    super(message, options);
     this.name = 'ApduStatusError';
-    this.statusWord = statusWord;
+    this.statusWord = options.statusWord;
   }
 }
 
@@ -118,7 +118,7 @@ export function hasMoreData(response: ApduResponse): boolean {
 export function createStatusError(description: string, response: ApduResponse): ApduStatusError {
   return new ApduStatusError(
     APDU_MESSAGES.commandFailed(description, formatStatusWord(response), describeRetryCounter(response)),
-    toStatusWord(response),
+    { statusWord: toStatusWord(response) },
   );
 }
 
