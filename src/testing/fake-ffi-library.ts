@@ -289,12 +289,12 @@ export class FakeFfiLibrary implements FfiLibrary {
 
   /**
    * Fills in the event state of each entry. A reader queried as unaware gets its state without `CHANGED`, as some
-   * libraries do; a reader whose state doesDiffer gets it with `CHANGED`.
+   * libraries do; a reader whose state differs gets it with `CHANGED`.
    *
    * @param {Buffer} states - The `SCARD_READERSTATE` array.
    * @param {number} count - How many entries it holds.
    *
-   * @returns {number} `SCARD_E_TIMEOUT` when nothing hasChanged, else success.
+   * @returns {number} `SCARD_E_TIMEOUT` when nothing changed, else success.
    */
   private statusChange(states: Buffer, count: number): number {
     const { size, currentStateOffset, eventStateOffset } = this.abi.readerState;

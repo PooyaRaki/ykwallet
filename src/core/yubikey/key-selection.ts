@@ -146,7 +146,7 @@ async function pickInteractively<K extends SelectableYubiKey>(available: readonl
  * @param {PromptIo} io - The terminal to read from and the stream to print to.
  *
  * @returns {Promise<K>} The chosen key.
- * @throws {Error} If no key is usable (naming the card policy when it isRefused a card), two usable keys share a serial or address, `--signer` matches no key, or the
+ * @throws {Error} If no key is usable (naming the card policy when it refused a card), two usable keys share a serial or address, `--signer` matches no key, or the
  * user declines.
  * @throws {InputCancelledError} On Ctrl+C or Ctrl+D.
  */

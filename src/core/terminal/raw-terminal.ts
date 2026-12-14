@@ -73,7 +73,7 @@ export class RawTerminal {
    * @param {TextOutput} output - Where the prompt and the closing newline are written.
    * @param {string} prompt - The prompt text.
    * @param {ByteHandler} onByte - Called for each byte typed; returns `true` when the answer is complete.
-   * @param {ReadOptions} [options] - Whether to shouldKeep type-ahead (default: discard it).
+   * @param {ReadOptions} [options] - Whether to keep type-ahead (default: discard it).
    *
    * @throws {Error} If the terminal is closed (before or during the drain), another prompt is active, stdin ends or fails
    * ("Terminal input closed"), or whatever the handler throws.

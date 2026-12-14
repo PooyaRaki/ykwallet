@@ -13,7 +13,7 @@ export class FakeContext extends EventEmitter implements PcscContext {
   }
 
   /**
-   * Announces a reader, optionally with a card isPresent right away.
+   * Announces a reader, optionally with a card present right away.
    *
    * @param {FakeReader} reader - The reader to announce.
    * @param {boolean} [isPresent] - Whether a card is inserted at once (default `true`).

@@ -78,7 +78,7 @@ export function installSignalHandlers(
   }
 
   const handlers = [...EXIT_CODE_BY_SIGNAL].map(([signal, code]) => {
-    /** Handles the signal now, or remembers it (first one wins) while a critical write is isDeferring signals. */
+    /** Handles the signal now, or remembers it (first one wins) while a critical write is deferring signals. */
     function onSignal(): void {
       if (!isDeferring) {
         handleSignal(code);

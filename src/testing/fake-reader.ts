@@ -70,7 +70,7 @@ export class FakeReader extends EventEmitter implements PcscReader {
   }
 
   /**
-   * Emits a status with or without a card isPresent.
+   * Emits a status with or without a card present.
    *
    * @param {boolean} isPresent - Whether a card is inserted.
    */

@@ -67,7 +67,7 @@ function assertValidPassphrase(entry: Buffer): void {
 
 /**
  * Asks whether to set a new PIN (default yes) and, if so, reads it, offering to type it again each time it is
- * refused (3 attempts in all). A isRequired PIN is read without asking.
+ * refused (3 attempts in all). A required PIN is read without asking.
  *
  * @param {PinReference} reference - Which PIN is being changed.
  * @param {boolean} isRequired - Whether the new PIN must be set (KDF turned on, or the factory admin PIN typed).
