@@ -177,6 +177,7 @@ jobs:
       contents: read
 
     steps:
+      # zizmor-action installs zizmor with pip, from PyPI.
       - name: Harden the runner
         uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
@@ -184,7 +185,8 @@ jobs:
           disable-telemetry: true
           allowed-endpoints: >-
             github.com:443 api.github.com:443 ghcr.io:443 pkg-containers.githubusercontent.com:443
-            registry-1.docker.io:443 auth.docker.io:443 production.cloudflare.docker.com:443
+            registry-1.docker.io:443 auth.docker.io:443 production.cloudflare.docker.com:443 pypi.org:443
+            files.pythonhosted.org:443
 
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
