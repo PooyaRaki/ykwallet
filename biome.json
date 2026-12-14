@@ -7,7 +7,7 @@
   },
   "files": {
     "ignoreUnknown": false,
-    "includes": ["**", "!.agents", "!.claude"]
+    "includes": ["**", "!.agents", "!.claude", "!LICENSE"]
   },
   "formatter": {
     "enabled": true,
