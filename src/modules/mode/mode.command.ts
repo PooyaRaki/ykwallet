@@ -7,9 +7,9 @@ import { MODE_MESSAGES } from '#src/modules/mode/mode.messages.ts';
 import { readArguments } from '#src/core/router/read-arguments.ts';
 import { parseArguments } from '#src/core/router/parse-arguments.ts';
 import { modeArgumentsSchema } from '#src/modules/mode/mode.schemas.ts';
-import type { ConnectivityMode } from '#src/core/config/config.types.ts';
 import type { ModeModuleDependencies } from '#src/modules/mode/mode.types.ts';
 import { MODE_PATH, MODE_OPTIONS } from '#src/modules/mode/mode.constants.ts';
+import type { ConnectivityMode } from '#src/shared/connectivity/connectivity.types.ts';
 
 /**
  * Parses the command-line arguments: nothing, or one mode.

@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import { isAbsolute } from 'node:path';
 import { CONFIG_MESSAGES } from '#src/core/config/config.messages.ts';
-import type { ConfigFile, ConnectivityMode, ConfigEnvironment } from '#src/core/config/config.types.ts';
+import type { ConfigFile, ConfigEnvironment } from '#src/core/config/config.types.ts';
+import type { ConnectivityMode } from '#src/shared/connectivity/connectivity.types.ts';
 import {
   MODE,
   URL_SCHEME,

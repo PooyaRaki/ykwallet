@@ -1,3 +1,5 @@
+import type { ConnectivityMode } from '#src/shared/connectivity/connectivity.types.ts';
+
 /** Reads and writes the configuration file (`node:fs/promises` in production, a fake in tests). */
 export interface ConfigFiles {
   /** Reads a file as UTF-8 text; rejects with `code` `ENOENT` when there is no such file. */
@@ -7,9 +9,6 @@ export interface ConfigFiles {
   /** Creates a folder and its missing parents; does nothing when it exists. */
   readonly makeDirectory: (path: string) => Promise<void>;
 }
-
-/** Whether `ykwallet` may contact the Safe services: never when `offline`, the default. */
-export type ConnectivityMode = 'offline' | 'online';
 
 /** Where the configuration comes from: the process environment, the home directory and the files. */
 export interface ConfigSources {

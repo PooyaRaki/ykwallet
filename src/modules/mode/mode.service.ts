@@ -1,6 +1,7 @@
 // The flow of `ykwallet mode`: read or write the mode in the configuration file. It knows nothing of arguments or stdout.
+import type { AppConfig } from '#src/core/config/config.types.ts';
 import type { ModeModuleDependencies } from '#src/modules/mode/mode.types.ts';
-import type { AppConfig, ConnectivityMode } from '#src/core/config/config.types.ts';
+import type { ConnectivityMode } from '#src/shared/connectivity/connectivity.types.ts';
 
 /**
  * Reads the configuration, or writes the mode into it.
