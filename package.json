@@ -35,6 +35,15 @@
   "engines": {
     "node": ">=26.15.0"
   },
+  "os": [
+    "linux",
+    "darwin",
+    "win32"
+  ],
+  "cpu": [
+    "x64",
+    "arm64"
+  ],
   "imports": {
     "#src/*": "./src/*"
   },
