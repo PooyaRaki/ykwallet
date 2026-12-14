@@ -4,6 +4,7 @@
     "target": "ESNext",
     "lib": ["ESNext"],
     "types": ["node"],
+    "libReplacement": false,
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
     "moduleDetection": "force",
