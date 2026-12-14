@@ -12,7 +12,7 @@ over PC/SC.
 Signing is organized by what you sign, one command group each. The first group is `ykwallet safe`, for
 [Safe](https://safe.global) multisig transactions.
 
-> ⚠️ **ykwallet is in beta.**
+> ⚠️ **ykwallet is in beta.** Read the [Disclaimer](DISCLAIMER.md).
 
 ## Commands
 

@@ -27,7 +27,8 @@
     "dist",
     "README.md",
     "LICENSE",
-    "SECURITY.md"
+    "SECURITY.md",
+    "DISCLAIMER.md"
   ],
   "publishConfig": {
     "access": "public"
