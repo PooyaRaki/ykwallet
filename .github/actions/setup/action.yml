@@ -41,14 +41,11 @@ runs:
       shell: bash
       run: echo "folder=$(yarn config get cacheFolder)" >> "$GITHUB_OUTPUT"
 
-    # An exact key only, with no fallback: a lockfile never restores a cache written for another one. A download that
-    # stalls waits 10 minutes by default, past the job's timeout: give up after one and install from the registry.
+    # An exact key only, with no fallback: a lockfile never restores a cache written for another one.
     - name: Restore Yarn package cache
       id: restore
       if: inputs.cache == 'true'
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-      env:
-        SEGMENT_DOWNLOAD_TIMEOUT_MINS: "1"
       with:
         path: ${{ steps.yarn-cache.outputs.folder }}
         key: yarn-${{ runner.os }}-${{ hashFiles('package.json', 'yarn.lock', '.yarnrc.yml') }}
