@@ -23,7 +23,8 @@ describe('derivePrivateKey', () => {
 
   it('derives the same Ethereum key as @scure/bip32 for random seeds', () => {
     // A child key wraps around the curve order about half the time, so a few seeds cover both branches of the sum.
-    for (const seed of faker.helpers.multiple(() => fakeBytes(64), { count: 16 })) {
+    const seeds = faker.helpers.multiple(() => fakeBytes(64), { count: 16 });
+    for (const seed of seeds) {
       const expected = HDKey.fromMasterSeed(seed).derive("m/44'/60'/0'/0/0").privateKey ?? new Uint8Array();
 
       expect(derivePrivateKey(seed, DERIVATION_PATH).toString('hex')).toBe(Buffer.from(expected).toString('hex'));
@@ -36,7 +37,7 @@ describe('derivePrivateKey', () => {
 
     derivePrivateKey(seed, DERIVATION_PATH);
 
-    expect(seed).toEqual(copy);
+    expect(seed).toStrictEqual(copy);
   });
 
   it('returns a 32-byte buffer of its own, so zeroing it leaves nothing behind', () => {

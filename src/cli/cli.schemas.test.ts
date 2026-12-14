@@ -6,7 +6,7 @@ import { formatVersion } from '#src/shared/version/version.ts';
 describe('minimumNodeSchema', () => {
   it('reads the version after >= in engines.node', () => {
     const version = fakeVersion();
-    expect(minimumNodeSchema.parse({ engines: { node: `>=${formatVersion(version)}` } })).toEqual(version);
+    expect(minimumNodeSchema.parse({ engines: { node: `>=${formatVersion(version)}` } })).toStrictEqual(version);
   });
 
   it.each([

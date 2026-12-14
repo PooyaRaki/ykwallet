@@ -66,7 +66,7 @@ describe('PcscEngine.poll', () => {
     const native = new FakePcscNative();
     const reader = fakeReaderName();
     native.plugReader(reader, true);
-    expect(PcscEngine.open(native).poll()).toEqual([
+    expect(PcscEngine.open(native).poll()).toStrictEqual([
       { type: 'reader', name: reader },
       { type: 'status', reader, state: SCARD_STATE_PRESENT },
     ]);
@@ -75,14 +75,14 @@ describe('PcscEngine.poll', () => {
   it('reports a state change once', () => {
     const { native, engine, reader } = engineWithReader(false);
     native.setPresent(reader, true);
-    expect(engine.poll()).toEqual([{ type: 'status', reader, state: SCARD_STATE_PRESENT }]);
-    expect(engine.poll()).toEqual([]);
+    expect(engine.poll()).toStrictEqual([{ type: 'status', reader, state: SCARD_STATE_PRESENT }]);
+    expect(engine.poll()).toStrictEqual([]);
   });
 
   it('reports a removed card', () => {
     const { native, engine, reader } = engineWithReader();
     native.setPresent(reader, false);
-    expect(engine.poll()).toEqual([{ type: 'status', reader, state: SCARD_STATE_EMPTY }]);
+    expect(engine.poll()).toStrictEqual([{ type: 'status', reader, state: SCARD_STATE_EMPTY }]);
   });
 });
 
@@ -90,15 +90,15 @@ describe('PcscEngine.poll, readers that go away or stop being watched', () => {
   it('ends a reader that disappears', () => {
     const { native, engine, reader } = engineWithReader();
     native.unplugReader(reader);
-    expect(engine.poll()).toEqual([{ type: 'end', reader }]);
-    expect(engine.poll()).toEqual([]);
+    expect(engine.poll()).toStrictEqual([{ type: 'end', reader }]);
+    expect(engine.poll()).toStrictEqual([]);
   });
 
   it('stops reporting the status of an unwatched reader', () => {
     const { native, engine, reader } = engineWithReader();
-    expect(engine.handle({ type: 'unwatch', reader })).toEqual([]);
+    expect(engine.handle({ type: 'unwatch', reader })).toStrictEqual([]);
     native.setPresent(reader, false);
-    expect(engine.poll()).toEqual([]);
+    expect(engine.poll()).toStrictEqual([]);
   });
 });
 
@@ -108,24 +108,24 @@ describe('PcscEngine.poll, failures', () => {
     (code) => {
       const { native, engine } = engineWithReader();
       native.failNext('listReaders', code);
-      expect(engine.poll()).toEqual([{ type: 'error', message: PCSC_MESSAGES.noService }]);
+      expect(engine.poll()).toStrictEqual([{ type: 'error', message: PCSC_MESSAGES.noService }]);
       native.plugReader(fakeReaderName());
-      expect(engine.poll()).toEqual([]);
+      expect(engine.poll()).toStrictEqual([]);
     },
   );
 
   it('reports a stopped service seen by the status query as a context error', () => {
     const { native, engine } = engineWithReader();
     native.failNext('getStatusChange', SCARD_E_NO_SERVICE);
-    expect(engine.poll()).toEqual([{ type: 'error', message: PCSC_MESSAGES.noService }]);
+    expect(engine.poll()).toStrictEqual([{ type: 'error', message: PCSC_MESSAGES.noService }]);
   });
 
   it('retries on the next poll after any other failure', () => {
     const { native, engine, reader } = engineWithReader(false);
     native.setPresent(reader, true);
     native.failNext('getStatusChange', SCARD_E_UNKNOWN_READER);
-    expect(engine.poll()).toEqual([]);
-    expect(engine.poll()).toEqual([{ type: 'status', reader, state: SCARD_STATE_PRESENT }]);
+    expect(engine.poll()).toStrictEqual([]);
+    expect(engine.poll()).toStrictEqual([{ type: 'status', reader, state: SCARD_STATE_PRESENT }]);
   });
 });
 
@@ -133,17 +133,17 @@ describe('PcscEngine.handle connect', () => {
   it('connects and replies with the protocol', () => {
     const { native, engine, reader } = engineWithReader();
     const id = fakeId();
-    expect(engine.handle({ type: 'connect', id, reader, shareMode: SCARD_SHARE_EXCLUSIVE })).toEqual([
+    expect(engine.handle({ type: 'connect', id, reader, shareMode: SCARD_SHARE_EXCLUSIVE })).toStrictEqual([
       { type: 'connected', id, protocol: SCARD_PROTOCOL_T1 },
     ]);
-    expect(native.connects).toEqual([{ reader, shareMode: SCARD_SHARE_EXCLUSIVE }]);
+    expect(native.connects).toStrictEqual([{ reader, shareMode: SCARD_SHARE_EXCLUSIVE }]);
   });
 
   it('reuses an open connection', () => {
     const { native, engine, reader } = engineWithReader();
     engine.handle({ type: 'connect', id: fakeId(), reader, shareMode: SCARD_SHARE_EXCLUSIVE });
     const id = fakeId();
-    expect(engine.handle({ type: 'connect', id, reader, shareMode: SCARD_SHARE_EXCLUSIVE })).toEqual([
+    expect(engine.handle({ type: 'connect', id, reader, shareMode: SCARD_SHARE_EXCLUSIVE })).toStrictEqual([
       { type: 'connected', id, protocol: SCARD_PROTOCOL_T1 },
     ]);
     expect(native.connects).toHaveLength(1);
@@ -153,7 +153,7 @@ describe('PcscEngine.handle connect', () => {
     const { native, engine, reader } = engineWithReader();
     native.failNext('connect', SCARD_E_SHARING_VIOLATION);
     const id = fakeId();
-    expect(engine.handle({ type: 'connect', id, reader, shareMode: SCARD_SHARE_EXCLUSIVE })).toEqual([
+    expect(engine.handle({ type: 'connect', id, reader, shareMode: SCARD_SHARE_EXCLUSIVE })).toStrictEqual([
       { type: 'failed', id, message: pcscError(SCARD_E_SHARING_VIOLATION, 'SCardConnect').message },
     ]);
   });
@@ -170,7 +170,7 @@ describe('PcscEngine.handle transmit', () => {
     const [reply] = engine.handle({ type: 'transmit', id, reader, command, responseLength: 4096 });
     expect(reply?.type === 'transmitted' && Buffer.from(reply.response).equals(native.reply)).toBe(true);
     expect(reply?.type === 'transmitted' && reply.id).toBe(id);
-    expect(native.commands).toEqual([sent]);
+    expect(native.commands).toStrictEqual([sent]);
   });
 
   it.each([true, false])('zeroes the command after transmit (success: %s)', (succeeds) => {
@@ -188,7 +188,7 @@ describe('PcscEngine.handle transmit', () => {
     const { engine, reader } = engineWithReader();
     const command = fakeCommand();
     const id = fakeId();
-    expect(engine.handle({ type: 'transmit', id, reader, command, responseLength: 4096 })).toEqual([
+    expect(engine.handle({ type: 'transmit', id, reader, command, responseLength: 4096 })).toStrictEqual([
       { type: 'failed', id, message: PCSC_MESSAGES.notConnected },
     ]);
     expect(new Uint8Array(command).every((byte) => byte === 0)).toBe(true);
@@ -200,10 +200,10 @@ describe('PcscEngine.handle transmit', () => {
     native.unplugReader(reader);
     native.failNext('transmit', SCARD_E_READER_UNAVAILABLE);
     const id = fakeId();
-    expect(engine.handle({ type: 'transmit', id, reader, command: fakeCommand(), responseLength: 4096 })).toEqual([
-      { type: 'failed', id, message: pcscError(SCARD_E_READER_UNAVAILABLE, 'SCardTransmit').message },
-    ]);
-    expect(engine.poll()).toEqual([{ type: 'end', reader }]);
+    expect(engine.handle({ type: 'transmit', id, reader, command: fakeCommand(), responseLength: 4096 })).toStrictEqual(
+      [{ type: 'failed', id, message: pcscError(SCARD_E_READER_UNAVAILABLE, 'SCardTransmit').message }],
+    );
+    expect(engine.poll()).toStrictEqual([{ type: 'end', reader }]);
   });
 });
 
@@ -212,19 +212,19 @@ describe('PcscEngine.handle disconnect and shutdown', () => {
     const { native, engine, reader } = engineWithReader();
     engine.handle({ type: 'connect', id: fakeId(), reader, shareMode: SCARD_SHARE_EXCLUSIVE });
     const id = fakeId();
-    expect(engine.handle({ type: 'disconnect', id, reader, disposition: SCARD_RESET_CARD })).toEqual([
+    expect(engine.handle({ type: 'disconnect', id, reader, disposition: SCARD_RESET_CARD })).toStrictEqual([
       { type: 'disconnected', id },
     ]);
-    expect(native.disconnects.map((call) => call.disposition)).toEqual([SCARD_RESET_CARD]);
+    expect(native.disconnects.map((call) => call.disposition)).toStrictEqual([SCARD_RESET_CARD]);
   });
 
   it('replies to a disconnect without a connection at once', () => {
     const { native, engine, reader } = engineWithReader();
     const id = fakeId();
-    expect(engine.handle({ type: 'disconnect', id, reader, disposition: SCARD_RESET_CARD })).toEqual([
+    expect(engine.handle({ type: 'disconnect', id, reader, disposition: SCARD_RESET_CARD })).toStrictEqual([
       { type: 'disconnected', id },
     ]);
-    expect(native.disconnects).toEqual([]);
+    expect(native.disconnects).toStrictEqual([]);
   });
 
   it('replies to a failed disconnect with the PC/SC error', () => {
@@ -232,7 +232,7 @@ describe('PcscEngine.handle disconnect and shutdown', () => {
     engine.handle({ type: 'connect', id: fakeId(), reader, shareMode: SCARD_SHARE_EXCLUSIVE });
     native.failNext('disconnect', SCARD_E_READER_UNAVAILABLE);
     const id = fakeId();
-    expect(engine.handle({ type: 'disconnect', id, reader, disposition: SCARD_RESET_CARD })).toEqual([
+    expect(engine.handle({ type: 'disconnect', id, reader, disposition: SCARD_RESET_CARD })).toStrictEqual([
       { type: 'failed', id, message: pcscError(SCARD_E_READER_UNAVAILABLE, 'SCardDisconnect').message },
     ]);
   });
@@ -241,11 +241,11 @@ describe('PcscEngine.handle disconnect and shutdown', () => {
     const { native, engine, reader } = engineWithReader();
     engine.handle({ type: 'connect', id: fakeId(), reader, shareMode: SCARD_SHARE_EXCLUSIVE });
     expect(engine.closed).toBe(false);
-    expect(engine.handle({ type: 'shutdown' })).toEqual([]);
-    expect(native.disconnects.map((call) => call.disposition)).toEqual([SCARD_LEAVE_CARD]);
-    expect(native.released).toEqual([native.context]);
+    expect(engine.handle({ type: 'shutdown' })).toStrictEqual([]);
+    expect(native.disconnects.map((call) => call.disposition)).toStrictEqual([SCARD_LEAVE_CARD]);
+    expect(native.released).toStrictEqual([native.context]);
     expect(engine.closed).toBe(true);
-    expect(engine.poll()).toEqual([]);
+    expect(engine.poll()).toStrictEqual([]);
   });
 });
 

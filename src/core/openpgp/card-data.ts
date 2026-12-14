@@ -130,8 +130,8 @@ export function parseKdfDo(kdfDo: Buffer | undefined): KdfParameters {
   let kdf: KdfParameters;
   try {
     kdf = decodeKdfDo(kdfDo);
-  } catch (cause) {
-    throw new Error(OPENPGP_MESSAGES.kdfUnsupported, { cause });
+  } catch (error) {
+    throw new Error(OPENPGP_MESSAGES.kdfUnsupported, { cause: error });
   }
   assertKdfWithinCap(kdf);
   return kdf;

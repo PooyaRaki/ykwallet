@@ -58,10 +58,10 @@ async function waitForDone(io: PromptIo): Promise<void> {
  */
 export function gridRows(wordCount: number): string[] {
   const numberWidth = `${wordCount}.`.length;
-  const cells = Array.from(
-    { length: wordCount },
-    (_, index) => `${`${index + 1}.`.padEnd(numberWidth)} ${SEED_WORD_SLOT}`,
-  );
+  const cells = Array.from({ length: wordCount }, (_, index) => {
+    const number = `${index + 1}.`;
+    return `${number.padEnd(numberWidth)} ${SEED_WORD_SLOT}`;
+  });
   const rows: string[] = [];
   for (let start = 0; start < cells.length; start += SEED_COLUMNS) {
     rows.push(`  ${cells.slice(start, start + SEED_COLUMNS).join('  ')}`);
@@ -82,7 +82,7 @@ export function fillSlots(screen: Buffer, words: Uint16Array): void {
   for (const index of words) {
     const word = wordlist[index];
     const slot = screen.indexOf(SEED_WORD_SLOT, from, 'utf8');
-    if (word === undefined || word.length > SEED_WORD_MAX_BYTES || slot < 0) {
+    if (word === undefined || word.length > SEED_WORD_MAX_BYTES || slot === -1) {
       throw new Error(SETUP_MESSAGES.seedGridMismatch);
     }
     screen.fill(' ', slot, slot + SEED_WORD_MAX_BYTES);

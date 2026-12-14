@@ -102,7 +102,7 @@ describe('runPushCommand without the Queue Service', () => {
     });
     expect(exitCode).toBe(1);
     expect(stderr).toBe(errorLine(SAFE_API_MESSAGES.noQueueService));
-    expect(requests).toEqual([]);
+    expect(requests).toStrictEqual([]);
   });
 
   it('refuses in offline mode, naming the command that goes online', async () => {
@@ -110,7 +110,7 @@ describe('runPushCommand without the Queue Service', () => {
     const { exitCode, stderr, requests } = await runPush([fakeHash(), fakeOwnerSignature()], [], config);
     expect(exitCode).toBe(1);
     expect(stderr).toBe(errorLine(SAFE_API_MESSAGES.offline));
-    expect(requests).toEqual([]);
+    expect(requests).toStrictEqual([]);
   });
 });
 
@@ -123,7 +123,7 @@ describe('runPushCommand arguments', () => {
     const { exitCode, stderr, requests } = await runPush(args, []);
     expect(exitCode).toBe(1);
     expect(stderr).toBe(errorLine(PUSH_MESSAGES.twoArguments(PUSH_MESSAGES.usage)));
-    expect(requests).toEqual([]);
+    expect(requests).toStrictEqual([]);
   });
 
   it.each([

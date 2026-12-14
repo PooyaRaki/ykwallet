@@ -30,7 +30,7 @@ describe('runSetupCommand with a key generated on the card', () => {
     expect(exitCode).toBe(0);
     expect(card.state.publicKey).toBeDefined();
     expect(stdout).toBe(`${slotAddress(card)}\n`);
-    expect(writeHeaders(card.headers)).toEqual([
+    expect(writeHeaders(card.headers)).toStrictEqual([
       VERIFY_PW3,
       VERIFY_PW3,
       PUT_KDF,
@@ -56,7 +56,7 @@ describe('runSetupCommand with a key generated on the card', () => {
     const [select = '', ...rest] = cardSetupAnswers(card.adminPin);
     const { exitCode, stdout } = await runSetup([], [[reader]], [select, 'overwrite\r', ...rest]);
     expect(exitCode).toBe(0);
-    expect(card.state.publicKey).not.toEqual(publicKey);
+    expect(card.state.publicKey).not.toStrictEqual(publicKey);
     expect(stdout).toBe(`${slotAddress(card)}\n`);
   });
 
@@ -65,7 +65,7 @@ describe('runSetupCommand with a key generated on the card', () => {
     const { exitCode, stdout, stderr } = await runSetup([], [[reader]], cardSetupAnswers(card.adminPin));
     expect(exitCode).toBe(1);
     expect(stdout).toBe('');
-    expect(errorLines(stderr)).toEqual([`Error: ${SETUP_MESSAGES.keyMismatch.card}`]);
+    expect(errorLines(stderr)).toStrictEqual([`Error: ${SETUP_MESSAGES.keyMismatch.card}`]);
   });
 });
 
@@ -76,8 +76,8 @@ describe('runSetupCommand with a key generated on the card, stopped or retried',
     const { exitCode, stdout, stderr } = await runSetup([], [[reader]], typed);
     expect(exitCode).toBe(1);
     expect(stdout).toBe('');
-    expect(errorLines(stderr)).toEqual(['Error: Setup aborted by user']);
-    expect(writeHeaders(card.headers)).toEqual([VERIFY_PW3]);
+    expect(errorLines(stderr)).toStrictEqual(['Error: Setup aborted by user']);
+    expect(writeHeaders(card.headers)).toStrictEqual([VERIFY_PW3]);
   });
 
   it.each([
@@ -89,7 +89,7 @@ describe('runSetupCommand with a key generated on the card, stopped or retried',
     const { exitCode, stdout } = await runSetup([], [[reader]], typed);
     expect(exitCode).toBe(130);
     expect(stdout).toBe('');
-    expect(writeHeaders(card.headers)).toEqual(checks);
+    expect(writeHeaders(card.headers)).toStrictEqual(checks);
   });
 
   it('generates the key on a retry, without asking, and prints its address', async () => {
@@ -105,7 +105,7 @@ describe('runSetupCommand with a key generated on the card, stopped or retried',
     const { exitCode, stdout, stderr } = await runSetup([], [[reader]], cardSetupAnswers(card.adminPin));
     expect(exitCode).toBe(1);
     expect(stdout).toBe('');
-    expect(errorLines(stderr)).toEqual([`Error: ${SETUP_MESSAGES.keyAbandoned.card}`]);
+    expect(errorLines(stderr)).toStrictEqual([`Error: ${SETUP_MESSAGES.keyAbandoned.card}`]);
     expect(stderr.split(SETUP_MESSAGES.keyOriginOptions)[1]).not.toContain('seed phrase');
   });
 });

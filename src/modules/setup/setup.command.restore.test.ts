@@ -41,7 +41,7 @@ describe('runSetupCommand restoring a seed phrase', () => {
     expect(exitCode).toBe(0);
     expect(stdout).toBe(`${await restoredAddress(phrase, passphrase)}\n`);
     expect(slotAddress(card)).toBe(await restoredAddress(phrase, passphrase));
-    expect(mnemonicRuns(`${stdout}${stderr}`, phrase, 2)).toEqual([]);
+    expect(mnemonicRuns(`${stdout}${stderr}`, phrase, 2)).toStrictEqual([]);
     expect(stderr).not.toContain(passphrase);
     expect(stderr).not.toContain(CLEAR_SCREEN);
     expect(stderr).not.toContain(SETUP_MESSAGES.seedDonePrompt);
@@ -57,12 +57,12 @@ describe('runSetupCommand restoring a seed phrase', () => {
 
     expect(exitCode).toBe(1);
     expect(stdout).toBe('');
-    expect(errorLines(stderr)).toEqual([`Error: ${SETUP_MESSAGES.invalidSeedPhrase}`]);
+    expect(errorLines(stderr)).toStrictEqual([`Error: ${SETUP_MESSAGES.invalidSeedPhrase}`]);
     expect(card.headers).not.toContain(SETUP_WRITE_HEADER.IMPORT);
     expect(card.state.publicKey).toBeUndefined();
     expect(stderr).not.toContain(SETUP_MESSAGES.passphraseTitle);
     expect(stderr).not.toContain('Destroy');
-    expect(mnemonicRuns(stderr, phrase, 2)).toEqual([]);
+    expect(mnemonicRuns(stderr, phrase, 2)).toStrictEqual([]);
   });
 
   it('replaces the key in the slot with the restored one once the user types "overwrite"', async () => {

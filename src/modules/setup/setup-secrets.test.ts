@@ -25,7 +25,7 @@ describe('readNewPin', () => {
       expect(bytes.toString()).toBe(pin);
       expect(result.screen).toContain(`New ${reference} PIN: `);
       expect(result.screen).not.toContain(pin);
-      expect(buffers.filter((buffer) => buffer.some((byte) => byte !== 0))).toEqual([bytes]);
+      expect(buffers.filter((buffer) => buffer.some((byte) => byte !== 0))).toStrictEqual([bytes]);
     },
   );
 
@@ -205,7 +205,7 @@ describe('askPassphrase', () => {
     const bytes = successOf(result);
     expect(bytes.toString()).toBe(passphrase);
     expect(result.screen).not.toContain(passphrase);
-    expect(buffers.filter((buffer) => buffer.some((byte) => byte !== 0))).toEqual([bytes]);
+    expect(buffers.filter((buffer) => buffer.some((byte) => byte !== 0))).toStrictEqual([bytes]);
   });
 
   it('rejects a mismatch and zeroes everything', async () => {
@@ -239,7 +239,7 @@ describe('askPassphrase refusals', () => {
   it('accepts 256 bytes and refuses 257', async () => {
     const longest = fakePassphrase(256);
     const accepted = await runPrompt([`${longest}\r`, `${longest}\r`], (io) => askPassphrase('seed', io));
-    expect(successOf(accepted).length).toBe(256);
+    expect(successOf(accepted)).toHaveLength(256);
     const refused = await runPrompt([`${fakePassphrase(257)}\r`, '\u0003'], (io) => askPassphrase('seed', io));
     expect(failureOf(refused)).toBeInstanceOf(InputCancelledError);
     expect(refused.screen).toContain('Passphrase is longer than 256 bytes');

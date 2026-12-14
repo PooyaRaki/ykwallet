@@ -92,11 +92,11 @@ describe.each(Object.values(PCSC_ABIS))('the $platform layout', (abi) => {
     }));
     const encoded = encodeReaderStates(abi, entries);
     const expected = Buffer.alloc(2 * abi.readerState.size);
-    entries.forEach((entry, index) => {
+    for (const [index, entry] of entries.entries()) {
       const start = index * abi.readerState.size;
       expected.writeBigUInt64LE(entry.namePointer, start);
       encodeAs(abi.dwordType, BigInt(entry.currentState)).copy(expected, start + abi.readerState.currentStateOffset);
-    });
+    }
     expect(encoded.equals(expected)).toBe(true);
   });
 
@@ -108,13 +108,13 @@ describe.each(Object.values(PCSC_ABIS))('the $platform layout', (abi) => {
   it('decodes the event state of each entry', () => {
     const events = [0, 1, 2].map(() => faker.number.int({ min: 0, max: 0xff_ff_ff_ff }));
     const states = Buffer.alloc(events.length * abi.readerState.size);
-    events.forEach((event, index) => {
+    for (const [index, event] of events.entries()) {
       encodeAs(abi.dwordType, BigInt(event)).copy(
         states,
         index * abi.readerState.size + abi.readerState.eventStateOffset,
       );
-    });
-    expect(events.map((_event, index) => readEventState(abi, states, index))).toEqual(events);
+    }
+    expect(events.map((_event, index) => readEventState(abi, states, index))).toStrictEqual(events);
   });
 
   it('decodes the pinned event state', () => {
@@ -191,11 +191,11 @@ describe('parseReaderList', () => {
     const names = fakeReaderNames(faker.number.int({ min: 1, max: 4 }));
     const text = `${names.join('\0')}\0\0`;
     const buffer = Buffer.concat([Buffer.from(text), Buffer.alloc(faker.number.int({ min: 0, max: 8 }), 0xff)]);
-    expect(parseReaderList(buffer, Buffer.byteLength(text))).toEqual(names);
+    expect(parseReaderList(buffer, Buffer.byteLength(text))).toStrictEqual(names);
   });
 
   it('returns no names for an empty list or a zero length', () => {
-    expect(parseReaderList(Buffer.from('\0'), 1)).toEqual([]);
-    expect(parseReaderList(Buffer.alloc(0), 0)).toEqual([]);
+    expect(parseReaderList(Buffer.from('\0'), 1)).toStrictEqual([]);
+    expect(parseReaderList(Buffer.alloc(0), 0)).toStrictEqual([]);
   });
 });

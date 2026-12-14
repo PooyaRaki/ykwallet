@@ -12,7 +12,9 @@ export function recordingHooks(): RecordingHooks {
   return {
     lines,
     deferWhile: <T>(work: () => Promise<T>): Promise<T> => work(),
-    progress: (line: string) => lines.push(line),
+    progress: (line: string): void => {
+      lines.push(line);
+    },
   };
 }
 
@@ -43,9 +45,9 @@ export function signalHoldLog(cardTransmit: Transmit): SignalHoldLog {
    *
    * @returns {Promise<Buffer>} The card's response.
    */
-  const transmit = (apdu: Buffer): Promise<Buffer> => {
+  function transmit(apdu: Buffer): Promise<Buffer> {
     events.push(apdu.subarray(0, 4).toString('hex').toUpperCase());
     return cardTransmit(apdu);
-  };
+  }
   return { hooks, transmit, events };
 }

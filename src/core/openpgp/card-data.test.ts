@@ -46,12 +46,12 @@ describe('parseTouchPolicy', () => {
 
 describe('PW status parsing', () => {
   it('reads the PW1 validity (byte 0) and the PW1 retry counter (byte 4)', () => {
-    expect(parsePwStatus(hexBytes('00 7F 7F 7F 03 00 03'))).toEqual({
+    expect(parsePwStatus(hexBytes('00 7F 7F 7F 03 00 03'))).toStrictEqual({
       pinValidForMultipleSignatures: false,
       pinTriesLeft: 3,
       adminPinTriesLeft: 3,
     });
-    expect(parsePwStatus(hexBytes('01 7F 7F 7F 01 02 00'))).toEqual({
+    expect(parsePwStatus(hexBytes('01 7F 7F 7F 01 02 00'))).toStrictEqual({
       pinValidForMultipleSignatures: true,
       pinTriesLeft: 1,
       adminPinTriesLeft: 0,
@@ -85,24 +85,26 @@ describe('parseSignatureFingerprint', () => {
     ['without the 6E wrapper', discretionary],
     ['with the 6E wrapper', wrapped],
   ])('returns the first 20 bytes of C5 %s', (_name, data) => {
-    expect(parseSignatureFingerprint(data)).toEqual(fingerprints.subarray(0, 20));
+    expect(parseSignatureFingerprint(data)).toStrictEqual(fingerprints.subarray(0, 20));
   });
 
   it.each([
     ['the whole 6E object (6E 82 LL LL)', applicationRelatedData(fingerprints)],
     ['the 6E content', applicationRelatedContent(fingerprints)],
   ])('reads a real YubiKey 5 layout (4F, 5F 52, 7F 74, then 73) from %s', (_name, data) => {
-    expect(parseSignatureFingerprint(data)).toEqual(fingerprints.subarray(0, 20));
+    expect(parseSignatureFingerprint(data)).toStrictEqual(fingerprints.subarray(0, 20));
   });
 
   it('accepts a C5 longer than 60 bytes, as newer firmware may send, and takes its first 20', () => {
     const longer = fakeBytes(faker.number.int({ min: 61, max: 100 }));
-    expect(parseSignatureFingerprint(applicationRelatedData(longer))).toEqual(longer.subarray(0, 20));
+    expect(parseSignatureFingerprint(applicationRelatedData(longer))).toStrictEqual(longer.subarray(0, 20));
   });
 
   it('finds C5 after other data objects', () => {
     const other = Buffer.concat([hexBytes('C0 02'), fakeBytes(2), c5]);
-    expect(parseSignatureFingerprint(Buffer.concat([hexBytes('73 42'), other]))).toEqual(fingerprints.subarray(0, 20));
+    expect(parseSignatureFingerprint(Buffer.concat([hexBytes('73 42'), other]))).toStrictEqual(
+      fingerprints.subarray(0, 20),
+    );
   });
 
   it('throws when 73 is missing', () => {
@@ -127,9 +129,9 @@ describe('parseSignatureFingerprint', () => {
 
 describe('parseKdfDo', () => {
   it('treats an absent, empty or 81 01 00 KDF-DO as none', () => {
-    expect(parseKdfDo(undefined)).toEqual({ kind: 'none' });
-    expect(parseKdfDo(hexBytes(''))).toEqual({ kind: 'none' });
-    expect(parseKdfDo(hexBytes('81 01 00'))).toEqual({ kind: 'none' });
+    expect(parseKdfDo(undefined)).toStrictEqual({ kind: 'none' });
+    expect(parseKdfDo(hexBytes(''))).toStrictEqual({ kind: 'none' });
+    expect(parseKdfDo(hexBytes('81 01 00'))).toStrictEqual({ kind: 'none' });
   });
 
   it('parses iterated-salted S2K with SHA-256', () => {
@@ -137,7 +139,7 @@ describe('parseKdfDo', () => {
     const kdfDo = hexBytes(
       `81 01 03 82 01 08 83 04 00 78 00 00 84 08 ${salt.toString('hex')} 85 08 ${fakeBytes(8).toString('hex')}`,
     );
-    expect(parseKdfDo(kdfDo)).toEqual({
+    expect(parseKdfDo(kdfDo)).toStrictEqual({
       kind: 'iterated-salted-s2k',
       hashAlgorithm: 'sha256',
       iterationCount: 0x78_00_00,
@@ -151,7 +153,7 @@ describe('parseKdfDo', () => {
     const kdfDo = hexBytes(`81 01 03 82 01 0A 83 04 00 00 10 00 84 08 ${salt.toString('hex')}`);
     const kdf = parseKdfDo(kdfDo);
     kdfDo.fill(0);
-    expect(kdf).toEqual({
+    expect(kdf).toStrictEqual({
       kind: 'iterated-salted-s2k',
       hashAlgorithm: 'sha512',
       iterationCount: 0x10_00,
@@ -224,8 +226,8 @@ describe('parseKdfDo tags', () => {
     let error: unknown;
     try {
       parseKdfDo(hexBytes(data));
-    } catch (caught) {
-      error = caught;
+    } catch (error_) {
+      error = error_;
     }
     expect(error).toBeInstanceOf(Error);
     expect(asError(error).message).toContain('unsupported KDF');

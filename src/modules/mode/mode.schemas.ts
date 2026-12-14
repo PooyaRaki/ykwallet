@@ -15,8 +15,5 @@ export const modeArgumentsSchema: z.ZodType<ConnectivityMode | undefined> = z
       context.addIssue({ code: 'custom', message: MODE_MESSAGES.oneMode(MODE_MESSAGES.usage) });
       return z.NEVER;
     }
-    if (mode === undefined) {
-      return;
-    }
-    return fieldValue(modeSchema, mode, 'mode', context) ?? z.NEVER;
+    return mode === undefined ? undefined : (fieldValue(modeSchema, mode, 'mode', context) ?? z.NEVER);
   });

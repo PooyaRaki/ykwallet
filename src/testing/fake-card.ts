@@ -30,6 +30,7 @@ export function fakeCard(options: FakeCardOptions = {}): FakeCard {
   ]);
   const kdfDo = options.kdfDo ?? createKdfDo(fakeBytes).encoded;
   const adminTries = (options.adminPinTries ?? 3).toString(16).padStart(2, '0');
+  const pwStatus = options.pwStatus ?? `00 7F 7F 7F 03 00 ${adminTries}`;
   const headers: string[] = [];
   const verifiedPins: Buffer[] = [];
   const responses = new Map<string, Buffer>([
@@ -44,7 +45,7 @@ export function fakeCard(options: FakeCardOptions = {}): FakeCard {
     ['00F10000', hexBytes(`${options.firmware ?? '05 07 02'} 90 00`)],
     ['00CA006E', Buffer.concat([applicationRelatedData(fingerprints), hexBytes('90 00')])],
     ['00CA00D6', hexBytes(`${options.uif ?? '02 20'} 90 00`)],
-    ['00CA00C4', hexBytes(`${options.pwStatus ?? `00 7F 7F 7F 03 00 ${adminTries}`} 90 00`)],
+    ['00CA00C4', hexBytes(`${pwStatus} 90 00`)],
     ['00CA00F9', Buffer.concat([kdfDo, hexBytes('90 00')])],
     ['00200081', hexBytes(options.verifyResponse ?? '90 00')],
   ]);
@@ -60,8 +61,7 @@ export function fakeCard(options: FakeCardOptions = {}): FakeCard {
     headers.push(header);
     if (header === '00200081') {
       verifiedPins.push(Buffer.from(apdu.subarray(5, 5 + (apdu[4] ?? 0))));
-    }
-    if (header === '002A9E9A') {
+    } else if (header === '002A9E9A') {
       const digest = Buffer.from(apdu.subarray(5, 5 + 32));
       const touched = options.beforeSign?.() ?? Promise.resolve();
       return touched.then(() =>

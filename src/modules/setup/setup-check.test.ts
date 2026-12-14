@@ -27,7 +27,10 @@ describe('checkSetup', () => {
     const { publicKey } = fakeDerivedKey();
     const address = addressOf(publicKey);
     const card = fakeSetupCard({ ...allOn(), publicKey });
-    expect(await checkSetup(card.transmit, address, ALL_ON, 'seed')).toEqual({ settingOff: undefined, policyGaps: [] });
+    expect(await checkSetup(card.transmit, address, ALL_ON, 'seed')).toStrictEqual({
+      settingOff: undefined,
+      policyGaps: [],
+    });
   });
 
   it('refuses a key on the card with another address', async () => {
@@ -66,7 +69,9 @@ describe('checkSetup', () => {
     expect(result.settingOff).toBeUndefined();
     expect(result.policyGaps).toHaveLength(3);
   });
+});
 
+describe('checkSetup when the key reads back as another one', () => {
   it('names the restore case, without telling to destroy the paper, when a restored key reads back as another one', async () => {
     const card = fakeSetupCard({ ...allOn(), publicKey: fakePublicKey() });
     await expect(checkSetup(card.transmit, fakeAddress(), ALL_ON, 'restore')).rejects.toThrow(

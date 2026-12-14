@@ -123,7 +123,7 @@ describe('Safe transaction hash', () => {
 describe('parseSigningRequest', () => {
   it('parses the JSON and computes the hash locally', () => {
     const request = parseSigningRequest(JSON.stringify(transactionJson(fixture)));
-    expect(request.transaction).toEqual(transaction());
+    expect(request.transaction).toStrictEqual(transaction());
     expect(request.hash).toBe(manualSafeTxHash(transaction()));
   });
 

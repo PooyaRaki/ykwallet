@@ -1,3 +1,4 @@
+import { asError } from '#src/testing/as-error.ts';
 import { hexBytes } from '#src/testing/hex-bytes.ts';
 import { expect, describe, test as it } from 'vitest';
 import { answering } from '#src/testing/fake-transmits.ts';
@@ -53,7 +54,7 @@ function fakeCard(overrides: readonly (readonly [string, string])[] = []): { tra
 describe('readCardInfo', () => {
   it('reads serial, firmware, touch policy, PW status and KDF', async () => {
     const { transmit, sent } = fakeCard();
-    expect(await readCardInfo(transmit)).toEqual({
+    expect(await readCardInfo(transmit)).toStrictEqual({
       serial,
       firmwareVersion: { major: 5, minor: 7, patch: 2 },
       signatureTouchPolicy: 'fixed',
@@ -68,7 +69,7 @@ describe('readCardInfo', () => {
         pw3Salt: undefined,
       },
     });
-    expect(sent).toEqual([aid, version, uif, pwStatus, kdfDo]);
+    expect(sent).toStrictEqual([aid, version, uif, pwStatus, kdfDo]);
   });
 
   it('throws "not a YubiKey" when GET VERSION is rejected', async () => {
@@ -119,7 +120,7 @@ describe('readCardInfo KDF-DO handling', () => {
       [version, '05 01 02 90 00'],
       [kdfDo, sw],
     ]);
-    expect((await readCardInfo(transmit)).kdf).toEqual({ kind: 'none' });
+    expect((await readCardInfo(transmit)).kdf).toStrictEqual({ kind: 'none' });
   });
 
   it.each([
@@ -130,9 +131,9 @@ describe('readCardInfo KDF-DO handling', () => {
       [version, '05 01 02 90 00'],
       [kdfDo, sw],
     ]);
-    const error = await readCardInfo(transmit).catch((caught: unknown) => caught);
-    expect(String(error)).toContain('Reading the KDF settings failed');
-    expect(String(error)).toContain(named);
+    const error = await readCardInfo(transmit).catch((error_: unknown) => error_);
+    expect(asError(error).message).toContain('Reading the KDF settings failed');
+    expect(asError(error).message).toContain(named);
   });
 });
 
@@ -167,7 +168,7 @@ describe('readFirmwareVersion', () => {
   it('reads major.minor.patch', async () => {
     const firmware = fakeVersion();
     const bytes = Buffer.from([firmware.major, firmware.minor, firmware.patch]).toString('hex');
-    expect(await readFirmwareVersion(answering(`${bytes} 90 00`).transmit)).toEqual(firmware);
+    expect(await readFirmwareVersion(answering(`${bytes} 90 00`).transmit)).toStrictEqual(firmware);
   });
 
   it('rejects anything but 3 bytes', async () => {

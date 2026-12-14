@@ -9,15 +9,15 @@ import { faker } from '@faker-js/faker';
  * @returns {string[]} Each text, in the catalog's order.
  */
 export function catalogTexts(catalog: unknown): string[] {
-  if (typeof catalog === 'string') {
-    return [catalog];
+  const value: unknown =
+    typeof catalog === 'function'
+      ? catalog(...faker.helpers.multiple(() => faker.lorem.word(), { count: catalog.length }))
+      : catalog;
+  if (typeof value === 'string') {
+    return [value];
   }
-  if (typeof catalog === 'function') {
-    const values: string[] = faker.helpers.multiple(() => faker.lorem.word(), { count: catalog.length });
-    return catalogTexts(catalog(...values));
-  }
-  if (typeof catalog === 'object' && catalog !== null) {
-    return Object.values(catalog).flatMap(catalogTexts);
+  if (typeof value === 'object' && value !== null) {
+    return Object.values(value).flatMap(catalogTexts);
   }
   return [];
 }

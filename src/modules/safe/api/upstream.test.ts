@@ -47,7 +47,8 @@ function upstream(
   const { sources, text } = fakeConfig(options);
   const http = new FakeHttp(answers);
   const terminal = new FakeTerminal();
-  for (const keys of typed ?? []) {
+  const typedKeys: readonly string[] = typed ?? [];
+  for (const keys of typedKeys) {
     terminal.willType(keys);
   }
   const prompts =
@@ -66,7 +67,7 @@ describe('fetchUpstreamTransaction', () => {
     const { deps, http } = upstream({ config }, [], []);
     const asked = { safeTxHash: fakeHash(), chainId: 1 };
     await expect(fetchUpstreamTransaction(deps, asked)).rejects.toThrow(SAFE_API_MESSAGES.offline);
-    expect(http.requests).toEqual([]);
+    expect(http.requests).toStrictEqual([]);
   });
 
   it("offers Safe's hosted service for a known chain, and saves it", async () => {
@@ -78,7 +79,7 @@ describe('fetchUpstreamTransaction', () => {
       visiblePrompt(SAFE_API_MESSAGES.urlPrompt(SAFE_API_MESSAGES.txServicePrompt(1), service)),
     );
     expect(http.requests[0]?.url).toStartWith(`${service}/`);
-    expect(JSON.parse(text() ?? '')).toEqual({ mode: 'online', txServices: { 1: service } });
+    expect(JSON.parse(text() ?? '')).toStrictEqual({ mode: 'online', txServices: { 1: service } });
   });
 
   it('asks again after a URL it refuses, and reminds of the API key', async () => {
@@ -116,7 +117,7 @@ describe('postUpstreamSignature', () => {
     const signature = fakeOwnerSignature();
     const options = { config: { mode: 'online' }, environment: { YKWALLET_API_KEY: fakeApiKey() } };
     const { deps, http, screen, text } = upstream(options, [signatureAdded(owner, safeTxHash, signature)], ['\r']);
-    expect(await postUpstreamSignature(deps, { safeTxHash, signature })).toEqual([owner]);
+    expect(await postUpstreamSignature(deps, { safeTxHash, signature })).toStrictEqual([owner]);
     expect(http.requests[0]?.url).toStartWith('https://api.safe.global/queue/');
     expect(screen()).not.toContain(SAFE_API_MESSAGES.apiKeyReminder);
     expect(JSON.parse(text() ?? '')).toMatchObject({ queueService: 'https://api.safe.global/queue' });

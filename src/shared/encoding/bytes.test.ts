@@ -30,10 +30,10 @@ describe('concatBytes', () => {
   it('joins numbers and buffers in order', () => {
     const [first, last] = [fakeByte(), fakeByte()];
     const middle = fakeBytes(faker.number.int({ min: 0, max: 8 }));
-    expect(concatBytes(first, middle, last)).toEqual(Buffer.from([first, ...middle, last]));
+    expect(concatBytes(first, middle, last)).toStrictEqual(Buffer.from([first, ...middle, last]));
   });
 
   it('returns an empty buffer without parts', () => {
-    expect(concatBytes()).toEqual(Buffer.alloc(0));
+    expect(concatBytes()).toStrictEqual(Buffer.alloc(0));
   });
 });

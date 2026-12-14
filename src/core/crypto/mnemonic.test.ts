@@ -156,6 +156,6 @@ describe('wordIndexOf', () => {
 
     wordIndexOf(entry);
 
-    expect(entry).toEqual(copy);
+    expect(entry).toStrictEqual(copy);
   });
 });

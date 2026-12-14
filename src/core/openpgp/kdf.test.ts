@@ -30,7 +30,7 @@ describe('derivePinVerifier', () => {
     const typed = fakePin();
     const randomPin = Buffer.from(typed, 'utf8');
     const verifier = derivePinVerifier(randomPin, { kind: 'none' });
-    expect(verifier).toEqual(randomPin);
+    expect(verifier).toStrictEqual(randomPin);
     verifier.fill(0);
     expect(randomPin.toString('utf8')).toBe(typed);
   });
@@ -61,7 +61,7 @@ describe('derivePinVerifier', () => {
         '4142dc26 0ee2141f bffb2d53 23e32db0 c50b761d 1b71ede7 12da355f 8d3fb44d 5b803e86 d2afc7a5 0524fa45 d5747f0d d40b525c 13e5cdfc 002ff8db 21108019',
     },
   ] as const)('matches hashlib for $hash with count $count', ({ hash, count, expected }) => {
-    expect(derivePinVerifier(pin, s2k(hash, count))).toEqual(Buffer.from(expected.replaceAll(' ', ''), 'hex'));
+    expect(derivePinVerifier(pin, s2k(hash, count))).toStrictEqual(Buffer.from(expected.replaceAll(' ', ''), 'hex'));
   });
 
   it('does not modify the PIN or the salt', () => {
@@ -84,11 +84,11 @@ describe('derivePinVerifier for the admin PIN', () => {
     const pw3Salt = fakeBytes(8);
     const kdf: KdfParameters = { ...s2k('sha256', 20), pw3Salt };
     const expected = derivePinVerifier(randomPin, { ...s2k('sha256', 20), pw1Salt: pw3Salt });
-    expect(derivePinVerifier(randomPin, kdf, 'admin')).toEqual(expected);
+    expect(derivePinVerifier(randomPin, kdf, 'admin')).toStrictEqual(expected);
   });
 
   it('falls back to the PW1 salt without a PW3 salt', () => {
-    expect(derivePinVerifier(randomPin, s2k('sha256', 20), 'admin')).toEqual(
+    expect(derivePinVerifier(randomPin, s2k('sha256', 20), 'admin')).toStrictEqual(
       derivePinVerifier(randomPin, s2k('sha256', 20)),
     );
   });
@@ -97,7 +97,7 @@ describe('derivePinVerifier for the admin PIN', () => {
 describe('createKdfDo', () => {
   it('encodes parameters that parse back to the same KDF', () => {
     const { kdf, encoded } = createKdfDo(fakeBytes);
-    expect(parseKdfDo(encoded)).toEqual(kdf);
+    expect(parseKdfDo(encoded)).toStrictEqual(kdf);
   });
 
   it('writes the tags in order with the initial hashes of the default PINs', () => {
@@ -110,7 +110,7 @@ describe('createKdfDo', () => {
       tags.push(encoded.readUInt8(offset));
       offset += 2 + encoded.readUInt8(offset + 1);
     }
-    expect(tags).toEqual([0x81, 0x82, 0x83, 0x84, 0x85, 0x86, 0x87, 0x88]);
+    expect(tags).toStrictEqual([0x81, 0x82, 0x83, 0x84, 0x85, 0x86, 0x87, 0x88]);
     expect(encoded.subarray(0, 12).toString('hex')).toBe('810103820108830400780000');
     expect(encoded.subarray(-68).toString('hex')).toBe(
       `8720${userHash.toString('hex')}8820${adminHash.toString('hex')}`,

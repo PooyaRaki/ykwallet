@@ -13,7 +13,7 @@ describe('encodePublicKeyPacket', () => {
 
     const packet = encodePublicKeyPacket(point, createdAt);
 
-    expect(packet).toEqual(Buffer.concat([hexBytes('04'), time, hexBytes('13 05 2B 81 04 00 0A 02 03'), point]));
+    expect(packet).toStrictEqual(Buffer.concat([hexBytes('04'), time, hexBytes('13 05 2B 81 04 00 0A 02 03'), point]));
   });
 
   it('refuses a point that is not 65 bytes', () => {
@@ -38,14 +38,14 @@ describe('computeFingerprint', () => {
     const createdAt = fakeTimestamp();
 
     expect(computeFingerprint(point, createdAt)).toHaveLength(20);
-    expect(computeFingerprint(point, createdAt)).toEqual(computeFingerprint(point, createdAt));
+    expect(computeFingerprint(point, createdAt)).toStrictEqual(computeFingerprint(point, createdAt));
   });
 
   it('changes when the timestamp changes', () => {
     const point = fakePublicKey();
     const createdAt = fakeTimestamp();
 
-    expect(computeFingerprint(point, createdAt)).not.toEqual(
+    expect(computeFingerprint(point, createdAt)).not.toStrictEqual(
       computeFingerprint(point, createdAt === 1 ? 2 : createdAt - 1),
     );
   });
@@ -53,6 +53,8 @@ describe('computeFingerprint', () => {
   it('changes when the key changes', () => {
     const createdAt = fakeTimestamp();
 
-    expect(computeFingerprint(fakePublicKey(), createdAt)).not.toEqual(computeFingerprint(fakePublicKey(), createdAt));
+    expect(computeFingerprint(fakePublicKey(), createdAt)).not.toStrictEqual(
+      computeFingerprint(fakePublicKey(), createdAt),
+    );
   });
 });

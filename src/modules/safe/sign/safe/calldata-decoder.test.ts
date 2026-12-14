@@ -85,7 +85,7 @@ const KNOWN_CALLS = [
 describe('decodeCalldata known functions', () => {
   it.each(KNOWN_CALLS)('decodes %s with its argument names', (name, args, expected) => {
     const data = encodeTestCall(name, args);
-    expect(decodeCalldata(data)).toEqual({
+    expect(decodeCalldata(data)).toStrictEqual({
       kind: 'function',
       name,
       args: expected.map(([argName, value]) => ({ name: argName, value })),
@@ -102,11 +102,11 @@ describe('decodeCalldata known functions', () => {
 
 describe('decodeCalldata unknown and non-canonical calldata', () => {
   it('reports empty calldata as no call', () => {
-    expect(decodeCalldata('0x')).toEqual({ kind: 'none' });
+    expect(decodeCalldata('0x')).toStrictEqual({ kind: 'none' });
   });
 
   it('reports an unknown selector', () => {
-    expect(decodeCalldata(`0x12345678${'ab'.repeat(2)}`)).toEqual({
+    expect(decodeCalldata(`0x12345678${'ab'.repeat(2)}`)).toStrictEqual({
       kind: 'unknown',
       selector: '0x12345678',
       reason: 'unknown function selector',
@@ -114,7 +114,7 @@ describe('decodeCalldata unknown and non-canonical calldata', () => {
   });
 
   it('reports calldata shorter than a selector', () => {
-    expect(decodeCalldata('0x1234')).toEqual({
+    expect(decodeCalldata('0x1234')).toStrictEqual({
       kind: 'unknown',
       selector: undefined,
       reason: 'calldata is shorter than a function selector',
@@ -129,7 +129,7 @@ describe('decodeCalldata unknown and non-canonical calldata', () => {
   ];
 
   it.each(nonCanonical)('reports %s as unknown, not as the known function', (_name, data) => {
-    expect(decodeCalldata(data)).toEqual({
+    expect(decodeCalldata(data)).toStrictEqual({
       kind: 'unknown',
       selector: slice(data, 0, 4),
       reason: 'arguments are not a canonical ABI encoding for this selector',
@@ -141,7 +141,7 @@ describe('decodeCalldata MultiSend', () => {
   it('decodes each inner transaction one level deep, for a verified MultiSend deployment', () => {
     const first = { operation: 0, to: fixture.tokenAddress, value: 0n, data: fixture.transferData } as const;
     const second = { operation: 1, to: fixture.recipient, value: 1n, data: '0xdeadbeef' } as const;
-    expect(decodeCalldata(multiSendData(packMultiSend([first, second])), deployment)).toEqual({
+    expect(decodeCalldata(multiSendData(packMultiSend([first, second])), deployment)).toStrictEqual({
       kind: 'multiSend',
       deployment,
       transactions: [
@@ -168,7 +168,7 @@ describe('decodeCalldata MultiSend', () => {
     const data = multiSendData(
       packMultiSend([{ operation: 0, to: fixture.tokenAddress, value: 0n, data: fixture.transferData }]),
     );
-    expect(decodeCalldata(data)).toEqual({
+    expect(decodeCalldata(data)).toStrictEqual({
       kind: 'unknown',
       selector: '0x8d80ff0a',
       reason: 'multiSend only runs as the Safe through a DELEGATECALL to a canonical MultiSend',
@@ -181,7 +181,7 @@ describe('decodeCalldata MultiSend', () => {
     );
     const outer = multiSendData(packMultiSend([{ operation: 0, to: fixture.recipient, value: 0n, data: nested }]));
     const decoded = decodeCalldata(outer, deployment);
-    expect(decoded.kind === 'multiSend' && decoded.transactions[0]?.call).toEqual({
+    expect(decoded.kind === 'multiSend' && decoded.transactions[0]?.call).toStrictEqual({
       kind: 'unknown',
       selector: '0x8d80ff0a',
       reason: 'multiSend only runs as the Safe through a DELEGATECALL to a canonical MultiSend',

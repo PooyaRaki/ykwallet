@@ -1,5 +1,4 @@
 import { painterFor } from '#src/core/terminal/painter.ts';
-import { sectionHeading } from '#src/core/terminal/layout.ts';
 import { retryEntry } from '#src/modules/setup/entry-retry.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
 import { readMaskedInput } from '#src/core/terminal/tty-input.ts';
@@ -9,6 +8,7 @@ import { PRINTABLE_ASCII } from '#src/shared/text/text.constants.ts';
 import { CRYPTO_MESSAGES } from '#src/core/crypto/crypto.messages.ts';
 import { SETUP_MESSAGES } from '#src/modules/setup/setup.messages.ts';
 import type { PinReference } from '#src/core/openpgp/openpgp.types.ts';
+import { emojiTitle, sectionHeading } from '#src/core/terminal/layout.ts';
 import { DEFAULT_ADMIN_PIN } from '#src/core/openpgp/openpgp.constants.ts';
 import { EntryRefusedError } from '#src/core/terminal/entry-refused-error.ts';
 import { NEW_PIN_RULES, PASSPHRASE_MAX_LENGTH } from '#src/modules/setup/setup.constants.ts';
@@ -161,7 +161,7 @@ export async function readPinPlan(adminPin: Buffer, settings: SettingsPlan, io: 
 export async function askPassphrase(origin: SeedOrigin, io: PromptIo): Promise<Buffer> {
   const paint = painterFor(io.stderr);
   io.stderr.write(
-    `${sectionHeading(`${EMOJI.passphrase} ${SETUP_MESSAGES.passphraseTitle}`, paint)}${paint(SETUP_MESSAGES.passphraseExplanation[origin], 'muted')}`,
+    `${sectionHeading(emojiTitle(EMOJI.passphrase, SETUP_MESSAGES.passphraseTitle), paint)}${paint(SETUP_MESSAGES.passphraseExplanation[origin], 'muted')}`,
   );
   return await retryEntry(
     () =>

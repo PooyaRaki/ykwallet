@@ -5,8 +5,10 @@ const EN = {
   /** The service could not be reached; the URL and the reason follow. */
   unreachable: (url: string, reason: string): string => `Could not reach ${url}: ${reason}`,
   /** The service answered with an error status; the URL, the status and the service's own message (maybe empty). */
-  refused: (url: string, status: number, detail: string): string =>
-    `${url} answered HTTP ${status}${detail === '' ? '' : `: ${detail}`}`,
+  refused: (url: string, status: number, detail: string): string => {
+    const reason = detail === '' ? '' : `: ${detail}`;
+    return `${url} answered HTTP ${status}${reason}`;
+  },
   /** Added to {@link EN.refused} when the status says the API key is missing or wrong. */
   apiKeyHint: ' (check the API key)',
   /** The answer is larger than accepted; the URL follows. */

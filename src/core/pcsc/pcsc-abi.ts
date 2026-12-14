@@ -65,10 +65,10 @@ export function selectAbi(platform: string, arch: string): PcscAbi {
 export function encodeReaderStates(abi: PcscAbi, entries: readonly ReaderStateEntry[]): Buffer {
   const { size, currentStateOffset } = abi.readerState;
   const states = Buffer.alloc(entries.length * size);
-  entries.forEach((entry, index) => {
+  for (const [index, entry] of entries.entries()) {
     states.writeBigUInt64LE(entry.namePointer, index * size);
     writeUnsigned(states, abi.dwordType, entry.currentState, index * size + currentStateOffset);
-  });
+  }
   return states;
 }
 

@@ -31,7 +31,12 @@ function open(terminal: FakeTerminal = new FakeTerminal()): {
   interrupts: number[];
 } {
   const interrupts: number[] = [];
-  const raw = RawTerminal.open(terminal, { onInterrupt: () => interrupts.push(1), drainMs: 5 });
+  const raw = RawTerminal.open(terminal, {
+    onInterrupt: () => {
+      interrupts.push(1);
+    },
+    drainMs: 5,
+  });
   return { raw, terminal, interrupts };
 }
 
@@ -60,12 +65,12 @@ async function readLine(raw: RawTerminal, terminal: FakeTerminal, options?: Read
 describe('RawTerminal.open', () => {
   it('switches to raw mode once and starts listening until closed', () => {
     const { raw, terminal } = open();
-    expect(terminal.rawModes).toEqual([true]);
+    expect(terminal.rawModes).toStrictEqual([true]);
     expect(terminal.listenerCount('data')).toBe(1);
     expect(terminal.resumeCount).toBe(1);
     raw.close();
     raw.close();
-    expect(terminal.rawModes).toEqual([true, false]);
+    expect(terminal.rawModes).toStrictEqual([true, false]);
     expect(terminal.listenerCount('data')).toBe(0);
     expect(terminal.pauseCount).toBe(1);
   });
@@ -73,7 +78,7 @@ describe('RawTerminal.open', () => {
   it('refuses a non-TTY stdin without touching it', () => {
     const terminal = new FakeTerminal(false);
     expect(() => open(terminal)).toThrow('This command must be run on an interactive terminal');
-    expect(terminal.rawModes).toEqual([]);
+    expect(terminal.rawModes).toStrictEqual([]);
     expect(terminal.listenerCount('data')).toBe(0);
   });
 
@@ -110,7 +115,9 @@ describe('RawTerminal type-ahead', () => {
     terminal.willType(`${answer}\r`);
     const line = readLine(raw, terminal);
     terminal.type(`${early}\r`);
-    await new Promise((resolve) => setTimeout(resolve, 1));
+    await new Promise((resolve) => {
+      setTimeout(resolve, 1);
+    });
     terminal.type(`${late}\r`);
     expect(await line).toBe(answer);
     raw.close();
@@ -122,7 +129,7 @@ describe('RawTerminal type-ahead', () => {
     terminal.willType(`${first}\r${ignored}\r`).willType(`${second}\r`);
     expect(await readLine(raw, terminal)).toBe(first);
     expect(await readLine(raw, terminal)).toBe(second);
-    expect(terminal.rawModes).toEqual([true]);
+    expect(terminal.rawModes).toStrictEqual([true]);
     raw.close();
   });
 
@@ -151,17 +158,17 @@ describe('RawTerminal interrupts and errors', () => {
   it('on Ctrl+C while idle, restores the terminal and reports an interrupt', () => {
     const { terminal, interrupts } = open();
     terminal.type(faker.lorem.word());
-    expect(interrupts).toEqual([]);
+    expect(interrupts).toStrictEqual([]);
     terminal.type(`${faker.lorem.word()}\u0003`);
-    expect(interrupts).toEqual([1]);
-    expect(terminal.rawModes).toEqual([true, false]);
+    expect(interrupts).toStrictEqual([1]);
+    expect(terminal.rawModes).toStrictEqual([true, false]);
     expect(terminal.listenerCount('data')).toBe(0);
   });
 
   it('ignores Ctrl+D while idle', () => {
     const { raw, terminal, interrupts } = open();
     terminal.type('\u0004');
-    expect(interrupts).toEqual([]);
+    expect(interrupts).toStrictEqual([]);
     raw.close();
   });
 
@@ -175,7 +182,7 @@ describe('RawTerminal interrupts and errors', () => {
     await expect(read).rejects.toThrow(message);
     expect(terminal.screen.text).toBe(`${prompt}\n`);
     terminal.type('\u0003');
-    expect(interrupts).toEqual([1]);
+    expect(interrupts).toStrictEqual([1]);
   });
 
   it('refuses to read once closed, or while another read is active', async () => {
@@ -194,7 +201,7 @@ describe('RawTerminal interrupts and errors', () => {
     const pending = readLine(raw, terminal);
     terminal.type('\u0003');
     await expect(pending).rejects.toThrow('The terminal is closed');
-    expect(interrupts).toEqual([1]);
+    expect(interrupts).toStrictEqual([1]);
     expect(terminal.screen.text).toBe('');
   });
 });

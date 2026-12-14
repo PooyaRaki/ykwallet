@@ -21,13 +21,15 @@ describe('signWithCard', () => {
         events.push('pin');
         return Promise.resolve(pin);
       },
-      onAwaitingTouch: () => events.push('touch'),
+      onAwaitingTouch: () => {
+        events.push('touch');
+      },
     });
     expect(await recoverAddress({ hash, signature })).toBe(card.address);
     expect(BigInt(`0x${signature.slice(66, 130)}`) <= 2n ** 255n).toBe(true);
-    expect(events).toEqual(['pin', 'touch']);
-    expect(card.headers).toEqual(['00200081', '002A9E9A']);
-    expect(card.verifiedPins).toEqual([Buffer.from(typed)]);
+    expect(events).toStrictEqual(['pin', 'touch']);
+    expect(card.headers).toStrictEqual(['00200081', '002A9E9A']);
+    expect(card.verifiedPins).toStrictEqual([Buffer.from(typed)]);
     expect(pin.every((byte) => byte === 0)).toBe(true);
   });
 
@@ -44,7 +46,7 @@ describe('signWithCard', () => {
     });
     await expect(pending).rejects.toThrow('2 tries left');
     expect(pin.every((byte) => byte === 0)).toBe(true);
-    expect(card.headers).toEqual(['00200081']);
+    expect(card.headers).toStrictEqual(['00200081']);
   });
 
   it('refuses a signature that does not recover to the chosen signer', async () => {

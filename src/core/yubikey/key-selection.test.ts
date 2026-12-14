@@ -3,6 +3,7 @@ import { faker } from '@faker-js/faker';
 import { asError } from '#src/testing/as-error.ts';
 import { expect, describe, test as it } from 'vitest';
 import { char, escaped } from '#src/testing/unicode.ts';
+import { emojiTitle } from '#src/core/terminal/layout.ts';
 import { lowerCaseHex } from '#src/shared/encoding/hex.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
@@ -70,7 +71,7 @@ describe('selectYubiKey with --signer', () => {
     const { outcome, stderr } = await select([keyA, busy, keyB], lowerCaseHex(addressB));
     expect(outcome).toBe(keyB);
     expect(stderr).toBe(
-      `${heading(`${EMOJI.card} Using YubiKey`)}  *) ${EMOJI.card} serial ${keyB.serial}  firmware 5.4.3  ${addressB}  (${readerB})\n`,
+      `${heading(emojiTitle(EMOJI.card, 'Using YubiKey'))}  *) ${EMOJI.card} serial ${keyB.serial}  firmware 5.4.3  ${addressB}  (${readerB})\n`,
     );
   });
 

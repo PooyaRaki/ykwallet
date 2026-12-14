@@ -79,7 +79,7 @@ describe('runFetchCommand', () => {
     );
     expect(stderr).toBe('');
     expect(exitCode).toBe(0);
-    expect(urls).toEqual([
+    expect(urls).toStrictEqual([
       `${service}/api/v2/multisig-transactions/${hash}/`,
       `${service}/api/v1/safes/${fixture.safeAddress}/`,
     ]);
@@ -165,7 +165,7 @@ describe('runFetchCommand refusals', () => {
     const { exitCode, stderr, urls } = await runFetch([fakeHash(), '--chain-id', String(chainId)], [], config);
     expect(exitCode).toBe(1);
     expect(stderr).toBe(errorLine(SAFE_API_MESSAGES.offline));
-    expect(urls).toEqual([]);
+    expect(urls).toStrictEqual([]);
   });
 
   it('refuses a chain without a Transaction Service', async () => {
@@ -174,7 +174,7 @@ describe('runFetchCommand refusals', () => {
     const { exitCode, stderr, urls } = await runFetch([fakeHash(), '--chain-id', String(chainId)], [], config);
     expect(exitCode).toBe(1);
     expect(stderr).toBe(errorLine(SAFE_API_MESSAGES.noTxService(chainId)));
-    expect(urls).toEqual([]);
+    expect(urls).toStrictEqual([]);
   });
 
   it.each([null, '1.4', faker.lorem.word()])('refuses a Safe whose version is %j', async (version) => {

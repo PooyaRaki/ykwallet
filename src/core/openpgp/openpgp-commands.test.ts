@@ -29,15 +29,15 @@ describe('selectOpenPgp', () => {
   it('selects the OpenPGP AID', async () => {
     const { transmit, copies } = answering('90 00');
     await selectOpenPgp(transmit);
-    expect(copies[0]).toEqual(hexBytes('00 A4 04 00 06 D2 76 00 01 24 01'));
+    expect(copies[0]).toStrictEqual(hexBytes('00 A4 04 00 06 D2 76 00 01 24 01'));
   });
 });
 
 describe('readSignaturePublicKey', () => {
   it('reads and validates the signature key point', async () => {
     const { transmit, copies } = answering(`7F 49 43 86 41 ${point} 90 00`);
-    expect(await readSignaturePublicKey(transmit)).toEqual(hexBytes(point));
-    expect(copies[0]).toEqual(hexBytes('00 47 81 00 02 B6 00 00'));
+    expect(await readSignaturePublicKey(transmit)).toStrictEqual(hexBytes(point));
+    expect(copies[0]).toStrictEqual(hexBytes('00 47 81 00 02 B6 00 00'));
   });
 
   it('rejects a point that is not on secp256k1', async () => {
@@ -50,7 +50,7 @@ describe('getData', () => {
   it('names the tag in upper-case hex when the card rejects the read', async () => {
     const { transmit, copies } = answering('6A 88');
     await expect(getData(transmit, 0x4f)).rejects.toThrow('GET DATA 4F');
-    expect(copies[0]).toEqual(hexBytes('00 CA 00 4F 00'));
+    expect(copies[0]).toStrictEqual(hexBytes('00 CA 00 4F 00'));
   });
 });
 
@@ -59,7 +59,7 @@ describe('verifySigningPin', () => {
     const { transmit, live, copies } = answering('90 00');
     const typed = pin.toString('utf8');
     await verifySigningPin(transmit, pin, { kind: 'none' });
-    expect(copies[0]).toEqual(Buffer.concat([hexBytes('00 20 00 81'), Buffer.from([pin.length]), pin]));
+    expect(copies[0]).toStrictEqual(Buffer.concat([hexBytes('00 20 00 81'), Buffer.from([pin.length]), pin]));
     expect(live[0]?.every((byte) => byte === 0)).toBe(true);
     expect(pin.toString('utf8')).toBe(typed);
   });
@@ -67,7 +67,7 @@ describe('verifySigningPin', () => {
   it('sends the S2K digest when KDF is on (vector from Python hashlib)', async () => {
     const { transmit, live, copies } = answering('90 00');
     await verifySigningPin(transmit, vectorPin, s2k);
-    expect(copies[0]).toEqual(
+    expect(copies[0]).toStrictEqual(
       hexBytes('00 20 00 81 20 1ae0f104 3e1492a1 acffc231 9de52fa4 713cf4bf d7123563 345550f0 da8eee9a'),
     );
     expect(live[0]?.every((byte) => byte === 0)).toBe(true);
@@ -88,7 +88,7 @@ describe('verifySigningPin', () => {
 
   it('never puts the PIN in the error message', async () => {
     const { transmit } = answering('63 C0');
-    const error = await verifySigningPin(transmit, pin, { kind: 'none' }).catch((caught: unknown) => caught);
+    const error = await verifySigningPin(transmit, pin, { kind: 'none' }).catch((error_: unknown) => error_);
     expect(String(error)).not.toContain(pin.toString('utf8'));
   });
 });
@@ -99,8 +99,8 @@ describe('computeDigitalSignature', () => {
   it('sends PSO:CDS with the digest and returns r‖s', async () => {
     const { transmit, copies } = answering(`${signature} 90 00`);
     const digest = fakeBytes(32);
-    expect(await computeDigitalSignature(transmit, digest)).toEqual(hexBytes(signature));
-    expect(copies[0]).toEqual(Buffer.concat([hexBytes('00 2A 9E 9A 20'), digest, hexBytes('00')]));
+    expect(await computeDigitalSignature(transmit, digest)).toStrictEqual(hexBytes(signature));
+    expect(copies[0]).toStrictEqual(Buffer.concat([hexBytes('00 2A 9E 9A 20'), digest, hexBytes('00')]));
   });
 
   it('rejects a digest that is not 32 bytes', async () => {

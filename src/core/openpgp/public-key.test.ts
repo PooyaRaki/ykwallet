@@ -9,11 +9,13 @@ describe('extractEcPoint', () => {
   const pointDo = Buffer.concat([hexBytes('86'), Buffer.from([point.length]), point]);
 
   it('extracts the point without a template', () => {
-    expect(extractEcPoint(pointDo)).toEqual(point);
+    expect(extractEcPoint(pointDo)).toStrictEqual(point);
   });
 
   it('extracts the point inside a 7F49 template', () => {
-    expect(extractEcPoint(Buffer.concat([hexBytes('7F 49'), Buffer.from([pointDo.length]), pointDo]))).toEqual(point);
+    expect(extractEcPoint(Buffer.concat([hexBytes('7F 49'), Buffer.from([pointDo.length]), pointDo]))).toStrictEqual(
+      point,
+    );
   });
 
   it('throws when there is no point', () => {

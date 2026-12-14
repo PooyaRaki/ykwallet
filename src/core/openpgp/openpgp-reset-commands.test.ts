@@ -37,7 +37,7 @@ describe('sendWrongPin', () => {
     await sendWrongPin(card.transmit, reference, random);
     const [apdu] = card.copies;
     expect(apdu?.subarray(0, 4).toString('hex').toUpperCase()).toBe(header);
-    expect(apdu?.subarray(5, 13)).toEqual(given[0]);
+    expect(apdu?.subarray(5, 13)).toStrictEqual(given[0]);
     expect(apdu?.[4]).toBe(8);
   });
 

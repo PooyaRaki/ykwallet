@@ -1,12 +1,12 @@
 import { type Hex, isAddressEqual } from 'viem';
 import { painterFor } from '#src/core/terminal/painter.ts';
 import { toPrintable } from '#src/shared/text/printable.ts';
-import { sectionHeading } from '#src/core/terminal/layout.ts';
 import { formatVersion } from '#src/shared/version/version.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
 import { parseWith } from '#src/shared/validation/validation.ts';
 import { readVisibleLine } from '#src/core/terminal/tty-input.ts';
 import { YUBIKEY_MESSAGES } from '#src/core/yubikey/yubikey.messages.ts';
+import { emojiTitle, sectionHeading } from '#src/core/terminal/layout.ts';
 import { listChoiceSchema } from '#src/core/terminal/terminal.schemas.ts';
 import { TERMINAL_MESSAGES } from '#src/core/terminal/terminal.messages.ts';
 import type { Paint, PromptIo, TextOutput } from '#src/core/terminal/terminal.types.ts';
@@ -49,7 +49,9 @@ function printKeyList(keys: readonly DiscoveredYubiKey<SelectableYubiKey>[], std
     }
     return formatKey(key, String(number), paint);
   });
-  stderr.write(`${sectionHeading(`${EMOJI.search} ${YUBIKEY_MESSAGES.discoveredTitle}`, paint)}${lines.join('\n')}\n`);
+  stderr.write(
+    `${sectionHeading(emojiTitle(EMOJI.search, YUBIKEY_MESSAGES.discoveredTitle), paint)}${lines.join('\n')}\n`,
+  );
 }
 
 /**
@@ -76,7 +78,7 @@ function pickBySigner<K extends SelectableYubiKey>(
   }
   const paint = painterFor(stderr);
   stderr.write(
-    `${sectionHeading(`${EMOJI.card} ${YUBIKEY_MESSAGES.usingTitle}`, paint)}${formatKey(match, '*', paint)}\n`,
+    `${sectionHeading(emojiTitle(EMOJI.card, YUBIKEY_MESSAGES.usingTitle), paint)}${formatKey(match, '*', paint)}\n`,
   );
   return match;
 }

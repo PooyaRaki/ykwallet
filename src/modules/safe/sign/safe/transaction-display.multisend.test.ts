@@ -27,7 +27,7 @@ describe('describeTransaction MultiSend display', () => {
     const label = `MultiSend with 2 transactions (${deploymentLabel(to)})`;
     const start = lines.indexOf(`  Call:            ${label}`);
     expect(lines).toContain('  Operation:       DELEGATECALL');
-    expect(lines.slice(start, start + 10)).toEqual([
+    expect(lines.slice(start, start + 10)).toStrictEqual([
       `  Call:            ${label}`,
       `    #1:            CALL to ${fixture.tokenAddress}, value 0 ETH (0 wei), data 68 bytes`,
       '      Call:        ERC-20 transfer',
@@ -89,7 +89,9 @@ describe('describeTransaction MultiSend warnings', () => {
       { operation: 0, to: fixture.tokenAddress, value: 0n, data: '0xdeadbeef' },
       { operation: 0, to: fixture.tokenAddress, value: 0n, data: multiSendData('0x') },
     ]);
-    expect(warningsFor(fixture, { to: fakeMultiSendAddress(), data: multiSendData(payload), operation: 1 })).toEqual([
+    expect(
+      warningsFor(fixture, { to: fakeMultiSendAddress(), data: multiSendData(payload), operation: 1 }),
+    ).toStrictEqual([
       'MultiSend #1: The transaction calls the Safe itself (a Safe configuration change)',
       'MultiSend #1: Safe configuration change: enableModule enables a Safe module, which can execute any ' +
         'transaction without the owners',
@@ -105,7 +107,7 @@ describe('describeTransaction MultiSend warnings', () => {
     ]);
     expect(
       warningsFor(fixture, { to: fakeMultiSendAddress(true), data: multiSendData(payload), operation: 1 }),
-    ).toEqual([
+    ).toStrictEqual([
       'MultiSend #1: The transaction calls the Safe itself (a Safe configuration change)',
       'MultiSend #1: Safe configuration change: setModuleGuard sets the Safe module guard, which can block or allow ' +
         'every future module transaction',
@@ -125,6 +127,6 @@ describe('describeTransaction MultiSend warnings', () => {
   });
 
   it('does not substitute the Safe for a top-level target of 0x0', () => {
-    expect(warningsFor(fixture, { to: zeroAddress, data: '0x' })).toEqual([]);
+    expect(warningsFor(fixture, { to: zeroAddress, data: '0x' })).toStrictEqual([]);
   });
 });

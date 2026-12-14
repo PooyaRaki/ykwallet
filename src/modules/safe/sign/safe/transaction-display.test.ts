@@ -119,9 +119,9 @@ describe('describeTransaction fields', () => {
 describe('describeTransaction warnings', () => {
   it('gives no DELEGATECALL warning for a batch DELEGATECALLed to a canonical MultiSend', () => {
     const payload = packMultiSend([{ operation: 0, to: fixture.tokenAddress, value: 0n, data: fixture.transferData }]);
-    expect(warningsFor(fixture, { to: fakeMultiSendAddress(), data: multiSendData(payload), operation: 1 })).toEqual(
-      [],
-    );
+    expect(
+      warningsFor(fixture, { to: fakeMultiSendAddress(), data: multiSendData(payload), operation: 1 }),
+    ).toStrictEqual([]);
   });
 
   it('shows multiSend calldata sent by CALL as unknown, with a warning', () => {
@@ -133,11 +133,13 @@ describe('describeTransaction warnings', () => {
       '  Call:            unknown (selector 0x8d80ff0a): multiSend only runs as the Safe through a DELEGATECALL to a ' +
         'canonical MultiSend',
     );
-    expect(warnings).toEqual(['Unknown calldata (selector 0x8d80ff0a): this tool cannot show what the call does']);
+    expect(warnings).toStrictEqual([
+      'Unknown calldata (selector 0x8d80ff0a): this tool cannot show what the call does',
+    ]);
   });
 
   it('warns when the Safe calls itself', () => {
-    expect(warningsFor(fixture, { to: fixture.safeAddress.toLowerCase(), data: '0x' })).toEqual([
+    expect(warningsFor(fixture, { to: fixture.safeAddress.toLowerCase(), data: '0x' })).toStrictEqual([
       'The transaction calls the Safe itself (a Safe configuration change)',
     ]);
   });
@@ -167,7 +169,7 @@ describe('describeTransaction Safe configuration warnings', () => {
       'sets the Safe fallback handler, which handles any call the Safe does not know',
     ],
   ])('warns about %s', (name, args, warning) => {
-    expect(warningsFor(fixture, { data: encodeTestCall(name, args) })).toEqual([
+    expect(warningsFor(fixture, { data: encodeTestCall(name, args) })).toStrictEqual([
       `Safe configuration change: ${name} ${warning}`,
     ]);
   });
@@ -177,7 +179,7 @@ describe('describeTransaction refund and calldata warnings', () => {
   it('warns about a nonzero gasPrice, gasToken and refundReceiver', () => {
     expect(
       warningsFor(fixture, { gasPrice: '1', gasToken: fixture.tokenAddress, refundReceiver: fixture.recipient }),
-    ).toEqual([
+    ).toStrictEqual([
       'Nonzero gasPrice (1): the Safe pays the executor a gas refund, which can drain funds',
       `Non-zero gasToken ${fixture.tokenAddress}: the gas refund is paid in this token`,
       `Non-zero refundReceiver ${fixture.recipient}: the gas refund goes to this address instead of the executor`,
@@ -185,19 +187,21 @@ describe('describeTransaction refund and calldata warnings', () => {
   });
 
   it('warns about unknown calldata', () => {
-    expect(warningsFor(fixture, { data: '0xdeadbeef' })).toEqual([
+    expect(warningsFor(fixture, { data: '0xdeadbeef' })).toStrictEqual([
       'Unknown calldata (selector 0xdeadbeef): this tool cannot show what the call does',
     ]);
-    expect(warningsFor(fixture, { data: '0x12' })).toEqual([
+    expect(warningsFor(fixture, { data: '0x12' })).toStrictEqual([
       'Unknown calldata (selector none): this tool cannot show what the call does',
     ]);
   });
 
   it('warns about an approval of 2^128 or more, but not below', () => {
-    expect(warningsFor(fixture, { data: encodeTestCall('approve', [fixture.recipient, 2n ** 128n]) })).toEqual([
+    expect(warningsFor(fixture, { data: encodeTestCall('approve', [fixture.recipient, 2n ** 128n]) })).toStrictEqual([
       `Unlimited/excessive approval: ${fixture.recipient} may spend ${2n ** 128n} units of ${fixture.tokenAddress}`,
     ]);
-    expect(warningsFor(fixture, { data: encodeTestCall('approve', [fixture.recipient, 2n ** 128n - 1n]) })).toEqual([]);
+    expect(
+      warningsFor(fixture, { data: encodeTestCall('approve', [fixture.recipient, 2n ** 128n - 1n]) }),
+    ).toStrictEqual([]);
   });
 });
 

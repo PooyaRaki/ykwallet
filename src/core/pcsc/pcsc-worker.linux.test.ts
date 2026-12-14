@@ -11,10 +11,16 @@ describe.runIf(process.platform === 'linux')('the real PC/SC worker', () => {
   it('reports readers, or a service error, and lets the process go once closed', async () => {
     const context = createFfiPcscContext();
     const errors: string[] = [];
-    context.on('error', (error) => errors.push(error.message));
+    context.on('error', (error) => {
+      errors.push(error.message);
+    });
     const readers: string[] = [];
-    context.on('reader', (reader) => readers.push(reader.name));
-    await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
+    context.on('reader', (reader) => {
+      readers.push(reader.name);
+    });
+    await new Promise((resolve) => {
+      setTimeout(resolve, SETTLE_MS);
+    });
     context.close();
     expect(
       errors.every((message) => [PCSC_MESSAGES.noService, PCSC_MESSAGES.securityViolation].includes(message)),

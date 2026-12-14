@@ -34,8 +34,8 @@ describe('requestJson', () => {
     const apiKey = fakeApiKey();
     const value = fakeJsonObject();
     const { http, send } = answering({ status: 200, body: JSON.stringify(value) });
-    expect(await requestJson(send, { url, apiKey })).toEqual(value);
-    expect(http.requests).toEqual([
+    expect(await requestJson(send, { url, apiKey })).toStrictEqual(value);
+    expect(http.requests).toStrictEqual([
       {
         url,
         init: {
@@ -51,17 +51,17 @@ describe('requestJson', () => {
   it('sends no authorization header without an API key', async () => {
     const { http, send } = answering({ status: 200, body: '{}' });
     await requestJson(send, { url: fakeServiceUrl(), apiKey: undefined });
-    expect(http.requests[0]?.init.headers).toEqual({ accept: 'application/json' });
+    expect(http.requests[0]?.init.headers).toStrictEqual({ accept: 'application/json' });
   });
 
   it('sends a body as a JSON POST', async () => {
     const body = fakeJsonObject();
     const { http, send } = answering({ status: 201, body: '[]' });
-    expect(await requestJson(send, { url: fakeServiceUrl(), apiKey: undefined, body })).toEqual([]);
+    expect(await requestJson(send, { url: fakeServiceUrl(), apiKey: undefined, body })).toStrictEqual([]);
     const [request] = http.requests;
     expect(request?.init.method).toBe('POST');
     expect(request?.init.body).toBe(JSON.stringify(body));
-    expect(request?.init.headers).toEqual({ accept: 'application/json', 'content-type': 'application/json' });
+    expect(request?.init.headers).toStrictEqual({ accept: 'application/json', 'content-type': 'application/json' });
   });
 });
 

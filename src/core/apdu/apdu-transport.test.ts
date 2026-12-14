@@ -36,34 +36,34 @@ describe('sendCommand', () => {
   it('encodes case 1 (no data, no Le) as the bare header and returns the data', async () => {
     const data = fakeBytes(2);
     const { transmit, sent } = scripted([Buffer.concat([data, hexBytes('90 00')])]);
-    expect(await sendCommand(transmit, command)).toEqual(data);
-    expect(sent[0]).toEqual(hexBytes('00 CA 00 4F'));
+    expect(await sendCommand(transmit, command)).toStrictEqual(data);
+    expect(sent[0]).toStrictEqual(hexBytes('00 CA 00 4F'));
   });
 
   it('encodes case 2 (no data, Le) without an Lc byte', async () => {
     const { transmit, sent } = scripted([hexBytes('90 00')]);
     await sendCommand(transmit, { ...command, expectResponse: true });
-    expect(sent[0]).toEqual(hexBytes('00 CA 00 4F 00'));
+    expect(sent[0]).toStrictEqual(hexBytes('00 CA 00 4F 00'));
   });
 
   it('encodes case 3 (data, no Le) with Lc', async () => {
     const { transmit, sent } = scripted([hexBytes('90 00')]);
     await sendCommand(transmit, { ...command, data: hexBytes('01 02') });
-    expect(sent[0]).toEqual(hexBytes('00 CA 00 4F 02 01 02'));
+    expect(sent[0]).toStrictEqual(hexBytes('00 CA 00 4F 02 01 02'));
   });
 
   it('encodes case 4 (data and Le) with Lc and Le', async () => {
     const { transmit, sent } = scripted([hexBytes('90 00')]);
     await sendCommand(transmit, { ...command, data: hexBytes('01 02'), expectResponse: true });
-    expect(sent[0]).toEqual(hexBytes('00 CA 00 4F 02 01 02 00'));
+    expect(sent[0]).toStrictEqual(hexBytes('00 CA 00 4F 02 01 02 00'));
   });
 });
 
 describe('sendCommand chaining and errors', () => {
   it('follows 61xx chaining with GET RESPONSE', async () => {
     const { transmit, sent } = scripted([hexBytes('AA 61 02'), hexBytes('BB CC 90 00')]);
-    expect(await sendCommand(transmit, command)).toEqual(hexBytes('AA BB CC'));
-    expect(sent[1]).toEqual(hexBytes('00 C0 00 00 02'));
+    expect(await sendCommand(transmit, command)).toStrictEqual(hexBytes('AA BB CC'));
+    expect(sent[1]).toStrictEqual(hexBytes('00 C0 00 00 02'));
   });
 
   it('throws a status error on a non-9000 status', async () => {
@@ -113,7 +113,7 @@ describe('sendCommand chaining and errors', () => {
       hexBytes('BB 90 00'),
     ];
     const { transmit } = scripted([hexBytes('61 01'), ...followUps]);
-    expect((await sendCommand(transmit, command)).length).toBe(MAX_CHAINED_RESPONSES);
+    expect(await sendCommand(transmit, command)).toHaveLength(MAX_CHAINED_RESPONSES);
   });
 });
 
@@ -144,6 +144,6 @@ describe('sensitive commands', () => {
   it('leaves non-sensitive APDUs untouched', async () => {
     const { transmit, sent } = scripted([hexBytes('90 00')]);
     await sendCommand(transmit, verify);
-    expect(sent[0]).toEqual(Buffer.concat([hexBytes('00 20 00 81'), Buffer.from([pin.length]), pin]));
+    expect(sent[0]).toStrictEqual(Buffer.concat([hexBytes('00 20 00 81'), Buffer.from([pin.length]), pin]));
   });
 });

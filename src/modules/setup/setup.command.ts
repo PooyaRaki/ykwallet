@@ -1,6 +1,6 @@
 // The `ykwallet setup` command. Read `runSetupCommand` (at the bottom) first: it lists the whole flow, step by step.
-import { drawBox } from '#src/core/terminal/layout.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
+import { drawBox, emojiTitle } from '#src/core/terminal/layout.ts';
 import { readArguments } from '#src/core/router/read-arguments.ts';
 import { setUpYubiKey } from '#src/modules/setup/setup.service.ts';
 import { parseArguments } from '#src/core/router/parse-arguments.ts';
@@ -46,7 +46,7 @@ function reportResult(result: SetupResult, deps: CommandIo): void {
   const paint = painterFor(deps.stderr);
   const lines = ['', `  ${paint(result.address, 'value')}  `, ''];
   deps.stderr.write(
-    `\n${drawBox(lines, { title: `${EMOJI.party} ${SETUP_MESSAGES.addressTitle}`, role: 'success' }, paint)}`,
+    `\n${drawBox(lines, { title: emojiTitle(EMOJI.party, SETUP_MESSAGES.addressTitle), role: 'success' }, paint)}`,
   );
   deps.stdout.write(`${result.address}\n`);
   const problem = problemAfterKey(result);

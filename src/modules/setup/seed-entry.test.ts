@@ -39,10 +39,10 @@ describe('readSeedPhrase', () => {
     const phrase = fakeSeedPhrase();
     const result = await runPrompt(typedWords(phrase), (io) => readSeedPhrase(io));
 
-    expect(successOf(result)).toEqual(wordIndices(phrase));
+    expect(successOf(result)).toStrictEqual(wordIndices(phrase));
     expect(result.screen).toContain(SETUP_MESSAGES.seedWordPrompt(1, 24));
     expect(result.screen).toContain(SETUP_MESSAGES.seedWordPrompt(24, 24));
-    expect(mnemonicRuns(result.screen, phrase, 2)).toEqual([]);
+    expect(mnemonicRuns(result.screen, phrase, 2)).toStrictEqual([]);
   });
 
   it('asks the same word again after a word in upper case, without showing it', async () => {
@@ -51,7 +51,7 @@ describe('readSeedPhrase', () => {
     const wrong = (phrase.split(' ')[position - 1] ?? '').toUpperCase();
     const result = await runPrompt(typedWithRefusals(phrase, position, [wrong]), (io) => readSeedPhrase(io));
 
-    expect(successOf(result)).toEqual(wordIndices(phrase));
+    expect(successOf(result)).toStrictEqual(wordIndices(phrase));
     expect(result.screen).toContain(SETUP_MESSAGES.seedWordUnknown);
     expect(result.screen.split(SETUP_MESSAGES.seedWordPrompt(position, 24))).toHaveLength(3);
     expect(result.screen).not.toContain(wrong);
@@ -62,7 +62,7 @@ describe('readSeedPhrase', () => {
     const long = faker.string.alpha({ casing: 'lower', length: 9 });
     const result = await runPrompt(typedWithRefusals(phrase, 1, [long]), (io) => readSeedPhrase(io));
 
-    expect(successOf(result)).toEqual(wordIndices(phrase));
+    expect(successOf(result)).toStrictEqual(wordIndices(phrase));
   });
 
   it('refuses a prefix of a word instead of completing it', async () => {
@@ -71,7 +71,7 @@ describe('readSeedPhrase', () => {
     const prefix = (phrase.split(' ')[position - 1] ?? '').slice(0, 2);
     const result = await runPrompt(typedWithRefusals(phrase, position, [prefix]), (io) => readSeedPhrase(io));
 
-    expect(successOf(result)).toEqual(wordIndices(phrase));
+    expect(successOf(result)).toStrictEqual(wordIndices(phrase));
     expect(result.screen).toContain(SETUP_MESSAGES.seedWordUnknown);
   });
 
@@ -79,7 +79,7 @@ describe('readSeedPhrase', () => {
     const refused = faker.helpers.multiple(() => fakeSeedWord().toUpperCase(), { count: 3 });
     const result = await runPrompt(typedWithRefusals(fakeSeedPhrase(), 1, refused), (io) => readSeedPhrase(io));
 
-    expect(failureOf(result)).toEqual(new Error(SETUP_MESSAGES.tooManyAttempts(SETUP_MESSAGES.seedWordUnknown)));
+    expect(failureOf(result)).toStrictEqual(new Error(SETUP_MESSAGES.tooManyAttempts(SETUP_MESSAGES.seedWordUnknown)));
   });
 });
 
@@ -90,8 +90,8 @@ describe('readSeedPhrase failures', () => {
       runPrompt(typedWords(phrase), (io) => readSeedPhrase(io)),
     );
 
-    expect(failureOf(result)).toEqual(new Error(SETUP_MESSAGES.invalidSeedPhrase));
-    expect(mnemonicRuns(result.screen, phrase, 2)).toEqual([]);
+    expect(failureOf(result)).toStrictEqual(new Error(SETUP_MESSAGES.invalidSeedPhrase));
+    expect(mnemonicRuns(result.screen, phrase, 2)).toStrictEqual([]);
     expect(areAllZeroed(buffers)).toBe(true);
   });
 

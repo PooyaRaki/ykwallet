@@ -1,11 +1,11 @@
 import { painterFor } from '#src/core/terminal/painter.ts';
-import { sectionHeading } from '#src/core/terminal/layout.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
 import { readVisibleLine } from '#src/core/terminal/tty-input.ts';
 import type { KeyOrigin } from '#src/modules/setup/setup.types.ts';
 import { isAnsweredYes } from '#src/core/terminal/yes-no-prompt.ts';
 import type { PromptIo } from '#src/core/terminal/terminal.types.ts';
 import { SETUP_MESSAGES } from '#src/modules/setup/setup.messages.ts';
+import { emojiTitle, sectionHeading } from '#src/core/terminal/layout.ts';
 import { KEY_ORIGIN_ANSWERS } from '#src/modules/setup/setup.constants.ts';
 import { InvalidAnswerError } from '#src/core/terminal/invalid-answer-error.ts';
 
@@ -40,7 +40,7 @@ async function askOnce(io: PromptIo): Promise<KeyOrigin | undefined> {
  */
 export async function askKeyOrigin(io: PromptIo): Promise<KeyOrigin> {
   io.stderr.write(
-    `${sectionHeading(`${EMOJI.key} ${SETUP_MESSAGES.keyOriginTitle}`, painterFor(io.stderr))}${SETUP_MESSAGES.keyOriginOptions}`,
+    `${sectionHeading(emojiTitle(EMOJI.key, SETUP_MESSAGES.keyOriginTitle), painterFor(io.stderr))}${SETUP_MESSAGES.keyOriginOptions}`,
   );
   let origin: KeyOrigin | undefined;
   while (origin === undefined) {

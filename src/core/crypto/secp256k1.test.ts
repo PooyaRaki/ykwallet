@@ -54,7 +54,7 @@ describe('assertValidPrivateKey', () => {
 
     assertValidPrivateKey(key);
 
-    expect(key).toEqual(copy);
+    expect(key).toStrictEqual(copy);
   });
 });
 
@@ -82,7 +82,7 @@ describe('addModOrder', () => {
 
     const sum = addModOrder(left, right);
 
-    expect([left, right]).toEqual(copies);
+    expect([left, right]).toStrictEqual(copies);
     expect(sum).toHaveLength(32);
     expect(sum.buffer.byteLength).toBe(32);
   });

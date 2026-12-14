@@ -16,7 +16,7 @@ const badChecksum = checksummed.replace(/[a-f]/u, (letter) => letter.toUpperCase
 
 describe('parseCliArguments, offline flow', () => {
   it('reads the transaction JSON with no options', () => {
-    expect(parseCliArguments([json])).toEqual({
+    expect(parseCliArguments([json])).toStrictEqual({
       source: { kind: 'json', json },
       signer: undefined,
       acceptOldFirmware: false,
@@ -24,7 +24,7 @@ describe('parseCliArguments, offline flow', () => {
   });
 
   it('reads --signer (checksummed or lower case) and the old-firmware override', () => {
-    expect(parseCliArguments([json, '--signer', checksummed, '--i-accept-old-firmware'])).toEqual({
+    expect(parseCliArguments([json, '--signer', checksummed, '--i-accept-old-firmware'])).toStrictEqual({
       source: { kind: 'json', json },
       signer: checksummed,
       acceptOldFirmware: true,
@@ -47,7 +47,7 @@ describe('parseCliArguments, offline flow', () => {
 
 describe('parseCliArguments, no transaction', () => {
   it('asks how to give the transaction when none is given', () => {
-    expect(parseCliArguments([]).source).toEqual({ kind: 'ask' });
+    expect(parseCliArguments([]).source).toStrictEqual({ kind: 'ask' });
   });
 
   it('refuses --chain-id without a safeTxHash', () => {
@@ -61,7 +61,7 @@ describe('parseCliArguments, online flow', () => {
   it('reads a safeTxHash and its chain as a transaction to fetch', () => {
     const safeTxHash = fakeHash();
     const chainId = fakeChainId();
-    expect(parseCliArguments([safeTxHash, '--chain-id', String(chainId)]).source).toEqual({
+    expect(parseCliArguments([safeTxHash, '--chain-id', String(chainId)]).source).toStrictEqual({
       kind: 'service',
       request: { safeTxHash, chainId },
     });

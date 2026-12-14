@@ -11,7 +11,7 @@ import { InputCancelledError } from '#src/core/terminal/input-cancelled-error.ts
 describe('askSettings', () => {
   it('asks only the PIN once on a fresh card, and turns on the KDF and the touch policy without asking', async () => {
     const result = await runPrompt(['\r'], (io) => askSettings(fakeCardInfo(), io));
-    expect(successOf(result)).toEqual({ enableKdf: true, setTouchFixed: true, setPinOnce: false });
+    expect(successOf(result)).toStrictEqual({ enableKdf: true, setTouchFixed: true, setPinOnce: false });
     expect(result.screen).toContain(`${EMOJI.success} ${SETUP_MESSAGES.kdfWillBeOn}\n`);
     expect(result.screen).toContain(`${EMOJI.success} ${SETUP_MESSAGES.touchWillBeFixed}\n`);
     expect(result.screen.match(/\(y\/N\)/gu)).toHaveLength(1);
@@ -32,7 +32,7 @@ describe('askSettings', () => {
       pinValidForMultipleSignatures: false,
     });
     const result = await runPrompt([], (io) => askSettings(info, io));
-    expect(successOf(result)).toEqual({ enableKdf: false, setTouchFixed: false, setPinOnce: false });
+    expect(successOf(result)).toStrictEqual({ enableKdf: false, setTouchFixed: false, setPinOnce: false });
     expect(result.screen.match(/already on/gu)).toHaveLength(2);
     expect(result.screen).toContain(`${EMOJI.success} ${SETUP_MESSAGES.touchAlreadyFixed}\n`);
     expect(result.screen).not.toContain('(y/N)');
@@ -41,7 +41,7 @@ describe('askSettings', () => {
   it('asks nothing about the KDF when it is already on', async () => {
     const info = fakeCardInfo({ kdf: fakeKdfOn() });
     const result = await runPrompt(['y\r'], (io) => askSettings(info, io));
-    expect(successOf(result)).toEqual({ enableKdf: false, setTouchFixed: true, setPinOnce: true });
+    expect(successOf(result)).toStrictEqual({ enableKdf: false, setTouchFixed: true, setPinOnce: true });
     expect(result.screen).toContain(`${EMOJI.success} ${SETUP_MESSAGES.kdfAlreadyOn}\n`);
   });
 

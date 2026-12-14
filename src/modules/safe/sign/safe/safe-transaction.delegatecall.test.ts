@@ -84,7 +84,7 @@ describe('parseSigningRequest DELEGATECALL policy', () => {
     ['the zero address', zeroAddress],
   ])('does not decode multiSend calldata sent by CALL to %s, since the Safe does not run it', (_name, to) => {
     const { call } = parse({ operation: 0, to, data: batchOfCalls() });
-    expect(call).toEqual({
+    expect(call).toStrictEqual({
       kind: 'unknown',
       selector: '0x8d80ff0a',
       reason: 'multiSend only runs as the Safe through a DELEGATECALL to a canonical MultiSend',
@@ -106,7 +106,7 @@ describe('MULTISEND_DEPLOYMENTS', () => {
 
   it('marks only the 1.5.0 contracts as sending a zero target to the Safe, as their source does', () => {
     const defaulting = [...MULTISEND_DEPLOYMENTS.values()].filter((deployment) => deployment.defaultsZeroToSelf);
-    expect(new Set(defaulting.map((deployment) => deployment.label))).toEqual(
+    expect(new Set(defaulting.map((deployment) => deployment.label))).toStrictEqual(
       new Set(['Safe MultiSend 1.5.0', 'Safe MultiSendCallOnly 1.5.0']),
     );
     expect(defaulting).toHaveLength(2);

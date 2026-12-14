@@ -64,7 +64,7 @@ describe('help command', () => {
 
   it('builds its route from -h and --help, with no help text, and takes no arguments', () => {
     const { route } = helpRun([]);
-    expect(route.names).toEqual(['-h', '--help']);
+    expect(route.names).toStrictEqual(['-h', '--help']);
     expect(route.summary).toBe(HELP_MESSAGES.summary);
     expect(route.help).toBeUndefined();
     expect(() => route.check([])).not.toThrow();

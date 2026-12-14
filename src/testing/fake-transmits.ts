@@ -57,7 +57,8 @@ export function blockingOnWrongAdminPin(card: FakeSetupCard): Transmit {
     const isAdminVerify = apdu.subarray(0, 4).toString('hex').toUpperCase() === SETUP_WRITE_HEADER.VERIFY_PW3;
     const response = await card.transmit(apdu);
     if (isAdminVerify && response.subarray(-2).toString('hex') !== '9000') {
-      card.state.adminPinTries = 0;
+      const { state } = card;
+      state.adminPinTries = 0;
       return Buffer.from(FAKE_CARD_RESPONSE.NO_TRY_LEFT);
     }
     return response;

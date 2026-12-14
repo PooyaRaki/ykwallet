@@ -1,8 +1,8 @@
 import { fakePublicKey } from '#src/testing/faker.ts';
+import { vi, expect, describe, test as it } from 'vitest';
 import { SealedSecret } from '#src/shared/secrets/sealed-secret.ts';
 import { SETUP_MESSAGES } from '#src/modules/setup/setup.messages.ts';
 import { SETUP_WRITE_HEADER } from '#src/testing/testing.constants.ts';
-import { vi, expect, afterAll, describe, beforeEach, test as it } from 'vitest';
 import { runSetup, errorLines, slotAddress, cardInReader, plainSetupAnswers } from '#src/testing/setup-run.ts';
 
 const { PUT_ATTRIBUTES, IMPORT, PUT_FINGERPRINT, PUT_GENERATION_TIME, PUT_UIF }: typeof SETUP_WRITE_HEADER =
@@ -20,7 +20,7 @@ describe('runSetupCommand when a write after the import fails', () => {
       expect(exitCode).toBe(1);
       expect(stdout).toBe(`${slotAddress(card)}\n`);
       const [line, ...others] = errorLines(stderr);
-      expect(others).toEqual([]);
+      expect(others).toStrictEqual([]);
       expect(line).toContain(SETUP_MESSAGES.writeStep[step].name);
       expect(line).toContain(SETUP_MESSAGES.failedStepAdvice[step]);
       expect(stderr).not.toContain(SETUP_MESSAGES.safeOwnerNote.seed);
@@ -35,7 +35,7 @@ describe('runSetupCommand when a write after the import fails', () => {
     expect(stdout).toBe(`${slotAddress(card)}\n`);
     expect(stderr.split(SETUP_MESSAGES.policyReminder(''))).toHaveLength(3);
     const [line, ...others] = errorLines(stderr);
-    expect(others).toEqual([]);
+    expect(others).toStrictEqual([]);
     expect(stderr.endsWith(`${line}\n`)).toBe(true);
   });
 
@@ -45,7 +45,7 @@ describe('runSetupCommand when a write after the import fails', () => {
     expect(exitCode).toBe(1);
     expect(stdout).toBe(`${slotAddress(card)}\n`);
     const [line, ...others] = errorLines(stderr);
-    expect(others).toEqual([]);
+    expect(others).toStrictEqual([]);
     expect(line).toContain(SETUP_MESSAGES.settingNotOn(SETUP_MESSAGES.writeStep.touch.name));
     expect(stderr).not.toContain(SETUP_MESSAGES.safeOwnerNote.seed);
   });
@@ -57,7 +57,7 @@ describe('runSetupCommand key write', () => {
     const { exitCode, stdout, stderr } = await runSetup([], [[reader]], plainSetupAnswers(card.adminPin));
     expect(exitCode).toBe(1);
     expect(stdout).toBe('');
-    expect(errorLines(stderr)).toEqual([`Error: ${SETUP_MESSAGES.keyMismatch.seed}`]);
+    expect(errorLines(stderr)).toStrictEqual([`Error: ${SETUP_MESSAGES.keyMismatch.seed}`]);
   });
 
   it('tries a failed key import again without asking', async () => {
@@ -79,14 +79,6 @@ describe('runSetupCommand key write', () => {
 });
 
 describe('runSetupCommand sealed key', () => {
-  const destroy = vi.spyOn(SealedSecret.prototype, 'destroy');
-  beforeEach(() => {
-    destroy.mockClear();
-  });
-  afterAll(() => {
-    destroy.mockRestore();
-  });
-
   it.each([
     ['succeeds', {}],
     ['fails at the fingerprint', { failOn: PUT_FINGERPRINT }],
@@ -94,7 +86,12 @@ describe('runSetupCommand sealed key', () => {
     ['stops after every import attempt fails', { failOn: IMPORT }],
   ])('is destroyed once when the run %s', async (_, options) => {
     const { card, reader } = cardInReader(options);
-    await runSetup([], [[reader]], plainSetupAnswers(card.adminPin));
-    expect(destroy).toHaveBeenCalledTimes(1);
+    const destroy = vi.spyOn(SealedSecret.prototype, 'destroy');
+    try {
+      await runSetup([], [[reader]], plainSetupAnswers(card.adminPin));
+      expect(destroy).toHaveBeenCalledTimes(1);
+    } finally {
+      destroy.mockRestore();
+    }
   });
 });

@@ -44,7 +44,7 @@ describe('verifyAdminPin', () => {
     const { transmit, live, copies } = answering('90 00');
     const pin = fakeBytes(8);
     await verifyAdminPin(transmit, pin, none);
-    expect(copies[0]).toEqual(Buffer.concat([hexBytes('00 20 00 83 08'), pin]));
+    expect(copies[0]).toStrictEqual(Buffer.concat([hexBytes('00 20 00 83 08'), pin]));
     expect(live[0]?.every((byte) => byte === 0)).toBe(true);
   });
 
@@ -53,7 +53,7 @@ describe('verifyAdminPin', () => {
     const kdf = s2k(has);
     const pin = fakeBytes(8);
     await verifyAdminPin(transmit, pin, kdf);
-    expect(copies[0]?.subarray(5)).toEqual(derivePinVerifier(pin, kdf, 'admin'));
+    expect(copies[0]?.subarray(5)).toStrictEqual(derivePinVerifier(pin, kdf, 'admin'));
   });
 
   it('refuses a 7-byte PIN before transmitting', async () => {
@@ -65,7 +65,7 @@ describe('verifyAdminPin', () => {
   it('reports the tries left and never the PIN', async () => {
     const { transmit } = answering('63 C2');
     const pin = fakeBytes(8);
-    const error = await verifyAdminPin(transmit, pin, none).catch((caught: unknown) => caught);
+    const error = await verifyAdminPin(transmit, pin, none).catch((error_: unknown) => error_);
     expect(String(error)).toContain('2 tries');
     expect(String(error)).not.toContain(pin.toString('hex'));
   });
@@ -76,7 +76,7 @@ describe('putData', () => {
     const { transmit, copies } = answering('90 00');
     const data = fakeBytes(4);
     await putData(transmit, 0xd6, data, 'Touch policy');
-    expect(copies[0]).toEqual(Buffer.concat([hexBytes('00 DA 00 D6 04'), data]));
+    expect(copies[0]).toStrictEqual(Buffer.concat([hexBytes('00 DA 00 D6 04'), data]));
   });
 });
 
@@ -85,8 +85,8 @@ describe('importSignatureKey', () => {
     const { transmit, live, copies } = answering('90 00');
     const keyBytes = fakeBytes(32);
     await importSignatureKey(transmit, SealedSecret.seal(Buffer.from(keyBytes), fakeBytes));
-    expect(copies[0]?.subarray(0, 5)).toEqual(hexBytes('00 DB 3F FF 2C'));
-    expect(copies[0]?.subarray(-32)).toEqual(keyBytes);
+    expect(copies[0]?.subarray(0, 5)).toStrictEqual(hexBytes('00 DB 3F FF 2C'));
+    expect(copies[0]?.subarray(-32)).toStrictEqual(keyBytes);
     expect(live[0]?.every((byte) => byte === 0)).toBe(true);
   });
 
@@ -106,7 +106,7 @@ describe('resetUserPin', () => {
     const kdf = s2k(true);
     const pin = fakeBytes(6);
     await resetUserPin(transmit, pin, kdf);
-    expect(copies[0]).toEqual(Buffer.concat([hexBytes('00 2C 02 81 20'), derivePinVerifier(pin, kdf)]));
+    expect(copies[0]).toStrictEqual(Buffer.concat([hexBytes('00 2C 02 81 20'), derivePinVerifier(pin, kdf)]));
     expect(live[0]?.every((byte) => byte === 0)).toBe(true);
   });
 
@@ -124,7 +124,7 @@ describe('changeAdminPin', () => {
     const oldPin = fakeBytes(8);
     const newPin = fakeBytes(9);
     await changeAdminPin(transmit, oldPin, newPin, kdf);
-    expect(copies[0]).toEqual(
+    expect(copies[0]).toStrictEqual(
       Buffer.concat([
         hexBytes('00 24 00 83 40'),
         derivePinVerifier(oldPin, kdf, 'admin'),
@@ -158,14 +158,14 @@ describe('generateSignatureKey', () => {
     await verifyAdminPin(card.transmit, card.adminPin, none);
     await putData(card.transmit, DATA_OBJECT_TAG.SIGNATURE_ATTRIBUTES, SECP256K1_ATTRIBUTES, 'key attributes');
     const publicKey = await generateSignatureKey(card.transmit);
-    expect(publicKey).toEqual(card.state.publicKey ?? Buffer.alloc(0));
+    expect(publicKey).toStrictEqual(card.state.publicKey ?? Buffer.alloc(0));
     expect(publicKey).toHaveLength(65);
     expect(publicKey.at(0)).toBe(0x04);
   });
 
   it('is refused before the admin PIN is verified', async () => {
     const card = fakeSetupCard();
-    const error = await generateSignatureKey(card.transmit).catch((caught: unknown) => caught);
+    const error = await generateSignatureKey(card.transmit).catch((error_: unknown) => error_);
     expect(error).toBeInstanceOf(ApduStatusError);
     expect(error).toHaveProperty('statusWord', 0x69_82);
   });
@@ -178,9 +178,9 @@ describe('buildKeyImportData', () => {
 
     const data = buildKeyImportData(SealedSecret.seal(keyBytes, fakeBytes));
 
-    expect(data.length).toBe(44);
-    expect(data.subarray(0, 12)).toEqual(hexBytes('4D 2A B6 00 7F 48 02 92 20 5F 48 20'));
-    expect(data.subarray(12)).toEqual(expectedKey);
+    expect(data).toHaveLength(44);
+    expect(data.subarray(0, 12)).toStrictEqual(hexBytes('4D 2A B6 00 7F 48 02 92 20 5F 48 20'));
+    expect(data.subarray(12)).toStrictEqual(expectedKey);
   });
 
   it.each([0, 31, 33, faker.number.int({ min: 34, max: 64 })])('refuses a %d-byte key', (length) => {

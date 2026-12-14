@@ -5,6 +5,7 @@ import { FakeSignals } from '#src/testing/fake-signals.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import { fakeSetupCard } from '#src/testing/fake-setup-card.ts';
 import { areAllResetAndReleased } from '#src/testing/sign-run.ts';
+import { isStillPending } from '#src/testing/is-still-pending.ts';
 import { SETUP_WRITE_HEADER } from '#src/testing/testing.constants.ts';
 import { runSetup, writeHeaders, plainSetupAnswers } from '#src/testing/setup-run.ts';
 
@@ -24,7 +25,7 @@ describe('runSetupCommand session', () => {
     );
     expect(exitCode).toBe(1);
     expect(stderr).toContain('is not the one selected (serial changed)');
-    expect(writeHeaders(swapped.headers)).toEqual([]);
+    expect(writeHeaders(swapped.headers)).toStrictEqual([]);
     expect(areAllResetAndReleased([discovery, session], contexts)).toBe(true);
   });
 
@@ -42,12 +43,13 @@ describe('runSetupCommand session', () => {
     };
     const reader = new FakeReader(fakeReaderName(), { card: interruptingCard });
     // The run never settles: once the signal is handled, the process exits.
-    runSetup([], [[reader]], plainSetupAnswers(card.adminPin), { terminal, signals });
+    const run = runSetup([], [[reader]], plainSetupAnswers(card.adminPin), { terminal, signals });
     expect(await signals.exited).toBe(130);
-    expect(signals.raised).toEqual(['SIGINT']);
+    expect(await isStillPending(run)).toBe(true);
+    expect(signals.raised).toStrictEqual(['SIGINT']);
     expect(card.headers.at(-1)).toBe(IMPORT);
     expect(card.state.publicKey).toBeDefined();
     expect(reader.disconnectCount).toBe(2);
-    expect(terminal.rawModes).toEqual([true, false]);
+    expect(terminal.rawModes).toStrictEqual([true, false]);
   });
 });

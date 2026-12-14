@@ -30,12 +30,12 @@ describe('parseApduResponse', () => {
     const data = fakeBytes(faker.number.int({ min: 1, max: 64 }));
     const [sw1, sw2] = [fakeByte(), fakeByte()];
     const parsed = parseApduResponse(Buffer.concat([data, Buffer.from([sw1, sw2])]));
-    expect(parsed.data).toEqual(data);
-    expect([parsed.sw1, parsed.sw2]).toEqual([sw1, sw2]);
+    expect(parsed.data).toStrictEqual(data);
+    expect([parsed.sw1, parsed.sw2]).toStrictEqual([sw1, sw2]);
   });
 
   it('accepts a status-word-only response', () => {
-    expect(parseApduResponse(fakeBytes(2)).data.length).toBe(0);
+    expect(parseApduResponse(fakeBytes(2)).data).toHaveLength(0);
   });
 
   it('throws on a response shorter than a status word', () => {

@@ -25,7 +25,8 @@ describe('isAnsweredYes', () => {
   it.each([true, false])('answers an empty line with the default %p and shows it as a capital', async (defaultYes) => {
     const result = await runPrompt(['\r'], (io) => isAnsweredYes(question, defaultYes, io));
     expect(successOf(result)).toBe(defaultYes);
-    expect(result.screen).toBe(`${visiblePrompt(`${question} (${defaultYes ? 'Y/n' : 'y/N'}): `)}\n`);
+    const prompt = `${question} (${defaultYes ? 'Y/n' : 'y/N'}): `;
+    expect(result.screen).toBe(`${visiblePrompt(prompt)}\n`);
   });
 
   it('rejects anything else and echoes only *', async () => {

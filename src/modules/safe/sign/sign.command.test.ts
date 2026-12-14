@@ -72,7 +72,7 @@ describe('runSignCommand', () => {
     );
     expect(exitCode).toBe(0);
     expect(signals.handlerCount()).toBe(0);
-    expect(signals.exitCodes).toEqual([]);
+    expect(signals.exitCodes).toStrictEqual([]);
     expect(await signerOfHash(stdout)).toBe(card.address);
     expect(stderr).toContain(`${visiblePrompt('Use this YubiKey? [y/N]: ')}y\n`);
     expect(stderr).toContain(
@@ -83,14 +83,14 @@ describe('runSignCommand', () => {
     );
     expect(stderr).toContain('Touch your YubiKey');
     expect(stderr).not.toContain(pin);
-    expect(card.verifiedPins).toEqual([derivePinVerifier(Buffer.from(pin), card.kdf)]);
-    expect(terminal.rawModes).toEqual([true, false]);
+    expect(card.verifiedPins).toStrictEqual([derivePinVerifier(Buffer.from(pin), card.kdf)]);
+    expect(terminal.rawModes).toStrictEqual([true, false]);
     expect(terminal.listenerCount('data')).toBe(0);
     expect(contexts).toHaveLength(2);
     expect(reader.connectCount).toBe(2);
     expect(areAllResetAndReleased([reader], contexts)).toBe(true);
     const discovery = ['00A40400', '00CA004F', '00F10000', '00CA00D6', '00CA00C4', '00CA00F9', '00CA006E', '00478100'];
-    expect(card.headers).toEqual([...discovery, ...discovery, '00200081', '002A9E9A']);
+    expect(card.headers).toStrictEqual([...discovery, ...discovery, '00200081', '002A9E9A']);
   });
 
   it('picks the key matching --signer without a selection prompt, and lets the user pick otherwise', async () => {
@@ -123,7 +123,7 @@ describe('runSignCommand card policy', () => {
     expect(stdout).toBe('');
     expect(stderr).toContain(`  -) ${EMOJI.unavailable} unavailable: card policy: Signature touch policy is off`);
     expect(stderr).toEndWith(errorLine(YUBIKEY_MESSAGES.noCompliantKey));
-    expect(terminal.rawModes).toEqual([true, false]);
+    expect(terminal.rawModes).toStrictEqual([true, false]);
     expect(stderr).not.toContain('YubiKey user PIN');
     expect(contexts).toHaveLength(1);
     expect(card.headers).not.toContain('00200081');
@@ -172,7 +172,7 @@ describe('runSignCommand without the KDF', () => {
     expect(exitCode).toBe(1);
     expect(stdout).toBe('');
     expect(stderr).toEndWith(errorLine(YUBIKEY_MESSAGES.noCompliantKey));
-    expect(card.verifiedPins).toEqual([]);
+    expect(card.verifiedPins).toStrictEqual([]);
   });
 });
 
@@ -227,16 +227,16 @@ describe('runSignCommand failures', () => {
     const { exitCode, stderr, contexts, terminal } = await runSign([txJson, txJson], []);
     expect(exitCode).toBe(1);
     expect(stderr).toStartWith(`${EMOJI.error} Error: ${SIGN_MESSAGES.oneTransaction(SIGN_MESSAGES.usage)}`);
-    expect(stderr.split('\n')).toEqual([expect.any(String), '']);
-    expect(contexts).toEqual([]);
-    expect(terminal.rawModes).toEqual([]);
+    expect(stderr.split('\n')).toStrictEqual([expect.any(String), '']);
+    expect(contexts).toStrictEqual([]);
+    expect(terminal.rawModes).toStrictEqual([]);
   });
 
   it('fails fast on a non-TTY stdin, before discovery', async () => {
     const { exitCode, stderr, contexts } = await runSign([txJson], [], [], { terminal: new FakeTerminal(false) });
     expect(exitCode).toBe(1);
     expect(stderr).toBe(errorLine('This command must be run on an interactive terminal (stdin is not a TTY)'));
-    expect(contexts).toEqual([]);
+    expect(contexts).toStrictEqual([]);
   });
 });
 
@@ -293,6 +293,6 @@ describe('runSignCommand reset failures', () => {
     const exitCode = await runSignCommand([txJson], deps);
     expect(exitCode).toBe(1);
     expect(terminal.screen.text).toBe(printed);
-    expect(terminal.rawModes).toEqual([true, false]);
+    expect(terminal.rawModes).toStrictEqual([true, false]);
   });
 });

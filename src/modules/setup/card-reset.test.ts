@@ -53,7 +53,7 @@ describe('resetOpenPgpCard stopped before the wipe', () => {
     const transmit = answerInstead(card.transmit, { [VERIFY_USER_PIN]: '6A80' });
     await expect(resetOpenPgpCard(transmit, fakeBytes)).rejects.toThrow(SETUP_MESSAGES.resetStopped);
     expect(card.headers).not.toContain(TERMINATE);
-    expect(card.state.publicKey).toEqual(publicKey);
+    expect(card.state.publicKey).toStrictEqual(publicKey);
   });
 
   it('stops with advice, before TERMINATE, when the user PIN is still not blocked', async () => {
@@ -84,7 +84,8 @@ describe('resetOpenPgpCard after the wipe', () => {
     const transmit: Transmit = async (apdu: Buffer): Promise<Buffer> => {
       const response = await card.transmit(apdu);
       if (apdu.subarray(0, 4).toString('hex').toUpperCase() === ACTIVATE) {
-        card.state.publicKey = publicKey;
+        const { state } = card;
+        state.publicKey = publicKey;
       }
       return response;
     };

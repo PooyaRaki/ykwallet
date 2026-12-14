@@ -16,7 +16,7 @@ describe('hex helpers', () => {
     const bytes = fakeBytes(faker.number.int({ min: 1, max: 32 }));
     const hex = bufferToHex(bytes);
     expect(hex).toBe(`0x${bytes.toString('hex')}`);
-    expect(hexToBuffer(hex)).toEqual(bytes);
+    expect(hexToBuffer(hex)).toStrictEqual(bytes);
     expect(bufferToHex(Buffer.alloc(0))).toBe('0x');
   });
 

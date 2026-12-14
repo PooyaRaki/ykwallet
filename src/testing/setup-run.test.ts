@@ -15,6 +15,6 @@ describe('mnemonicRuns', () => {
   });
 
   it('finds nothing when the words are not consecutive', () => {
-    expect(mnemonicRuns(`${run[0]} ${run[2]}`, mnemonic, 3)).toEqual([]);
+    expect(mnemonicRuns(`${run[0]} ${run[2]}`, mnemonic, 3)).toStrictEqual([]);
   });
 });

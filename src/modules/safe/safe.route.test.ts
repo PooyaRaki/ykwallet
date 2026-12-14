@@ -33,9 +33,9 @@ describe('createSafeRoute', () => {
     });
     const route = createSafeRoute(safe);
     expect(route.kind).toBe('group');
-    expect(route.names).toEqual(['safe']);
+    expect(route.names).toStrictEqual(['safe']);
     expect(route.summary).toBe(SAFE_MESSAGES.summary);
-    expect(route.children.map((child) => [child.names, child.summary])).toEqual([
+    expect(route.children.map((child) => [child.names, child.summary])).toStrictEqual([
       [['fetch'], FETCH_MESSAGES.summary],
       [['sign'], SIGN_MESSAGES.summary],
       [['push'], PUSH_MESSAGES.summary],

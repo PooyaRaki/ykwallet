@@ -69,7 +69,7 @@ describe('askFieldByField', () => {
       `${count}\r`,
       '\r',
     ]);
-    expect(await askFieldByField(fields, io)).toEqual({ count, name: fallback });
+    expect(await askFieldByField(fields, io)).toStrictEqual({ count, name: fallback });
     expect(terminal.screen.text).toContain(TERMINAL_MESSAGES.refusedValue(countLabel, reason));
     expect(terminal.screen.text).toContain(TERMINAL_MESSAGES.required(countLabel));
     expect(terminal.screen.text).toContain(
@@ -89,7 +89,7 @@ describe('askFieldByField', () => {
       defaultValue: long,
     };
     const { terminal, io } = answering(['\r']);
-    expect(await askFieldByField([field], io)).toEqual({ name: long });
+    expect(await askFieldByField([field], io)).toStrictEqual({ name: long });
     expect(terminal.screen.text).toContain(TERMINAL_MESSAGES.shortened(long.slice(0, SHOWN_VALUE_START), long.length));
   });
 
@@ -105,7 +105,7 @@ describe('editForm', () => {
     const name = faker.lorem.word();
     const keys = [UP, '\r', `${count}\r`, DOWN, '\r', `${name}\r`, DOWN, DOWN, '\r'];
     const { terminal, io } = answering(keys);
-    expect(await editForm(fields, request, io)).toEqual({ count, name });
+    expect(await editForm(fields, request, io)).toStrictEqual({ count, name });
     expect(terminal.screen.text).toContain(`› ${countLabel.padEnd(labelWidth)}  ${TERMINAL_MESSAGES.unset}\n`);
     expect(terminal.screen.text).toContain(`  ${nameLabel.padEnd(labelWidth)}  ${fallback}\n`);
     expect(terminal.screen.text).toContain(`› ${request.done}\n`);
@@ -115,14 +115,14 @@ describe('editForm', () => {
     const count = String(faker.number.int({ min: 0, max: 9999 }));
     const keys = [DOWN, DOWN, '\r', '\u001bOA', '\r', '\r', UP, '\r', `${count}\r`, DOWN, DOWN, '\r'];
     const { terminal, io } = answering(keys);
-    expect(await editForm(fields, request, io)).toEqual({ count, name: fallback });
+    expect(await editForm(fields, request, io)).toStrictEqual({ count, name: fallback });
     expect(terminal.screen.text).toContain(TERMINAL_MESSAGES.formIncomplete([countLabel]));
   });
 
   it('takes every arrow of a fast burst that arrives in one chunk', async () => {
     const count = String(faker.number.int({ min: 0, max: 9999 }));
     const { io } = answering([UP, '\r', `${count}\r`, `${DOWN}${DOWN}\r`]);
-    expect(await editForm(fields, request, io)).toEqual({ count, name: fallback });
+    expect(await editForm(fields, request, io)).toStrictEqual({ count, name: fallback });
   });
 
   it('draws itself again in place on a terminal of known width', async () => {

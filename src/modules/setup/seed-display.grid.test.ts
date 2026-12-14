@@ -29,7 +29,8 @@ describe('gridRows', () => {
 
     expect(rows).toHaveLength(Math.ceil(count / 4));
     expect(rows.join('\n').split(SLOT)).toHaveLength(count + 1);
-    expect(rows[0]).toContain(`${'1.'.padEnd(`${count}.`.length)} ${SLOT}`);
+    const numberWidth = `${count}.`.length;
+    expect(rows[0]).toContain(`${'1.'.padEnd(numberWidth)} ${SLOT}`);
   });
 });
 

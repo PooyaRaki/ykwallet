@@ -26,13 +26,13 @@ describe('createTransmit allowlist', () => {
     const { transmit, headers } = await readOnlyChannel();
     const apdu = Buffer.concat([hexBytes('00 2A 9E 9A 20'), fakeBytes(32)]);
     await expect(transmit(apdu)).rejects.toThrow('APDU not allowed: CLA=00 INS=2A P1=9E P2=9A');
-    expect(headers).toEqual([]);
+    expect(headers).toStrictEqual([]);
   });
 
   it('passes an allowed APDU to the reader', async () => {
     const { transmit, headers } = await readOnlyChannel();
-    expect((await transmit(hexBytes('00 F1 00 00'))).subarray(-2)).toEqual(hexBytes('90 00'));
-    expect(headers).toEqual(['00F10000']);
+    expect((await transmit(hexBytes('00 F1 00 00'))).subarray(-2)).toStrictEqual(hexBytes('90 00'));
+    expect(headers).toStrictEqual(['00F10000']);
   });
 
   it('zeroes a sensitive APDU that the allowlist rejects', async () => {
@@ -41,7 +41,10 @@ describe('createTransmit allowlist', () => {
     const verify: ApduCommand = { ins: 0x20, params: [0x00, 0x81], data: pin, description: 'PIN', sensitive: true };
     const zeroFills: { before: Buffer; after: Buffer }[] = [];
     const originalFill: Buffer['fill'] = Buffer.prototype.fill;
-    const fill = vi.spyOn(Buffer.prototype, 'fill').mockImplementation(function (this: Buffer, ...args: unknown[]) {
+    const fill = vi.spyOn(Buffer.prototype, 'fill').mockImplementation(function recordingFill(
+      this: Buffer,
+      ...args: unknown[]
+    ) {
       const before = Buffer.from(this);
       Reflect.apply(originalFill, this, args);
       zeroFills.push({ before, after: Buffer.from(this) });
@@ -52,9 +55,9 @@ describe('createTransmit allowlist', () => {
     } finally {
       fill.mockRestore();
     }
-    expect(headers).toEqual([]);
+    expect(headers).toStrictEqual([]);
     const rejected = Buffer.concat([hexBytes('00 20 00 81'), Buffer.from([pin.length]), pin]);
     const zeroed = zeroFills.find(({ before }) => before.equals(rejected));
-    expect(zeroed?.after).toEqual(Buffer.alloc(rejected.length));
+    expect(zeroed?.after).toStrictEqual(Buffer.alloc(rejected.length));
   });
 });

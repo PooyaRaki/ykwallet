@@ -12,7 +12,7 @@ import { wordlist } from '@scure/bip39/wordlists/english.js';
 export function wordIndices(mnemonic: string): Uint16Array {
   return Uint16Array.from(mnemonic.split(' '), (word) => {
     const index = wordlist.indexOf(word);
-    if (index < 0) {
+    if (index === -1) {
       throw new TypeError(`Not a BIP-39 English word: ${word}`);
     }
     return index;

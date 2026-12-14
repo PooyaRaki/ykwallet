@@ -64,7 +64,7 @@ describe('version command', () => {
 
   it('builds its route from -V and --version, with its summary and help', () => {
     const { route } = versionRun();
-    expect(route.names).toEqual(['-V', '--version']);
+    expect(route.names).toStrictEqual(['-V', '--version']);
     expect(route.summary).toBe(VERSION_MESSAGES.summary);
     expect(route.help).toBe(VERSION_MESSAGES.help);
   });

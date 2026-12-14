@@ -86,7 +86,16 @@ describe('runSignCommand building the transaction', () => {
     const chainId = fakeChainId();
     const safeVersion = faker.helpers.arrayElement(SUPPORTED_SAFE_VERSIONS);
     const { hash } = request(fixture, { chainId, safeVersion });
-    const edit = (value: string): string[] => ['\r', `${value}\r`, DOWN];
+    /**
+     * The keys that open a field, type a value into it and move to the next one.
+     *
+     * @param {string} value - The value to type.
+     *
+     * @returns {string[]} Enter, the value with Enter, and the down arrow.
+     */
+    function edit(value: string): string[] {
+      return ['\r', `${value}\r`, DOWN];
+    }
     const typed = [
       `${BUILD_METHOD.FORM}\r`,
       ...edit(fixture.safeAddress),

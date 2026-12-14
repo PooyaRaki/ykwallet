@@ -73,7 +73,7 @@ describe('runSignCommand PIN tries', () => {
     expect(exitCode).toBe(0);
     expect(await signerOfHash(stdout)).toBe(card.address);
     expect(stderr).toContain(`PIN tries left: 1\n${visiblePrompt('Only 1 PIN try left')}`);
-    expect(card.verifiedPins).toEqual([derivePinVerifier(Buffer.from(pin), card.kdf)]);
+    expect(card.verifiedPins).toStrictEqual([derivePinVerifier(Buffer.from(pin), card.kdf)]);
   });
 
   it('aborts on the last try without "yes", sending no VERIFY', async () => {

@@ -18,7 +18,7 @@ describe('withoutFfiWarning', () => {
       process.emitWarning(other, 'ExperimentalWarning');
       await Promise.resolve();
     });
-    expect(emitWarning.mock.calls).toEqual([[other, 'ExperimentalWarning']]);
+    expect(emitWarning.mock.calls).toStrictEqual([[other, 'ExperimentalWarning']]);
     emitWarning.mockRestore();
   });
 

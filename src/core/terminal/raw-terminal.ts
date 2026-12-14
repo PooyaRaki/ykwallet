@@ -91,7 +91,9 @@ export class RawTerminal {
       const shouldKeep = options?.keepTypeAhead === true;
       if (!shouldKeep) {
         this.dropPending();
-        await new Promise((wake) => setTimeout(wake, this.options.drainMs ?? TYPE_AHEAD_DRAIN_MS));
+        await new Promise((wake) => {
+          setTimeout(wake, this.options.drainMs ?? TYPE_AHEAD_DRAIN_MS);
+        });
       }
       if (this.isClosed()) {
         // Closed during the drain (Ctrl+C typed ahead, or a signal): no input will ever arrive.

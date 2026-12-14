@@ -1,8 +1,8 @@
 import type { Hex, Address } from 'viem';
-import { drawBox } from '#src/core/terminal/layout.ts';
 import { painterFor } from '#src/core/terminal/painter.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
 import { readVisibleLine } from '#src/core/terminal/tty-input.ts';
+import { drawBox, emojiTitle } from '#src/core/terminal/layout.ts';
 import { isAnsweredYes } from '#src/core/terminal/yes-no-prompt.ts';
 import type { PromptIo } from '#src/core/terminal/terminal.types.ts';
 import { SETUP_MESSAGES } from '#src/modules/setup/setup.messages.ts';
@@ -22,7 +22,7 @@ export async function confirmOverwrite(address: Address, io: PromptIo): Promise<
   const paint = painterFor(io.stderr);
   const lines = [`${SETUP_MESSAGES.overwriteHead}${paint(address, 'value')}`, ...SETUP_MESSAGES.overwriteBody];
   io.stderr.write(
-    `\n${drawBox(lines, { title: `${EMOJI.alert} ${SETUP_MESSAGES.overwriteTitle}`, role: 'danger' }, paint)}`,
+    `\n${drawBox(lines, { title: emojiTitle(EMOJI.alert, SETUP_MESSAGES.overwriteTitle), role: 'danger' }, paint)}`,
   );
   const answer = await readVisibleLine(io.terminal, io.stderr, {
     prompt: SETUP_MESSAGES.overwritePrompt,
@@ -69,6 +69,6 @@ export function showWipeWarning(kind: WipeWarningKind, address: Hex | undefined,
     lines.push(`${SETUP_MESSAGES.wipeWarningKey}${paint(address, 'value')}`);
   }
   io.stderr.write(
-    `\n${drawBox(lines, { title: `${EMOJI.alert} ${SETUP_MESSAGES.wipeWarningTitle[kind]}`, role: 'danger' }, paint)}`,
+    `\n${drawBox(lines, { title: emojiTitle(EMOJI.alert, SETUP_MESSAGES.wipeWarningTitle[kind]), role: 'danger' }, paint)}`,
   );
 }

@@ -14,10 +14,10 @@ describe('SealedSecret', () => {
 
     secret.openInto(target, offset);
 
-    expect(secret.length).toBe(32);
-    expect(target.subarray(offset, offset + 32)).toEqual(expected);
-    expect(target.subarray(0, offset)).toEqual(before.subarray(0, offset));
-    expect(target.subarray(offset + 32)).toEqual(before.subarray(offset + 32));
+    expect(secret).toHaveLength(32);
+    expect(target.subarray(offset, offset + 32)).toStrictEqual(expected);
+    expect(target.subarray(0, offset)).toStrictEqual(before.subarray(0, offset));
+    expect(target.subarray(offset + 32)).toStrictEqual(before.subarray(offset + 32));
   });
 
   it('zeroes the plaintext it was given', () => {
@@ -52,6 +52,6 @@ describe('SealedSecret', () => {
     SealedSecret.seal(Buffer.from(bytes), random);
     SealedSecret.seal(Buffer.from(bytes), random);
 
-    expect(random.mock.calls.map(([length]) => length)).toEqual([32, 24, 32, 24]);
+    expect(random.mock.calls.map(([length]) => length)).toStrictEqual([32, 24, 32, 24]);
   });
 });

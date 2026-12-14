@@ -120,6 +120,6 @@ export async function updateConfig(
   const { environment, path, file } = await readConfig(sources);
   const changed = parseWith(configFileSchema, change(file), CONFIG_MESSAGES.configContext);
   await sources.files.makeDirectory(dirname(path));
-  await sources.files.writeText(path, `${JSON.stringify(changed, null, CONFIG_JSON_INDENT)}\n`);
+  await sources.files.writeText(path, `${JSON.stringify(changed, undefined, CONFIG_JSON_INDENT)}\n`);
   return { ...changed, path, apiKey: environment.apiKey };
 }

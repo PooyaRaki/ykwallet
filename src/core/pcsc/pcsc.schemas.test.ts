@@ -38,7 +38,7 @@ describe('pcscRequestSchema', () => {
     { type: 'unwatch', reader: fakeReaderName() },
     { type: 'shutdown' },
   ])('accepts a well-formed request (%#)', (request) => {
-    expect(pcscRequestSchema.parse(request)).toEqual(request);
+    expect(pcscRequestSchema.parse(request)).toStrictEqual(request);
   });
 
   it.each([0, -1, Number.NaN, 1.5])('refuses the id %d', (id) => {
@@ -83,7 +83,7 @@ describe('pcscWorkerMessageSchema', () => {
     { type: 'disconnected', id: fakeId() },
     { type: 'failed', id: fakeId(), message: faker.lorem.sentence() },
   ])('accepts a well-formed message (%#)', (message) => {
-    expect(pcscWorkerMessageSchema.parse(message)).toEqual(message);
+    expect(pcscWorkerMessageSchema.parse(message)).toStrictEqual(message);
   });
 
   it('refuses a response that is a string', () => {

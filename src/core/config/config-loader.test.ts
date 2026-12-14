@@ -18,7 +18,7 @@ describe('loadConfig', () => {
     const apiKey = fakeApiKey();
     const config = { txServices: { [chainId]: `${txService}/` }, queueService: `${queueService}//` };
     const { sources, configPath } = fakeConfig({ config, environment: { YKWALLET_API_KEY: apiKey } });
-    expect(await loadConfig(sources)).toEqual({
+    expect(await loadConfig(sources)).toStrictEqual({
       mode: 'offline',
       txServices: { [chainId]: txService },
       queueService,
@@ -29,7 +29,7 @@ describe('loadConfig', () => {
 
   it('accepts an empty configuration, offline and without an API key', async () => {
     const { sources, configPath } = fakeConfig({ config: {} });
-    expect(await loadConfig(sources)).toEqual({
+    expect(await loadConfig(sources)).toStrictEqual({
       mode: 'offline',
       txServices: {},
       queueService: undefined,
@@ -96,7 +96,7 @@ describe('loadConfig refusals', () => {
 describe('loadConfig file', () => {
   it('is offline without services when there is no file', async () => {
     const { sources, configPath } = fakeConfig();
-    expect(await loadConfig(sources)).toEqual({
+    expect(await loadConfig(sources)).toStrictEqual({
       mode: 'offline',
       txServices: {},
       queueService: undefined,
@@ -151,7 +151,7 @@ describe('updateConfig', () => {
     const { sources, configPath, text } = fakeConfig();
     const queueService = fakeServiceUrl();
     const config = await updateConfig(sources, (file) => ({ ...file, mode: 'online', queueService }));
-    expect(config).toEqual({ mode: 'online', txServices: {}, queueService, apiKey: undefined, path: configPath });
+    expect(config).toStrictEqual({ mode: 'online', txServices: {}, queueService, apiKey: undefined, path: configPath });
     expect(text()).toBe(`${JSON.stringify({ mode: 'online', txServices: {}, queueService }, null, 2)}\n`);
   });
 
@@ -160,8 +160,8 @@ describe('updateConfig', () => {
     const txService = fakeServiceUrl();
     const { sources } = fakeConfig({ config: { mode: 'online', txServices: { [chainId]: txService } } });
     const config = await updateConfig(sources, (file) => ({ ...file, mode: 'offline' }));
-    expect(config.txServices).toEqual({ [chainId]: txService });
-    expect(await loadConfig(sources)).toEqual(config);
+    expect(config.txServices).toStrictEqual({ [chainId]: txService });
+    expect(await loadConfig(sources)).toStrictEqual(config);
   });
 
   it('writes nothing when the change is invalid', async () => {

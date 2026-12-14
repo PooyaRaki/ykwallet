@@ -18,7 +18,7 @@ const payment = {
 
 describe('parseMultiSendTransactions', () => {
   it('decodes packed transactions in order, with checksummed addresses', () => {
-    expect(parseMultiSendTransactions(packMultiSend([transfer, payment]))).toEqual([transfer, payment]);
+    expect(parseMultiSendTransactions(packMultiSend([transfer, payment]))).toStrictEqual([transfer, payment]);
   });
 
   it('accepts exactly 64 transactions', () => {

@@ -99,8 +99,12 @@ export class FakeTerminal extends EventEmitter implements TerminalInput {
       queueMicrotask(() => this.emit('end'));
     } else if (next === 'error') {
       queueMicrotask(() => this.emit('error', new Error('EIO: i/o error, read')));
-    } else if (next !== undefined) {
-      queueMicrotask(() => this.type(...next));
+    } else if (Array.isArray(next)) {
+      queueMicrotask(() => {
+        for (const chunk of next) {
+          this.type(chunk);
+        }
+      });
     }
   }
 }

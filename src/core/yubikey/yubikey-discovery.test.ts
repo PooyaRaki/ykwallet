@@ -28,7 +28,7 @@ describe('discoverYubiKeys', () => {
     context.attach(new FakeReader(firstReader, { card: first }));
     context.attach(new FakeReader(busyReader, { connectError: new Error('Sharing violation') }));
     context.attach(new FakeReader(secondReader, { card: second }));
-    expect(await pending).toEqual([
+    expect(await pending).toStrictEqual([
       {
         available: true,
         readerName: firstReader,
@@ -76,7 +76,7 @@ describe('discoverYubiKeys card check', () => {
       { available: false, readerName: refusedReader, reason, refused: true },
       { available: true, readerName: acceptedReader, address: acceptedCard.address },
     ]);
-    expect(new Set(checked)).toEqual(new Set([refusedCard.serial, acceptedCard.serial]));
+    expect(new Set(checked)).toStrictEqual(new Set([refusedCard.serial, acceptedCard.serial]));
   });
 });
 

@@ -49,7 +49,7 @@ describe('createCliModule', () => {
       routes: [command, helpRoute()],
     });
     expect(await cli.run([command.names[0] ?? '', ...args])).toBe(exitCode);
-    expect(runs).toEqual([args]);
+    expect(runs).toStrictEqual([args]);
   });
 
   it('refuses a Node.js older than engines.node before routing anything', async () => {
@@ -66,7 +66,7 @@ describe('createCliModule', () => {
     });
     expect(await cli.run([command.names[0] ?? ''])).toBe(1);
     expect(stderr.text).toBe(errorLine(CLI_MESSAGES.nodeTooOld(formatVersion(current), formatVersion(minimum))));
-    expect(runs).toEqual([]);
+    expect(runs).toStrictEqual([]);
   });
 
   it('throws when it is built without a help route', () => {

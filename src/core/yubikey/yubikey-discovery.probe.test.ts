@@ -23,7 +23,7 @@ describe('probeYubiKeyReaders', () => {
     context.attach(first);
     await delay(2);
     context.attach(second);
-    expect(await result).toEqual([
+    expect(await result).toStrictEqual([
       { readerName: readerA, available: true, value: '9000' },
       { readerName: readerB, available: true, value: '9000' },
     ]);
@@ -43,7 +43,7 @@ describe('probeYubiKeyReaders', () => {
     await delay(30);
     const late = new FakeReader(readerB, { card: fakeCard() });
     context.attach(late);
-    expect((await result).map((entry) => entry.readerName)).toEqual([readerA]);
+    expect((await result).map((entry) => entry.readerName)).toStrictEqual([readerA]);
     expect(late.connectCount).toBe(0);
   });
 
@@ -56,7 +56,7 @@ describe('probeYubiKeyReaders', () => {
     context.attach(removed);
     inserted.setCardPresent(true);
     removed.setCardPresent(false);
-    expect((await result).map((entry) => entry.readerName)).toEqual([readerA]);
+    expect((await result).map((entry) => entry.readerName)).toStrictEqual([readerA]);
   });
 
   it('drops a reader that is unplugged before the settle delay', async () => {
@@ -66,7 +66,7 @@ describe('probeYubiKeyReaders', () => {
     context.attach(new FakeReader(readerA, { card: fakeCard() }));
     context.attach(unplugged);
     unplugged.emit('end');
-    expect((await result).map((entry) => entry.readerName)).toEqual([readerA]);
+    expect((await result).map((entry) => entry.readerName)).toStrictEqual([readerA]);
   });
 });
 
@@ -77,7 +77,7 @@ describe('probeYubiKeyReaders failures', () => {
     const result = probeYubiKeyReaders(() => context, select, timing);
     context.attach(busy);
     context.attach(new FakeReader(readerB, { card: fakeCard() }));
-    expect(await result).toEqual([
+    expect(await result).toStrictEqual([
       { readerName: readerA, available: false, reason: 'SCardConnect error: Sharing violation.' },
       { readerName: readerB, available: true, value: '9000' },
     ]);
@@ -93,7 +93,7 @@ describe('probeYubiKeyReaders failures', () => {
       timing,
     );
     context.attach(reader);
-    expect(await result).toEqual([{ readerName: readerA, available: false, reason: 'Card is not a YubiKey' }]);
+    expect(await result).toStrictEqual([{ readerName: readerA, available: false, reason: 'Card is not a YubiKey' }]);
     expect(reader.disconnectCount).toBe(1);
   });
 
@@ -101,7 +101,7 @@ describe('probeYubiKeyReaders failures', () => {
     const context = new FakeContext();
     const result = probeYubiKeyReaders(() => context, select, timing);
     context.attach(new FakeReader(readerA, { card: fakeCard(), disconnectError: new Error('reset failed') }));
-    expect(await result).toEqual([{ readerName: readerA, available: false, reason: 'reset failed' }]);
+    expect(await result).toStrictEqual([{ readerName: readerA, available: false, reason: 'reset failed' }]);
   });
 
   it('describes non-Error failures', async () => {
@@ -112,7 +112,7 @@ describe('probeYubiKeyReaders failures', () => {
       timing,
     );
     context.attach(new FakeReader(readerA, { card: fakeCard() }));
-    expect(await result).toEqual([{ readerName: readerA, available: false, reason: 'boom' }]);
+    expect(await result).toStrictEqual([{ readerName: readerA, available: false, reason: 'boom' }]);
   });
 });
 
@@ -125,7 +125,7 @@ describe('probeYubiKeyReaders display safety', () => {
       timing,
     );
     context.attach(new FakeReader(readerA, { card: fakeCard() }));
-    expect(await result).toEqual([
+    expect(await result).toStrictEqual([
       {
         readerName: readerA,
         available: false,
@@ -162,7 +162,7 @@ describe('probeYubiKeyReaders waiting failures', () => {
     context.attach(other);
     expect(() => other.emit('error', new Error('SCardGetStatusChange failed'))).not.toThrow();
     context.attach(new FakeReader(readerA, { card: fakeCard() }));
-    expect(await result).toEqual([{ readerName: readerA, available: true, value: '9000' }]);
+    expect(await result).toStrictEqual([{ readerName: readerA, available: true, value: '9000' }]);
     expect(() => other.emit('error', new Error('later'))).not.toThrow();
   });
 

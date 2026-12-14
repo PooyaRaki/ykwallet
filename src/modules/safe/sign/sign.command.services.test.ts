@@ -65,7 +65,7 @@ describe('runSignCommand, by safeTxHash', () => {
     );
     expect(exitCode).toBe(0);
     expect(await signerOf(stdout, safeTxHash)).toBe(card.address);
-    expect(http.requests.map(({ url }) => url)).toEqual([
+    expect(http.requests.map(({ url }) => url)).toStrictEqual([
       `${txService}/api/v2/multisig-transactions/${safeTxHash}/`,
       `${txService}/api/v1/safes/${fixture.safeAddress}/`,
     ]);
@@ -84,7 +84,7 @@ describe('runSignCommand, by safeTxHash', () => {
     expect(exitCode).toBe(1);
     expect(stdout).toBe('');
     expect(stderr).toContain(SAFE_API_MESSAGES.hashMismatch(asked, computed));
-    expect(contexts).toEqual([]);
+    expect(contexts).toStrictEqual([]);
   });
 
   it('refuses in offline mode, naming the command that goes online, before touching a card', async () => {
@@ -94,8 +94,8 @@ describe('runSignCommand, by safeTxHash', () => {
     });
     expect(exitCode).toBe(1);
     expect(stderr).toContain(SAFE_API_MESSAGES.offline);
-    expect(http.requests).toEqual([]);
-    expect(contexts).toEqual([]);
+    expect(http.requests).toStrictEqual([]);
+    expect(contexts).toStrictEqual([]);
   });
 });
 
@@ -139,7 +139,7 @@ describe('runSignCommand, push offer', () => {
     expect(exitCode).toBe(0);
     expect(await signerOf(stdout, hash)).toBe(card.address);
     expect(stderr).toEndWith(`${SIGN_MESSAGES.notPushed(SIGN_MESSAGES.pushCommand(hash, stdout.trim()))}\n`);
-    expect(http.requests).toEqual([]);
+    expect(http.requests).toStrictEqual([]);
   });
 
   it('ends on no, the default, sending nothing', async () => {
@@ -147,7 +147,7 @@ describe('runSignCommand, push offer', () => {
     const { exitCode, stderr } = await signThenPush(fakeCard(), ['\r'], { http });
     expect(exitCode).toBe(0);
     expect(stderr).toEndWith(`${pushPrompt}\n`);
-    expect(http.requests).toEqual([]);
+    expect(http.requests).toStrictEqual([]);
   });
 });
 
@@ -158,7 +158,7 @@ describe('runSignCommand, push offer declined or failed', () => {
     expect(exitCode).toBe(0);
     expect(stderr).toContain(SAFE_API_MESSAGES.offline);
     expect(stderr).toEndWith(`Retry with: ${SIGN_MESSAGES.pushCommand(hash, stdout.trim())}\n`);
-    expect(http.requests).toEqual([]);
+    expect(http.requests).toStrictEqual([]);
   });
 
   it('warns with the command to retry when the push fails, and still succeeds', async () => {

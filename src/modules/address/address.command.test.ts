@@ -41,10 +41,10 @@ describe('runAddressCommand', () => {
      *
      * @returns {Buffer} That many random bytes.
      */
-    const random = (length: number): Buffer => {
+    function random(length: number): Buffer {
       lengths.push(length);
       return fakeBytes(length);
-    };
+    }
     const { exitCode, stdout, stderr, terminal, contexts, signals } = await runAddress(
       [],
       [[reader]],
@@ -53,16 +53,16 @@ describe('runAddressCommand', () => {
     );
     expect(exitCode).toBe(0);
     expect(stdout).toBe(`${card.address}\n`);
-    expect(lengths).toEqual([32]);
+    expect(lengths).toStrictEqual([32]);
     expect(stderr).toContain(`${visiblePrompt('Use this YubiKey? [y/N]: ')}y\n`);
     expect(stderr).toContain(`${EMOJI.key} ${ADDRESS_MESSAGES.proofNotice}\n`);
     expect(stderr).toContain(`PIN tries left: 3\n${maskedPrompt('YubiKey user PIN: ')}\n`);
     expect(stderr).toContain('Touch your YubiKey');
     expect(stderr).toEndWith(`${EMOJI.success} ${ADDRESS_MESSAGES.proven}\n`);
     expect(stderr).not.toContain(pin);
-    expect(card.verifiedPins).toEqual([derivePinVerifier(Buffer.from(pin), card.kdf)]);
-    expect(card.headers).toEqual([...discoveryHeaders, ...discoveryHeaders, '00200081', '002A9E9A']);
-    expect(terminal.rawModes).toEqual([true, false]);
+    expect(card.verifiedPins).toStrictEqual([derivePinVerifier(Buffer.from(pin), card.kdf)]);
+    expect(card.headers).toStrictEqual([...discoveryHeaders, ...discoveryHeaders, '00200081', '002A9E9A']);
+    expect(terminal.rawModes).toStrictEqual([true, false]);
     expect(signals.handlerCount()).toBe(0);
     expect(areAllResetAndReleased([reader], contexts)).toBe(true);
   });
@@ -72,8 +72,8 @@ describe('runAddressCommand', () => {
     expect(exitCode).toBe(1);
     expect(stdout).toBe('');
     expect(stderr).toEndWith('Error: ykwallet address takes no arguments. Usage: ykwallet address\n');
-    expect(terminal.rawModes).toEqual([]);
-    expect(contexts).toEqual([]);
+    expect(terminal.rawModes).toStrictEqual([]);
+    expect(contexts).toStrictEqual([]);
   });
 });
 
@@ -83,7 +83,7 @@ describe('runAddressCommand option refusals', () => {
     const { exitCode, stderr, contexts } = await runAddress([flag], [[]]);
     expect(exitCode).toBe(1);
     expect(stderr).toBe(errorLine(ROUTER_MESSAGES.unknownOption(flag, ADDRESS_PATH)));
-    expect(contexts).toEqual([]);
+    expect(contexts).toStrictEqual([]);
   });
 });
 
@@ -126,7 +126,7 @@ describe('runAddressCommand card policy', () => {
     expect(stderr).toEndWith(errorLine(YUBIKEY_MESSAGES.noCompliantKey));
     expect(stderr).not.toContain('Use this YubiKey?');
     expect(contexts).toHaveLength(1);
-    expect(card.verifiedPins).toEqual([]);
+    expect(card.verifiedPins).toStrictEqual([]);
   });
 
   it('refuses old firmware at discovery, without offering an override', async () => {
@@ -168,11 +168,11 @@ describe('runAddressCommand signals', () => {
       signals,
       terminal,
     });
-    expect(signals.raised).toEqual(['SIGINT']);
-    expect(signals.exitCodes).toEqual([130]);
+    expect(signals.raised).toStrictEqual(['SIGINT']);
+    expect(signals.exitCodes).toStrictEqual([130]);
     expect(session.disconnectCount).toBe(1);
     expect(areAllResetAndReleased([discovery, session], contexts)).toBe(true);
-    expect(terminal.rawModes).toEqual([true, false]);
+    expect(terminal.rawModes).toStrictEqual([true, false]);
     expect(stdout).toBe('');
   });
 });

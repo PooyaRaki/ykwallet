@@ -1,21 +1,13 @@
 {
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
   "vcs": {
-    "enabled": false
+    "enabled": true,
+    "clientKind": "git",
+    "useIgnoreFile": true
   },
   "files": {
     "ignoreUnknown": false,
-    "includes": [
-      "**",
-      "!node_modules",
-      "!package-lock.json",
-      "!coverage",
-      "!dist",
-      "!.superpowers",
-      "!.agents",
-      "!.claude",
-      "!LICENSE.md"
-    ]
+    "includes": ["**", "!.agents", "!.claude"]
   },
   "formatter": {
     "enabled": true,
@@ -48,11 +40,8 @@
       "correctness": {
         "noNodejsModules": "off"
       },
-      "nursery": {
-        "useExplicitType": "error"
-      },
+      "nursery": "error",
       "suspicious": {
-        "noConsole": "off",
         "noBitwiseOperators": "off"
       },
       "style": {
@@ -91,14 +80,51 @@
   },
   "overrides": [
     {
+      "includes": ["**"],
+      "linter": {
+        "rules": {
+          "nursery": {
+            "useConsistentFunctionStyle": {
+              "level": "error",
+              "options": {
+                "style": "declaration"
+              }
+            },
+            "useDescribeFunctionTitle": "off",
+            "useEarlyContinue": "off",
+            "useLowercaseTestTitle": {
+              "level": "error",
+              "options": {
+                "allowedPrefixes": [
+                  "FfiPcscContext",
+                  "FfiPcscReader",
+                  "PackedReader",
+                  "PcscEngine",
+                  "RawTerminal",
+                  "SealedSecret",
+                  "Safe",
+                  "PW",
+                  "HELP_MESSAGES",
+                  "MULTISEND_DEPLOYMENTS",
+                  "ROUTER_MESSAGES",
+                  "SETUP_MESSAGES",
+                  "SIGN_MESSAGES",
+                  "READ"
+                ]
+              }
+            },
+            "noMisleadingReturnType": "off",
+            "noExcessiveStatementsPerFunction": "off"
+          }
+        }
+      }
+    },
+    {
       "includes": ["src/**/*.constants.ts"],
       "linter": {
         "rules": {
           "style": {
             "noMagicNumbers": "off"
-          },
-          "security": {
-            "noSecrets": "off"
           }
         }
       }
@@ -113,8 +139,8 @@
           "style": {
             "noMagicNumbers": "off"
           },
-          "security": {
-            "noSecrets": "off"
+          "nursery": {
+            "noNull": "off"
           }
         }
       }
@@ -145,6 +171,51 @@
         "rules": {
           "style": {
             "noProcessEnv": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "src/core/crypto/bip32.test.ts",
+        "src/core/crypto/seed.test.ts",
+        "src/core/openpgp/fingerprint.test.ts",
+        "src/core/openpgp/openpgp-admin-commands.test.ts",
+        "src/core/pcsc/pcsc-abi.test.ts",
+        "src/core/pcsc/pcsc.constants.ts",
+        "src/core/terminal/command-runner.test.ts",
+        "src/core/terminal/form-prompt.test.ts",
+        "src/modules/safe/sign/safe/safe-transaction.test.ts",
+        "src/modules/safe/sign/safe/safe.constants.ts",
+        "src/modules/setup/setup-confirm.test.ts",
+        "src/modules/setup/setup.command.reset.test.ts",
+        "src/modules/setup/setup.constants.ts",
+        "src/testing/testing.constants.ts"
+      ],
+      "linter": {
+        "rules": {
+          "security": {
+            "noSecrets": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/core/terminal/process-signals.ts"],
+      "linter": {
+        "rules": {
+          "nursery": {
+            "noProcessExit": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/core/yubikey/yubikey-discovery.probe.test.ts"],
+      "linter": {
+        "rules": {
+          "nursery": {
+            "usePromiseRejectErrors": "off"
           }
         }
       }

@@ -1,6 +1,7 @@
 import { asError } from '#src/testing/as-error.ts';
 import { expect, describe, test as it } from 'vitest';
 import { heading } from '#src/testing/screen-text.ts';
+import { emojiTitle } from '#src/core/terminal/layout.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
 import { SETUP_MESSAGES } from '#src/modules/setup/setup.messages.ts';
 import { failureOf, runPrompt, successOf } from '#src/testing/prompt-run.ts';
@@ -17,7 +18,7 @@ describe('askKeyOrigin', () => {
     expect(successOf(result)).toBe(origin);
     expect(result.screen.split(SETUP_MESSAGES.keyOriginOptions)).toHaveLength(2);
     expect(result.screen).toStartWith(
-      `${heading(`${EMOJI.key} ${SETUP_MESSAGES.keyOriginTitle}`)}${SETUP_MESSAGES.keyOriginOptions}`,
+      `${heading(emojiTitle(EMOJI.key, SETUP_MESSAGES.keyOriginTitle))}${SETUP_MESSAGES.keyOriginOptions}`,
     );
   });
 

@@ -33,7 +33,7 @@ describe('readCheckedAdminPin', () => {
     const result = await runPrompt([`${card.adminPin}\r`], (io) =>
       readCheckedAdminPin(card.transmit, info, undefined, io),
     );
-    expect(successOf(result)).toEqual({ kind: 'verified', adminPin: card.adminPin });
+    expect(successOf(result)).toStrictEqual({ kind: 'verified', adminPin: card.adminPin });
     expect(result.screen).toContain('Admin PIN tries left: 3');
   });
 
@@ -72,7 +72,7 @@ describe('readCheckedAdminPin final try', () => {
     const { value: result, buffers } = await withAllocations(() =>
       runPrompt([`${wrongAdminPin(card.adminPin)}\r`], (io) => readCheckedAdminPin(card.transmit, info, undefined, io)),
     );
-    expect(successOf(result)).toEqual({ kind: 'blocked', warned: true });
+    expect(successOf(result)).toStrictEqual({ kind: 'blocked', warned: true });
     expect(card.state.adminPinTries).toBe(0);
     expect(areAllZeroed(buffers)).toBe(true);
   });
@@ -84,7 +84,7 @@ describe('readCheckedAdminPin final try', () => {
     const result = await runPrompt([`${wrongAdminPin(card.adminPin)}\r`], (io) =>
       readCheckedAdminPin(transmit, info, undefined, io),
     );
-    expect(successOf(result)).toEqual({ kind: 'blocked', warned: false });
+    expect(successOf(result)).toStrictEqual({ kind: 'blocked', warned: false });
     expect(result.screen).not.toContain(SETUP_MESSAGES.wipeWarningTitle.lastTry);
   });
 
@@ -143,7 +143,7 @@ describe('readCheckedAdminPin entries', () => {
     const card = fakeSetupCard({ adminPinTries: 0 });
     const info = await readCardInfo(card.transmit);
     const result = await runPrompt([], (io) => readCheckedAdminPin(card.transmit, info, undefined, io));
-    expect(successOf(result)).toEqual({ kind: 'blocked', warned: false });
+    expect(successOf(result)).toStrictEqual({ kind: 'blocked', warned: false });
     expect(result.screen).not.toContain(SETUP_MESSAGES.adminPinPrompt);
   });
 

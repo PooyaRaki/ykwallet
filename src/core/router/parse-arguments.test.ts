@@ -51,6 +51,6 @@ describe('optionsSchema through parseArguments', () => {
 
   it('returns the options it accepts', () => {
     const options = { '--signer': fakeAddress(), '--yes': true } as const;
-    expect(parseOptions(fakePath(), options)).toEqual(options);
+    expect(parseOptions(fakePath(), options)).toStrictEqual(options);
   });
 });

@@ -45,9 +45,8 @@ describe('runSetupCommand', () => {
     const newAdminPin = fakeNewPin('admin');
     const newUserPin = fakeNewPin('user');
     const passphrase = fakePassphrase(faker.number.int({ min: 12, max: 64 }));
-    const typed = ['y\r', '1\r', 'y\r', 'y\r', `${card.adminPin}\r`];
-    typed.push(`${newAdminPin}\r`, `${newAdminPin}\r`, `${newUserPin}\r`, `${newUserPin}\r`);
-    typed.push(`${passphrase}\r`, `${passphrase}\r`, 'done\r');
+    const answers = ['y', '1', 'y', 'y', card.adminPin, newAdminPin, newAdminPin, newUserPin, newUserPin];
+    const typed = [...answers, passphrase, passphrase, 'done'].map((answer) => `${answer}\r`);
     const { exitCode, stdout, stderr, terminal, contexts, signals } = await runSetup([], [[reader]], typed);
 
     expect(exitCode).toBe(0);
@@ -63,9 +62,9 @@ describe('runSetupCommand', () => {
     for (const secret of [card.adminPin.toString(), newAdminPin, newUserPin, passphrase]) {
       expect(stderr).not.toContain(secret);
     }
-    expect(card.state.uif).toEqual(Buffer.from([0x02, 0x20]));
+    expect(card.state.uif).toStrictEqual(Buffer.from([0x02, 0x20]));
     expect(card.state.pinValidity).toBe(0);
-    expect(terminal.rawModes).toEqual([true, false]);
+    expect(terminal.rawModes).toStrictEqual([true, false]);
     expect(signals.handlerCount()).toBe(0);
     expect(areAllResetAndReleased([reader], contexts)).toBe(true);
   });
@@ -76,8 +75,8 @@ describe('runSetupCommand', () => {
     expect(exitCode).toBe(0);
     expect(stdout).toBe(`${slotAddress(card)}\n`);
     expect(stderr.split(SETUP_MESSAGES.policyReminder(''))).toHaveLength(2);
-    expect(card.state.uif).toEqual(Buffer.from([0x02, 0x20]));
-    expect(writeHeaders(card.headers)).toEqual([
+    expect(card.state.uif).toStrictEqual(Buffer.from([0x02, 0x20]));
+    expect(writeHeaders(card.headers)).toStrictEqual([
       VERIFY_PW3,
       VERIFY_PW3,
       PUT_KDF,
@@ -133,7 +132,7 @@ describe('runSetupCommand with a key in the slot', () => {
     expect(exitCode).toBe(1);
     expect(stdout).toBe('');
     expect(stderr).toContain(addressOf(publicKey));
-    expect(writeHeaders(card.headers)).toEqual([]);
+    expect(writeHeaders(card.headers)).toStrictEqual([]);
   });
 
   it('asks for "overwrite" when the slot holds a key whose fingerprint is all zero', async () => {
@@ -143,7 +142,7 @@ describe('runSetupCommand with a key in the slot', () => {
     expect(exitCode).toBe(1);
     expect(stderr).toContain(SETUP_MESSAGES.overwritePrompt);
     expect(stderr).toContain(addressOf(publicKey));
-    expect(writeHeaders(card.headers)).toEqual([]);
+    expect(writeHeaders(card.headers)).toStrictEqual([]);
   });
 
   it('replaces the key in the slot once the user types "overwrite"', async () => {
@@ -162,7 +161,7 @@ describe('runSetupCommand refusals before any write', () => {
     expect(exitCode).toBe(1);
     expect(stdout).toBe('');
     expect(stderr).toBe(errorLine(`${SETUP_MESSAGES.usage}`));
-    expect(contexts).toEqual([]);
+    expect(contexts).toStrictEqual([]);
   });
 
   it('refuses an option, pointing to the help of setup, before touching PC/SC', async () => {
@@ -171,7 +170,7 @@ describe('runSetupCommand refusals before any write', () => {
     const { exitCode, stderr, contexts } = await runSetup([flag], [[reader]]);
     expect(exitCode).toBe(1);
     expect(stderr).toBe(errorLine(ROUTER_MESSAGES.unknownOption(flag, SETUP_PATH)));
-    expect(contexts).toEqual([]);
+    expect(contexts).toStrictEqual([]);
   });
 
   it('refuses firmware older than 5.7.0 before asking anything after the selection', async () => {
@@ -183,7 +182,7 @@ describe('runSetupCommand refusals before any write', () => {
     expect(line).toContain('5.4.3');
     expect(line).toContain('5.7.0');
     expect(stderr).not.toContain(SETUP_MESSAGES.adminPinPrompt);
-    expect(writeHeaders(card.headers)).toEqual([]);
+    expect(writeHeaders(card.headers)).toStrictEqual([]);
   });
 
   it('asks again at once after a wrong admin PIN, before the seed, and sets the card up', async () => {
@@ -206,9 +205,9 @@ describe('runSetupCommand seed display', () => {
     expect(exitCode).toBe(1);
     expect(stdout).toBe('');
     expect(stderr).toBe(errorLine(SETUP_MESSAGES.stderrRedirected));
-    expect(contexts).toEqual([]);
-    expect(card.headers).toEqual([]);
-    expect(terminal.rawModes).toEqual([]);
+    expect(contexts).toStrictEqual([]);
+    expect(card.headers).toStrictEqual([]);
+    expect(terminal.rawModes).toStrictEqual([]);
   });
 
   it('exits 130 with nothing written on Ctrl+C at the seed confirmation, and clears the screen', async () => {
@@ -217,7 +216,7 @@ describe('runSetupCommand seed display', () => {
     const { exitCode, stdout, stderr } = await runSetup([], [[reader]], typed);
     expect(exitCode).toBe(130);
     expect(stdout).toBe('');
-    expect(writeHeaders(card.headers)).toEqual([VERIFY_PW3]);
+    expect(writeHeaders(card.headers)).toStrictEqual([VERIFY_PW3]);
     expect(afterClear(stderr)).not.toContain(seedOnScreen(stderr));
   });
 
@@ -231,8 +230,8 @@ describe('runSetupCommand seed display', () => {
     expect(validateMnemonic(mnemonic, wordlist)).toBe(true);
     expect(stdout).not.toBe('');
     expect(afterClear(stderr)).not.toBe('');
-    expect(mnemonicRuns(stdout, mnemonic, 3)).toEqual([]);
-    expect(mnemonicRuns(afterClear(stderr), mnemonic, 3)).toEqual([]);
+    expect(mnemonicRuns(stdout, mnemonic, 3)).toStrictEqual([]);
+    expect(mnemonicRuns(afterClear(stderr), mnemonic, 3)).toStrictEqual([]);
     expect(afterClear(stderr)).not.toMatch(SEED_GRID_LINE);
   });
 });

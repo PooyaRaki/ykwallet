@@ -30,7 +30,7 @@ describe('runSetupCommand final admin PIN try', () => {
     const { exitCode, stdout, stderr } = await runSetup([], [[reader]], typed);
     expect(exitCode).toBe(1);
     expect(stdout).toBe('');
-    expect(errorLines(stderr)).toEqual([`Error: ${SETUP_MESSAGES.cardReset}`]);
+    expect(errorLines(stderr)).toStrictEqual([`Error: ${SETUP_MESSAGES.cardReset}`]);
     expect(stderr.indexOf(SETUP_MESSAGES.wipeWarningTitle.lastTry)).toBeGreaterThanOrEqual(0);
     expect(stderr.indexOf(SETUP_MESSAGES.wipeWarningTitle.lastTry)).toBeLessThan(
       stderr.indexOf(SETUP_MESSAGES.adminPinPrompt),
@@ -71,9 +71,9 @@ describe('runSetupCommand admin PIN blocked without the warning', () => {
     const { exitCode, stderr } = await runSetup([], [[reader]], typed);
     expect(exitCode).toBe(1);
     expect(stderr).toContain(SETUP_MESSAGES.wipeWarningTitle.blocked);
-    expect(errorLines(stderr)).toEqual([`Error: ${SETUP_MESSAGES.aborted}`]);
+    expect(errorLines(stderr)).toStrictEqual([`Error: ${SETUP_MESSAGES.aborted}`]);
     expect(card.headers).not.toContain(TERMINATE);
-    expect(card.state.publicKey).toEqual(publicKey);
+    expect(card.state.publicKey).toStrictEqual(publicKey);
   });
 
   it('wipes on y after the question', async () => {
@@ -82,7 +82,7 @@ describe('runSetupCommand admin PIN blocked without the warning', () => {
     const typed = ['y\r', 'overwrite\r', '1\r', 'n\r', wrongAdminPin(card.adminPin), 'y\r'];
     const { exitCode, stderr } = await runSetup([], [[reader]], typed);
     expect(exitCode).toBe(1);
-    expect(errorLines(stderr)).toEqual([`Error: ${SETUP_MESSAGES.cardReset}`]);
+    expect(errorLines(stderr)).toStrictEqual([`Error: ${SETUP_MESSAGES.cardReset}`]);
     expect(card.state).toMatchObject({ publicKey: undefined, adminPinTries: 3 });
   });
 
@@ -92,7 +92,7 @@ describe('runSetupCommand admin PIN blocked without the warning', () => {
     const { exitCode } = await runSetup([], [[reader]], ['y\r', '\u0003']);
     expect(exitCode).toBe(130);
     expect(card.headers).not.toContain(TERMINATE);
-    expect(card.state.publicKey).toEqual(publicKey);
+    expect(card.state.publicKey).toStrictEqual(publicKey);
   });
 });
 
@@ -103,7 +103,7 @@ describe('runSetupCommand admin PIN blocked at the start', () => {
     expect(exitCode).toBe(1);
     expect(stdout).toBe('');
     expect(stderr).toContain(SETUP_MESSAGES.wipeWarningTitle.blocked);
-    expect(errorLines(stderr)).toEqual([`Error: ${SETUP_MESSAGES.cardReset}`]);
+    expect(errorLines(stderr)).toStrictEqual([`Error: ${SETUP_MESSAGES.cardReset}`]);
     expect(card.state).toMatchObject({ publicKey: undefined, adminPinTries: 3, userPinTries: 3 });
   });
 
@@ -116,8 +116,8 @@ describe('runSetupCommand admin PIN blocked at the start', () => {
     const { card, reader } = cardInReader({ adminPinTries: 0, publicKey });
     const { exitCode, stderr } = await runSetup([], [[reader]], ['y\r', answer]);
     expect(exitCode).toBe(1);
-    expect(errorLines(stderr)).toEqual([`Error: ${SETUP_MESSAGES.aborted}`]);
+    expect(errorLines(stderr)).toStrictEqual([`Error: ${SETUP_MESSAGES.aborted}`]);
     expect(card.headers).not.toContain(TERMINATE);
-    expect(card.state.publicKey).toEqual(publicKey);
+    expect(card.state.publicKey).toStrictEqual(publicKey);
   });
 });

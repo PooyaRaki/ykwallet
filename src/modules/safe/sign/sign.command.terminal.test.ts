@@ -56,9 +56,9 @@ describe('runSignCommand signals', () => {
       ['sign\r', `${pin}\r`],
       { signals, terminal },
     );
-    expect(handlersDuringTouch).toEqual([3]);
-    expect(rawModesAtExit).toEqual([true, false]);
-    expect(signals.exitCodes).toEqual([code]);
+    expect(handlersDuringTouch).toStrictEqual([3]);
+    expect(rawModesAtExit).toStrictEqual([true, false]);
+    expect(signals.exitCodes).toStrictEqual([code]);
     expect(session.disconnectCount).toBe(1);
     expect(areAllResetAndReleased([discovery, session], contexts)).toBe(true);
     expect(signals.handlerCount()).toBe(0);
@@ -82,8 +82,8 @@ describe('runSignCommand interactive-phase signals', () => {
     const rawModesAtExit = [...terminal.rawModes];
     const { stdout } = await pending;
     expect(handlersBeforeSession).toBe(3);
-    expect(signals.exitCodes).toEqual([code]);
-    expect(rawModesAtExit).toEqual([true, false]);
+    expect(signals.exitCodes).toStrictEqual([code]);
+    expect(rawModesAtExit).toStrictEqual([true, false]);
     expect(signals.handlerCount()).toBe(0);
     expect(stdout).toBe('');
   });
@@ -119,7 +119,7 @@ describe('runSignCommand terminal input', () => {
     const { exitCode, stdout, stderr } = await pending;
     expect(exitCode).toBe(0);
     expect(await signerOfHash(stdout)).toBe(card.address);
-    expect(card.verifiedPins).toEqual([derivePinVerifier(Buffer.from(pin), card.kdf)]);
+    expect(card.verifiedPins).toStrictEqual([derivePinVerifier(Buffer.from(pin), card.kdf)]);
     expect(stderr).not.toContain(earlyTypeAhead);
     expect(stderr).not.toContain(lateTypeAhead);
     expect(terminal.chunks.every((chunk) => chunk.every((byte) => byte === 0))).toBe(true);
@@ -142,11 +142,11 @@ describe('runSignCommand terminal input', () => {
       signals,
       terminal,
     });
-    expect(signals.raised).toEqual(['SIGINT']);
-    expect(signals.exitCodes).toEqual([130]);
+    expect(signals.raised).toStrictEqual(['SIGINT']);
+    expect(signals.exitCodes).toStrictEqual([130]);
     expect(session.disconnectCount).toBe(1);
     expect(areAllResetAndReleased([discovery, session], contexts)).toBe(true);
-    expect(terminal.rawModes).toEqual([true, false]);
+    expect(terminal.rawModes).toStrictEqual([true, false]);
     expect(stdout).toBe('');
   });
 });
@@ -168,10 +168,10 @@ describe('runSignCommand end of terminal input', () => {
       );
       expect(exitCode).toBe(1);
       expect(stderr).toEndWith('Error: Terminal input closed\n');
-      expect(card.verifiedPins).toEqual([]);
+      expect(card.verifiedPins).toStrictEqual([]);
       expect(session.disconnectCount).toBe(1);
       expect(areAllResetAndReleased([discovery, session], contexts)).toBe(true);
-      expect(terminal.rawModes).toEqual([true, false]);
+      expect(terminal.rawModes).toStrictEqual([true, false]);
       expect(stdout).toBe('');
     },
   );

@@ -58,13 +58,13 @@ describe('runModeCommand', () => {
     expect(exitCode).toBe(0);
     expect(stdout).toBe(`${MODE_MESSAGES.online}\n`);
     expect(stderr).toBe(`${EMOJI.write} ${MODE_MESSAGES.saved(configPath)}\n`);
-    expect(saved).toEqual({ mode: 'online', txServices: {}, queueService });
+    expect(saved).toStrictEqual({ mode: 'online', txServices: {}, queueService });
   });
 
   it('switches back to offline', async () => {
     const { stdout, saved } = await runMode(['offline'], { config: { mode: 'online' } });
     expect(stdout).toBe(`${MODE_MESSAGES.offline}\n`);
-    expect(saved).toEqual({ mode: 'offline', txServices: {} });
+    expect(saved).toStrictEqual({ mode: 'offline', txServices: {} });
   });
 });
 
@@ -75,7 +75,7 @@ describe('createModeModule', () => {
     const mode = createModeRoute(
       createModeModule({ stdout, stderr: new FakeOutput(), config: createConfigModule(sources) }),
     );
-    expect(mode.names).toEqual(['mode']);
+    expect(mode.names).toStrictEqual(['mode']);
     expect(await mode.run([])).toBe(0);
     expect(stdout.text).toBe(`${MODE_MESSAGES.offline}\n`);
   });

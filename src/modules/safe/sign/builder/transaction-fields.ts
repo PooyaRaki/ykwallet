@@ -54,7 +54,8 @@ function field(
  * @returns {string | undefined} Why it is refused, or `undefined` for a supported version.
  */
 function checkSafeVersion(value: string): string | undefined {
-  return SUPPORTED_SAFE_VERSIONS.some((version) => version === value) ? undefined : SAFE_TX_MESSAGES.safeVersionRange;
+  const versions: readonly string[] = SUPPORTED_SAFE_VERSIONS;
+  return versions.includes(value) ? undefined : SAFE_TX_MESSAGES.safeVersionRange;
 }
 
 /**

@@ -21,7 +21,7 @@ const secure: CardInfo = {
 
 describe('evaluateCardPolicy', () => {
   it('returns no violations for a secure card', () => {
-    expect(evaluateCardPolicy(secure)).toEqual([]);
+    expect(evaluateCardPolicy(secure)).toStrictEqual([]);
   });
 
   it.each([
@@ -30,7 +30,7 @@ describe('evaluateCardPolicy', () => {
     [5, 8, 0],
     [6, 0, 0],
   ])('accepts firmware %d.%d.%d', (major, minor, patch) => {
-    expect(evaluateCardPolicy({ ...secure, firmwareVersion: { major, minor, patch } })).toEqual([]);
+    expect(evaluateCardPolicy({ ...secure, firmwareVersion: { major, minor, patch } })).toStrictEqual([]);
   });
 
   it.each([
@@ -45,7 +45,7 @@ describe('evaluateCardPolicy', () => {
   });
 
   it('accepts touch policy on', () => {
-    expect(evaluateCardPolicy({ ...secure, signatureTouchPolicy: 'on' })).toEqual([]);
+    expect(evaluateCardPolicy({ ...secure, signatureTouchPolicy: 'on' })).toStrictEqual([]);
   });
 
   it.each(['off', 'cached', 'cached-fixed', 'unknown'] as const)('flags touch policy %s', (policy) => {
@@ -85,7 +85,7 @@ describe('firmwareViolation and settingViolations', () => {
 
   it('reports old firmware apart from the settings', () => {
     expect(firmwareViolation(oldOnly)).toContain('EUCLEAK');
-    expect(settingViolations(oldOnly)).toEqual([]);
+    expect(settingViolations(oldOnly)).toStrictEqual([]);
   });
 
   it('reports a setting apart from the firmware', () => {

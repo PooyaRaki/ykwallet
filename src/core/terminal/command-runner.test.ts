@@ -35,7 +35,7 @@ describe('withRawTerminal', () => {
     });
     expect(result).toBe(value);
     expect(handlersDuringBody).toBeGreaterThan(0);
-    expect(terminal.rawModes).toEqual([true, false]);
+    expect(terminal.rawModes).toStrictEqual([true, false]);
     expect(signals.handlerCount()).toBe(0);
   });
 
@@ -46,7 +46,7 @@ describe('withRawTerminal', () => {
     await expect(withRawTerminal({ terminal, signals }, () => Promise.reject(new Error(message)))).rejects.toThrow(
       message,
     );
-    expect(terminal.rawModes).toEqual([true, false]);
+    expect(terminal.rawModes).toStrictEqual([true, false]);
     expect(signals.handlerCount()).toBe(0);
   });
 
@@ -60,7 +60,7 @@ describe('withRawTerminal', () => {
         return Promise.resolve();
       }),
     ).rejects.toThrow();
-    expect([hasRun, terminal.rawModes, signals.handlerCount()]).toEqual([false, [], 0]);
+    expect([hasRun, terminal.rawModes, signals.handlerCount()]).toStrictEqual([false, [], 0]);
   });
 });
 
@@ -72,13 +72,13 @@ describe('withPromptsIfTerminal', () => {
     expect(await withPromptsIfTerminal(io, (prompts) => Promise.resolve(prompts === undefined ? '' : result))).toBe(
       result,
     );
-    expect(terminal.rawModes).toEqual([true, false]);
+    expect(terminal.rawModes).toStrictEqual([true, false]);
   });
 
   it('runs without prompts, and without raw mode, when stdin is no terminal', async () => {
     const terminal = new FakeTerminal(false);
     const io = { terminal, stdout: new FakeOutput(), stderr: new FakeOutput(), signals: new FakeSignals() };
     expect(await withPromptsIfTerminal(io, (prompts) => Promise.resolve(prompts))).toBeUndefined();
-    expect(terminal.rawModes).toEqual([]);
+    expect(terminal.rawModes).toStrictEqual([]);
   });
 });

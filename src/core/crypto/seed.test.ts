@@ -53,7 +53,7 @@ describe('deriveBip39Seed', () => {
 
     await deriveBip39Seed(createMnemonic(fakeBytes), passphrase);
 
-    expect(passphrase).toEqual(copy);
+    expect(passphrase).toStrictEqual(copy);
   });
 });
 
@@ -72,7 +72,7 @@ describe('deriveSigningKey', () => {
     const without = await deriveSigningKey(words, Buffer.alloc(0), fakeBytes);
 
     expect(addressOf(withPassphrase.publicKey)).toBe(mnemonicToAccount(mnemonicText(words), { passphrase }).address);
-    expect(withPassphrase.publicKey).not.toEqual(without.publicKey);
+    expect(withPassphrase.publicKey).not.toStrictEqual(without.publicKey);
   });
 
   it('seals the private key that belongs to the public key', async () => {
@@ -98,7 +98,7 @@ describe('deriveSigningKey', () => {
 
     await deriveSigningKey(words, Buffer.from(fakePassphrase(), 'ascii'), fakeBytes);
 
-    expect(words).toEqual(copy);
+    expect(words).toStrictEqual(copy);
   });
 
   it('refuses words with a wrong checksum, without naming them', async () => {

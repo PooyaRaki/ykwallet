@@ -1,7 +1,7 @@
 import { toPrintable } from '#src/shared/text/printable.ts';
-import { sectionHeading } from '#src/core/terminal/layout.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
 import type { Paint } from '#src/core/terminal/terminal.types.ts';
+import { emojiTitle, sectionHeading } from '#src/core/terminal/layout.ts';
 import { SAFE_MESSAGES } from '#src/modules/safe/sign/safe/safe.messages.ts';
 import { HEX_CHARS_PER_BYTE } from '#src/shared/encoding/encoding.constants.ts';
 import { size, slice, type Hex, formatEther, zeroAddress, type Address, isAddressEqual } from 'viem';
@@ -38,7 +38,8 @@ import {
  * @returns {string} The formatted line, without a newline.
  */
 function field(indent: number, label: string, value: string): string {
-  return `${' '.repeat(indent)}${`${label}:`.padEnd(VALUE_COLUMN - indent - 1)} ${value}`;
+  const labelCell = `${label}:`.padEnd(VALUE_COLUMN - indent - 1);
+  return `${' '.repeat(indent)}${labelCell} ${value}`;
 }
 
 /**
@@ -300,9 +301,9 @@ export function renderTransactionReport(report: TransactionReport, paint: Paint)
   const details = report.lines.map((line) => reviewLine(toPrintable(line), paint));
   const warnings =
     report.warnings.length === 0
-      ? [paint(`${EMOJI.success} ${SAFE_MESSAGES.noWarnings}`, 'success')]
+      ? [paint(emojiTitle(EMOJI.success, SAFE_MESSAGES.noWarnings), 'success')]
       : report.warnings.map((warning) =>
           paint(`${EMOJI.alert} ${SAFE_MESSAGES.warningPrefix}${toPrintable(warning)}`, 'danger'),
         );
-  return `${sectionHeading(`${EMOJI.transaction} ${SAFE_MESSAGES.transactionTitle}`, paint)}${[...details, ...warnings].join('\n')}\n`;
+  return `${sectionHeading(emojiTitle(EMOJI.transaction, SAFE_MESSAGES.transactionTitle), paint)}${[...details, ...warnings].join('\n')}\n`;
 }

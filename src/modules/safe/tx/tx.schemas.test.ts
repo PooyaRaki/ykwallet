@@ -25,7 +25,7 @@ const badChecksum = fixture.safeAddress.replace(/[a-f]/u, (letter) => letter.toU
 describe('safeTransactionSchema accepts', () => {
   it('a complete transaction, turning numbers into bigints and addresses into their checksummed form', () => {
     const value = fakeUint(2n ** 256n - 1n);
-    expect(parse(transactionJson(fixture, { to: fixture.tokenAddress.toLowerCase(), value }))).toEqual({
+    expect(parse(transactionJson(fixture, { to: fixture.tokenAddress.toLowerCase(), value }))).toStrictEqual({
       safeAddress: fixture.safeAddress,
       chainId: 1,
       safeVersion: '1.4.1',
@@ -56,7 +56,9 @@ describe('safeTransactionSchema accepts', () => {
      *
      * @returns {string} The same value with upper-case digits.
      */
-    const upperCase = (hex: string): string => `0x${hex.slice(2).toUpperCase()}`;
+    function upperCase(hex: string): string {
+      return `0x${hex.slice(2).toUpperCase()}`;
+    }
     const parsed = parse(
       transactionJson(fixture, { data: upperCase(data), operation: 1, safeTxHash: upperCase(hash) }),
     );

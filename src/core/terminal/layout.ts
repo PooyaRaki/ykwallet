@@ -18,6 +18,18 @@ export function displayWidth(text: string): number {
 }
 
 /**
+ * Puts an emoji in front of a heading or box title.
+ *
+ * @param {string} emoji - One of `EMOJI`.
+ * @param {string} title - The title text.
+ *
+ * @returns {string} The emoji, a space and the title.
+ */
+export function emojiTitle(emoji: string, title: string): string {
+  return `${emoji} ${title}`;
+}
+
+/**
  * Draws a section heading: a rule with the title in it, on its own line after a blank one.
  *
  * @param {string} title - The section title, usually starting with an emoji.
@@ -28,7 +40,8 @@ export function displayWidth(text: string): number {
 export function sectionHeading(title: string, paint: Paint): string {
   const head = `${BOX.horizontal.repeat(2)} ${title} `;
   const rule = BOX.horizontal.repeat(Math.max(2, HEADING_WIDTH - displayWidth(head)));
-  return `\n${paint(`${head}${rule}`, 'heading')}\n`;
+  const line = `${head}${rule}`;
+  return `\n${paint(line, 'heading')}\n`;
 }
 
 /**

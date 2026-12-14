@@ -73,7 +73,8 @@ async function readBody(response: HttpResponse, url: string): Promise<string> {
   const chunks: Uint8Array[] = [];
   let size = 0;
   try {
-    for await (const chunk of response.body ?? []) {
+    const body: AsyncIterable<Uint8Array> | Iterable<Uint8Array> = response.body ?? [];
+    for await (const chunk of body) {
       size += chunk.byteLength;
       if (size > MAX_RESPONSE_BYTES) {
         break;

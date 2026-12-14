@@ -14,7 +14,7 @@ describe('parseRawSignature', () => {
   it('splits r and s and normalises s to low-s', () => {
     const r = fakeBytes(32);
     const raw = Buffer.concat([r, Buffer.from((SECP256K1_N - 1n).toString(16), 'hex')]);
-    expect(parseRawSignature(raw)).toEqual({ r: r.toString('hex'), s: `${'00'.repeat(31)}01` });
+    expect(parseRawSignature(raw)).toStrictEqual({ r: r.toString('hex'), s: `${'00'.repeat(31)}01` });
   });
 
   it.each([0, 63, 65])('rejects a %d-byte signature', (length) => {

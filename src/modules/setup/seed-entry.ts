@@ -1,11 +1,11 @@
 // The typed words never become strings: each entry is read into a buffer, turned into its wordlist index and zeroed.
 import { painterFor } from '#src/core/terminal/painter.ts';
-import { sectionHeading } from '#src/core/terminal/layout.ts';
 import { retryEntry } from '#src/modules/setup/entry-retry.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
 import { readMaskedInput } from '#src/core/terminal/tty-input.ts';
 import type { PromptIo } from '#src/core/terminal/terminal.types.ts';
 import { SETUP_MESSAGES } from '#src/modules/setup/setup.messages.ts';
+import { emojiTitle, sectionHeading } from '#src/core/terminal/layout.ts';
 import { EntryRefusedError } from '#src/core/terminal/entry-refused-error.ts';
 import { wordIndexOf, assertValidMnemonic } from '#src/core/crypto/mnemonic.ts';
 import { RESTORED_WORD_COUNT, SEED_WORD_MAX_BYTES } from '#src/core/crypto/crypto.constants.ts';
@@ -51,7 +51,7 @@ async function readWord(position: number, io: PromptIo): Promise<number> {
 export async function readSeedPhrase(io: PromptIo): Promise<Uint16Array> {
   const paint = painterFor(io.stderr);
   io.stderr.write(
-    `${sectionHeading(`${EMOJI.seed} ${SETUP_MESSAGES.seedEntryTitle}`, paint)}${paint(SETUP_MESSAGES.seedEntryExplanation, 'muted')}`,
+    `${sectionHeading(emojiTitle(EMOJI.seed, SETUP_MESSAGES.seedEntryTitle), paint)}${paint(SETUP_MESSAGES.seedEntryExplanation, 'muted')}`,
   );
   const words = new Uint16Array(RESTORED_WORD_COUNT);
   try {

@@ -1,3 +1,4 @@
+import { neverSettles } from '#src/shared/async/never-settles.ts';
 import type { ProcessSignals, SignalHandlers } from '#src/core/terminal/terminal.types.ts';
 import { EXIT_CODE_BY_SIGNAL, SIGNAL_CLOSE_TIMEOUT_MS } from '#src/core/terminal/terminal.constants.ts';
 
@@ -116,11 +117,11 @@ export function installSignalHandlers(
           handleSignal(pendingCode);
           pendingCode = undefined;
           // The process is exiting: never hand the result (or the error) back to the caller.
-          await new Promise<never>(() => undefined);
+          await neverSettles<never>();
         }
       }
     },
-    remove: () => {
+    remove: (): void => {
       for (const [signal, onSignal] of handlers) {
         signals.removeListener(signal, onSignal);
       }

@@ -15,14 +15,24 @@ function fakeWords(): string[] {
 
 describe('resolveRoute', () => {
   it('returns no route for no words', () => {
-    expect(resolveRoute([fakeCommandRoute()], [])).toEqual({ kind: 'found', route: undefined, path: [], rest: [] });
+    expect(resolveRoute([fakeCommandRoute()], [])).toStrictEqual({
+      kind: 'found',
+      route: undefined,
+      path: [],
+      rest: [],
+    });
   });
 
   it('stops at a command and leaves the rest', () => {
     const command = fakeCommandRoute();
     const [name = ''] = command.names;
     const rest = fakeWords();
-    expect(resolveRoute([command], [name, ...rest])).toEqual({ kind: 'found', route: command, path: [name], rest });
+    expect(resolveRoute([command], [name, ...rest])).toStrictEqual({
+      kind: 'found',
+      route: command,
+      path: [name],
+      rest,
+    });
   });
 
   it('descends into a group', () => {
@@ -31,7 +41,7 @@ describe('resolveRoute', () => {
     const [groupName = ''] = group.names;
     const [commandName = ''] = command.names;
     const rest = fakeWords();
-    expect(resolveRoute([group], [groupName, commandName, ...rest])).toEqual({
+    expect(resolveRoute([group], [groupName, commandName, ...rest])).toStrictEqual({
       kind: 'found',
       route: command,
       path: [groupName, commandName],
@@ -42,22 +52,27 @@ describe('resolveRoute', () => {
   it('returns a group with nothing after it', () => {
     const group = fakeGroupRoute([fakeCommandRoute()]);
     const [name = ''] = group.names;
-    expect(resolveRoute([group], [name])).toEqual({ kind: 'found', route: group, path: [name], rest: [] });
+    expect(resolveRoute([group], [name])).toStrictEqual({ kind: 'found', route: group, path: [name], rest: [] });
   });
 
   it('matches any of a route’s names', () => {
     const names = [fakeFlag(), fakeFlag()];
     const command = fakeCommandRoute({ names });
     const [, second = ''] = names;
-    expect(resolveRoute([command], [second])).toEqual({ kind: 'found', route: command, path: [second], rest: [] });
+    expect(resolveRoute([command], [second])).toStrictEqual({
+      kind: 'found',
+      route: command,
+      path: [second],
+      rest: [],
+    });
   });
 
   it('reports an unknown word with the path of the level it was typed at', () => {
     const group = fakeGroupRoute([fakeCommandRoute()]);
     const [name = ''] = group.names;
     const word = fakeWord();
-    expect(resolveRoute([group], [name, word])).toEqual({ kind: 'unknown', word, path: [name] });
-    expect(resolveRoute([group], ['--foo'])).toEqual({ kind: 'unknown', word: '--foo', path: [] });
+    expect(resolveRoute([group], [name, word])).toStrictEqual({ kind: 'unknown', word, path: [name] });
+    expect(resolveRoute([group], ['--foo'])).toStrictEqual({ kind: 'unknown', word: '--foo', path: [] });
   });
 });
 

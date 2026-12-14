@@ -9,8 +9,8 @@ describe('readKeyIdentity', () => {
     const identity = await readKeyIdentity(card.transmit);
     expect(identity.address).toBe(card.address);
     expect(identity.info.serial).toBe(card.serial);
-    expect(identity.info.firmwareVersion).toEqual({ major: 5, minor: 7, patch: 2 });
-    expect(card.headers).toEqual([
+    expect(identity.info.firmwareVersion).toStrictEqual({ major: 5, minor: 7, patch: 2 });
+    expect(card.headers).toStrictEqual([
       '00A40400',
       '00CA004F',
       '00F10000',
@@ -63,8 +63,11 @@ describe('readSlotIdentity', () => {
      *
      * @returns {Promise<Buffer>} The response.
      */
-    const transmit = (apdu: Buffer): Promise<Buffer> =>
-      apdu.subarray(0, 4).toString('hex').toUpperCase() === '00478100' ? empty.transmit(apdu) : card.transmit(apdu);
+    function transmit(apdu: Buffer): Promise<Buffer> {
+      return apdu.subarray(0, 4).toString('hex').toUpperCase() === '00478100'
+        ? empty.transmit(apdu)
+        : card.transmit(apdu);
+    }
     await expect(readSlotIdentity(transmit)).rejects.toThrow('6A88');
   });
 });

@@ -53,7 +53,7 @@ describe('FfiPcscReader requests', () => {
   it('connects exclusively through a request id', async () => {
     const { port, reader } = announcedReader();
     const connecting = reader.connect();
-    expect(port.lastRequest()).toEqual({
+    expect(port.lastRequest()).toStrictEqual({
       type: 'connect',
       id: lastId(port),
       reader: reader.name,
@@ -70,12 +70,12 @@ describe('FfiPcscReader requests', () => {
     const [post] = port.posts;
     expect(post?.request).toMatchObject({ type: 'transmit', responseLength: MAX_RESPONSE_BYTES });
     expect(post?.request.type === 'transmit' && Buffer.from(post.request.command).equals(apdu)).toBe(true);
-    expect(post?.request.type === 'transmit' && post.transfer).toEqual([
+    expect(post?.request.type === 'transmit' && post.transfer).toStrictEqual([
       post?.request.type === 'transmit' && post.request.command,
     ]);
     const response = fakeBytes(faker.number.int({ min: 2, max: 64 }));
     port.deliver({ type: 'transmitted', id: lastId(port), response: Uint8Array.from(response).buffer });
-    await expect(transmitting).resolves.toEqual(response);
+    await expect(transmitting).resolves.toStrictEqual(response);
   });
 });
 
@@ -114,7 +114,7 @@ describe('FfiPcscReader disconnect and failures', () => {
         request.type === 'disconnect' ? { type: 'connected', id, protocol: 0 } : { type: 'disconnected', id },
       );
     }
-    expect(await Promise.all(replies)).toEqual(replies.map(() => PCSC_MESSAGES.unexpectedReply));
+    expect(await Promise.all(replies)).toStrictEqual(replies.map(() => PCSC_MESSAGES.unexpectedReply));
   });
 
   it('ignores a reply to an unknown id', async () => {
@@ -135,6 +135,6 @@ describe('FfiPcscReader close', () => {
     reader.close();
     port.deliver({ type: 'status', reader: reader.name, state: SCARD_STATE_PRESENT });
     expect(statuses).not.toHaveBeenCalled();
-    expect(port.lastRequest()).toEqual({ type: 'unwatch', reader: reader.name });
+    expect(port.lastRequest()).toStrictEqual({ type: 'unwatch', reader: reader.name });
   });
 });

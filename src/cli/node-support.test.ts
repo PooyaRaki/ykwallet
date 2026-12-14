@@ -12,7 +12,7 @@ describe('refuseUnsupportedNode', () => {
     const minimum = fakeVersion();
     const current = faker.helpers.arrayElement([minimum, { ...minimum, patch: minimum.patch + 1 }]);
     const stderr = new FakeOutput();
-    expect([refuseUnsupportedNode({ current, minimum }, stderr), stderr.text]).toEqual([undefined, '']);
+    expect([refuseUnsupportedNode({ current, minimum }, stderr), stderr.text]).toStrictEqual([undefined, '']);
   });
 
   it.each(['major', 'minor', 'patch'] as const)('refuses a Node.js with an older %s, with one error line', (part) => {
@@ -20,6 +20,6 @@ describe('refuseUnsupportedNode', () => {
     const current = { ...minimum, [part]: minimum[part] - 1 };
     const stderr = new FakeOutput();
     const message = CLI_MESSAGES.nodeTooOld(formatVersion(current), formatVersion(minimum));
-    expect([refuseUnsupportedNode({ current, minimum }, stderr), stderr.text]).toEqual([1, errorLine(message)]);
+    expect([refuseUnsupportedNode({ current, minimum }, stderr), stderr.text]).toStrictEqual([1, errorLine(message)]);
   });
 });

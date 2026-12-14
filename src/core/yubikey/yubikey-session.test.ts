@@ -56,14 +56,14 @@ describe('withKeySession', () => {
     context.attach(chosen);
     expect(await session).toBe('9000');
     expect(listenersDuringWork).toBe(0);
-    expect([other.connectCount, chosen.connectCount]).toEqual([0, 1]);
+    expect([other.connectCount, chosen.connectCount]).toStrictEqual([0, 1]);
     expect(() => other.emit('error', new Error('SCardGetStatusChange failed'))).not.toThrow();
 
     const close = guard.mock.calls[0]?.[0];
     await Promise.all([close?.(), close?.()]);
     expect(chosen.disconnectCount).toBe(1);
     expect(context.closeCount).toBe(1);
-    expect(guard.mock.results[0]?.value).toHaveBeenCalledOnce();
+    expect(guard.mock.results[0]?.value).toHaveBeenCalledTimes(1);
   });
 
   it('propagates transmit errors, and still closes the session', async () => {

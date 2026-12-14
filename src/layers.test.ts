@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import { faker } from '@faker-js/faker';
-import { globSync, readFileSync } from 'node:fs';
+import { glob, readFile } from 'node:fs/promises';
 import { expect, describe, test as it } from 'vitest';
 import {
   LAYER_RANK,
@@ -105,23 +105,26 @@ function violations(file: string, imports: readonly string[]): string[] {
 /**
  * Reads every source file except the tests, which may import the test helpers from any layer.
  *
- * @returns {Map<string, string[]>} Each file, relative to `src/`, with the `#src/` paths it imports.
+ * @returns {Promise<Map<string, string[]>>} Each file, relative to `src/`, with the `#src/` paths it imports.
  */
-function sourceImports(): Map<string, string[]> {
-  const files = globSync('**/*.ts', { cwd: SOURCE_DIR }).filter((file) => !file.endsWith('.test.ts'));
-  return new Map(
-    files.map((file) => {
-      const source = readFileSync(join(SOURCE_DIR, file), 'utf8');
+async function sourceImports(): Promise<Map<string, string[]>> {
+  const files = (await Array.fromAsync(glob('**/*.ts', { cwd: SOURCE_DIR }))).filter(
+    (file) => !file.endsWith('.test.ts'),
+  );
+  const entries = await Promise.all(
+    files.map(async (file): Promise<[string, string[]]> => {
+      const source = await readFile(join(SOURCE_DIR, file), 'utf8');
       return [file, Array.from(source.matchAll(SOURCE_IMPORT_PATTERN), ([path]) => path)];
     }),
   );
+  return new Map(entries);
 }
 
 describe('layers', () => {
-  it('keeps every import in the same or a lower layer, through the public face of a module', () => {
-    const imports = sourceImports();
+  it('keeps every import in the same or a lower layer, through the public face of a module', async () => {
+    const imports = await sourceImports();
     expect(imports.size).toBeGreaterThan(0);
-    expect([...imports].flatMap(([file, paths]) => violations(file, paths))).toEqual([]);
+    expect([...imports].flatMap(([file, paths]) => violations(file, paths))).toStrictEqual([]);
   });
 
   it('refuses an import from a higher layer, another feature module or the test helpers', () => {
@@ -154,17 +157,17 @@ describe('layers', () => {
       `core/terminal/${module}`,
       `shared/${faker.system.directoryPath().slice(1)}/${module}`,
     ];
-    expect(violations(`modules/safe/sign/${module}`, imports)).toEqual([]);
-    expect(violations(`testing/${module}`, [`core/yubikey/${module}`])).toEqual([]);
-    expect(violations('app.module.ts', ['modules/safe/safe.module.ts', 'cli/cli.module.ts'])).toEqual([]);
+    expect(violations(`modules/safe/sign/${module}`, imports)).toStrictEqual([]);
+    expect(violations(`testing/${module}`, [`core/yubikey/${module}`])).toStrictEqual([]);
+    expect(violations('app.module.ts', ['modules/safe/safe.module.ts', 'cli/cli.module.ts'])).toStrictEqual([]);
   });
 });
 
 describe('layers in a nested group', () => {
   it('ranks a file in a nested group by its subfolder, and the group’s own files by the group', () => {
     const module = faker.system.commonFileName('ts');
-    expect(violations(`modules/safe/sign/safe/${module}`, [`modules/safe/api/${module}`])).toEqual([]);
-    expect(violations(`modules/safe/${module}`, ['modules/safe/sign/sign.module.ts'])).toEqual([]);
+    expect(violations(`modules/safe/sign/safe/${module}`, [`modules/safe/api/${module}`])).toStrictEqual([]);
+    expect(violations(`modules/safe/${module}`, ['modules/safe/sign/sign.module.ts'])).toStrictEqual([]);
     expect(violations(`modules/safe/api/${module}`, ['modules/safe/safe.types.ts'])).toHaveLength(1);
   });
 
@@ -177,8 +180,8 @@ describe('layers in a nested group', () => {
     const module = faker.system.commonFileName('ts');
     expect(violations(`modules/setup/${module}`, [`modules/safe/tx/${module}`])).toHaveLength(1);
     expect(violations('app.module.ts', ['modules/safe/sign/sign.module.ts'])).toHaveLength(1);
-    expect(violations('app.module.ts', ['modules/safe/safe.module.ts'])).toEqual([]);
-    expect(violations(`testing/${module}`, [`modules/safe/tx/${module}`])).toEqual([]);
+    expect(violations('app.module.ts', ['modules/safe/safe.module.ts'])).toStrictEqual([]);
+    expect(violations(`testing/${module}`, [`modules/safe/tx/${module}`])).toStrictEqual([]);
   });
 });
 

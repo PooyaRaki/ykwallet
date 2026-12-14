@@ -10,7 +10,10 @@ const handledSignals: TerminationSignal[] = [...EXIT_CODE_BY_SIGNAL.keys()];
 describe('createProcessSignals', () => {
   it.each(handledSignals)('installs and removes a %s listener on the real process', (signal) => {
     const signals = createProcessSignals();
-    const listener = (): void => undefined;
+    /** A listener that does nothing: only its presence on the process is checked. */
+    function listener(): void {
+      // Nothing to do.
+    }
     signals.on(signal, listener);
     try {
       expect(process.listeners(signal)).toContain(listener);

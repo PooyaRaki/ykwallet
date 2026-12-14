@@ -77,7 +77,7 @@ describe('runSignCommand transaction verification', () => {
     expect(card.headers).not.toContain('00200081');
     expect(card.headers).not.toContain('002A9E9A');
     expect(areAllResetAndReleased([reader], contexts)).toBe(true);
-    expect(terminal.rawModes).toEqual([true, false]);
+    expect(terminal.rawModes).toStrictEqual([true, false]);
   });
 });
 
@@ -96,8 +96,8 @@ describe('runSignCommand DELEGATECALL refusal', () => {
           "DELEGATECALLed, because the target's code runs as the Safe and can take it over",
       ),
     );
-    expect(contexts).toEqual([]);
-    expect(card.headers).toEqual([]);
+    expect(contexts).toStrictEqual([]);
+    expect(card.headers).toStrictEqual([]);
   });
 });
 
@@ -108,7 +108,7 @@ describe('runSignCommand transaction JSON validation', () => {
     expect(exitCode).toBe(1);
     expect(stderr).toStartWith(`${EMOJI.error} Error: Invalid transaction: `);
     expect(stderr).toContain('safeVersion');
-    expect(contexts).toEqual([]);
+    expect(contexts).toStrictEqual([]);
   });
 
   it('refuses a safeTxHash that does not match before discovery', async () => {
@@ -116,7 +116,7 @@ describe('runSignCommand transaction JSON validation', () => {
     const { exitCode, stderr, contexts } = await runSign([json], []);
     expect(exitCode).toBe(1);
     expect(stderr).toContain('does not match the hash computed from its fields');
-    expect(contexts).toEqual([]);
+    expect(contexts).toStrictEqual([]);
   });
 
   it.each<[string, Hex]>([
@@ -129,8 +129,8 @@ describe('runSignCommand transaction JSON validation', () => {
     const { exitCode, stderr, contexts } = await runSign([json, '--signer', card.address], [[reader]]);
     expect(exitCode).toBe(1);
     expect(stderr).toBe(errorLine('Malformed MultiSend payload'));
-    expect(contexts).toEqual([]);
-    expect(card.headers).toEqual([]);
+    expect(contexts).toStrictEqual([]);
+    expect(card.headers).toStrictEqual([]);
   });
 
   it('refuses a duplicate key before discovery', async () => {
@@ -139,6 +139,6 @@ describe('runSignCommand transaction JSON validation', () => {
     const { exitCode, stderr, contexts } = await runSign([duplicated], []);
     expect(exitCode).toBe(1);
     expect(stderr).toBe(errorLine('Duplicate key in transaction JSON: nonce'));
-    expect(contexts).toEqual([]);
+    expect(contexts).toStrictEqual([]);
   });
 });

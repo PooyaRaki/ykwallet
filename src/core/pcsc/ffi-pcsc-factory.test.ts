@@ -28,7 +28,7 @@ describe('createWorkerPort', () => {
     const port = createWorkerPort(worker, wake);
     const command = new ArrayBuffer(4);
     port.post({ type: 'transmit', id: 1, reader: fakeReaderName(), command, responseLength: 2 }, [command]);
-    expect(worker.posted.map((post) => post.transfer)).toEqual([[command]]);
+    expect(worker.posted.map((post) => post.transfer)).toStrictEqual([[command]]);
     expect(Atomics.load(wake, 0)).toBe(1);
   });
 

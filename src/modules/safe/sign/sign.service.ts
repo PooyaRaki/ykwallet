@@ -162,7 +162,8 @@ export async function offerPush(signed: SignedTransaction, io: PromptIo, deps: S
       return;
     }
     const upstream = { config: deps.config, http: deps.http, prompts: io };
-    for (const owner of await postUpstreamSignature(upstream, signed)) {
+    const owners: readonly string[] = await postUpstreamSignature(upstream, signed);
+    for (const owner of owners) {
       writeLine(io.stderr, `${EMOJI.success} ${SIGN_MESSAGES.pushed(owner)}`, 'success');
     }
   } catch (error) {

@@ -14,11 +14,11 @@ describe('runWorkerLoop', () => {
     native.plugReader(reader, true);
     const channel = new FakeWorkerChannel([[]]);
     runWorkerLoop(PcscEngine.open(native), channel);
-    expect(channel.sent.map((sent) => sent.message)).toEqual([
+    expect(channel.sent.map((sent) => sent.message)).toStrictEqual([
       { type: 'reader', name: reader },
       { type: 'status', reader, state: SCARD_STATE_PRESENT },
     ]);
-    expect(channel.sleeps).toEqual([POLL_INTERVAL_MS]);
+    expect(channel.sleeps).toStrictEqual([POLL_INTERVAL_MS]);
   });
 
   it('answers the queued requests, moving the response buffer of a transmit', () => {
@@ -36,7 +36,7 @@ describe('runWorkerLoop', () => {
     ]);
     runWorkerLoop(PcscEngine.open(native), channel);
     const transmitted = channel.sent.find((sent) => sent.message.type === 'transmitted');
-    expect(transmitted?.message.type === 'transmitted' && transmitted.transfer).toEqual([
+    expect(transmitted?.message.type === 'transmitted' && transmitted.transfer).toStrictEqual([
       transmitted?.message.type === 'transmitted' && transmitted.message.response,
     ]);
     expect(channel.sent.map((sent) => sent.message.type)).toContain('connected');
@@ -46,8 +46,8 @@ describe('runWorkerLoop', () => {
     const native = new FakePcscNative();
     const channel = new FakeWorkerChannel([[{ type: faker.lorem.word() }, { type: 'connect', id: 0 }]]);
     runWorkerLoop(PcscEngine.open(native), channel);
-    expect(channel.sent).toEqual([]);
-    expect(native.connects).toEqual([]);
+    expect(channel.sent).toStrictEqual([]);
+    expect(native.connects).toStrictEqual([]);
   });
 
   it('stops at shutdown without polling again', () => {
@@ -56,8 +56,8 @@ describe('runWorkerLoop', () => {
     native.plugReader(reader, true);
     const channel = new FakeWorkerChannel([[{ type: 'shutdown' }]]);
     runWorkerLoop(PcscEngine.open(native), channel);
-    expect(channel.sent).toEqual([]);
-    expect(channel.sleeps).toEqual([]);
-    expect(native.released).toEqual([native.context]);
+    expect(channel.sent).toStrictEqual([]);
+    expect(channel.sleeps).toStrictEqual([]);
+    expect(native.released).toStrictEqual([native.context]);
   });
 });

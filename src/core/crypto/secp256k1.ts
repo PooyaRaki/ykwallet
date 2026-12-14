@@ -78,5 +78,5 @@ export function addModOrder(left: Buffer, right: Buffer): Buffer {
 export function publicKeyOf(privateKey: Buffer, format: PublicKeyFormat): Buffer {
   const ecdh = createECDH('secp256k1');
   ecdh.setPrivateKey(privateKey);
-  return ecdh.getPublicKey(null, format);
+  return ecdh.getPublicKey(undefined, format);
 }

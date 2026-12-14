@@ -64,8 +64,8 @@ describe('showSeed', () => {
     const result = await runPrompt(['done\r'], (io) => showSeed(words, io));
 
     expect(result.settled.status).toBe('fulfilled');
-    expect(cellsOn(result.screen)).toEqual(expectedCells);
-    expect(cellColumns(result.screen).map((row) => row.length)).toEqual([4, 4, 4, 4, 4, 4]);
+    expect(cellsOn(result.screen)).toStrictEqual(expectedCells);
+    expect(cellColumns(result.screen).map((row) => row.length)).toStrictEqual([4, 4, 4, 4, 4, 4]);
     expect(result.screen).toContain(`${EMOJI.seed} Recovery phrase (24 words)`);
     expect(result.screen).toContain('Write these 24 words down on paper');
     expect(result.screen).toContain('Never type them into a computer or photograph them');
@@ -77,7 +77,7 @@ describe('showSeed', () => {
     const [first, ...rest] = cellColumns(result.screen);
 
     for (const row of rest) {
-      expect(row).toEqual(first);
+      expect(row).toStrictEqual(first);
     }
   });
 });
@@ -95,7 +95,7 @@ describe('showSeed bytes', () => {
 
     await runPrompt(['done\r'], (io) => showSeed(words, io));
 
-    expect(words).toEqual(copy);
+    expect(words).toStrictEqual(copy);
   });
 });
 
@@ -140,7 +140,7 @@ describe('showSeed failures', () => {
     broken[faker.number.int({ min: 0, max: 23 })] = faker.number.int({ min: 2048, max: 65_535 });
     const result = await runPrompt(['done\r'], (io) => showSeed(broken, io));
     expect(asError(failureOf(result)).message).toBe('The seed grid does not fit the words');
-    expect(result.screenBytes).toEqual([]);
+    expect(result.screenBytes).toStrictEqual([]);
     expect(result.screen).toBe(CLEAR_SCREEN);
   });
 
@@ -151,7 +151,7 @@ describe('showSeed failures', () => {
     const [settled] = await Promise.allSettled([showSeed(words, { terminal: raw, stderr: terminal.screen })]);
     raw.close();
     expect(settled.status === 'rejected' ? asError(settled.reason).message : '').toBe(SETUP_MESSAGES.stderrRedirected);
-    expect(terminal.screen.byteChunks).toEqual([]);
-    expect(cellsOn(terminal.screen.text)).toEqual([]);
+    expect(terminal.screen.byteChunks).toStrictEqual([]);
+    expect(cellsOn(terminal.screen.text)).toStrictEqual([]);
   });
 });

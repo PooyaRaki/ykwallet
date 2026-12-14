@@ -169,5 +169,5 @@ export function wordIndexOf(entry: Buffer): number | undefined {
   const index = wordlist.findIndex(
     (word) => word.length === entry.length && entry.every((byte, position) => byte === word.charCodeAt(position)),
   );
-  return index < 0 ? undefined : index;
+  return index === -1 ? undefined : index;
 }

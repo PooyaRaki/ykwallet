@@ -10,9 +10,9 @@ describe('PackedReader', () => {
     const split = faker.number.int({ min: 1, max: bytes.length - 1 });
     const reader = new PackedReader(bytes);
 
-    expect(reader.take(split)).toEqual(bytes.subarray(0, split));
+    expect(reader.take(split)).toStrictEqual(bytes.subarray(0, split));
     expect(reader.hasMore()).toBe(true);
-    expect(reader.take(BigInt(bytes.length - split))).toEqual(bytes.subarray(split));
+    expect(reader.take(BigInt(bytes.length - split))).toStrictEqual(bytes.subarray(split));
     expect(reader.hasMore()).toBe(false);
   });
 
@@ -21,6 +21,6 @@ describe('PackedReader', () => {
     const reader = new PackedReader(bytes);
 
     expect(() => reader.take(bytes.length + 1)).toThrow(SAFE_MESSAGES.malformedMultiSend);
-    expect(reader.take(bytes.length)).toEqual(bytes);
+    expect(reader.take(bytes.length)).toStrictEqual(bytes);
   });
 });

@@ -62,9 +62,9 @@ describe('readMaskedInput', () => {
   it('returns the typed bytes without echoing them, and restores the terminal', async () => {
     const { terminal, result } = typeMasked('12', '34\r');
     const pin = await result;
-    expect(pin).toEqual(Buffer.from('1234'));
+    expect(pin).toStrictEqual(Buffer.from('1234'));
     expect(terminal.screen.text).toBe(`${maskedPrompt(masked.prompt)}\n`);
-    expect(terminalState(terminal)).toEqual(idle);
+    expect(terminalState(terminal)).toStrictEqual(idle);
   });
 
   it('zeroes every incoming chunk after copying it', async () => {
@@ -77,27 +77,27 @@ describe('readMaskedInput', () => {
 
   it('keeps the bytes exactly as typed, without trimming', async () => {
     const { result } = typeMasked(' 1 2 \r');
-    expect(await result).toEqual(Buffer.from(' 1 2 '));
+    expect(await result).toStrictEqual(Buffer.from(' 1 2 '));
   });
 
   it('stops at the first Enter and ignores what follows', async () => {
     const { result } = typeMasked('abc\rdef\r');
-    expect(await result).toEqual(Buffer.from('abc'));
+    expect(await result).toStrictEqual(Buffer.from('abc'));
   });
 
   it('handles backspace (DEL and BS), removing a whole UTF-8 character', async () => {
     const { result } = typeMasked(`ab${DEL}`, 'cé', Buffer.from([0x08]), `d€${DEL}`, `${DEL}x\r`);
-    expect(await result).toEqual(Buffer.from('acx'));
+    expect(await result).toStrictEqual(Buffer.from('acx'));
   });
 
   it('ignores backspace on empty input', async () => {
     const { result } = typeMasked('\u007f\u007fa\r');
-    expect(await result).toEqual(Buffer.from('a'));
+    expect(await result).toStrictEqual(Buffer.from('a'));
   });
 
   it('removes a stray continuation byte without eating the character before it', async () => {
     const { result } = typeMasked(Buffer.from([0x61, 0x80, 0x7f, 0x0d]));
-    expect(await result).toEqual(Buffer.from('a'));
+    expect(await result).toStrictEqual(Buffer.from('a'));
   });
 });
 
@@ -105,13 +105,13 @@ describe('readMaskedInput limits', () => {
   it('accepts exactly maxBytes', async () => {
     const pin = faker.string.numeric(masked.maxBytes);
     const { result } = typeMasked(`${pin}\r`);
-    expect(await result).toEqual(Buffer.from(pin));
+    expect(await result).toStrictEqual(Buffer.from(pin));
   });
 
   it('rejects input longer than maxBytes and restores the terminal', async () => {
     const { terminal, result } = typeMasked(`${faker.string.numeric(masked.maxBytes + 1)}\r`);
     await expect(result).rejects.toThrow('PIN is longer than 8 bytes');
-    expect(terminalState(terminal)).toEqual(idle);
+    expect(terminalState(terminal)).toStrictEqual(idle);
     expect(terminal.chunks[0]?.every((byte) => byte === 0)).toBe(true);
   });
 
@@ -120,11 +120,11 @@ describe('readMaskedInput limits', () => {
     ['Ctrl+D', '\u0004'],
   ])('cancels on %s', async (_name, key) => {
     const { terminal, result } = typeMasked(`12${key}`);
-    const error = await result.catch((caught: unknown) => caught);
+    const error = await result.catch((error_: unknown) => error_);
     expect(error).toBeInstanceOf(InputCancelledError);
     expect(asError(error).message).toBe('PIN entry cancelled');
     expect(terminal.screen.text).toBe(`${maskedPrompt(masked.prompt)}\n`);
-    expect(terminalState(terminal)).toEqual(idle);
+    expect(terminalState(terminal)).toStrictEqual(idle);
   });
 
   it.each([
@@ -134,10 +134,10 @@ describe('readMaskedInput limits', () => {
     ['Ctrl+U', '\u0015'],
   ])('refuses %s, so a stray key never reaches the card as part of the PIN', async (_name, key) => {
     const { terminal, result } = typeMasked(`12${key}34\r`);
-    const error = await result.catch((caught: unknown) => caught);
+    const error = await result.catch((error_: unknown) => error_);
     expect(error).toBeInstanceOf(EntryRefusedError);
     expect(asError(error).message).toBe('PIN contains a control key (Tab, Esc, an arrow or a Ctrl key); type it again');
-    expect(terminalState(terminal)).toEqual(idle);
+    expect(terminalState(terminal)).toStrictEqual(idle);
     expect(terminal.chunks[0]?.every((byte) => byte === 0)).toBe(true);
   });
 
@@ -153,7 +153,7 @@ describe('readVisibleLine', () => {
     const { terminal, raw } = openTerminal('1', '2\r');
     expect(await readVisibleLine(raw, terminal.screen, visible)).toBe('12');
     expect(terminal.screen.text).toBe(`${visiblePrompt(visible.prompt)}12\n`);
-    expect(terminalState(terminal)).toEqual(idle);
+    expect(terminalState(terminal)).toStrictEqual(idle);
   });
 
   it('erases on backspace and ignores control and non-ASCII bytes', async () => {
@@ -177,7 +177,7 @@ describe('readVisibleLine accepted answers', () => {
     await expect(result).rejects.toThrow('Invalid Choice: not an accepted answer');
     await expect(result).rejects.toBeInstanceOf(InvalidAnswerError);
     expect(terminal.screen.text).toBe(`${visiblePrompt(visible.prompt)}${'*'.repeat(pin.length)}\n`);
-    expect(terminalState(terminal)).toEqual(idle);
+    expect(terminalState(terminal)).toStrictEqual(idle);
   });
 
   it('masks everything after the first character that leaves the accepted answers', async () => {
@@ -199,13 +199,13 @@ describe('readVisibleLine accepted answers', () => {
 
   it('cancels on Ctrl+C after masked characters', async () => {
     const { terminal, raw } = openTerminal('sign1\u0003');
-    const error = await readVisibleLine(raw, terminal.screen, signOnly).catch((caught: unknown) => caught);
+    const error = await readVisibleLine(raw, terminal.screen, signOnly).catch((error_: unknown) => error_);
     expect(error).toBeInstanceOf(InputCancelledError);
   });
 
   it('cancels on Ctrl+C', async () => {
     const { terminal, raw } = openTerminal('1\u0003');
-    const error = await readVisibleLine(raw, terminal.screen, visible).catch((caught: unknown) => caught);
+    const error = await readVisibleLine(raw, terminal.screen, visible).catch((error_: unknown) => error_);
     expect(error).toBeInstanceOf(InputCancelledError);
     expect(asError(error).message).toBe('Choice entry cancelled');
   });
@@ -223,6 +223,6 @@ describe('readMaskedInput type-ahead', () => {
     const [pin, typeAhead] = [fakePin(), fakePin()];
     const { terminal, result } = typeMasked(`${pin}\r`);
     terminal.type(`${typeAhead}\r`);
-    expect(await result).toEqual(Buffer.from(pin));
+    expect(await result).toStrictEqual(Buffer.from(pin));
   });
 });

@@ -7,12 +7,12 @@ import { versionSchema } from '#src/shared/version/version.schemas.ts';
 describe('versionSchema', () => {
   it('reads major.minor.patch', () => {
     const version = fakeVersion();
-    expect(versionSchema.parse(formatVersion(version))).toEqual(version);
+    expect(versionSchema.parse(formatVersion(version))).toStrictEqual(version);
   });
 
   it('drops a pre-release part', () => {
     const version = fakeVersion();
-    expect(versionSchema.parse(`${formatVersion(version)}-${faker.lorem.word()}`)).toEqual(version);
+    expect(versionSchema.parse(`${formatVersion(version)}-${faker.lorem.word()}`)).toStrictEqual(version);
   });
 
   it.each(['', '26', '26.13', 'v26.13.1', '>=26.13.1', '26.13.1.0', '26.x.1'])('rejects %j', (text) => {
