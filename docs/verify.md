@@ -2,7 +2,7 @@
 
 Every release of `ykwallet` is built and published by the [release workflow](../.github/workflows/release.yml) from a
 `v<version>` tag of this repository. The bundle is not minified and ships with its source map, so what you run reads
-like the source. There are three ways to check that the copy you installed is that build. Each one is independent of
+like the source. There are four ways to check that the copy you installed is that build. Each one is independent of
 the others.
 
 ## 1. npm provenance
@@ -19,7 +19,22 @@ npm audit signatures
 `npm audit signatures` must report `ykwallet` among the packages with a verified registry signature and a verified
 attestation. `npm view ykwallet --json` shows the attestation link; it names this repository and `release.yml`.
 
-## 2. Checksums from the GitHub release
+## 2. GitHub build attestation
+
+The release workflow signs a build provenance attestation for the tarball and for every `dist/*.js`, with its own
+workflow identity, before it publishes anything. Check your installed bundle against it with the GitHub CLI:
+
+```sh
+cd "$(npm root --global)/ykwallet"
+for file in dist/*.js; do
+  gh attestation verify "$file" --repo PooyaRaki/ykwallet \
+    --signer-workflow PooyaRaki/ykwallet/.github/workflows/release.yml
+done
+```
+
+Each file must verify. The same command checks a downloaded `ykwallet.tgz`.
+
+## 3. Checksums from the GitHub release
 
 Each GitHub release has `SHA256SUMS`, with the SHA-256 of `dist/ykwallet.js`, `dist/pcsc-worker.js`, any other
 `dist/*.js` file and the tarball `ykwallet.tgz`. Compare them with your installed copy:
@@ -36,7 +51,7 @@ The `package.json` in the tarball is the one in the repository without the field
 `devDependencies`, `resolutions`, `packageManager` and `imports`): the [pack action](../.github/actions/pack/action.yml)
 removes them. Everything else in it, and every file in `dist/`, is as built.
 
-## 3. Rebuild from the tag
+## 4. Rebuild from the tag
 
 The build is reproducible: the same tag gives the same bytes. Rebuild it and compare with the release:
 

@@ -339,12 +339,25 @@ exchange is a backup: if the YubiKey is lost, the owner key can be restored.
   `yarn.lock` checksum fails the install, and every lockfile entry is checked against the registry, so a tampered
   `yarn.lock` cannot point at a different package.
 - `.yarnrc.yml` sets `enableStrictSettings: true`: a misspelled setting aborts Yarn instead of being silently ignored.
+- `.yarnrc.yml` sets `injectEnvironmentFiles: []`: Yarn reads no `.env.yarn`, so a file dropped in the repository
+  cannot change the environment of an install or a script.
+- `packageManager` in `package.json` names Yarn with its SHA-512: Corepack refuses a Yarn download that differs.
+- [yarn.config.cjs](yarn.config.cjs) holds the Yarn constraints, which `yarn constraints` and every install check
+  (`enableConstraintsChecks: true`): every dependency and resolution is an exact version (no range, tag, git, file or
+  URL), `packageManager` carries its hash, `engines.node` matches `.node-version`, and the install refuses an older
+  Node.js.
 - Dependabot waits before proposing a release: 7 days for patches, 14 for minors, 30 for majors, for both npm packages
   and GitHub Actions. Security updates are not delayed. Every action is pinned to a commit SHA, including the
   composite actions in `.github/actions/`.
+- CI and release jobs run with no permissions by default and get only what each job needs, keep no Git credentials
+  after checkout, stop after 5 minutes, and refuse network access to any host their job does not list
+  (Harden-Runner, `egress-policy: block`). Only a push to `main` writes the Yarn package cache, by the exact lockfile,
+  and a release uses none. zizmor and actionlint check the workflows on every run; a pull request that adds a
+  dependency with a known vulnerability, or a license outside the allowed ones, fails dependency review.
 - Installed from npm, `ykwallet` runs the bundle in `dist/`, which the [release workflow](.github/workflows/release.yml)
-  builds from a tag on `main` and publishes with npm provenance, only after a maintainer approves the publish job;
-  [docs/verify.md](docs/verify.md) shows three ways to check it. The bundle is not minified, ships its source map, and inlines no dependency. npm installs the exact
+  builds from a tag on `main`, attests (a signed build provenance for the tarball and every `dist/*.js`) and publishes
+  with npm provenance, only after a maintainer approves the publish job and the job has checked the attestation;
+  [docs/verify.md](docs/verify.md) shows four ways to check it. The bundle is not minified, ships its source map, and inlines no dependency. npm installs the exact
   versions in `dependencies`, but resolves their own dependencies without `yarn.lock` and without the age gate above.
 - From a clone, `yarn sign`, `yarn setup` and `yarn address` run `node` on the sources from `src/main.ts`, with the
   locked dependencies in `node_modules`. Node never installs anything at run time.

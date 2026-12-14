@@ -35,7 +35,7 @@ src/
     pcsc/            module: the system PC/SC library through node:ffi, run by a worker thread behind an adapter
     terminal/        library: raw mode, prompts and forms, styling, signals, failure reporting, the command runner
     config/          module: the configuration file (~/.config/ykwallet/config.json): the mode and the services
-  shared/            plain helpers: encoding, HTTP types, i18n, printable text, validation, sealed secrets, versions
+  shared/            plain helpers: async, encoding, HTTP types, i18n, printable text, validation, sealed secrets, versions
   testing/           fakes and fixtures for the tests; production code never imports it
 ```
 

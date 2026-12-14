@@ -2,9 +2,9 @@
 
 ## From a clone
 
-You need the Node.js version `engines.node` in [package.json](../package.json) names, or later; Yarn through Corepack
-(`npm install --global corepack && corepack enable`), which installs the version `packageManager` names; and the PC/SC
-service from the [README](../README.md#requirements).
+You need the Node.js version in [.node-version](../.node-version), or later (`yarn install` refuses an older one);
+Yarn through Corepack (`npm install --global --ignore-scripts corepack && corepack enable`), which installs the version
+`packageManager` names and checks its SHA-512; and the PC/SC service from the [README](../README.md#requirements).
 
 ```sh
 yarn install --immutable                         # never changes the lockfile
@@ -18,12 +18,12 @@ and `yarn address` are short for `yarn ykwallet safe sign`, `yarn ykwallet setup
 
 ## Commands
 
-| Command          | What it does                                                                                                                                      |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `yarn test`      | Unit tests with Vitest. No hardware needed.                                                                                                       |
-| `yarn run check` | A deduplicated lockfile, Biome (`all` preset, warnings are errors), strict `tsc`, and the tests with coverage (thresholds in `vitest.config.ts`). |
-| `yarn run fix`   | Applies Biome's safe fixes.                                                                                                                       |
-| `yarn run audit` | Fails on a known high or critical vulnerability in a dependency.                                                                                  |
+| Command          | What it does                                                                                                                                                                            |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `yarn test`      | Unit tests with Vitest. No hardware needed.                                                                                                                                             |
+| `yarn run check` | A deduplicated lockfile, the Yarn constraints, Biome (every rule, nursery included; warnings are errors), strict `tsc`, and the tests with coverage (thresholds in `vitest.config.ts`). |
+| `yarn run fix`   | Applies Biome's safe fixes.                                                                                                                                                             |
+| `yarn run audit` | Fails on a known vulnerability of any severity in a dependency.                                                                                                                         |
 
 - **No build step from a clone.** Node runs the `.ts` files itself (type stripping), and the `#src/*` alias is a Node
   subpath import (`imports` in `package.json`). Vitest resolves the same imports; [vitest.config.ts](../vitest.config.ts)
@@ -39,15 +39,21 @@ and `yarn address` are short for `yarn ykwallet safe sign`, `yarn ykwallet setup
   ([cli.module.ts](../src/cli/cli.module.ts)). The router refuses an old Node.js, answers help and
   `--version`, and runs a command. No test imports `main.ts`, so it is not in the coverage report; `app.module.ts` and
   everything below it are tested with fakes.
-- **Installs.** `.yarnrc.yml` freezes the lockfile, pins exact versions and refuses releases younger than 7 days.
+- **Installs.** `.yarnrc.yml` freezes the lockfile, pins exact versions and refuses releases younger than 7 days, and
+  [yarn.config.cjs](../yarn.config.cjs) refuses any dependency that is not an exact version.
   No dependency may run an install script, and none needs one: the PC/SC library is the system's own, loaded with
   `node:ffi`. After adding or upgrading a dependency, run `yarn dedupe` so each package resolves to as few versions as
   possible; `yarn dedupe --check` fails on a lockfile that could be smaller. See
   [Supply chain](../SECURITY.md#supply-chain).
-- **CI** ([ci.yml](../.github/workflows/ci.yml)) runs on every push: typecheck, Biome, `yarn npm audit`,
-  `yarn dedupe --check`, the tests with coverage (the Codecov upload is disabled for now), the build (twice, compared
-  byte for byte, then started) and a Trivy scan. Its `package` jobs bind the system PC/SC library, pack the tarball as
-  a release does, install it and run it, on Linux, macOS and Windows. Dependabot proposes dependency and GitHub Actions updates weekly.
+- **CI** ([ci.yml](../.github/workflows/ci.yml)) runs on every push to `main` and every pull request: typecheck,
+  Biome, `yarn npm audit`, `yarn dedupe --check`, `yarn constraints`, the tests with coverage, the build (twice,
+  compared byte for byte, then started), a Trivy scan, and zizmor and actionlint on the workflows. A pull request also
+  gets dependency review. Its `package` jobs bind the system PC/SC library, pack the tarball as a release does,
+  install it with Yarn into an empty project and run it, on Linux, macOS and Windows. Each job has only the
+  permissions it needs, stops after 5 minutes, and on Linux reaches only the hosts it lists (Harden-Runner).
+  [.github/zizmor.yml](../.github/zizmor.yml) lists the zizmor exceptions and why. Dependabot proposes dependency and
+  GitHub Actions updates weekly; the versions pinned inside the workflows (Corepack, Trivy, zizmor, the actionlint
+  image) it does not see, so bump those by hand.
 
 [Architecture](architecture.md) explains how `src/` is layered. Contributors (human or agent) follow
 [AGENTS.md](../AGENTS.md).
@@ -57,9 +63,11 @@ and `yarn address` are short for `yarn ykwallet safe sign`, `yarn ykwallet setup
 The [release workflow](../.github/workflows/release.yml) publishes to npm when a `v<version>` tag is pushed. Its
 `build` job refuses a tag that does not match `version` in `package.json` or is not on `main`, runs `yarn run check`,
 and packs the tarball with the [pack action](../.github/actions/pack/action.yml), which leaves out the `package.json`
-fields only a clone uses. The `publish` job waits for approval in the `npm` environment, then publishes the tarball with
-provenance through npm trusted publishing. The `github-release` job attaches the tarball and `SHA256SUMS` to a GitHub
-release. [verify.md](verify.md) shows users how to check a release.
+fields only a clone uses. The `attest` job signs a build provenance attestation for every file in `SHA256SUMS`. The
+`publish` job waits for approval in the `npm` environment, checks that attestation, then publishes the tarball with
+provenance through npm trusted publishing: with npm, since `yarn npm publish` can only pack the working tree, which
+would mean running project code in the one job that can publish. The `github-release` job attaches the tarball and
+`SHA256SUMS` to a GitHub release. [verify.md](verify.md) shows users how to check a release.
 
 ### The first time only
 
@@ -71,7 +79,7 @@ every real version, `0.1.0` included, comes from the workflow with provenance an
    ```sh
    mkdir ykwallet-placeholder && cd ykwallet-placeholder
    echo '{}' > package.json
-   npm pkg set name=ykwallet version=0.0.0 license=PolyForm-Noncommercial-1.0.0 \
+   npm pkg set name=ykwallet version=0.0.0 license=AGPL-3.0-only \
      description='Placeholder with no code: install ykwallet 0.1.0 or later.'
    npm publish --access public
    npm deprecate ykwallet@0.0.0 'Placeholder with no code: install ykwallet 0.1.0 or later.'
@@ -96,5 +104,5 @@ every real version, `0.1.0` included, comes from the workflow with provenance an
    operating systems.
 3. Push a tag named after the version: `git tag v<version> && git push origin v<version>`.
 4. Approve the `publish` job in the workflow run.
-5. Once it is out, follow [verify.md](verify.md) against the published version, all three ways, and check on npmjs.com
+5. Once it is out, follow [verify.md](verify.md) against the published version, all four ways, and check on npmjs.com
    that the README's links lead to the repository.
