@@ -11,4 +11,10 @@ rules:
       # Node 26 ships no Corepack, and npm is the only way to install it before Yarn exists. Pinned, no scripts.
       - action.yml:29
       # The package job's purpose: installing the packed tarball into an empty project.
-      - ci.yml:141
+      - ci.yml:152
+
+  secrets-outside-env:
+    ignore:
+      # The Codecov upload token: it can only upload coverage reports to this repository, and a fork's pull request
+      # never receives it.
+      - ci.yml:84

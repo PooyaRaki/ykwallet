@@ -58,6 +58,7 @@ jobs:
             security.ubuntu.com:80 security.ubuntu.com:443 esm.ubuntu.com:443
             packages.microsoft.com:443 ppa.launchpadcontent.net:443
             results-receiver.actions.githubusercontent.com:443 *.blob.core.windows.net:443
+            cli.codecov.io:443 ingest.codecov.io:443 api.codecov.io:443 keybase.io:443 storage.googleapis.com:443
 
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -74,6 +75,16 @@ jobs:
         run: bash -c "$COMMAND"
         env:
           COMMAND: ${{ matrix.command }}
+
+      # The test job's lcov report. A pull request from a fork has no secrets, and uploads without a token.
+      - name: Upload coverage reports to Codecov
+        if: matrix.name == 'test'
+        uses: codecov/codecov-action@0fb7174895f61a3b6b78fc075e0cd60383518dac # v5.5.5
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          slug: PooyaRaki/ykwallet
+          files: coverage/lcov.info
+          disable_search: true
 
   # On each platform the README supports: binds the system PC/SC library through node:ffi, then packs the tarball as
   # a release does, installs it with Yarn into an empty project, and runs it.
