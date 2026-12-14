@@ -137,7 +137,7 @@ describe('runSignCommand transaction JSON validation', () => {
 
   it('refuses a duplicate key before discovery', async () => {
     const json = JSON.stringify(transactionJson(fixture));
-    const duplicated = json.replace('{', `{"nonce":"${fakeUint()}",`);
+    const duplicated = `{"nonce":"${fakeUint()}",${json.slice(1)}`;
     const { exitCode, stderr, contexts } = await runSign([duplicated], []);
     expect(exitCode).toBe(1);
     expect(stderr).toBe(errorLine('Duplicate key in transaction JSON: nonce'));
