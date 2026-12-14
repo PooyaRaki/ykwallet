@@ -70,7 +70,10 @@ export function installSignalHandlers(
       return;
     }
     closing = true;
-    closeWithin(closeSession, timeoutMs).then(() => exit(code));
+    closeWithin(closeSession, timeoutMs).then(
+      () => exit(code),
+      () => exit(code),
+    );
   }
 
   const handlers = [...EXIT_CODE_BY_SIGNAL].map(([signal, code]) => {

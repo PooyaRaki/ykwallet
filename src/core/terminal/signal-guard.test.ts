@@ -58,9 +58,23 @@ describe('installSignalHandlers inside a card session', () => {
     expect(calls).toEqual(['close', 'beforeExit']);
   });
 
+});
+
+describe('installSignalHandlers when closing the session fails', () => {
   it('exits even when close fails', async () => {
     const signals = new FakeSignals();
     const { close } = recordingClose(() => Promise.reject(new Error(faker.lorem.sentence())));
+    installSignalHandlers(signals, () => undefined, 1000).guardSession(close);
+    signals.emit('SIGINT');
+    expect(await signals.exited).toBe(130);
+  });
+
+  it('exits even when close throws before returning a promise', async () => {
+    const signals = new FakeSignals();
+    const message = faker.lorem.sentence();
+    const { close } = recordingClose((): Promise<void> => {
+      throw new Error(message);
+    });
     installSignalHandlers(signals, () => undefined, 1000).guardSession(close);
     signals.emit('SIGINT');
     expect(await signals.exited).toBe(130);
@@ -74,6 +88,9 @@ describe('installSignalHandlers inside a card session', () => {
     expect(await signals.exited).toBe(143);
   });
 
+});
+
+describe('installSignalHandlers with signals while closing', () => {
   it('exits immediately on a second signal while closing', async () => {
     const signals = new FakeSignals();
     const { close, calls } = recordingClose(() => new Promise<void>(() => undefined));
