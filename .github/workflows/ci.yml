@@ -1,19 +1,26 @@
 name: CI
 
+# Pushes to main, and every pull request, forks included. Never pull_request_target: a pull request's code runs with
+# a read-only token and no secrets.
 on:
   push:
+    branches: [main]
+  pull_request:
+    branches: ["**"]
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-permissions:
-  contents: read
+permissions: {}
 
 jobs:
   checks:
     name: ${{ matrix.name }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
 
     strategy:
       fail-fast: false
@@ -27,6 +34,8 @@ jobs:
             command: yarn run audit
           - name: dedupe
             command: yarn dedupe --check
+          - name: constraints
+            command: yarn constraints
           - name: test
             command: yarn run coverage
           # Builds the bundle twice and fails if any byte differs, then checks that it starts and resolves its imports.
@@ -36,103 +45,190 @@ jobs:
               sha256sum -c "$RUNNER_TEMP/dist.sha256" && node dist/ykwallet.js --version && node dist/ykwallet.js --help
 
     steps:
+      # Every job refuses network access to any host not listed: a dependency that calls home fails the build.
+      - name: Harden the runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: block
+          disable-telemetry: true
+          allowed-endpoints: >-
+            github.com:443 api.github.com:443 raw.githubusercontent.com:443 objects.githubusercontent.com:443
+            release-assets.githubusercontent.com:443 nodejs.org:443 registry.npmjs.org:443 repo.yarnpkg.com:443
+            azure.archive.ubuntu.com:80 archive.ubuntu.com:80 security.ubuntu.com:80 esm.ubuntu.com:443
+            packages.microsoft.com:443 ppa.launchpadcontent.net:443
+            results-receiver.actions.githubusercontent.com:443 *.blob.core.windows.net:443
+
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Install Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version-file: .node-version
+          persist-credentials: false
 
-      # Node 26 no longer bundles Corepack; it reads the Yarn version from `packageManager` in package.json.
-      - name: Enable Yarn
-        run: npm install --global corepack@0.36.0 && corepack enable
-
-      # The Linux PC/SC tests load the system libpcsclite through node:ffi.
-      - name: Install PC/SC library
-        run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends libpcsclite1
-
-      - name: Restore Yarn package cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - name: Set up
+        uses: ./.github/actions/setup
         with:
-          path: ~/.yarn/berry/cache
-          key: ${{ runner.os }}-yarn-cache-${{ hashFiles('package.json', 'yarn.lock') }}
-          restore-keys: |
-            ${{ runner.os }}-yarn-cache-
+          cache: "true"
 
-      - name: Install dependencies
-        run: yarn install --immutable
-
+      # Through env, never `${{ }}` inside the script, so no expression is ever spliced into shell code.
       - name: Run ${{ matrix.name }}
-        run: ${{ matrix.command }}
+        run: bash -c "$COMMAND"
+        env:
+          COMMAND: ${{ matrix.command }}
 
-      - name: Upload coverage to Codecov
-        # Disabled for now. To re-enable, set this back to: matrix.name == 'test'
-        if: false
-        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
-        with:
-          files: ./coverage/lcov.info
-          token: ${{ secrets.CODECOV_TOKEN }}
-          slug: PooyaRaki/ykwallet
-          fail_ci_if_error: true
-
-  # On each platform the README supports: binds the system PC/SC library through node:ffi, then packs the tarball as a
-  # release does, installs it globally and runs it.
+  # On each platform the README supports: binds the system PC/SC library through node:ffi, then packs the tarball as
+  # a release does, installs it with Yarn into an empty project, and runs it.
   package:
     name: package (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 5
+    permissions:
+      contents: read
 
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: [ubuntu-24.04, macos-15, windows-2025]
 
     defaults:
       run:
         shell: bash
 
     steps:
+      # Harden-Runner runs on Linux only.
+      - name: Harden the runner
+        if: runner.os == 'Linux'
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: block
+          disable-telemetry: true
+          allowed-endpoints: >-
+            github.com:443 api.github.com:443 raw.githubusercontent.com:443 objects.githubusercontent.com:443
+            release-assets.githubusercontent.com:443 nodejs.org:443 registry.npmjs.org:443 repo.yarnpkg.com:443
+            azure.archive.ubuntu.com:80 archive.ubuntu.com:80 security.ubuntu.com:80 esm.ubuntu.com:443
+            packages.microsoft.com:443 ppa.launchpadcontent.net:443
+
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Install Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version-file: .node-version
+          persist-credentials: false
 
-      # Node 26 no longer bundles Corepack; it reads the Yarn version from `packageManager` in package.json. The Windows
-      # image has Yarn 1 installed globally with npm, whose `yarn` command blocks Corepack's: remove it first (a no-op
-      # where it is not installed).
-      - name: Enable Yarn
-        run: npm uninstall --global yarn && npm install --global corepack@0.36.0 && corepack enable
-
-      # macOS and Windows ship their PC/SC library; Linux needs libpcsclite.
-      - name: Install PC/SC library
-        if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends libpcsclite1
-
-      - name: Install dependencies
-        run: yarn install --immutable
+      - name: Set up
+        uses: ./.github/actions/setup
 
       - name: Bind the system PC/SC library
         run: yarn vitest run src/core/pcsc/pcsc-library.system.test.ts
 
+      # Read before the pack action removes it from package.json.
+      - name: Read the pinned Yarn
+        id: yarn
+        run: echo "package-manager=$(node -p "require('./package.json').packageManager")" >> "$GITHUB_OUTPUT"
+
       - name: Pack
         uses: ./.github/actions/pack
 
-      - name: Install the tarball and run it
-        run: >-
-          npm install --global ./ykwallet.tgz &&
-          test "$(ykwallet --version)" = "$(node -p "require('./package.json').version")" &&
-          ykwallet --help
+      # A project of its own (its own package.json and yarn.lock), with this repository's .yarnrc.yml: the same age
+      # gate, hardened mode and no install scripts as a clone. Lockfile creation is the one setting it relaxes.
+      - name: Install the tarball with Yarn and run it
+        env:
+          PACKAGE_MANAGER: ${{ steps.yarn.outputs.package-manager }}
+          YARN_ENABLE_IMMUTABLE_INSTALLS: "false"
+        run: |
+          mkdir smoke && cd smoke
+          printf '{"name":"ykwallet-smoke","private":true,"packageManager":"%s"}\n' "$PACKAGE_MANAGER" > package.json
+          cp ../.yarnrc.yml .
+          touch yarn.lock
+          yarn add ykwallet@file:../ykwallet.tgz
+          test "$(yarn ykwallet --version)" = "$(node -p "require('ykwallet/package.json').version")"
+          yarn ykwallet --help
 
   trivy:
     name: trivy
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
 
     steps:
+      - name: Harden the runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: block
+          disable-telemetry: true
+          disable-sudo-and-containers: true
+          allowed-endpoints: >-
+            github.com:443 api.github.com:443 raw.githubusercontent.com:443 objects.githubusercontent.com:443
+            release-assets.githubusercontent.com:443 get.trivy.dev:443 mirror.gcr.io:443 ghcr.io:443
+            pkg-containers.githubusercontent.com:443
+
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Run Trivy vulnerability scanner
         uses: ./.github/actions/trivy
+
+  # Static analysis of the workflows and actions themselves: zizmor for security (injection, credentials, caches,
+  # unpinned actions, excessive permissions), actionlint for correctness (with shellcheck on every run: script).
+  workflows:
+    name: workflows
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+
+    steps:
+      - name: Harden the runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: block
+          disable-telemetry: true
+          allowed-endpoints: >-
+            github.com:443 api.github.com:443 ghcr.io:443 pkg-containers.githubusercontent.com:443
+            registry-1.docker.io:443 auth.docker.io:443 production.cloudflare.docker.com:443
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: zizmor
+        uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
+        with:
+          version: 1.33.1
+          persona: auditor
+          collect: all
+          strict-collection: "true"
+          advanced-security: "false"
+
+      - name: actionlint
+        uses: docker://rhysd/actionlint@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 # 1.7.12
+        with:
+          args: -color
+
+  # Refuses a pull request that adds a dependency with a known vulnerability of any severity, or a license outside
+  # the ones the dependency tree already uses.
+  dependency-review:
+    name: dependency review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+
+    steps:
+      - name: Harden the runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: block
+          disable-telemetry: true
+          disable-sudo-and-containers: true
+          allowed-endpoints: github.com:443 api.github.com:443 api.securityscorecards.dev:443 api.deps.dev:443
+
+      - name: Review the dependency changes
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: low
+          fail-on-scopes: runtime, development, unknown
+          allow-licenses: MIT, ISC, 0BSD, BSD-2-Clause, BSD-3-Clause, Apache-2.0, MPL-2.0
+          comment-summary-in-pr: never
+          show-openssf-scorecard: true

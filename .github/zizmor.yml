@@ -1,0 +1,14 @@
+# zizmor runs in CI with the auditor persona, its strictest (ci.yml, job `workflows`). Each exception names the one
+# place it covers and why; an ignore pinned to a line fails closed: when the line moves, the finding returns.
+rules:
+  # The `$/` syntax for actions of this repository is not accepted by actionlint yet, which CI also runs. No step
+  # writes under .github/actions/ before a `./` action runs, so `./` reads the checked-out files as they are.
+  self-repository:
+    disable: true
+
+  adhoc-packages:
+    ignore:
+      # Node 26 ships no Corepack, and npm is the only way to install it before Yarn exists. Pinned, no scripts.
+      - action.yml:29
+      # The package job's purpose: installing the packed tarball into an empty project.
+      - ci.yml:139

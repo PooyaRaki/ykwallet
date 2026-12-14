@@ -1,0 +1,65 @@
+name: Set up ykwallet
+description: >-
+  Installs the Node.js of .node-version, Yarn through Corepack at the version and SHA-512 `packageManager` pins, the
+  system PC/SC library on Linux, and the locked dependencies. Run it after checkout.
+
+inputs:
+  cache:
+    description: >-
+      "true" restores the Yarn package cache by the exact lockfile; only a push to main saves it. Yarn still checks
+      every cached archive against its yarn.lock checksum.
+    default: "false"
+
+runs:
+  using: composite
+  steps:
+    - name: Install Node.js
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version-file: .node-version
+        package-manager-cache: false
+
+    # Node 26 no longer bundles Corepack, and nothing but npm can install it before Yarn exists: this is npm's only use.
+    # Corepack then runs the Yarn `packageManager` names and refuses a download whose SHA-512 differs. The Windows image
+    # has Yarn 1 installed globally with npm, whose `yarn` command blocks Corepack's: remove it first.
+    - name: Enable Yarn
+      shell: bash
+      run: |
+        if [ "$RUNNER_OS" = Windows ]; then npm uninstall --global yarn; fi
+        npm install --global --ignore-scripts corepack@0.36.0
+        corepack enable
+
+    # The Linux PC/SC tests load the system libpcsclite through node:ffi; macOS and Windows ship their own.
+    - name: Install PC/SC library
+      if: runner.os == 'Linux'
+      shell: bash
+      run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends libpcsclite1
+
+    - name: Find the Yarn cache
+      id: yarn-cache
+      if: inputs.cache == 'true'
+      shell: bash
+      run: echo "folder=$(yarn config get cacheFolder)" >> "$GITHUB_OUTPUT"
+
+    # An exact key only, with no fallback: a lockfile never restores a cache written for another one.
+    - name: Restore Yarn package cache
+      id: restore
+      if: inputs.cache == 'true'
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ steps.yarn-cache.outputs.folder }}
+        key: yarn-${{ runner.os }}-${{ hashFiles('package.json', 'yarn.lock', '.yarnrc.yml') }}
+
+    - name: Install dependencies
+      shell: bash
+      run: yarn install --immutable
+
+    # Only main writes the cache, so a branch never plants archives that main or another branch restores.
+    - name: Save Yarn package cache
+      if: >-
+        inputs.cache == 'true' && steps.restore.outputs.cache-hit != 'true' && github.event_name == 'push' &&
+        github.ref == 'refs/heads/main'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ steps.yarn-cache.outputs.folder }}
+        key: ${{ steps.restore.outputs.cache-primary-key }}
