@@ -1,7 +1,7 @@
 # ykwallet
 
 [![CI](https://github.com/PooyaRaki/ykwallet/actions/workflows/ci.yml/badge.svg)](https://github.com/PooyaRaki/ykwallet/actions/workflows/ci.yml)
-[![License: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-blue)](LICENSE.md)
+[![License: AGPL-3.0-only](https://img.shields.io/badge/license-AGPL--3.0--only-blue)](LICENSE)
 [![Node.js](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FPooyaRaki%2Fykwallet%2Fmain%2Fpackage.json&query=%24.engines.node&label=node&color=green&logo=nodedotjs&logoColor=white)](https://nodejs.org)
 [![Yarn](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FPooyaRaki%2Fykwallet%2Fmain%2Fpackage.json&query=%24.packageManager&label=yarn&color=blue&logo=yarn&logoColor=white)](https://yarnpkg.com)
 
@@ -137,8 +137,12 @@ agent) follow [AGENTS.md](AGENTS.md).
 
 ## License
 
-[PolyForm Noncommercial 1.0.0](LICENSE.md): use, study, change, share and fork it for any noncommercial purpose.
-Selling it or using it commercially is not allowed. It is source-available, not OSI-approved open source.
+Copyright 2026 Pooya Raki. ykwallet is open source under the [GNU Affero General Public License v3.0](LICENSE)
+(`AGPL-3.0-only`): use, study, change and share it for any purpose. If you distribute it, or let people use a modified
+copy over a network, you must publish your full source under the same license.
+
+To use it in a product without the AGPL's obligations, ask for a commercial license through
+[GitHub](https://github.com/PooyaRaki).
 
 YubiKey is a trademark of Yubico AB, and Safe of Safe Ecosystem Foundation. This project is independent and is not
 affiliated with, endorsed by or sponsored by either.

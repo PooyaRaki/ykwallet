@@ -12,7 +12,11 @@ signing stays safe, then on whether the code stays small and easy to read.
 - **A feature or a larger change**: open an issue first, so we agree on the approach before you write the code. A small
   fix can go straight to a pull request.
 
-The project is source-available under a noncommercial [license](LICENSE.md), not OSI-approved open source.
+The project is open source under the [GNU Affero General Public License v3.0](LICENSE) (`AGPL-3.0-only`), and is also
+offered under commercial licenses. Before your first pull request can be merged, sign the
+[Contributor License Agreement](CLA.md): CLA Assistant comments on the pull request with a link, and you sign once with
+your GitHub account. You keep the copyright in your work; the agreement lets the project license it under other terms
+too, and promises it stays available as open source.
 
 ## Set up
 
