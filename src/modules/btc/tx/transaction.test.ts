@@ -6,7 +6,7 @@ import { p2wpkhScript } from '#src/core/crypto/bitcoin-address.ts';
 import { BTC_TX_MESSAGES } from '#src/modules/btc/tx/tx.messages.ts';
 import { fakeBytes, fakeCompressedPublicKey } from '#src/testing/faker.ts';
 import { TX_VERSION, RBF_SEQUENCE } from '#src/modules/btc/tx/tx.constants.ts';
-import { fakeFeeRate, fakeUnspentOutput } from '#src/testing/faker-bitcoin.ts';
+import { fakeSats, fakeFeeRate, fakeUnspentOutput } from '#src/testing/faker-bitcoin.ts';
 import { inputDigests, buildTransaction, finalizeTransaction } from '#src/modules/btc/tx/transaction.ts';
 
 /**
@@ -65,6 +65,33 @@ describe('buildTransaction', () => {
     const tx = buildTransaction(plan, recipientScript, publicKey);
     expect(tx.getOutput(0)).toMatchObject({ script: recipientScript, amount: plan.recipientValue });
     expect(tx.getOutput(1)).toMatchObject({ script: p2wpkhScript(publicKey), amount: plan.changeValue });
+  });
+});
+
+/**
+ * A plan whose first input claims more satoshis than it holds, as a lying server would report it.
+ *
+ * @param {SpendPlan} plan - The true plan.
+ * @param {bigint} extra - Satoshis added to the first input's value.
+ *
+ * @returns {SpendPlan} The plan with the first input's value raised.
+ */
+function withFirstInputRaised(plan: SpendPlan, extra: bigint): SpendPlan {
+  const inputs = plan.inputs.map((input, index) => (index === 0 ? { ...input, value: input.value + extra } : input));
+  return { ...plan, inputs };
+}
+
+describe('inputDigests', () => {
+  it('commits each input to its amount, so a server lying about one gets a signature the network refuses', () => {
+    const { privateKey, publicKey } = fakeKeyPair();
+    const { plan, recipientScript } = fakePayment(publicKey);
+    const lied = withFirstInputRaised(plan, fakeSats(1n, 1000n));
+    const truth = inputDigests(buildTransaction(plan, recipientScript, publicKey), plan, publicKey);
+    const shown = inputDigests(buildTransaction(lied, recipientScript, publicKey), lied, publicKey);
+    expect(shown[0]).not.toStrictEqual(truth[0]);
+    expect(shown.slice(1)).toStrictEqual(truth.slice(1));
+    const [signature = Buffer.alloc(0)] = signAll(shown.slice(0, 1), privateKey);
+    expect(secp256k1.verify(signature, truth[0] ?? Buffer.alloc(0), publicKey, { prehash: false })).toBe(false);
   });
 });
 
