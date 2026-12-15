@@ -6,6 +6,7 @@ import { fakeCompressedPublicKey } from '#src/testing/faker.ts';
 import { p2wpkhScript } from '#src/core/crypto/bitcoin-address.ts';
 import type { SpendRequest } from '#src/modules/btc/tx/tx.types.ts';
 import { BTC_TX_MESSAGES } from '#src/modules/btc/tx/tx.messages.ts';
+import { p2ms, p2pk, p2sh, p2tr, p2pkh, p2wsh, p2wpkh } from '@scure/btc-signer';
 import { fakeSats, fakeFeeRate, fakeUnspentOutput } from '#src/testing/faker-bitcoin.ts';
 
 /** Virtual size of a P2WPKH payment with one input, a P2WPKH recipient and change: ceil(10.5 + 68 + 2 × 31). */
@@ -160,6 +161,21 @@ describe('planSpend refusals', () => {
     const outputs = [fakeUnspentOutput()];
     expect(() => planSpend(request({ outputs, amount: 293n }))).toThrow(BTC_TX_MESSAGES.belowDust('0.00000294'));
     expect(planSpend(request({ outputs, amount: 294n })).recipientValue).toBe(294n);
+  });
+
+  it.each([
+    ['P2PKH', (): Uint8Array => p2pkh(fakeCompressedPublicKey()).script, 546n],
+    ['P2SH', (): Uint8Array => p2sh(p2wpkh(fakeCompressedPublicKey())).script, 540n],
+    ['P2WSH', (): Uint8Array => p2wsh(p2pk(fakeCompressedPublicKey())).script, 330n],
+    ['P2TR', (): Uint8Array => p2tr(fakeCompressedPublicKey().subarray(1)).script, 330n],
+    ['bare multisig', (): Uint8Array => p2ms(1, [fakeCompressedPublicKey()]).script, 546n],
+  ] as const)('holds a %s recipient to its own dust limit', (_type, script, limit) => {
+    const outputs = [fakeUnspentOutput()];
+    const recipientScript = script();
+    expect(() => planSpend(request({ outputs, recipientScript, amount: limit - 1n }))).toThrow(
+      BTC_TX_MESSAGES.belowDust(formatBtc(limit)),
+    );
+    expect(planSpend(request({ outputs, recipientScript, amount: limit })).recipientValue).toBe(limit);
   });
 
   it.each([0, Number.NaN, 0.5, Number.POSITIVE_INFINITY])('refuses a fee rate of %d', (feeRate) => {

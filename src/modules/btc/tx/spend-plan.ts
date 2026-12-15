@@ -1,11 +1,11 @@
 // Which outputs a payment spends, and how much goes to the recipient, the change and the fee. Pure arithmetic.
 import { formatBtc } from '#src/modules/btc/tx/amount.ts';
+import { dustLimitOf } from '#src/modules/btc/tx/dust-limit.ts';
 import { BTC_TX_MESSAGES } from '#src/modules/btc/tx/tx.messages.ts';
 import { totalValue, byValueDescending } from '#src/modules/btc/tx/unspent-outputs.ts';
 import type { SpendPlan, SpendRequest, UnspentOutput } from '#src/modules/btc/tx/tx.types.ts';
 import {
   MIN_FEE_RATE,
-  DUST_LIMIT_SATS,
   TX_OVERHEAD_VBYTES,
   P2WPKH_INPUT_VBYTES,
   OUTPUT_OVERHEAD_VBYTES,
@@ -49,7 +49,7 @@ function planMax(request: SpendRequest, confirmed: readonly UnspentOutput[]): Sp
   const vsize = vsizeOf(confirmed.length, [request.recipientScript]);
   const fee = feeFor(vsize, request.feeRate);
   const recipientValue = totalValue(confirmed) - fee;
-  if (recipientValue < DUST_LIMIT_SATS) {
+  if (recipientValue < dustLimitOf(request.recipientScript)) {
     throw new Error(BTC_TX_MESSAGES.noFundsAfterFee);
   }
   return { inputs: confirmed, recipientValue, changeValue: undefined, fee, vsize };
@@ -69,7 +69,7 @@ function planWith(request: SpendRequest, inputs: readonly UnspentOutput[], amoun
   const total = totalValue(inputs);
   const withChange = vsizeOf(inputs.length, [request.recipientScript, request.changeScript]);
   const changeValue = total - amount - feeFor(withChange, request.feeRate);
-  if (changeValue >= DUST_LIMIT_SATS) {
+  if (changeValue >= dustLimitOf(request.changeScript)) {
     return { inputs, recipientValue: amount, changeValue, fee: feeFor(withChange, request.feeRate), vsize: withChange };
   }
   const withoutChange = vsizeOf(inputs.length, [request.recipientScript]);
@@ -102,7 +102,8 @@ function planAmount(request: SpendRequest, confirmed: readonly UnspentOutput[], 
 
 /**
  * Plans a payment from the wallet's address. Only confirmed outputs are spent, largest first. Change under the dust
- * limit (294 sat) is not made: it goes to the fee. The fee is paid for the largest size the signed transaction can
+ * limit of its script (294 sat for P2WPKH) is not made: it goes to the fee. The amount must reach the dust limit of
+ * the recipient's script type. The fee is paid for the largest size the signed transaction can
  * have, so the rate is always met.
  *
  * @param {SpendRequest} request - The outputs, the amount (or `max`), the fee rate and the two output scripts.
@@ -119,8 +120,9 @@ export function planSpend(request: SpendRequest): SpendPlan {
   if (request.amount === 'max') {
     return planMax(request, confirmed);
   }
-  if (request.amount < DUST_LIMIT_SATS) {
-    throw new Error(BTC_TX_MESSAGES.belowDust(formatBtc(DUST_LIMIT_SATS)));
+  const dustLimit = dustLimitOf(request.recipientScript);
+  if (request.amount < dustLimit) {
+    throw new Error(BTC_TX_MESSAGES.belowDust(formatBtc(dustLimit)));
   }
   return planAmount(request, confirmed, request.amount);
 }

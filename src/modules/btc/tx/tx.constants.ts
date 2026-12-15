@@ -7,8 +7,20 @@ export const BTC_DECIMALS = 8;
 /** The most satoshis there will ever be: 21 million BTC. */
 export const MAX_SATS: bigint = 21_000_000n * SATS_PER_BTC;
 
-/** The smallest output nodes relay for a native SegWit (P2WPKH) script, in satoshis (the dust limit). */
-export const DUST_LIMIT_SATS = 294n;
+/**
+ * The smallest output nodes relay, in satoshis, by output script type as btc-signer names it (Bitcoin Core's dust
+ * limits at its default dust relay fee): P2PKH, P2SH, P2WPKH, P2WSH and P2TR.
+ */
+export const DUST_LIMIT_BY_TYPE: Readonly<Record<string, bigint>> = {
+  pkh: 546n,
+  sh: 540n,
+  wpkh: 294n,
+  wsh: 330n,
+  tr: 330n,
+};
+
+/** The dust limit of an output type not in {@link DUST_LIMIT_BY_TYPE}: the highest one, so it is never too low. */
+export const DEFAULT_DUST_LIMIT_SATS = 546n;
 
 /**
  * The lowest fee rate the wallet pays, in satoshis per virtual byte: a typed `--fee-rate` below it is refused, and a
