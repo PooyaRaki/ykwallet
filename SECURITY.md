@@ -98,6 +98,13 @@ gpg/card> admin
 gpg/card> kdf-setup
 ```
 
+**Bitcoin signing verifies the PIN per command.** The authentication key signs with INTERNAL AUTHENTICATE, which the
+card authorises with VERIFY PW1 in mode `82`. Unlike mode `81` for the signature key, that verification stays valid
+for the whole card session: the "PIN valid for one signature" setting does not cover it. So each `ykwallet btc`
+command opens its own exclusive session, verifies the PIN once, signs what it showed you (one touch per signature), and
+ends the session with a card reset, which clears the verification. The touch policy, not the PIN, is what stops a
+second, silent signature within that session.
+
 Do this before you set the PINs: switching the KDF on can return the PINs to their defaults (`123456` and
 `12345678`), so set or change them right after. `ykwallet safe sign` refuses a card without the KDF (see [Card policy](#card-policy)), and
 `ykwallet setup` always turns it on.
@@ -122,6 +129,12 @@ asks you to type `yes` right before the PIN prompt.
 | Signature touch policy `on` or `fixed` | Malware cannot sign silently. Each signature needs a physical touch. `fixed` cannot be turned off without deleting the key. | `ykman openpgp keys set-touch sig fixed`                                               |
 | PIN valid for one signature            | A verified PIN cannot be reused for a second signature.                                                                     | `gpg --card-edit`, then `admin`, then `forcesig`.                                      |
 | PIN hashing (KDF) on                   | The PIN does not cross USB in plaintext (see [The PIN](#the-pin)).                                                          | `gpg --card-edit`, then `admin`, then `kdf-setup`, then set new PINs (it resets them). |
+
+The `ykwallet btc` commands apply the same policy, plus three checks on the **authentication** slot, where the Bitcoin
+key lives: it must hold a key (a card set up before Bitcoin support is refused, pointing to `ykwallet setup`), the key
+must be secp256k1, and its touch policy must be `on` or `fixed` (`ykman openpgp keys set-touch aut fixed`), so every
+Bitcoin signature needs a touch too. Each `btc` command applies the policy of its own slot only: a card whose Bitcoin
+side breaks it can still sign Safe transactions, and the other way round.
 
 `forcesig` toggles the setting, so check the result: `gpg --card-status` must show `Signature PIN ....: forced`. The
 tool reads the setting from the card's PW status bytes.
@@ -151,8 +164,8 @@ on-chain. The old key is removed only in the last step.
 1. Take a **second** YubiKey with firmware 5.7 or later. Check its serial before going on, so you do not work on the
    current owner's device by mistake.
 2. On that second YubiKey, generate a new secp256k1 signature key on the device: run `ykwallet setup` and choose option `2`
-   (on the YubiKey). Of the three OpenPGP keys it touches only the signature key, which it overwrites; it also sets the
-   PINs and the card settings you choose. GnuPG does the same (`gpg --expert --card-edit`, then `admin`, then `key-attr`
+   (on the YubiKey). Of the three OpenPGP keys it touches the signature key and the authentication key (the Bitcoin
+   key), which it overwrites, and leaves the decryption key; it also sets the PINs and the card settings you choose. GnuPG does the same (`gpg --expert --card-edit`, then `admin`, then `key-attr`
    to choose ECC and secp256k1 for the signature key, then `generate`, and decline the off-card backup), but overwrites
    all three OpenPGP keys. Option `1` of `ykwallet setup` gives a seed-backed key you can restore instead. That is a
    trade-off, not a substitute: the key is made on the host and imported, so it is an imported key in the sense above,
@@ -182,23 +195,34 @@ owner signature. Keeping the key for Safe only means that this tool, which shows
 only thing that asks it to sign. Stop scdaemon while signing (`gpgconf --kill scdaemon`): it would otherwise hold the
 card, and the exclusive session would fail.
 
-## `ykwallet safe sign` and `ykwallet address` never write to the card
+The same holds for the authentication key, which is the Bitcoin key: do not also use it for SSH (`gpg-agent`'s SSH
+support signs with that slot). A program that can make it sign could have it sign a 32-byte value that is really a
+Bitcoin transaction digest. `ykwallet setup` replaces whatever key was in that slot, after naming it and asking for
+`overwrite`.
+
+## The signing commands never write to the card
 
 Every command APDU goes through an allowlist before it is sent. Anything not on it is refused before it reaches
 PC/SC. The class byte must be `00`. The allowlist is fixed when the session opens: `ykwallet safe sign` and `ykwallet address`
-open their sessions with the list below, and have no way to ask for the `ykwallet setup` list.
+open their sessions with the list below, `ykwallet btc address` and `ykwallet btc send` with the Bitcoin list after it, and
+none of them has a way to ask for the `ykwallet setup` list.
 
-| Command                                                   | Header (INS P1 P2)                     | Command data                                                         |
-| --------------------------------------------------------- | -------------------------------------- | -------------------------------------------------------------------- |
-| SELECT the OpenPGP application                            | `A4 04 00`                             | Exactly `D2 76 00 01 24 01`                                          |
-| GET DATA: AID, PW status, touch policy, KDF-DO, app. data | `CA 00` + `4F`, `C4`, `D6`, `F9`, `6E` | —                                                                    |
-| Yubico GET VERSION                                        | `F1 00 00`                             | —                                                                    |
-| READ PUBLIC KEY of the signature key                      | `47 81 00`                             | Exactly `B6 00` (P1 `81` only reads the key, it never generates one) |
-| VERIFY PW1 for signing                                    | `20 00 81`                             | The PIN, or its KDF hash                                             |
-| PSO: COMPUTE DIGITAL SIGNATURE                            | `2A 9E 9A`                             | The 32-byte `safeTxHash`, or `address`'s 32-byte random challenge    |
-| GET RESPONSE                                              | `C0 00 00`                             | —                                                                    |
+| Command                                                   | Header (INS P1 P2)                     | Command data                                                        |
+| --------------------------------------------------------- | -------------------------------------- | ------------------------------------------------------------------- |
+| SELECT the OpenPGP application                            | `A4 04 00`                             | Exactly `D2 76 00 01 24 01`                                         |
+| GET DATA: AID, PW status, touch policy, KDF-DO, app. data | `CA 00` + `4F`, `C4`, `D6`, `F9`, `6E` | —                                                                   |
+| Yubico GET VERSION                                        | `F1 00 00`                             | —                                                                   |
+| READ PUBLIC KEY of the signature or authentication key    | `47 81 00`                             | Exactly `B6 00` or `A4 00` (P1 `81` only reads, it never generates) |
+| VERIFY PW1 for signing                                    | `20 00 81`                             | The PIN, or its KDF hash                                            |
+| PSO: COMPUTE DIGITAL SIGNATURE                            | `2A 9E 9A`                             | The 32-byte `safeTxHash`, or `address`'s 32-byte random challenge   |
+| GET RESPONSE                                              | `C0 00 00`                             | —                                                                   |
 
-So neither command can generate or import keys, change PINs or settings, write any data object, or select another
+The Bitcoin list has the same read commands (GET DATA also reads `D8`, the authentication key's touch policy) and,
+instead of the two signing commands above, VERIFY PW1 in mode `82` (`20 00 82`) and INTERNAL AUTHENTICATE
+(`88 00 00`), whose data is the 32-byte digest of one input, or `btc address`'s random challenge. Neither list holds
+the other's signing commands, so a Bitcoin command cannot make an Ethereum signature, nor the other way round.
+
+So none of these commands can generate or import keys, change PINs or settings, write any data object, or select another
 application. The only commands that change card state are VERIFY PW1 (which sets the PIN verification state, cleared
 by the reset at the end) and PSO:CDS (which increments the signature counter). GET DATA `6E` (application related
 data) and READ PUBLIC KEY are read to find out whether the signature slot is empty: it is empty only when the
@@ -209,24 +233,24 @@ card.
 
 `ykwallet setup` is a separate entry point with its own allowlist: the read commands above (including GET RESPONSE) plus
 the writes below. It has no PSO:CDS, so it cannot sign; its VERIFY PW1 only ever carries random bytes, to block the
-user PIN before a reset. Its GENERATE (`47 80 00`) accepts only the command data `B6 00`, so it can generate the
-signature key and no other. A test asserts that the `ykwallet safe sign` list refuses every entry that exists only here,
+user PIN before a reset. Its GENERATE (`47 80 00`) accepts only the command data `B6 00` or `A4 00`, so it can
+generate the signature and authentication keys and not the decryption key. A test asserts that the `ykwallet safe sign` list refuses every entry that exists only here,
 GENERATE, TERMINATE DF and ACTIVATE FILE included: `ykwallet safe sign` can never wipe a card.
 
-| Command                                    | Header (INS P1 P2)     | Purpose                                                                  |
-| ------------------------------------------ | ---------------------- | ------------------------------------------------------------------------ |
-| VERIFY PW3 (admin PIN)                     | `20 00 83`             | Unlock the writes. The PIN, or its KDF hash.                             |
-| PUT DATA: KDF-DO                           | `DA 00 F9`             | Turn on PIN hashing, with fresh random salts.                            |
-| CHANGE REFERENCE DATA for PW3              | `24 00 83`             | Set the new admin PIN.                                                   |
-| RESET RETRY COUNTER with PW3, setting PW1  | `2C 02 81`             | Set the new user PIN without the old one.                                |
-| PUT DATA: signature key attributes         | `DA 00 C1`             | ECDSA, secp256k1.                                                        |
-| PUT DATA (odd INS): import the private key | `DB 3F FF`             | The key, in an extended header list. The plaintext key crosses USB here. |
-| GENERATE ASYMMETRIC KEY PAIR               | `47 80 00`             | Generate the signature key on the card (option 2). Data exactly `B6 00`. |
-| PUT DATA: fingerprint, generation time     | `DA 00 C7`, `DA 00 CE` | So gpg and ykman see the slot as in use.                                 |
-| PUT DATA: signature touch policy           | `DA 00 D6`             | `02 20`: touch `fixed`.                                                  |
-| PUT DATA: PW status bytes                  | `DA 00 C4`             | PIN valid for one signature.                                             |
-| VERIFY PW1 with random bytes               | `20 00 81`             | Block the user PIN, only right before a reset.                           |
-| TERMINATE DF, ACTIVATE FILE                | `E6 00 00`, `44 00 00` | Reset the OpenPGP application, only once the admin PIN is blocked.       |
+| Command                                            | Header (INS P1 P2)           | Purpose                                                                  |
+| -------------------------------------------------- | ---------------------------- | ------------------------------------------------------------------------ |
+| VERIFY PW3 (admin PIN)                             | `20 00 83`                   | Unlock the writes. The PIN, or its KDF hash.                             |
+| PUT DATA: KDF-DO                                   | `DA 00 F9`                   | Turn on PIN hashing, with fresh random salts.                            |
+| CHANGE REFERENCE DATA for PW3                      | `24 00 83`                   | Set the new admin PIN.                                                   |
+| RESET RETRY COUNTER with PW3, setting PW1          | `2C 02 81`                   | Set the new user PIN without the old one.                                |
+| PUT DATA: signature, authentication key attributes | `DA 00 C1`, `DA 00 C3`       | ECDSA, secp256k1.                                                        |
+| PUT DATA (odd INS): import the private key         | `DB 3F FF`                   | The key, in an extended header list. The plaintext key crosses USB here. |
+| GENERATE ASYMMETRIC KEY PAIR                       | `47 80 00`                   | Generate a key on the card (option 2). Data exactly `B6 00` or `A4 00`.  |
+| PUT DATA: fingerprints, generation times           | `DA 00 C7`, `C9`, `CE`, `D0` | So gpg and ykman see both slots as in use.                               |
+| PUT DATA: signature, authentication touch          | `DA 00 D6`, `DA 00 D8`       | `02 20`: touch `fixed`.                                                  |
+| PUT DATA: PW status bytes                          | `DA 00 C4`                   | PIN valid for one signature.                                             |
+| VERIFY PW1 with random bytes                       | `20 00 81`                   | Block the user PIN, only right before a reset.                           |
+| TERMINATE DF, ACTIVATE FILE                        | `E6 00 00`, `44 00 00`       | Reset the OpenPGP application, only once the admin PIN is blocked.       |
 
 **The reset.** `ykwallet setup` checks the admin PIN with the card as soon as it is typed, so a wrong PIN is caught before
 any seed is shown. The tries come from the card's own counter, which survives a restart. Before the last try a red box
