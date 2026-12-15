@@ -207,17 +207,18 @@ PC/SC. The class byte must be `00`. The allowlist is fixed when the session open
 open their sessions with the list below, `ykwallet btc address` and `ykwallet btc send` with the Bitcoin list after it, and
 none of them has a way to ask for the `ykwallet setup` list.
 
-| Command                                                   | Header (INS P1 P2)                     | Command data                                                        |
-| --------------------------------------------------------- | -------------------------------------- | ------------------------------------------------------------------- |
-| SELECT the OpenPGP application                            | `A4 04 00`                             | Exactly `D2 76 00 01 24 01`                                         |
-| GET DATA: AID, PW status, touch policy, KDF-DO, app. data | `CA 00` + `4F`, `C4`, `D6`, `F9`, `6E` | —                                                                   |
-| Yubico GET VERSION                                        | `F1 00 00`                             | —                                                                   |
-| READ PUBLIC KEY of the signature or authentication key    | `47 81 00`                             | Exactly `B6 00` or `A4 00` (P1 `81` only reads, it never generates) |
-| VERIFY PW1 for signing                                    | `20 00 81`                             | The PIN, or its KDF hash                                            |
-| PSO: COMPUTE DIGITAL SIGNATURE                            | `2A 9E 9A`                             | The 32-byte `safeTxHash`, or `address`'s 32-byte random challenge   |
-| GET RESPONSE                                              | `C0 00 00`                             | —                                                                   |
+| Command                                                     | Header (INS P1 P2)                           | Command data                                                        |
+| ----------------------------------------------------------- | -------------------------------------------- | ------------------------------------------------------------------- |
+| SELECT the OpenPGP application                              | `A4 04 00`                                   | Exactly `D2 76 00 01 24 01`                                         |
+| GET DATA: AID, PW status, touch policies, KDF-DO, app. data | `CA 00` + `4F`, `C4`, `D6`, `D8`, `F9`, `6E` | —                                                                   |
+| Yubico GET VERSION                                          | `F1 00 00`                                   | —                                                                   |
+| READ PUBLIC KEY of the signature or authentication key      | `47 81 00`                                   | Exactly `B6 00` or `A4 00` (P1 `81` only reads, it never generates) |
+| VERIFY PW1 for signing                                      | `20 00 81`                                   | The PIN, or its KDF hash                                            |
+| PSO: COMPUTE DIGITAL SIGNATURE                              | `2A 9E 9A`                                   | The 32-byte `safeTxHash`, or `address`'s 32-byte random challenge   |
+| GET RESPONSE                                                | `C0 00 00`                                   | —                                                                   |
 
-The Bitcoin list has the same read commands (GET DATA also reads `D8`, the authentication key's touch policy) and,
+The Bitcoin list has the same read commands (every list reads `D8`, the authentication key's touch policy, during
+discovery) and,
 instead of the two signing commands above, VERIFY PW1 in mode `82` (`20 00 82`) and INTERNAL AUTHENTICATE
 (`88 00 00`), whose data is the 32-byte digest of one input, or `btc address`'s random challenge. Neither list holds
 the other's signing commands, so a Bitcoin command cannot make an Ethereum signature, nor the other way round.

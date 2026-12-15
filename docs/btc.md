@@ -20,8 +20,14 @@ SegWit (`bc1q…`) address of the BIP-84 key `m/84'/0'/0'/0/0`. Every payment is
 it. This is a limit of the hardware, not a choice, and it has a privacy cost: anyone who knows the address can see
 every payment it received and sent, and link them to each other.
 
-The same 24 words restore that address in any standard wallet (Sparrow, Electrum, a Ledger), on the first BIP-84
-receive address of account 0.
+The same 24 words, with the same passphrase, restore that address in any standard wallet (Sparrow, Electrum, a
+Ledger), on the first BIP-84 receive address of account 0: enter the passphrase as the wallet's BIP-39 passphrase
+(Sparrow and Electrum call it that; a Ledger calls it a passphrase too). Without it the wallet shows another, empty
+address.
+
+On signet, ykwallet uses the same path, `m/84'/0'/0'/0/0`, as on mainnet. Standard wallets use `m/84'/1'/0'/0/0` for
+test networks, so a signet restore in Sparrow or Electrum shows another address unless you set the derivation path to
+`m/84'/0'/0'` by hand. Mainnet restores need nothing special.
 
 A card set up before ykwallet had Bitcoin has an empty authentication slot: the `btc` commands refuse it and point to
 `ykwallet setup`. Run setup again with your seed phrase (option 3) to add the Bitcoin key; the Ethereum address stays
