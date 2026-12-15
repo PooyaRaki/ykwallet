@@ -11,7 +11,9 @@ export type FakeHttpAnswer =
       /** Thrown once the body has arrived, as a connection that drops would. */
       readonly bodyError?: Error;
     }
-  | { readonly error: Error };
+  | { readonly error: Error }
+  /** Answers from the request itself, as a server that echoes what it was sent would. */
+  | { readonly respond: (init: HttpRequestInit) => { readonly status: number; readonly body: string } };
 
 /** One request the fake HTTP received. */
 export interface RecordedRequest {

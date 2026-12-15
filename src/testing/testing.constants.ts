@@ -115,6 +115,11 @@ export const LAYER_RANK: ReadonlyMap<string, number> = new Map([
   ['core/yubikey', 4],
   ['modules/safe/tx', 5],
   ['modules/safe/api', 6],
+  ['modules/btc/tx', 5],
+  ['modules/btc/api', 6],
+  ['modules/btc/address', 7],
+  ['modules/btc/balance', 7],
+  ['modules/btc/send', 7],
   ['modules/setup', 7],
   ['modules/address', 7],
   ['modules/mode', 7],
@@ -124,6 +129,7 @@ export const LAYER_RANK: ReadonlyMap<string, number> = new Map([
   ['modules/safe/sign', 7],
   ['modules/safe/push', 7],
   ['modules/safe', 8],
+  ['modules/btc', 8],
   ['cli', 9],
   ['app', 10],
   ['testing', 11],
@@ -133,13 +139,13 @@ export const LAYER_RANK: ReadonlyMap<string, number> = new Map([
  * The folders whose subfolders are layers of their own (`core/yubikey`, `modules/setup`, `modules/safe/sign`). A file
  * directly inside a group folder below `src/` belongs to that folder's own layer (`modules/safe/safe.module.ts`).
  */
-export const GROUP_FOLDERS: ReadonlySet<string> = new Set(['core', 'modules', 'modules/safe']);
+export const GROUP_FOLDERS: ReadonlySet<string> = new Set(['core', 'modules', 'modules/safe', 'modules/btc']);
 
 /**
  * The group folders that are modules of their own: from outside, only the public face of their own files may be
  * imported, never a file of one of their subfolders (`modules/safe/tx/` is reached only from inside `modules/safe/`).
  */
-export const PRIVATE_GROUPS: ReadonlySet<string> = new Set(['modules/safe']);
+export const PRIVATE_GROUPS: ReadonlySet<string> = new Set(['modules/safe', 'modules/btc']);
 
 /**
  * The libraries: layers of stateless functions that take their dependencies as parameters, so any higher layer may
@@ -154,6 +160,8 @@ export const OPEN_LAYERS: ReadonlySet<string> = new Set([
   'core/router',
   'modules/safe/api',
   'modules/safe/tx',
+  'modules/btc/api',
+  'modules/btc/tx',
   'core/openpgp',
   'core/card',
   'testing',

@@ -1,0 +1,13 @@
+import type { OptionTypes } from '#src/core/router/router.types.ts';
+
+/** The path that reaches `ykwallet btc send`, for the `--help` hint of an argument error. */
+export const BTC_SEND_PATH: readonly string[] = ['btc', 'send'];
+
+/** The options `ykwallet btc send` declares. */
+export const BTC_SEND_OPTIONS: OptionTypes = { 'fee-rate': 'string' };
+
+/** The amount word that sends everything confirmed. */
+export const MAX_AMOUNT = 'max';
+
+/** A fee rate as typed: a plain decimal number of sat/vB. */
+export const FEE_RATE_PATTERN = /^\d+(?:\.\d+)?$/u;
