@@ -61,13 +61,15 @@ describe('runBtcAddressCommand', () => {
     expect(card.headers).not.toContain('002A9E9A');
   });
 
-  it('refuses a card without a bitcoin key', async () => {
-    const card = fakeCard({ emptyAuthSlot: true });
-    const reader = new FakeReader(fakeReaderName(), { card });
+  it.each([
+    ['without a bitcoin key', { emptyAuthSlot: true }, CARD_MESSAGES.emptyBitcoinSlot],
+    ['whose authentication key is not a bitcoin key', { foreignAuthKey: true }, CARD_MESSAGES.notBitcoinKey],
+  ])('refuses a card %s, pointing to setup', async (_case, options, message) => {
+    const reader = new FakeReader(fakeReaderName(), { card: fakeCard(options) });
     const run = await runBtc(['address'], [[reader], [reader]], ['y\r']);
     expect(run.exitCode).toBe(1);
     expect(run.stdout).toBe('');
-    expect(run.stderr).toContain(CARD_MESSAGES.emptyBitcoinSlot);
+    expect(run.stderr).toContain(message);
   });
 });
 

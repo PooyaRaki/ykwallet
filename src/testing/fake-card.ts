@@ -44,6 +44,16 @@ function withHighS(signature: Uint8Array): Buffer {
 }
 
 /**
+ * A 65-byte uncompressed point that is not on secp256k1, as a card answers for a key on another curve (an SSH key on
+ * P-256, say).
+ *
+ * @returns {Buffer} `04`, then 64 random bytes.
+ */
+function foreignPoint(): Buffer {
+  return Buffer.concat([hexBytes('04'), fakeBytes(64)]);
+}
+
+/**
  * Answers a PSO:CDS or INTERNAL AUTHENTICATE like the card would: once `beforeSign` settles (the touch), a signature
  * over the digest.
  *
@@ -96,7 +106,10 @@ function fixedResponses(
   return new Map<string, Buffer>([
     ['00A40400', hexBytes('90 00')],
     ['00478100B600', publicKeyReply(publicKey, options.emptySlot)],
-    ['00478100A400', publicKeyReply(authPublicKey, options.emptyAuthSlot)],
+    [
+      '00478100A400',
+      publicKeyReply(options.foreignAuthKey === true ? foreignPoint() : authPublicKey, options.emptyAuthSlot),
+    ],
     ['00CA004F', hexBytes(`D2 76 00 01 24 01 03 04 00 06 ${serial} 00 00 90 00`)],
     ['00F10000', hexBytes(`${options.firmware ?? '05 07 02'} 90 00`)],
     ['00CA006E', Buffer.concat([applicationRelatedData(fakeFingerprints(options)), hexBytes('90 00')])],

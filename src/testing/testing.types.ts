@@ -87,6 +87,8 @@ export interface FakeCardOptions {
   readonly authUif?: string;
   /** An empty authentication slot: an all-zero fingerprint, and its READ PUBLIC KEY answers 6A88. */
   readonly emptyAuthSlot?: boolean;
+  /** The authentication slot holds a key on another curve (such as an SSH key), not a Bitcoin key. */
+  readonly foreignAuthKey?: boolean;
   /** INTERNAL AUTHENTICATE answers the high-S form of its signature, as a card may. `false` by default. */
   readonly highS?: boolean;
 }

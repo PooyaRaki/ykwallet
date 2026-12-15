@@ -118,14 +118,20 @@ export async function readKeyIdentity(transmit: Transmit): Promise<KeyIdentity> 
  * @param {Transmit} transmit - Sends one raw APDU to the card.
  *
  * @returns {Promise<BitcoinKeyIdentity>} The card info and the authentication key, 33 bytes compressed.
- * @throws {Error} If the card is not an OpenPGP YubiKey, returns malformed data, or its authentication slot is empty.
+ * @throws {Error} If the card is not an OpenPGP YubiKey or returns malformed data, its authentication slot is empty
+ * (`emptyBitcoinSlot`), or it holds a key that is not secp256k1 (`notBitcoinKey`).
  */
 export async function readBitcoinIdentity(transmit: Transmit): Promise<BitcoinKeyIdentity> {
-  const { info, publicKey } = await readCardSlot(transmit, 'authentication');
-  if (publicKey === undefined) {
+  await selectOpenPgp(transmit);
+  const info = await readCardInfo(transmit);
+  const key = await readAuthenticationKey(transmit);
+  if (key.kind === 'empty') {
     throw new Error(CARD_MESSAGES.emptyBitcoinSlot);
   }
-  return { info, publicKey: Buffer.from(compressPublicKey(publicKey)) };
+  if (key.kind === 'other') {
+    throw new Error(CARD_MESSAGES.notBitcoinKey);
+  }
+  return { info, publicKey: Buffer.from(compressPublicKey(key.publicKey)) };
 }
 
 /**

@@ -90,6 +90,12 @@ describe('readBitcoinIdentity', () => {
     await expect(readBitcoinIdentity(card.transmit)).rejects.toThrow(CARD_MESSAGES.emptyBitcoinSlot);
   });
 
+  it('refuses a key that is not a bitcoin key, pointing to setup', async () => {
+    const card = fakeCard({ foreignAuthKey: true });
+
+    await expect(readBitcoinIdentity(card.transmit)).rejects.toThrow(CARD_MESSAGES.notBitcoinKey);
+  });
+
   it('reads a bitcoin key even when the signature slot is empty', async () => {
     const card = fakeCard({ emptySlot: true });
 
