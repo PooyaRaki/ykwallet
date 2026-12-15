@@ -1,12 +1,17 @@
+import { faker } from '@faker-js/faker';
 import { expect, describe, test as it } from 'vitest';
 import { fakeSats } from '#src/testing/faker-bitcoin.ts';
-import { MAX_SATS } from '#src/modules/btc/tx/tx.constants.ts';
 import { BTC_TX_MESSAGES } from '#src/modules/btc/tx/tx.messages.ts';
 import { formatBtc, parseBtcAmount } from '#src/modules/btc/tx/amount.ts';
+import { MAX_SATS, BTC_DECIMALS, SATS_PER_BTC } from '#src/modules/btc/tx/tx.constants.ts';
 
 describe('parseBtcAmount', () => {
-  it('parses 0.015 to 1500000n', () => {
-    expect(parseBtcAmount('0.015')).toBe(1_500_000n);
+  it('parses BTC with up to 8 decimals to exact satoshis', () => {
+    const whole = faker.number.int({ min: 0, max: 20_999_999 });
+    const leading = faker.string.numeric({ length: { min: 0, max: BTC_DECIMALS - 1 }, allowLeadingZeros: true });
+    const decimals = `${leading}${faker.string.numeric({ length: 1, exclude: ['0'] })}`;
+    const sats = BigInt(whole) * SATS_PER_BTC + BigInt(decimals.padEnd(BTC_DECIMALS, '0'));
+    expect(parseBtcAmount(`${whole}.${decimals}`)).toBe(sats);
   });
 
   it('refuses 9 decimals', () => {
@@ -30,7 +35,8 @@ describe('parseBtcAmount', () => {
 describe('formatBtc', () => {
   it('always writes 8 decimals', () => {
     expect(formatBtc(1n)).toBe('0.00000001');
-    expect(formatBtc(100_000_000n)).toBe('1.00000000');
+    const whole = faker.number.int({ min: 1, max: 21_000_000 });
+    expect(formatBtc(BigInt(whole) * SATS_PER_BTC)).toBe(`${whole}.00000000`);
     expect(formatBtc(0n)).toBe('0.00000000');
   });
 
