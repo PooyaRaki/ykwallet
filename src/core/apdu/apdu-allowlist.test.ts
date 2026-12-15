@@ -69,9 +69,10 @@ function hasTriple(list: readonly AllowedCommand[], entry: AllowedCommand): bool
 
 describe('per-session allowlists', () => {
   it.each(READ_COMMANDS.map((entry) => [`INS=${entry.ins} P2=${entry.p2}`, entry] as const))(
-    'READ command %s is in the sign and setup lists',
+    'READ command %s is in the sign, bitcoin sign and setup lists',
     (_name, entry) => {
       expect(SIGN_COMMANDS).toContain(entry);
+      expect(BITCOIN_SIGN_COMMANDS).toContain(entry);
       expect(SETUP_COMMANDS).toContain(entry);
     },
   );
@@ -156,6 +157,21 @@ describe('bitcoin sign allowlist', () => {
   it('the read list allows the authentication public key read and refuses its generation', () => {
     expect(() => assertAllowedApdu(hexBytes('00 47 81 00 02 A4 00 00'), READ_COMMANDS)).not.toThrow();
     expect(() => assertAllowedApdu(hexBytes('00 47 80 00 02 A4 00 00'), READ_COMMANDS)).toThrow('APDU not allowed');
+  });
+
+  it.each(
+    SETUP_COMMANDS.filter((entry) => !hasTriple(READ_COMMANDS, entry)).map(
+      (entry) => [`INS=${entry.ins} P1=${entry.p1} P2=${entry.p2}`, entry] as const,
+    ),
+  )('bitcoin sign refuses the setup-only command %s', (_name, entry) => {
+    expect(() => assertAllowedApdu(apduFor(entry), BITCOIN_SIGN_COMMANDS)).toThrow('APDU not allowed');
+  });
+
+  it.each([
+    ['VERIFY PW1 in mode 82', '00 20 00 82'],
+    ['INTERNAL AUTHENTICATE', '00 88 00 00'],
+  ])('setup refuses %s: it cannot sign with the bitcoin key', (_name, header) => {
+    expect(() => assertAllowedApdu(hexBytes(header), SETUP_COMMANDS)).toThrow('APDU not allowed');
   });
 
   it('sign refuses INTERNAL AUTHENTICATE', () => {
