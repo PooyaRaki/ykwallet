@@ -8,6 +8,7 @@ import { derivePinVerifier } from '#src/core/openpgp/kdf.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
 import { areAllResetAndReleased } from '#src/testing/sign-run.ts';
 import type { Run, FakeCard } from '#src/testing/testing.types.ts';
+import { DISCOVERY_HEADERS } from '#src/testing/testing.constants.ts';
 import { ROUTER_MESSAGES } from '#src/core/router/router.messages.ts';
 import { cancelledAtTouch } from '#src/testing/cancelled-at-touch.ts';
 import { ADDRESS_PATH } from '#src/modules/address/address.constants.ts';
@@ -18,16 +19,6 @@ import { fakePin, fakeFlag, fakeBytes, fakeReaderName } from '#src/testing/faker
 
 const readerName = fakeReaderName();
 const pin = fakePin();
-const discoveryHeaders = [
-  '00A40400',
-  '00CA004F',
-  '00F10000',
-  '00CA00D6',
-  '00CA00C4',
-  '00CA00F9',
-  '00CA006E',
-  '00478100',
-];
 
 /**
  * Runs the address command to the end over one fake card, recording each length the random source is asked for.
@@ -61,7 +52,7 @@ describe('runAddressCommand', () => {
     expect(run.stdout).toBe(`${card.address}\n`);
     expect(lengths).toStrictEqual([32]);
     expect(card.verifiedPins).toStrictEqual([derivePinVerifier(Buffer.from(pin), card.kdf)]);
-    expect(card.headers).toStrictEqual([...discoveryHeaders, ...discoveryHeaders, '00200081', '002A9E9A']);
+    expect(card.headers).toStrictEqual([...DISCOVERY_HEADERS, ...DISCOVERY_HEADERS, '00200081', '002A9E9A']);
   });
 
   it('asks to use the key, explains the proof, asks for the PIN and the touch, and never shows the PIN', async () => {

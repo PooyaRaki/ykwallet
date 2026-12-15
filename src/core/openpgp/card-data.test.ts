@@ -10,7 +10,7 @@ import {
   parseSerial,
   parsePwStatus,
   parseTouchPolicy,
-  parseSignatureFingerprint,
+  parseSlotFingerprint,
 } from '#src/core/openpgp/card-data.ts';
 
 describe('parseSerial', () => {
@@ -75,7 +75,7 @@ describe('PW status parsing', () => {
   });
 });
 
-describe('parseSignatureFingerprint', () => {
+describe('parseSlotFingerprint', () => {
   const fingerprints = fakeBytes(60);
   const c5 = Buffer.concat([hexBytes('C5 3C'), fingerprints]);
   const discretionary = Buffer.concat([hexBytes('73 3E'), c5]);
@@ -85,48 +85,56 @@ describe('parseSignatureFingerprint', () => {
     ['without the 6E wrapper', discretionary],
     ['with the 6E wrapper', wrapped],
   ])('returns the first 20 bytes of C5 %s', (_name, data) => {
-    expect(parseSignatureFingerprint(data)).toStrictEqual(fingerprints.subarray(0, 20));
+    expect(parseSlotFingerprint(data, 'signature')).toStrictEqual(fingerprints.subarray(0, 20));
   });
 
   it.each([
     ['the whole 6E object (6E 82 LL LL)', applicationRelatedData(fingerprints)],
     ['the 6E content', applicationRelatedContent(fingerprints)],
   ])('reads a real YubiKey 5 layout (4F, 5F 52, 7F 74, then 73) from %s', (_name, data) => {
-    expect(parseSignatureFingerprint(data)).toStrictEqual(fingerprints.subarray(0, 20));
+    expect(parseSlotFingerprint(data, 'signature')).toStrictEqual(fingerprints.subarray(0, 20));
   });
 
   it('accepts a C5 longer than 60 bytes, as newer firmware may send, and takes its first 20', () => {
     const longer = fakeBytes(faker.number.int({ min: 61, max: 100 }));
-    expect(parseSignatureFingerprint(applicationRelatedData(longer))).toStrictEqual(longer.subarray(0, 20));
+    expect(parseSlotFingerprint(applicationRelatedData(longer), 'signature')).toStrictEqual(longer.subarray(0, 20));
+  });
+
+  it('reads the authentication fingerprint at offset 40', () => {
+    expect(parseSlotFingerprint(applicationRelatedData(fingerprints), 'authentication')).toStrictEqual(
+      fingerprints.subarray(40, 60),
+    );
   });
 
   it('finds C5 after other data objects', () => {
     const other = Buffer.concat([hexBytes('C0 02'), fakeBytes(2), c5]);
-    expect(parseSignatureFingerprint(Buffer.concat([hexBytes('73 42'), other]))).toStrictEqual(
+    expect(parseSlotFingerprint(Buffer.concat([hexBytes('73 42'), other]), 'signature')).toStrictEqual(
       fingerprints.subarray(0, 20),
     );
   });
 });
 
-describe('parseSignatureFingerprint with malformed data', () => {
+describe('parseSlotFingerprint with malformed data', () => {
   const fingerprints = fakeBytes(60);
 
   it('throws when 73 is missing', () => {
-    expect(() => parseSignatureFingerprint(Buffer.concat([hexBytes('4F 01'), fakeBytes(1)]))).toThrow('(73)');
+    expect(() => parseSlotFingerprint(Buffer.concat([hexBytes('4F 01'), fakeBytes(1)]), 'signature')).toThrow('(73)');
   });
 
   it('throws when C5 is missing', () => {
-    expect(() => parseSignatureFingerprint(Buffer.concat([hexBytes('73 03 C0 01'), fakeBytes(1)]))).toThrow('(C5)');
+    expect(() => parseSlotFingerprint(Buffer.concat([hexBytes('73 03 C0 01'), fakeBytes(1)]), 'signature')).toThrow(
+      '(C5)',
+    );
   });
 
   it('throws when C5 is 59 bytes', () => {
     const short = Buffer.concat([hexBytes('73 3D C5 3B'), fingerprints.subarray(0, 59)]);
-    expect(() => parseSignatureFingerprint(short)).toThrow('(C5)');
+    expect(() => parseSlotFingerprint(short, 'authentication')).toThrow('(C5)');
   });
 
   it('throws when a multi-byte tag is cut off at the end', () => {
     expect(() =>
-      parseSignatureFingerprint(Buffer.concat([applicationRelatedContent(fingerprints), hexBytes('5F')])),
+      parseSlotFingerprint(Buffer.concat([applicationRelatedContent(fingerprints), hexBytes('5F')]), 'signature'),
     ).toThrow('Truncated');
   });
 });

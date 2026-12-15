@@ -60,6 +60,10 @@ export const SETUP_WRITE_HEADER = {
   PUT_GENERATION_TIME: '00DA00CE',
   PUT_UIF: '00DA00D6',
   PUT_PW_STATUS: '00DA00C4',
+  PUT_AUTH_ATTRIBUTES: '00DA00C3',
+  PUT_AUTH_FINGERPRINT: '00DA00C9',
+  PUT_AUTH_GENERATION_TIME: '00DA00D0',
+  PUT_AUTH_UIF: '00DA00D8',
 } as const;
 
 /** A numbered line of the seed grid, e.g. `1. legal`. */
@@ -189,3 +193,16 @@ export const SYMBOL_ADDRESSES: ReadonlyMap<string, bigint> = new Map([
 
 /** The NUL that ends a C string. */
 export const TRAILING_NUL = /\0$/u;
+
+/** APDU headers a key discovery sends to one card, in order: SELECT, the card info, the fingerprints, the public key. */
+export const DISCOVERY_HEADERS: readonly string[] = [
+  '00A40400',
+  '00CA004F',
+  '00F10000',
+  '00CA00D6',
+  '00CA00D8',
+  '00CA00C4',
+  '00CA00F9',
+  '00CA006E',
+  '00478100',
+];

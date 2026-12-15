@@ -2,19 +2,20 @@ import { formatTag } from '#src/shared/encoding/hex.ts';
 import type { Transmit } from '#src/core/apdu/apdu.types.ts';
 import { derivePinVerifier } from '#src/core/openpgp/kdf.ts';
 import { sendCommand } from '#src/core/apdu/apdu-transport.ts';
+import { parsePublicKey } from '#src/core/openpgp/public-key.ts';
 import { parseWith } from '#src/shared/validation/validation.ts';
-import type { KdfParameters } from '#src/core/openpgp/openpgp.types.ts';
 import type { SealedSecret } from '#src/shared/secrets/sealed-secret.ts';
 import { OPENPGP_MESSAGES } from '#src/core/openpgp/openpgp.messages.ts';
-import { parseSignaturePublicKey } from '#src/core/openpgp/public-key.ts';
+import type { KeySlot, KdfParameters } from '#src/core/openpgp/openpgp.types.ts';
 import { pinBytesSchema, adminPinBytesSchema } from '#src/core/openpgp/openpgp.schemas.ts';
 import {
+  KEY_SLOT,
   OPENPGP_INS,
   PUT_DATA_P1,
   OPENPGP_PARAMS,
-  KEY_IMPORT_HEADER,
-  SIGNATURE_KEY_CRT,
   SECP256K1_KEY_BYTES,
+  KEY_IMPORT_HEADER_END,
+  KEY_IMPORT_HEADER_START,
 } from '#src/core/openpgp/openpgp.constants.ts';
 
 /**
@@ -89,43 +90,58 @@ export async function putData(transmit: Transmit, tag: number, data: Buffer, des
 }
 
 /**
- * Generates a new key pair in the signature slot, on the card, replacing the key it held. The private key never
- * leaves the card. Needs the admin PIN verified and the secp256k1 key attributes written first.
+ * Generates a new key pair in a key slot, on the card, replacing the key it held. The private key never leaves the
+ * card. Needs the admin PIN verified and the slot's secp256k1 key attributes written first.
  *
  * @param {Transmit} transmit - Sends one raw APDU to the card.
+ * @param {KeySlot} slot - The slot to generate: signature (Ethereum) or authentication (Bitcoin).
  *
  * @returns {Promise<Buffer>} The new public key, as an uncompressed secp256k1 point (`04 ‖ x ‖ y`).
  * @throws {ApduStatusError} If the card refuses the generation.
  * @throws {Error} If the card does not return a 65-byte uncompressed point.
  */
-export async function generateSignatureKey(transmit: Transmit): Promise<Buffer> {
+export async function generateKey(transmit: Transmit, slot: KeySlot): Promise<Buffer> {
   const response = await sendCommand(transmit, {
     ins: OPENPGP_INS.GENERATE_ASYMMETRIC_KEY_PAIR,
     params: OPENPGP_PARAMS.GENERATE_KEY,
-    data: SIGNATURE_KEY_CRT,
-    description: OPENPGP_MESSAGES.command.generateKey,
+    data: KEY_SLOT[slot].crt,
+    description: OPENPGP_MESSAGES.command.generateKey[slot],
     expectResponse: true,
   });
-  return parseSignaturePublicKey(response);
+  return parsePublicKey(response);
 }
 
 /**
- * Builds the PUT DATA payload that imports a secp256k1 private key into the signature slot.
+ * The extended header list that precedes a private key in PUT DATA (card spec 3.4 §4.4.3.12): `4D 2A`, the slot's
+ * CRT, then the private key template of one 32-byte entry.
  *
+ * @param {KeySlot} slot - The slot the key goes into.
+ *
+ * @returns {Buffer} The 12-byte header, a new buffer.
+ */
+export function keyImportHeader(slot: KeySlot): Buffer {
+  return Buffer.concat([KEY_IMPORT_HEADER_START, KEY_SLOT[slot].crt, KEY_IMPORT_HEADER_END]);
+}
+
+/**
+ * Builds the PUT DATA payload that imports a secp256k1 private key into a key slot.
+ *
+ * @param {KeySlot} slot - The slot the key goes into.
  * @param {SealedSecret} key - The 32-byte private key; opened straight into the returned buffer.
  *
  * @returns {Buffer} The 12-byte header followed by the key (44 bytes). It holds the plaintext key, so the caller
  * zeroes it after sending.
  * @throws {Error} If the key is not 32 bytes.
  */
-export function buildKeyImportData(key: SealedSecret): Buffer {
+export function buildKeyImportData(slot: KeySlot, key: SealedSecret): Buffer {
   if (key.length !== SECP256K1_KEY_BYTES) {
     throw new Error(OPENPGP_MESSAGES.privateKeyLength);
   }
-  const data = Buffer.alloc(KEY_IMPORT_HEADER.length + key.length);
-  KEY_IMPORT_HEADER.copy(data);
+  const header = keyImportHeader(slot);
+  const data = Buffer.alloc(header.length + key.length);
+  header.copy(data);
   try {
-    key.openInto(data, KEY_IMPORT_HEADER.length);
+    key.openInto(data, header.length);
   } catch (error) {
     data.fill(0);
     throw error;
@@ -134,22 +150,23 @@ export function buildKeyImportData(key: SealedSecret): Buffer {
 }
 
 /**
- * Imports the private key into the signature slot. The plaintext import data and the encoded APDU are zeroed after
- * transmit. Needs the admin PIN verified first.
+ * Imports a private key into a key slot. The plaintext import data and the encoded APDU are zeroed after transmit.
+ * Needs the admin PIN verified first.
  *
  * @param {Transmit} transmit - Sends one raw APDU to the card.
+ * @param {KeySlot} slot - The slot the key goes into.
  * @param {SealedSecret} key - The 32-byte private key; the caller destroys it.
  *
  * @throws {ApduStatusError} If the card rejects the import.
  */
-export async function importSignatureKey(transmit: Transmit, key: SealedSecret): Promise<void> {
-  const data = buildKeyImportData(key);
+export async function importKey(transmit: Transmit, slot: KeySlot, key: SealedSecret): Promise<void> {
+  const data = buildKeyImportData(slot, key);
   try {
     await sendCommand(transmit, {
       ins: OPENPGP_INS.PUT_DATA_ODD,
       params: OPENPGP_PARAMS.PUT_DATA_KEY_IMPORT,
       data,
-      description: OPENPGP_MESSAGES.command.importKey,
+      description: OPENPGP_MESSAGES.command.importKey[slot],
       sensitive: true,
     });
   } finally {

@@ -4,15 +4,17 @@ import { createKdfDo } from '#src/core/openpgp/kdf.ts';
 import { secp256k1 } from '@noble/curves/secp256k1.js';
 import { parseKdfDo } from '#src/core/openpgp/card-data.ts';
 import type { Transmit } from '#src/core/apdu/apdu.types.ts';
-import { fakeBytes, fakeSerial } from '#src/testing/faker.ts';
+import { SECP256K1_N } from '#src/core/crypto/crypto.constants.ts';
+import { fakeBytes, fakeScalar, fakeSerial } from '#src/testing/faker.ts';
 import { FINGERPRINT_LENGTH } from '#src/core/openpgp/openpgp.constants.ts';
 import type { FakeCard, FakeCardOptions } from '#src/testing/testing.types.ts';
 import { applicationRelatedData } from '#src/testing/application-related-data.ts';
 
 /**
- * Builds the three fingerprints a fake card reports: the signature slot's (zero for an empty slot), then two random.
+ * Builds the three fingerprints a fake card reports: the signature slot's (zero for an empty slot), the decryption
+ * slot's (random), then the authentication slot's (zero for an empty slot).
  *
- * @param {FakeCardOptions} options - Whether the slot is empty, and its fingerprint if given.
+ * @param {FakeCardOptions} options - Whether the slots are empty, and the signature fingerprint if given.
  *
  * @returns {Buffer} The 60 bytes of fingerprints.
  */
@@ -21,32 +23,98 @@ function fakeFingerprints(options: FakeCardOptions): Buffer {
     options.emptySlot === true
       ? Buffer.alloc(FINGERPRINT_LENGTH)
       : (options.fingerprint ?? fakeBytes(FINGERPRINT_LENGTH)),
-    fakeBytes(2 * FINGERPRINT_LENGTH),
+    fakeBytes(FINGERPRINT_LENGTH),
+    options.emptyAuthSlot === true ? Buffer.alloc(FINGERPRINT_LENGTH) : fakeBytes(FINGERPRINT_LENGTH),
   ]);
 }
 
 /**
- * Answers a PSO:CDS like the card would: once `beforeSign` settles (the touch), a signature over the digest.
+ * Turns a compact signature into its high-S twin (`s` → `n - s`), which verifies just the same.
  *
- * @param {Buffer} apdu - The PSO:CDS command APDU, holding the 32-byte digest.
+ * @param {Uint8Array} signature - The 64-byte `r ‖ s` signature, low-S.
+ *
+ * @returns {Buffer} The 64-byte `r ‖ (n - s)` signature.
+ */
+function withHighS(signature: Uint8Array): Buffer {
+  const s = BigInt(`0x${Buffer.from(signature.subarray(32)).toString('hex')}`);
+  return Buffer.concat([
+    signature.subarray(0, 32),
+    Buffer.from((SECP256K1_N - s).toString(16).padStart(64, '0'), 'hex'),
+  ]);
+}
+
+/**
+ * Answers a PSO:CDS or INTERNAL AUTHENTICATE like the card would: once `beforeSign` settles (the touch), a signature
+ * over the digest.
+ *
+ * @param {Buffer} apdu - The command APDU, holding the 32-byte digest.
  * @param {Buffer} signingKey - The private key the card signs with.
- * @param {FakeCardOptions['beforeSign']} beforeSign - Waited for before signing, if given.
+ * @param {FakeCardOptions} options - `beforeSign`, waited for before signing, and `highS`, for the high-S form.
  *
  * @returns {Promise<Buffer>} The 64-byte compact signature, then status 9000.
  */
-function signReply(apdu: Buffer, signingKey: Buffer, beforeSign: FakeCardOptions['beforeSign']): Promise<Buffer> {
+function signReply(apdu: Buffer, signingKey: Buffer, options: FakeCardOptions): Promise<Buffer> {
   const digest = Buffer.from(apdu.subarray(5, 5 + 32));
-  const touched = beforeSign?.() ?? Promise.resolve();
-  return touched.then(() =>
-    Buffer.concat([Buffer.from(secp256k1.sign(digest, signingKey, { prehash: false })), hexBytes('90 00')]),
-  );
+  const touched = options.beforeSign?.() ?? Promise.resolve();
+  return touched.then(() => {
+    const signature = secp256k1.sign(digest, signingKey, { prehash: false });
+    return Buffer.concat([options.highS === true ? withHighS(signature) : Buffer.from(signature), hexBytes('90 00')]);
+  });
+}
+
+/**
+ * The READ PUBLIC KEY answer of one slot: the 7F49 template, or 6A88 for an empty slot.
+ *
+ * @param {Buffer} publicKey - The slot's 65-byte uncompressed public key.
+ * @param {boolean | undefined} isEmpty - Whether the slot is empty.
+ *
+ * @returns {Buffer} The response, status word included.
+ */
+function publicKeyReply(publicKey: Buffer, isEmpty: boolean | undefined): Buffer {
+  return isEmpty === true
+    ? hexBytes('6A 88')
+    : Buffer.concat([hexBytes('7F 49 43 86 41'), publicKey, hexBytes('90 00')]);
+}
+
+/**
+ * The answers of a fake card that do not depend on the command data (READ PUBLIC KEY is keyed with its CRT).
+ *
+ * @param {FakeCardOptions} options - Card settings.
+ * @param {{ serial: string; kdfDo: Buffer; publicKey: Buffer; authPrivateKey: Buffer }} card - The card's serial,
+ * KDF-DO, the signature slot's public key and the authentication slot's private key.
+ *
+ * @returns {Map<string, Buffer>} Responses keyed by CLA INS P1 P2 (and the CRT for READ PUBLIC KEY), upper-case hex.
+ */
+function fixedResponses(
+  options: FakeCardOptions,
+  card: { serial: string; kdfDo: Buffer; publicKey: Buffer; authPrivateKey: Buffer },
+): Map<string, Buffer> {
+  const { serial, kdfDo, publicKey, authPrivateKey } = card;
+  const authPublicKey = Buffer.from(secp256k1.getPublicKey(authPrivateKey, false));
+  const pwStatus =
+    options.pwStatus ?? `00 7F 7F 7F 03 00 ${(options.adminPinTries ?? 3).toString(16).padStart(2, '0')}`;
+  return new Map<string, Buffer>([
+    ['00A40400', hexBytes('90 00')],
+    ['00478100B600', publicKeyReply(publicKey, options.emptySlot)],
+    ['00478100A400', publicKeyReply(authPublicKey, options.emptyAuthSlot)],
+    ['00CA004F', hexBytes(`D2 76 00 01 24 01 03 04 00 06 ${serial} 00 00 90 00`)],
+    ['00F10000', hexBytes(`${options.firmware ?? '05 07 02'} 90 00`)],
+    ['00CA006E', Buffer.concat([applicationRelatedData(fakeFingerprints(options)), hexBytes('90 00')])],
+    ['00CA00D6', hexBytes(`${options.uif ?? '02 20'} 90 00`)],
+    ['00CA00D8', hexBytes(`${options.authUif ?? '02 20'} 90 00`)],
+    ['00CA00C4', hexBytes(`${pwStatus} 90 00`)],
+    ['00CA00F9', Buffer.concat([kdfDo, hexBytes('90 00')])],
+    ['00200081', hexBytes(options.verifyResponse ?? '90 00')],
+    ['00200082', hexBytes(options.verifyResponse ?? '90 00')],
+  ]);
 }
 
 /**
  * Builds a fake YubiKey OpenPGP card that signs with a deterministic key.
  *
  * @param {FakeCardOptions} [options] - Card settings; defaults are a random key, serial and signature fingerprint,
- * firmware 5.7.2, touch fixed, PIN valid once, the KDF on, a key in the signature slot that also signs.
+ * firmware 5.7.2, touch fixed, PIN valid once, the KDF on, a key in the signature slot that also signs, and a random
+ * key in the authentication slot (touch fixed) that answers INTERNAL AUTHENTICATE.
  *
  * @returns {FakeCard} The card's transmit function, what it recorded, its signer address and serial.
  */
@@ -54,43 +122,32 @@ export function fakeCard(options: FakeCardOptions = {}): FakeCard {
   const privateKey = options.privateKey ?? fakeBytes(32);
   const serial = options.serial ?? fakeSerial();
   const publicKey = Buffer.from(secp256k1.getPublicKey(privateKey, false));
+  const authPrivateKey = options.authPrivateKey ?? fakeScalar();
   const kdfDo = options.kdfDo ?? createKdfDo(fakeBytes).encoded;
-  const pwStatus =
-    options.pwStatus ?? `00 7F 7F 7F 03 00 ${(options.adminPinTries ?? 3).toString(16).padStart(2, '0')}`;
   const headers: string[] = [];
   const verifiedPins: Buffer[] = [];
-  const responses = new Map<string, Buffer>([
-    ['00A40400', hexBytes('90 00')],
-    [
-      '00478100',
-      options.emptySlot === true
-        ? hexBytes('6A 88')
-        : Buffer.concat([hexBytes('7F 49 43 86 41'), publicKey, hexBytes('90 00')]),
-    ],
-    ['00CA004F', hexBytes(`D2 76 00 01 24 01 03 04 00 06 ${serial} 00 00 90 00`)],
-    ['00F10000', hexBytes(`${options.firmware ?? '05 07 02'} 90 00`)],
-    ['00CA006E', Buffer.concat([applicationRelatedData(fakeFingerprints(options)), hexBytes('90 00')])],
-    ['00CA00D6', hexBytes(`${options.uif ?? '02 20'} 90 00`)],
-    ['00CA00C4', hexBytes(`${pwStatus} 90 00`)],
-    ['00CA00F9', Buffer.concat([kdfDo, hexBytes('90 00')])],
-    ['00200081', hexBytes(options.verifyResponse ?? '90 00')],
-  ]);
+  const responses = fixedResponses(options, { serial, kdfDo, publicKey, authPrivateKey });
   /**
    * Answers one APDU like the card would, recording its header (and the PIN verifier for VERIFY).
    *
    * @param {Buffer} apdu - The command APDU.
    *
-   * @returns {Promise<Buffer>} The scripted response, or a signature over the digest for PSO:CDS.
+   * @returns {Promise<Buffer>} The scripted response, or a signature over the digest for PSO:CDS and INTERNAL
+   * AUTHENTICATE.
    */
   const transmit: Transmit = (apdu: Buffer): Promise<Buffer> => {
     const header = apdu.subarray(0, 4).toString('hex').toUpperCase();
     headers.push(header);
-    if (header === '00200081') {
+    if (header === '00200081' || header === '00200082') {
       verifiedPins.push(Buffer.from(apdu.subarray(5, 5 + (apdu[4] ?? 0))));
     } else if (header === '002A9E9A') {
-      return signReply(apdu, options.signingKey ?? privateKey, options.beforeSign);
+      return signReply(apdu, options.signingKey ?? privateKey, options);
+    } else if (header === '00880000') {
+      return signReply(apdu, options.authSigningKey ?? authPrivateKey, options);
     }
-    const response = responses.get(header);
+    // READ PUBLIC KEY names its slot in the data (CRT B6 00 or A4 00), so the key includes it.
+    const key = header === '00478100' ? `${header}${apdu.subarray(5, 7).toString('hex').toUpperCase()}` : header;
+    const response = responses.get(key);
     return response === undefined ? Promise.reject(new Error(`unexpected ${header}`)) : Promise.resolve(response);
   };
   return {
@@ -98,6 +155,7 @@ export function fakeCard(options: FakeCardOptions = {}): FakeCard {
     headers,
     verifiedPins,
     address: publicKeyToAddress(`0x${publicKey.toString('hex')}`),
+    bitcoinPublicKey: Buffer.from(secp256k1.getPublicKey(authPrivateKey, true)),
     serial,
     kdf: parseKdfDo(kdfDo),
   };

@@ -1,7 +1,9 @@
 import type { Address } from 'viem';
-import type { DerivedKey } from '#src/core/crypto/crypto.types.ts';
-import type { KdfParameters } from '#src/core/openpgp/openpgp.types.ts';
+import type { DerivedKeys } from '#src/core/crypto/crypto.types.ts';
+import type { ConfigModule } from '#src/core/config/config.types.ts';
 import type { RandomBytes } from '#src/shared/secrets/secrets.types.ts';
+import type { BitcoinNetwork } from '#src/shared/bitcoin/bitcoin.types.ts';
+import type { KeySlot, KdfParameters } from '#src/core/openpgp/openpgp.types.ts';
 import type { ArgumentsCheck, CommandHandler } from '#src/core/router/router.types.ts';
 import type { YubiKeyModule, SelectableYubiKey } from '#src/core/yubikey/yubikey.types.ts';
 import type { CommandIo, TerminalIo, SignalHandlers } from '#src/core/terminal/terminal.types.ts';
@@ -15,14 +17,17 @@ export type KeyOrigin = 'seed' | 'restore' | 'card';
 /** The origins whose key is derived on the host from a seed phrase and imported. */
 export type SeedOrigin = Exclude<KeyOrigin, 'card'>;
 
-/** The key setup puts on the card: one derived from a seed, to import, or one the card generates itself. */
-export type KeySource = { readonly origin: SeedOrigin; readonly key: DerivedKey } | { readonly origin: 'card' };
+/**
+ * The keys setup puts on the card: the Ethereum and Bitcoin keys derived from one seed, to import, or two keys the card
+ * generates itself.
+ */
+export type KeySource = { readonly origin: SeedOrigin; readonly keys: DerivedKeys } | { readonly origin: 'card' };
 
 /** The settings this run switches on (settings already on are never asked, so they are `false`). */
 export interface SettingsPlan {
   /** Turn on the PIN key derivation (iterated-salted S2K, SHA-256). */
   readonly enableKdf: boolean;
-  /** Set the signature touch policy to `fixed`; never asked, `true` unless the card already has `fixed`. */
+  /** Set both keys' touch policy to `fixed`; never asked, `true` unless both slots already have `fixed`. */
   readonly setTouchFixed: boolean;
   /** Make the user PIN valid for one signature only. */
   readonly setPinOnce: boolean;
@@ -93,7 +98,7 @@ export interface SetupPlan {
   readonly pins: PinPlan;
   /** The card's KDF parameters before this run. */
   readonly kdf: KdfParameters;
-  /** The key to put on the card: a derived key to import, or one the card generates. */
+  /** The keys to put on the card: derived keys to import, or keys the card generates. */
   readonly keySource: KeySource;
   /** Key creation time in Unix seconds (unsigned 32-bit), used for the fingerprint and the generation time. */
   readonly createdAt: number;
@@ -101,10 +106,10 @@ export interface SetupPlan {
   readonly random: RandomBytes;
 }
 
-/** How the card write went once the key is on the card. */
+/** How the card write went once the keys are on the card. */
 export interface WriteOutcome {
-  /** The 65-byte uncompressed public key now in the signature slot (0x04 prefix). */
-  readonly publicKey: Buffer;
+  /** The 65-byte uncompressed public keys now on the card (0x04 prefix): Ethereum in `signature`, Bitcoin in `authentication`. */
+  readonly publicKeys: Readonly<Record<KeySlot, Buffer>>;
   /** The first step after the key that failed, or `undefined` when every step succeeded. */
   readonly failedStep: KeySettingStep | undefined;
 }
@@ -126,7 +131,14 @@ export interface WriteStep {
 }
 
 /** The write steps that follow the key import or generation; each names its text in `SETUP_MESSAGES.writeStep`. */
-export type KeySettingStep = 'fingerprint' | 'generationTime' | 'touch' | 'pinOnce';
+export type KeySettingStep =
+  | 'fingerprint'
+  | 'generationTime'
+  | 'authFingerprint'
+  | 'authGenerationTime'
+  | 'touch'
+  | 'authTouch'
+  | 'pinOnce';
 
 /** One PUT DATA that follows the key import or generation. */
 export interface KeySettingWrite {
@@ -148,10 +160,15 @@ export interface KeySettingWrite {
  */
 export type PinStep = (step: WriteStep, work: () => Promise<void>, changes?: Partial<PinStates>) => Promise<void>;
 
-/** What the setup module is built from: the process streams and signals, the YubiKey module, randomness and a clock. */
+/**
+ * What the setup module is built from: the process streams and signals, the YubiKey module, the configuration,
+ * randomness and a clock.
+ */
 export interface SetupModuleDependencies extends CommandIo {
   /** Finds, chooses and opens YubiKeys. */
   readonly yubiKey: YubiKeyModule;
+  /** The configuration, for the Bitcoin network of the address setup prints. */
+  readonly config: ConfigModule;
   /** Source of the entropy, the sealing key and the KDF salts (`node:crypto` randomBytes in production). */
   readonly random: RandomBytes;
   /** The current time in milliseconds since the Unix epoch, for the key creation time (`Date.now` in production). */
@@ -170,9 +187,19 @@ export interface SetupSessionContext {
   readonly yubiKey: SelectableYubiKey;
   /** Holds termination signals back while the key slot is being rewritten. */
   readonly deferWhile: SignalHandlers['deferWhile'];
+  /** The Bitcoin network of the address setup prints, from the configuration. */
+  readonly network: BitcoinNetwork;
 }
 
-/** What the check after the write found, once the key read back is the generated one. */
+/** The keys setup put on the card, as the check after the write compares them. */
+export interface ExpectedKeys {
+  /** The address of the Ethereum key, in the signature slot. */
+  readonly ethereum: Address;
+  /** The 65-byte uncompressed Bitcoin public key, in the authentication slot. */
+  readonly bitcoin: Buffer;
+}
+
+/** What the check after the write found, once the keys read back are the ones setup put there. */
 export interface SetupCheck {
   /** Name of the first chosen setting that reads back off (e.g. `touch policy`), or `undefined` when all are on. */
   readonly settingOff: string | undefined;
@@ -182,8 +209,10 @@ export interface SetupCheck {
 
 /** How a setup run ended, once the key is on the card and checked. */
 export interface SetupResult extends SetupCheck {
-  /** The EIP-55 checksummed address of the new key. */
+  /** The EIP-55 checksummed address of the new Ethereum key. */
   readonly address: Address;
+  /** The native SegWit address of the new Bitcoin key, on the configured network. */
+  readonly bitcoinAddress: string;
   /** The first step after the key import or generation that failed, or `undefined` when all succeeded. */
   readonly failedStep: KeySettingStep | undefined;
   /** Where the key came from; picks the note under the address. */
@@ -205,4 +234,22 @@ export interface SetupModule {
   readonly run: CommandHandler;
   /** Validates those arguments without running the command. */
   readonly check: ArgumentsCheck;
+}
+
+/** One try of the key step of setup: how many tries are left, and what earlier tries already wrote. */
+export interface KeyWriteAttempt {
+  /** Tries left, this one included (at least 1). */
+  readonly left: number;
+  /** Whether an earlier try imported the Ethereum key before failing, so it may still be on the card. */
+  readonly isSignatureKeyWritten: boolean;
+}
+
+/** The keys a card already holds, named in the overwrite warning before setup replaces them. */
+export interface KeysOnCard {
+  /** Ethereum address of the key in the signature slot, or `undefined` when that slot is empty. */
+  readonly ethereum: Address | undefined;
+  /** Bitcoin address of a secp256k1 key in the authentication slot, or `undefined`. */
+  readonly bitcoin: string | undefined;
+  /** Whether the authentication slot holds a key that is not a Bitcoin key (such as an SSH key). */
+  readonly hasOtherAuthenticationKey: boolean;
 }

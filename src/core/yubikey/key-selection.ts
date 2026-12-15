@@ -1,4 +1,3 @@
-import { type Hex, isAddressEqual } from 'viem';
 import { painterFor } from '#src/core/terminal/painter.ts';
 import { toPrintable } from '#src/shared/text/printable.ts';
 import { formatVersion } from '#src/shared/version/version.ts';
@@ -10,19 +9,19 @@ import { emojiTitle, sectionHeading } from '#src/core/terminal/layout.ts';
 import { listChoiceSchema } from '#src/core/terminal/terminal.schemas.ts';
 import { TERMINAL_MESSAGES } from '#src/core/terminal/terminal.messages.ts';
 import type { Paint, PromptIo, TextOutput } from '#src/core/terminal/terminal.types.ts';
-import type { DiscoveredYubiKey, SelectableYubiKey } from '#src/core/yubikey/yubikey.types.ts';
+import type { ChoosableYubiKey, DiscoveredYubiKey } from '#src/core/yubikey/yubikey.types.ts';
 
 /**
  * Formats one line of the key list. The reader name and failure reason come from PC/SC and the card, so they are
  * made printable before they are painted.
  *
- * @param {DiscoveredYubiKey<SelectableYubiKey>} key - The key to describe.
+ * @param {DiscoveredYubiKey<ChoosableYubiKey>} key - The key to describe.
  * @param {string} marker - The list number, or `*` for the key chosen by `--signer`.
  * @param {Paint} paint - Colours the address, and the whole line of an unavailable key.
  *
  * @returns {string} One indented line, without a trailing newline.
  */
-function formatKey(key: DiscoveredYubiKey<SelectableYubiKey>, marker: string, paint: Paint): string {
+function formatKey(key: DiscoveredYubiKey<ChoosableYubiKey>, marker: string, paint: Paint): string {
   const reader = toPrintable(key.readerName);
   if (!key.available) {
     return paint(
@@ -37,10 +36,10 @@ function formatKey(key: DiscoveredYubiKey<SelectableYubiKey>, marker: string, pa
 /**
  * Prints the numbered list of discovered keys; only available keys get a number.
  *
- * @param {readonly DiscoveredYubiKey<SelectableYubiKey>[]} keys - Every discovered key, usable or not.
+ * @param {readonly DiscoveredYubiKey<ChoosableYubiKey>[]} keys - Every discovered key, usable or not.
  * @param {TextOutput} stderr - Where the list is printed.
  */
-function printKeyList(keys: readonly DiscoveredYubiKey<SelectableYubiKey>[], stderr: TextOutput): void {
+function printKeyList(keys: readonly DiscoveredYubiKey<ChoosableYubiKey>[], stderr: TextOutput): void {
   const paint = painterFor(stderr);
   let number = 0;
   const lines = keys.map((key) => {
@@ -59,19 +58,20 @@ function printKeyList(keys: readonly DiscoveredYubiKey<SelectableYubiKey>[], std
  *
  * @param {readonly DiscoveredYubiKey<K>[]} keys - Every discovered key, printed when nothing matches.
  * @param {readonly K[]} available - The usable keys to search; keys without an address never match.
- * @param {Hex} signer - The `--signer` address.
+ * @param {string} signer - The `--signer` address.
  * @param {TextOutput} stderr - Where the chosen key (or the key list) is printed.
  *
  * @returns {K} The matching key.
  * @throws {Error} If no key matches.
  */
-function pickBySigner<K extends SelectableYubiKey>(
+function pickBySigner<K extends ChoosableYubiKey>(
   keys: readonly DiscoveredYubiKey<K>[],
   available: readonly K[],
-  signer: Hex,
+  signer: string,
   stderr: TextOutput,
 ): K {
-  const match = available.find((key) => key.address !== undefined && isAddressEqual(key.address, signer));
+  // Lower-cased string comparison: the same result as viem's isAddressEqual for hex addresses, and exact for bech32.
+  const match = available.find((key) => key.address?.toLowerCase() === signer.toLowerCase());
   if (match === undefined) {
     printKeyList(keys, stderr);
     throw new Error(YUBIKEY_MESSAGES.signerNotFound(signer));
@@ -93,7 +93,7 @@ function pickBySigner<K extends SelectableYubiKey>(
  *
  * @throws {Error} If a serial or an address repeats.
  */
-function assertUniqueIdentities<K extends SelectableYubiKey>(
+function assertUniqueIdentities<K extends ChoosableYubiKey>(
   keys: readonly DiscoveredYubiKey<K>[],
   available: readonly K[],
   stderr: TextOutput,
@@ -116,7 +116,7 @@ function assertUniqueIdentities<K extends SelectableYubiKey>(
  * @throws {Error} If the user declines or types an invalid number.
  * @throws {InputCancelledError} On Ctrl+C or Ctrl+D.
  */
-async function pickInteractively<K extends SelectableYubiKey>(available: readonly K[], io: PromptIo): Promise<K> {
+async function pickInteractively<K extends ChoosableYubiKey>(available: readonly K[], io: PromptIo): Promise<K> {
   const [only] = available;
   if (only !== undefined && available.length === 1) {
     const answer = await readVisibleLine(io.terminal, io.stderr, {
@@ -142,7 +142,7 @@ async function pickInteractively<K extends SelectableYubiKey>(available: readonl
  * list (a single key must be confirmed with `y`).
  *
  * @param {readonly DiscoveredYubiKey<K>[]} keys - Every discovered key, usable or not.
- * @param {Hex | undefined} signer - The `--signer` address, or `undefined` to ask the user.
+ * @param {string | undefined} signer - The `--signer` address, or `undefined` to ask the user.
  * @param {PromptIo} io - The terminal to read from and the stream to print to.
  *
  * @returns {Promise<K>} The chosen key.
@@ -150,9 +150,9 @@ async function pickInteractively<K extends SelectableYubiKey>(available: readonl
  * user declines.
  * @throws {InputCancelledError} On Ctrl+C or Ctrl+D.
  */
-export async function selectYubiKey<K extends SelectableYubiKey>(
+export async function selectYubiKey<K extends ChoosableYubiKey>(
   keys: readonly DiscoveredYubiKey<K>[],
-  signer: Hex | undefined,
+  signer: string | undefined,
   io: PromptIo,
 ): Promise<K> {
   const available = keys.filter((key): key is K => key.available);

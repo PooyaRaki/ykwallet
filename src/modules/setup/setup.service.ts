@@ -3,20 +3,21 @@ import type { Hex } from 'viem';
 import { publicKeyToAddress } from 'viem/accounts';
 import { bufferToHex } from '#src/shared/encoding/hex.ts';
 import { painterFor } from '#src/core/terminal/painter.ts';
-import { deriveSigningKey } from '#src/core/crypto/seed.ts';
 import type { Transmit } from '#src/core/apdu/apdu.types.ts';
+import { deriveSigningKeys } from '#src/core/crypto/seed.ts';
 import { createMnemonic } from '#src/core/crypto/mnemonic.ts';
 import { sectionHeading } from '#src/core/terminal/layout.ts';
 import { showSeed } from '#src/modules/setup/seed-display.ts';
 import { checkSetup } from '#src/modules/setup/setup-check.ts';
 import { writeSetup } from '#src/modules/setup/card-writer.ts';
+import { keysOnCard } from '#src/modules/setup/keys-on-card.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
 import { SETUP_COMMANDS } from '#src/core/apdu/apdu.constants.ts';
 import { askSettings } from '#src/modules/setup/setup-choices.ts';
 import { firmwareViolation } from '#src/core/card/card-policy.ts';
 import { readSeedPhrase } from '#src/modules/setup/seed-entry.ts';
-import type { DerivedKey } from '#src/core/crypto/crypto.types.ts';
-import { readSlotIdentity } from '#src/core/card/card-identity.ts';
+import type { DerivedKeys } from '#src/core/crypto/crypto.types.ts';
+import { p2wpkhAddress } from '#src/core/crypto/bitcoin-address.ts';
 import { resetOpenPgpCard } from '#src/modules/setup/card-reset.ts';
 import { SETUP_MESSAGES } from '#src/modules/setup/setup.messages.ts';
 import type { CardInfo, SlotIdentity } from '#src/core/card/card.types.ts';
@@ -25,6 +26,7 @@ import { readCheckedAdminPin } from '#src/modules/setup/admin-pin-entry.ts';
 import type { InteractivePhase } from '#src/core/terminal/terminal.types.ts';
 import { askKeyOrigin, confirmNoBackup } from '#src/modules/setup/key-origin.ts';
 import { readPinPlan, askPassphrase } from '#src/modules/setup/setup-secrets.ts';
+import { readSlotIdentity, readAuthenticationKey } from '#src/core/card/card-identity.ts';
 import { KEY_ONLY_CHECK, MILLISECONDS_PER_SECOND } from '#src/modules/setup/setup.constants.ts';
 import { isWipeConfirmed, showWipeWarning, confirmOverwrite } from '#src/modules/setup/setup-confirm.ts';
 import type {
@@ -120,47 +122,57 @@ function writeHooks(context: SetupSessionContext): WriteHooks {
 }
 
 /**
- * Reads the passphrase of a seed and derives the key from the seed's words and the passphrase (sealed in memory). The
- * passphrase buffer is zeroed on every path.
+ * Reads the passphrase of a seed and derives the Ethereum and Bitcoin keys from the seed's words and the passphrase
+ * (sealed in memory). The passphrase buffer is zeroed on every path.
  *
  * @param {Uint16Array} words - Indices into the English wordlist; left unchanged, the caller zeroes them.
  * @param {SeedOrigin} origin - Whether the seed is new or restored, for the prompt.
  * @param {SetupSessionContext} context - Random source and terminal.
  *
- * @returns {Promise<DerivedKey>} The derived key; the caller destroys it.
+ * @returns {Promise<DerivedKeys>} The derived keys; the caller destroys them.
  * @throws {Error} If the prompt is refused or cancelled, or the words are not a valid mnemonic.
  */
 async function deriveWithPassphrase(
   words: Uint16Array,
   origin: SeedOrigin,
   context: SetupSessionContext,
-): Promise<DerivedKey> {
+): Promise<DerivedKeys> {
   const passphrase = await askPassphrase(origin, context.io);
   try {
-    return await deriveSigningKey(words, passphrase, context.random);
+    return await deriveSigningKeys(words, passphrase, context.random);
   } finally {
     passphrase.fill(0);
   }
 }
 
 /**
- * Makes the 24-word mnemonic, reads the passphrase, derives the key from them (sealed in memory) and shows the words
+ * Destroys both sealed keys of a seed.
+ *
+ * @param {DerivedKeys} keys - The Ethereum and Bitcoin keys.
+ */
+function destroyKeys(keys: DerivedKeys): void {
+  keys.ethereum.key.destroy();
+  keys.bitcoin.key.destroy();
+}
+
+/**
+ * Makes the 24-word mnemonic, reads the passphrase, derives the keys from them (sealed in memory) and shows the words
  * until the user has them on paper. The passphrase buffer and the word indices are zeroed on every path; the words
  * never exist as a string.
  *
  * @param {SetupSessionContext} context - Random source and terminal.
  *
- * @returns {Promise<DerivedKey>} The derived key; the caller destroys it.
- * @throws {Error} If a prompt is refused or cancelled; the derived key is then already destroyed.
+ * @returns {Promise<DerivedKeys>} The derived keys; the caller destroys them.
+ * @throws {Error} If a prompt is refused or cancelled; the derived keys are then already destroyed.
  */
-async function prepareSeedKey(context: SetupSessionContext): Promise<DerivedKey> {
+async function prepareSeedKeys(context: SetupSessionContext): Promise<DerivedKeys> {
   const words = createMnemonic(context.random);
   try {
     const derived = await deriveWithPassphrase(words, 'seed', context);
     try {
       await showSeed(words, context.io);
     } catch (error) {
-      derived.key.destroy();
+      destroyKeys(derived);
       throw error;
     }
     return derived;
@@ -170,16 +182,16 @@ async function prepareSeedKey(context: SetupSessionContext): Promise<DerivedKey>
 }
 
 /**
- * Reads the 24 words of an existing seed phrase, then its passphrase, and derives the key from them (sealed in
+ * Reads the 24 words of an existing seed phrase, then its passphrase, and derives the keys from them (sealed in
  * memory). The words come first, so a phrase with a wrong checksum stops setup before the passphrase is typed. The
  * passphrase buffer and the word indices are zeroed on every path; the words never exist as a string.
  *
  * @param {SetupSessionContext} context - Random source and terminal.
  *
- * @returns {Promise<DerivedKey>} The restored key; the caller destroys it.
+ * @returns {Promise<DerivedKeys>} The restored keys; the caller destroys them.
  * @throws {Error} If the phrase is invalid, or a prompt is refused or cancelled; nothing is derived then.
  */
-async function prepareRestoredKey(context: SetupSessionContext): Promise<DerivedKey> {
+async function prepareRestoredKeys(context: SetupSessionContext): Promise<DerivedKeys> {
   const words = await readSeedPhrase(context.io);
   try {
     return await deriveWithPassphrase(words, 'restore', context);
@@ -189,13 +201,13 @@ async function prepareRestoredKey(context: SetupSessionContext): Promise<Derived
 }
 
 /**
- * Step 8 of {@link runSetupCommand}: a new seed-backed key and its paper backup, a key restored from its seed phrase,
- * or the confirmation that a key generated on the card has no backup. Nothing is written to the card here.
+ * Step 8 of {@link runSetupCommand}: new seed-backed keys and their paper backup, keys restored from their seed phrase,
+ * or the confirmation that keys generated on the card have no backup. Nothing is written to the card here.
  *
  * @param {KeyOrigin} origin - Where the user chose to make the key.
  * @param {SetupSessionContext} context - Random source and terminal.
  *
- * @returns {Promise<KeySource>} The key to put on the card; a `seed` key must be destroyed by the caller.
+ * @returns {Promise<KeySource>} The keys to put on the card; derived keys must be destroyed by the caller.
  * @throws {Error} If a prompt is refused or cancelled.
  */
 async function prepareKey(origin: KeyOrigin, context: SetupSessionContext): Promise<KeySource> {
@@ -204,9 +216,9 @@ async function prepareKey(origin: KeyOrigin, context: SetupSessionContext): Prom
     return { origin: 'card' };
   }
   if (origin === 'restore') {
-    return { origin, key: await prepareRestoredKey(context) };
+    return { origin, keys: await prepareRestoredKeys(context) };
   }
-  return { origin, key: await prepareSeedKey(context) };
+  return { origin, keys: await prepareSeedKeys(context) };
 }
 
 /**
@@ -217,7 +229,7 @@ async function prepareKey(origin: KeyOrigin, context: SetupSessionContext): Prom
  * @param {SetupPlan} plan - What to write: the settings, the PINs and the key.
  * @param {KeyOrigin} origin - Where the key was made, for the check and the result.
  *
- * @returns {Promise<SetupResult>} The new key's address, the step that failed after the key or the chosen setting
+ * @returns {Promise<SetupResult>} The new keys' addresses, the step that failed after the key or the chosen setting
  * that reads back off (if any), and the policy items the card still misses.
  * @throws {Error} If a write fails before the key is on the card, the key read back is not the one setup put there,
  * or a read fails.
@@ -229,14 +241,16 @@ async function writeAndCheck(
   origin: KeyOrigin,
 ): Promise<SetupResult> {
   context.io.stderr.write(sectionHeading(`${EMOJI.write} ${SETUP_MESSAGES.writeTitle}`, painterFor(context.io.stderr)));
-  const { publicKey, failedStep } = await writeSetup(transmit, plan, writeHooks(context));
-  const address = publicKeyToAddress(bufferToHex(publicKey));
-  const check = await checkSetup(transmit, address, failedStep === undefined ? plan.settings : KEY_ONLY_CHECK, origin);
-  return { address, failedStep, origin, ...check };
+  const { publicKeys, failedStep } = await writeSetup(transmit, plan, writeHooks(context));
+  const address = publicKeyToAddress(bufferToHex(publicKeys.signature));
+  const expected = { ethereum: address, bitcoin: publicKeys.authentication };
+  const check = await checkSetup(transmit, expected, failedStep === undefined ? plan.settings : KEY_ONLY_CHECK, origin);
+  const bitcoinAddress = p2wpkhAddress(publicKeys.authentication, context.network);
+  return { address, bitcoinAddress, failedStep, origin, ...check };
 }
 
 /**
- * Zeroes the PINs of a run and destroys its sealed key, if it has one.
+ * Zeroes the PINs of a run and destroys its sealed keys, if it has any.
  *
  * @param {PinPlan} pins - The PINs typed for this run.
  * @param {KeySource | undefined} keySource - The key prepared for the card, if it got that far.
@@ -244,7 +258,7 @@ async function writeAndCheck(
 function releaseSecrets(pins: PinPlan, keySource: KeySource | undefined): void {
   zeroPins(pins);
   if (keySource !== undefined && keySource.origin !== 'card') {
-    keySource.key.key.destroy();
+    destroyKeys(keySource.keys);
   }
 }
 
@@ -292,6 +306,22 @@ async function createAndWriteKey(
 }
 
 /**
+ * Reads the authentication slot and, when either slot holds a key, names each and requires `overwrite`.
+ *
+ * @param {Transmit} transmit - Sends one raw APDU to the card in the session.
+ * @param {SlotIdentity} slot - The card and its signature slot.
+ * @param {SetupSessionContext} context - The terminal and the Bitcoin network.
+ *
+ * @throws {Error} If the read fails, or the user does not type `overwrite`.
+ */
+async function confirmKeysOnCard(transmit: Transmit, slot: SlotIdentity, context: SetupSessionContext): Promise<void> {
+  const keys = keysOnCard(slot, await readAuthenticationKey(transmit), context.network);
+  if (keys !== undefined) {
+    await confirmOverwrite(keys, context.io);
+  }
+}
+
+/**
  * Steps 3 to 10 of {@link runSetupCommand}, inside the exclusive card session.
  *
  * @param {Transmit} transmit - Sends one raw APDU to the card in the session.
@@ -307,9 +337,7 @@ async function setUpInSession(transmit: Transmit, context: SetupSessionContext):
   if (slot.info.adminPinTriesLeft === 0) {
     return await offerWipe(transmit, slot.address, context);
   }
-  if (slot.address !== undefined) {
-    await confirmOverwrite(slot.address, io);
-  }
+  await confirmKeysOnCard(transmit, slot, context);
   const origin = await askKeyOrigin(io);
   const settings = await askSettings(slot.info, io);
   return await createAndWriteKey(transmit, context, slot, { origin, settings });
@@ -318,42 +346,53 @@ async function setUpInSession(transmit: Transmit, context: SetupSessionContext):
 /**
  * Sets up a YubiKey for signing, with the terminal already in raw mode. The flow:
  *
+ * 0. Load the configuration, for the Bitcoin network (a broken file stops setup before any card is touched).
  * 1. Discover the connected YubiKeys, read-only (an empty signature slot is a valid choice), and let the user pick one.
  * 2. Open one exclusive session to it (setup allowlist), check it is still the same card, and refuse firmware older
  *    than 5.7.0 or a blocked admin PIN.
- * 3. If the slot holds a key, show its address and require the user to type `overwrite`.
+ * 3. If either slot holds a key, name each (the Ethereum and Bitcoin addresses, or another key such as an SSH key in
+ *    the authentication slot) and require the user to type `overwrite`.
  * 4. Ask where the key comes from: on this computer from a new seed (`1`, it can be backed up), on the YubiKey (`2`,
  *    it cannot), or restored from an existing seed phrase (`3`). There is no default.
  * 5. Offer each setting that is not on yet (PIN valid for one signature; the KDF and touch `fixed` are set without
  *    asking); nothing is written yet.
  * 6. Read the admin PIN, then offer a new admin PIN and a new user PIN (each required, not asked, where needed).
- * 7. For a new seed: read the required passphrase, make the 24-word mnemonic, derive the key (sealed in memory), and
- *    show the words until the user types `done`, then clear the screen and the scrollback. For a restore: read the 24
- *    words (hidden, checksum checked) and then the passphrase, and derive the key. For the YubiKey: confirm once more
- *    that the key has no backup.
- * 8. Write the card: PINs and KDF, the key (imported, or generated on the card; signals held back, up to 3 tries),
- *    its fingerprint and time, settings.
- * 9. Check the key read back from the card (a mismatch is fatal: no address), read back the chosen settings, and close
- *    the session with a card reset.
- * 10. Zero every PIN and passphrase buffer and destroy a sealed key, on every path that returns or throws (a signal
+ * 7. For a new seed: read the required passphrase, make the 24-word mnemonic, derive the Ethereum and Bitcoin keys
+ *    (sealed in memory), and show the words until the user types `done`, then clear the screen and the scrollback.
+ *    For a restore: read the 24 words (hidden, checksum checked) and then the passphrase, and derive both keys. For the
+ *    YubiKey: confirm once more that the keys have no backup.
+ * 8. Write the card: PINs and KDF, both keys as one step (imported, or generated on the card; signals held back, up
+ *    to 3 tries), their fingerprints and times, settings.
+ * 9. Check both keys read back from the card (a mismatch is fatal: no address), read back the chosen settings, and
+ *    close the session with a card reset.
+ * 10. Zero every PIN and passphrase buffer and destroy the sealed keys, on every path that returns or throws (a signal
  *     exit skips this).
  *
  * Nothing is written to the card before step 8, so a refusal or Ctrl+C until then leaves it as it was.
  *
  * @param {InteractivePhase} phase - The raw terminal and the installed signal handlers.
- * @param {SetupModuleDependencies} deps - The streams, the YubiKey module, the random source and the clock.
+ * @param {SetupModuleDependencies} deps - The streams, the YubiKey module, the configuration, the random source and
+ * the clock.
  *
- * @returns {Promise<SetupResult>} How the run ended once the key is on the card and checked.
- * @throws {Error} If no key is chosen, the card is refused, or any prompt or card command fails.
+ * @returns {Promise<SetupResult>} How the run ended once the keys are on the card and checked.
+ * @throws {Error} If the configuration is invalid, no key is chosen, the card is refused, or any prompt or card command fails.
  */
 export async function setUpYubiKey(phase: InteractivePhase, deps: SetupModuleDependencies): Promise<SetupResult> {
   const { terminal, signalHandlers } = phase;
   const io = { terminal, stderr: deps.stderr };
 
+  const { bitcoin } = await deps.config.load();
   const keys = await deps.yubiKey.discoverSetupCandidates();
   const yubiKey = await deps.yubiKey.select(keys, undefined, io);
 
   const access = { allowlist: SETUP_COMMANDS, guard: signalHandlers.guardSession };
-  const context = { random: deps.random, now: deps.now, io, yubiKey, deferWhile: signalHandlers.deferWhile };
+  const context = {
+    random: deps.random,
+    now: deps.now,
+    io,
+    yubiKey,
+    deferWhile: signalHandlers.deferWhile,
+    network: bitcoin.network,
+  };
   return await deps.yubiKey.withSession(yubiKey, access, (transmit) => setUpInSession(transmit, context));
 }

@@ -9,11 +9,18 @@ import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
 import { RawTerminal } from '#src/core/terminal/raw-terminal.ts';
 import { selectYubiKey } from '#src/core/yubikey/key-selection.ts';
+import { p2wpkhAddress } from '#src/core/crypto/bitcoin-address.ts';
 import { CODE_POINT as CP } from '#src/testing/testing.constants.ts';
 import { heading, visiblePrompt } from '#src/testing/screen-text.ts';
 import { YUBIKEY_MESSAGES } from '#src/core/yubikey/yubikey.messages.ts';
-import { fakePin, fakeSerial, fakeAddress, fakeReaderNames } from '#src/testing/faker.ts';
-import type { DiscoveredYubiKey, SelectableYubiKey } from '#src/core/yubikey/yubikey.types.ts';
+import { BITCOIN_NETWORK } from '#src/shared/bitcoin/bitcoin.constants.ts';
+import { fakePin, fakeSerial, fakeAddress, fakeReaderNames, fakeCompressedPublicKey } from '#src/testing/faker.ts';
+import type {
+  BitcoinYubiKey,
+  ChoosableYubiKey,
+  DiscoveredYubiKey,
+  SelectableYubiKey,
+} from '#src/core/yubikey/yubikey.types.ts';
 
 const addressA: Hex = fakeAddress();
 const addressB: Hex = fakeAddress();
@@ -49,7 +56,7 @@ const discovered = heading(`${EMOJI.search} Discovered YubiKeys`);
  *
  * @returns {Promise<{ outcome: unknown; stderr: string }>} The chosen key or the error, and everything shown.
  */
-async function select<K extends SelectableYubiKey>(
+async function select<K extends ChoosableYubiKey>(
   keys: readonly DiscoveredYubiKey<K>[],
   signer: Hex | undefined,
   typed?: string,
@@ -204,5 +211,31 @@ describe('selectYubiKey with empty candidates', () => {
   it('matches --signer only against defined addresses', async () => {
     const { outcome } = await select([emptyA, keyB], addressB);
     expect(outcome).toBe(keyB);
+  });
+});
+
+describe('selectYubiKey with bitcoin keys', () => {
+  const publicKey = fakeCompressedPublicKey();
+  const bitcoinKey: BitcoinYubiKey = {
+    available: true,
+    readerName: readerA,
+    serial: keyA.serial,
+    firmwareVersion: { major: 5, minor: 7, patch: 2 },
+    address: p2wpkhAddress(publicKey, BITCOIN_NETWORK.MAINNET),
+    publicKey,
+  };
+
+  it('lists a bitcoin key by its bc1q address', async () => {
+    const { outcome, stderr } = await select([bitcoinKey], undefined, 'y\r');
+    expect(outcome).toBe(bitcoinKey);
+    expect(stderr).toContain(
+      `  1) ${EMOJI.card} serial ${keyA.serial}  firmware 5.7.2  ${bitcoinKey.address}  (${readerA})`,
+    );
+  });
+
+  it('refuses two bitcoin keys with the same address', async () => {
+    const twin: BitcoinYubiKey = { ...bitcoinKey, readerName: readerB, serial: keyB.serial };
+    const { outcome } = await select([bitcoinKey, twin], undefined, '1\r');
+    expect(asError(outcome).message).toBe(YUBIKEY_MESSAGES.duplicateIdentity);
   });
 });

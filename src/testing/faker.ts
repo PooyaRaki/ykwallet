@@ -9,6 +9,8 @@ import { formatVersion } from '#src/shared/version/version.ts';
 import type { Version } from '#src/shared/version/version.types.ts';
 import { NEW_PIN_RULES } from '#src/modules/setup/setup.constants.ts';
 import type { PinReference } from '#src/core/openpgp/openpgp.types.ts';
+import type { BitcoinNetwork } from '#src/shared/bitcoin/bitcoin.types.ts';
+import { BITCOIN_NETWORK } from '#src/shared/bitcoin/bitcoin.constants.ts';
 import { HOSTED_CHAIN_NAMES } from '#src/modules/safe/api/api.constants.ts';
 import { type Hex, getAddress, type Address, encodeFunctionData } from 'viem';
 import type { SafeTxFixture, FakePackageJson } from '#src/testing/testing.types.ts';
@@ -158,6 +160,24 @@ export function fakePublicKey(): Buffer {
 }
 
 /**
+ * A random compressed secp256k1 public key (a real curve point).
+ *
+ * @returns {Buffer} 33 bytes, `02` or `03` then x.
+ */
+export function fakeCompressedPublicKey(): Buffer {
+  return Buffer.from(secp256k1.getPublicKey(fakeScalar(), true));
+}
+
+/**
+ * A random Bitcoin network ykwallet supports.
+ *
+ * @returns {BitcoinNetwork} `mainnet` or `signet`.
+ */
+export function fakeBitcoinNetwork(): BitcoinNetwork {
+  return faker.helpers.arrayElement(Object.values(BITCOIN_NETWORK));
+}
+
+/**
  * A random key creation time.
  *
  * @returns {number} Unix seconds, an unsigned 32-bit integer.
@@ -293,6 +313,7 @@ export function fakeCardInfo(overrides: Partial<CardInfo> = {}): CardInfo {
     serial: fakeSerial(),
     firmwareVersion: fakeVersion(),
     signatureTouchPolicy: faker.helpers.arrayElement(['off', 'cached', 'cached-fixed']),
+    authenticationTouchPolicy: faker.helpers.arrayElement(['off', 'cached', 'cached-fixed']),
     kdf: { kind: 'none' },
     pinValidForMultipleSignatures: true,
     pinTriesLeft: faker.number.int({ min: 2, max: 3 }),
