@@ -2,6 +2,7 @@ import { faker } from '@faker-js/faker';
 import { FakeHttp } from '#src/testing/fake-http.ts';
 import { expect, describe, test as it } from 'vitest';
 import type { HttpFetch } from '#src/shared/http/http.types.ts';
+import { HTTP_MESSAGES } from '#src/shared/http/http.messages.ts';
 import { fakeApiKey, fakeServiceUrl } from '#src/testing/faker.ts';
 import { requestJson } from '#src/modules/safe/api/service-request.ts';
 import type { FakeHttpAnswer } from '#src/testing/fake-services.types.ts';
@@ -66,22 +67,11 @@ describe('requestJson', () => {
 });
 
 describe('requestJson failures', () => {
-  it('names the reason fetch keeps in its cause when the service cannot be reached', async () => {
-    const url = fakeServiceUrl();
-    const reason = faker.lorem.sentence();
-    const { send } = answering({ error: new TypeError('fetch failed', { cause: new Error(reason) }) });
-    await expect(requestJson(send, { url, apiKey: undefined })).rejects.toThrow(
-      SAFE_API_MESSAGES.unreachable(url, reason),
-    );
-  });
-
-  it('names the error itself when it has no cause', async () => {
+  it('passes on the transport failure when the service cannot be reached', async () => {
     const url = fakeServiceUrl();
     const reason = faker.lorem.sentence();
     const { send } = answering({ error: new Error(reason) });
-    await expect(requestJson(send, { url, apiKey: undefined })).rejects.toThrow(
-      SAFE_API_MESSAGES.unreachable(url, reason),
-    );
+    await expect(requestJson(send, { url, apiKey: undefined })).rejects.toThrow(HTTP_MESSAGES.unreachable(url, reason));
   });
 });
 
@@ -140,43 +130,10 @@ describe('requestJson answers', () => {
     );
   });
 
-  it('refuses an answer larger than 2 MiB', async () => {
-    const url = fakeServiceUrl();
-    const { send } = answering({ status: 200, body: `"${'a'.repeat(2 * 1024 * 1024 - 1)}"` });
-    await expect(requestJson(send, { url, apiKey: undefined })).rejects.toThrow(
-      SAFE_API_MESSAGES.responseTooLarge(url),
-    );
-  });
-
-  it('stops reading an answer as soon as it passes 2 MiB', async () => {
-    const url = fakeServiceUrl();
-    const chunkBytes = 1024 * 1024;
-    const { http, send } = answering({ status: 200, body: 'a'.repeat(8 * chunkBytes), chunkBytes });
-    await expect(requestJson(send, { url, apiKey: undefined })).rejects.toThrow(
-      SAFE_API_MESSAGES.responseTooLarge(url),
-    );
-    expect(http.chunksRead).toBe(3);
-  });
-
-  it('reports a connection that drops while the answer arrives', async () => {
-    const url = fakeServiceUrl();
-    const reason = faker.lorem.sentence();
-    const { send } = answering({ status: 200, body: '{', bodyError: new Error(reason) });
-    await expect(requestJson(send, { url, apiKey: undefined })).rejects.toThrow(
-      SAFE_API_MESSAGES.unreachable(url, reason),
-    );
-  });
-
   it('reads an answer without a body as empty', async () => {
     const url = fakeServiceUrl();
     const send: HttpFetch = () => Promise.resolve({ status: 204, ok: true, body: null });
     await expect(requestJson(send, { url, apiKey: undefined })).rejects.toThrow(SAFE_API_MESSAGES.responseNotJson(url));
-  });
-
-  it('accepts an answer of exactly 2 MiB', async () => {
-    const text = 'a'.repeat(2 * 1024 * 1024 - 2);
-    const { send } = answering({ status: 200, body: `"${text}"` });
-    expect(await requestJson(send, { url: fakeServiceUrl(), apiKey: undefined })).toBe(text);
   });
 
   it('refuses a successful answer that is not JSON', async () => {

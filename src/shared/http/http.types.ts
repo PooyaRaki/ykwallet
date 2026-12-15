@@ -22,3 +22,23 @@ export interface HttpResponse {
 
 /** Sends one HTTP request (the global `fetch` in production, a fake in tests). */
 export type HttpFetch = (url: string, init: HttpRequestInit) => Promise<HttpResponse>;
+
+/** One bounded HTTP request: no redirect is followed and it times out. */
+export interface HttpTextRequest {
+  /** The full URL. */
+  readonly url: string;
+  readonly method: 'GET' | 'POST';
+  readonly headers: Readonly<Record<string, string>>;
+  /** The body, for a POST only. */
+  readonly body?: string;
+}
+
+/** The answer to an {@link HttpTextRequest}, its body read whole. */
+export interface HttpTextResponse {
+  /** The HTTP status code. */
+  readonly status: number;
+  /** Whether the status is in 200 to 299. */
+  readonly ok: boolean;
+  /** The body, decoded as UTF-8; empty when there is none. */
+  readonly text: string;
+}
