@@ -1,4 +1,0 @@
-interface:
-  display_name: "Cop"
-  short_description: "Commit and push the current task changes"
-  default_prompt: "Use $cop to commit and push the current task changes."

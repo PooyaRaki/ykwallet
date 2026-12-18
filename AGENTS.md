@@ -89,4 +89,3 @@ Run `yarn run check` (`yarn dedupe --check`, Biome, `tsc --noEmit`, and Vitest w
 ## Commits
 
 - Every commit is signed with the owner's configured key and uses the owner's configured Git identity. No `Co-authored-by:` trailers or agent attribution.
-- A commit or push request means invoking the `cop` skill ([.agents/skills/cop/SKILL.md](.agents/skills/cop/SKILL.md)), which follows [.agents/COMMIT.md](.agents/COMMIT.md).
