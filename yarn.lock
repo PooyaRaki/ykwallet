@@ -271,6 +271,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@noble/hashes@npm:2.5.0":
+  version: 2.5.0
+  resolution: "@noble/hashes@npm:2.5.0"
+  checksum: 10c0/107dc0923367948e8ef08a61c1c86c60577ad355e6a551602c65cc63bbbc394c8be99ceb9d9615d4a2b4d990696df04ef7def58340ed64cef4e1357091ffb150
+  languageName: node
+  linkType: hard
+
 "@oxc-project/types@npm:0.160.0, @oxc-project/types@npm:=0.160.0":
   version: 0.160.0
   resolution: "@oxc-project/types@npm:0.160.0"
@@ -1602,7 +1609,7 @@ __metadata:
     "@faker-js/faker": "npm:10.6.0"
     "@noble/ciphers": "npm:2.4.0"
     "@noble/curves": "npm:2.4.0"
-    "@noble/hashes": "npm:2.4.0"
+    "@noble/hashes": "npm:2.5.0"
     "@scure/bip32": "npm:2.4.0"
     "@scure/bip39": "npm:2.4.0"
     "@scure/btc-signer": "npm:2.4.1"
