@@ -16,6 +16,8 @@ const EN = {
   environmentContext: 'environment',
   /** A mode that is neither `offline` nor `online`. */
   modeFormat: 'must be offline or online',
+  /** A Bitcoin network that is neither `mainnet` nor `signet`. */
+  bitcoinNetworkFormat: 'must be mainnet or signet',
   /** A chain id that is not a positive decimal number. */
   chainIdFormat: 'must be a chain id: a positive decimal number',
 };

@@ -5,7 +5,7 @@ import { SEED_GRID_LINE, SETUP_WRITE_HEADER } from '#src/testing/testing.constan
 import {
   runSetup,
   errorLines,
-  slotAddress,
+  setupOutput,
   cardInReader,
   writeHeaders,
   cardSetupAnswers,
@@ -21,6 +21,10 @@ const {
   PUT_FINGERPRINT,
   PUT_GENERATION_TIME,
   PUT_UIF,
+  PUT_AUTH_UIF,
+  PUT_AUTH_ATTRIBUTES,
+  PUT_AUTH_FINGERPRINT,
+  PUT_AUTH_GENERATION_TIME,
 }: typeof SETUP_WRITE_HEADER = SETUP_WRITE_HEADER;
 
 describe('runSetupCommand with a key generated on the card', () => {
@@ -29,7 +33,7 @@ describe('runSetupCommand with a key generated on the card', () => {
     const { exitCode, stdout, stderr } = await runSetup([], [[reader]], cardSetupAnswers(card.adminPin));
     expect(exitCode).toBe(0);
     expect(card.state.publicKey).toBeDefined();
-    expect(stdout).toBe(`${slotAddress(card)}\n`);
+    expect(stdout).toBe(setupOutput(card));
     expect(writeHeaders(card.headers)).toStrictEqual([
       VERIFY_PW3,
       VERIFY_PW3,
@@ -39,10 +43,15 @@ describe('runSetupCommand with a key generated on the card', () => {
       CHANGE_PW3,
       VERIFY_PW3,
       PUT_ATTRIBUTES,
+      PUT_AUTH_ATTRIBUTES,
+      GENERATE,
       GENERATE,
       PUT_FINGERPRINT,
       PUT_GENERATION_TIME,
+      PUT_AUTH_FINGERPRINT,
+      PUT_AUTH_GENERATION_TIME,
       PUT_UIF,
+      PUT_AUTH_UIF,
     ]);
     expect(stderr).not.toContain(SETUP_MESSAGES.passphraseTitle);
     expect(stderr).not.toContain(SETUP_MESSAGES.seedNote);
@@ -57,7 +66,7 @@ describe('runSetupCommand with a key generated on the card', () => {
     const { exitCode, stdout } = await runSetup([], [[reader]], [select, 'overwrite\r', ...rest]);
     expect(exitCode).toBe(0);
     expect(card.state.publicKey).not.toStrictEqual(publicKey);
-    expect(stdout).toBe(`${slotAddress(card)}\n`);
+    expect(stdout).toBe(setupOutput(card));
   });
 
   it('prints no address when the key read back is not the one the card generated', async () => {
@@ -96,8 +105,8 @@ describe('runSetupCommand with a key generated on the card, stopped or retried',
     const { card, reader } = cardInReader({ failOn: GENERATE, failTimes: 1 });
     const { exitCode, stdout } = await runSetup([], [[reader]], cardSetupAnswers(card.adminPin));
     expect(exitCode).toBe(0);
-    expect(card.headers.filter((header) => header === GENERATE)).toHaveLength(2);
-    expect(stdout).toBe(`${slotAddress(card)}\n`);
+    expect(card.headers.filter((header) => header === GENERATE)).toHaveLength(3);
+    expect(stdout).toBe(setupOutput(card));
   });
 
   it('says the generation did not finish once every attempt fails', async () => {

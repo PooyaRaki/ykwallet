@@ -3,27 +3,31 @@
 `ykwallet` starts in **offline mode**: it never contacts anything over the network. You give `ykwallet safe sign` the
 transaction yourself, as JSON or by building it in the terminal, and carry the signature to Safe{Wallet} yourself.
 
-In **online mode** it can also talk to the Safe services:
+In **online mode** it can also talk to the Safe services and, for Bitcoin, to an Esplora server:
 
 - The **Transaction Service**: `ykwallet safe fetch`, and `ykwallet safe sign <safeTxHash>`, get a pending transaction from it, so you
   do not have to copy its fields by hand.
 - The **Queue Service**: `ykwallet safe push`, and the question `ykwallet safe sign` asks after it prints a signature, add your
   signature to the pending transaction, so it shows in Safe{Wallet} as a confirmation.
+- An **Esplora server** (mempool.space by default): `ykwallet btc balance` and `ykwallet btc send` read the address's
+  unspent outputs and the fee estimates from it, and `btc send` broadcasts through it. See [Bitcoin](btc.md).
 
 ```sh
 ykwallet mode            # shows the mode
-ykwallet mode online     # allows the Safe services
+ykwallet mode online     # allows the Safe services and Esplora
 ykwallet mode offline    # back to no network at all
 ```
 
 Some commands run in one mode only, and are refused in the other with an error that names the command that switches:
 
-| Command               | Runs in                                                                     |
-| --------------------- | --------------------------------------------------------------------------- |
-| `ykwallet setup`      | Offline mode only: the seed phrase never meets a machine set to go online   |
-| `ykwallet safe fetch` | Online mode only                                                            |
-| `ykwallet safe push`  | Online mode only                                                            |
-| everything else       | Both modes; `ykwallet safe sign` needs online mode only to use the services |
+| Command                | Runs in                                                                     |
+| ---------------------- | --------------------------------------------------------------------------- |
+| `ykwallet setup`       | Offline mode only: the seed phrase never meets a machine set to go online   |
+| `ykwallet safe fetch`  | Online mode only                                                            |
+| `ykwallet safe push`   | Online mode only                                                            |
+| `ykwallet btc balance` | Online mode only                                                            |
+| `ykwallet btc send`    | Online mode only                                                            |
+| everything else        | Both modes; `ykwallet safe sign` needs online mode only to use the services |
 
 The check is the mode in the configuration file, made once by the CLI before any of these commands runs; it does not
 probe the network. `--help` works in either mode.
@@ -46,7 +50,11 @@ A file with everything set looks like this:
     "1": "https://api.safe.global/tx-service/eth",
     "11155111": "https://api.safe.global/tx-service/sep"
   },
-  "queueService": "https://api.safe.global/queue"
+  "queueService": "https://api.safe.global/queue",
+  "bitcoin": {
+    "network": "mainnet",
+    "esplora": { "mainnet": "https://mempool.space/api", "signet": "https://mempool.space/signet/api" }
+  }
 }
 ```
 
@@ -55,6 +63,7 @@ A file with everything set looks like this:
 | `mode`         | `offline` (the default) or `online`.                                                                                                                                                 |
 | `txServices`   | The Transaction Service of each chain, keyed by chain id. Safe's hosted one is `https://api.safe.global/tx-service/<chain>`, with the chain's EIP-3770 short name (`eth`, `sep`, …). |
 | `queueService` | The Queue Service. Safe's hosted one serves every chain.                                                                                                                             |
+| `bitcoin`      | The Bitcoin network (`mainnet`, the default, or `signet`) and the Esplora server of each. Written with its defaults; see [Bitcoin](btc.md).                                          |
 
 A self-hosted service works the same way: give its URL instead. URLs must be `https`; plain `http` is allowed only for
 `localhost`, `127.0.0.1` and `[::1]`. The file is validated whenever it is read or written: unknown keys are refused,
@@ -72,7 +81,7 @@ from a password manager, so it is never stored in plain text on the disk:
 export YKWALLET_API_KEY=…
 ```
 
-It is sent to both services as `Authorization: Bearer <key>`, and must be visible ASCII without spaces. Safe's hosted
+It is sent to both Safe services (never to Esplora) as `Authorization: Bearer <key>`, and must be visible ASCII without spaces. Safe's hosted
 services need one from Safe's developer portal; a self-hosted service may need none. The key only grants access to the
 services' API: it cannot sign or move funds.
 

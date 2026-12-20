@@ -4,7 +4,22 @@ import { HEX_RADIX } from '#src/shared/encoding/encoding.constants.ts';
 export const HARDENED_OFFSET = 0x80_00_00_00;
 
 /** BIP-44 path of the Ethereum signing key, `m/44'/60'/0'/0/0` (first account, first address), as child indices. */
-export const DERIVATION_PATH: readonly number[] = [44 + HARDENED_OFFSET, 60 + HARDENED_OFFSET, HARDENED_OFFSET, 0, 0];
+export const ETHEREUM_DERIVATION_PATH: readonly number[] = [
+  44 + HARDENED_OFFSET,
+  60 + HARDENED_OFFSET,
+  HARDENED_OFFSET,
+  0,
+  0,
+];
+
+/** BIP-84 path of the Bitcoin native SegWit key, `m/84'/0'/0'/0/0` (first account, first receive address). */
+export const BITCOIN_DERIVATION_PATH: readonly number[] = [
+  84 + HARDENED_OFFSET,
+  HARDENED_OFFSET,
+  HARDENED_OFFSET,
+  0,
+  0,
+];
 
 /** HMAC key that turns a BIP-39 seed into the BIP-32 master key. */
 export const BIP32_MASTER_HMAC_KEY = 'Bitcoin seed';

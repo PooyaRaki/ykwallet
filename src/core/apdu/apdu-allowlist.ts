@@ -35,7 +35,8 @@ function hasExactData(apdu: Buffer, expected: readonly number[]): boolean {
 
 /**
  * Refuses any encoded command APDU that is not on the allowlist: the CLA must be `00`, the (INS, P1, P2) triple must
- * be in `allowlist`, and where the entry fixes the command data (SELECT, READ PUBLIC KEY) the data must match exactly.
+ * be in `allowlist`, and where the entries fix the command data (SELECT, READ PUBLIC KEY, GENERATE) the data must match
+ * one of them exactly.
  *
  * @param {Buffer} apdu - The encoded command APDU, checked before it is transmitted.
  * @param {readonly AllowedCommand[]} allowlist - The commands this session may send.
@@ -48,14 +49,12 @@ export function assertAllowedApdu(apdu: Buffer, allowlist: readonly AllowedComma
   const p1 = readByte(apdu, HEADER_OFFSET.P1);
   const p2 = readByte(apdu, HEADER_OFFSET.P2);
   const header = `CLA=${formatByte(cla)} INS=${formatByte(ins)} P1=${formatByte(p1)} P2=${formatByte(p2)}`;
-  const entry: AllowedCommand | undefined =
-    cla === CLA
-      ? allowlist.find((allowed) => allowed.ins === ins && allowed.p1 === p1 && allowed.p2 === p2)
-      : undefined;
-  if (entry === undefined) {
+  const entries: readonly AllowedCommand[] =
+    cla === CLA ? allowlist.filter((allowed) => allowed.ins === ins && allowed.p1 === p1 && allowed.p2 === p2) : [];
+  if (entries.length === 0) {
     throw new Error(APDU_MESSAGES.notAllowed(header));
   }
-  if (entry.data !== undefined && !hasExactData(apdu, entry.data)) {
+  if (entries.every((entry) => entry.data !== undefined && !hasExactData(apdu, entry.data))) {
     throw new Error(APDU_MESSAGES.dataNotAllowed(header));
   }
 }

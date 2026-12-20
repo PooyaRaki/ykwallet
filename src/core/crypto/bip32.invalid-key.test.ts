@@ -4,7 +4,7 @@ import { derivePrivateKey } from '#src/core/crypto/bip32.ts';
 import { fakeBytes, fakeScalar } from '#src/testing/faker.ts';
 import type { HmacSha512 } from '#src/core/crypto/crypto.types.ts';
 import { areAllZeroed, withAllocations } from '#src/testing/prompt-run.ts';
-import { SECP256K1_N, DERIVATION_PATH } from '#src/core/crypto/crypto.constants.ts';
+import { SECP256K1_N, ETHEREUM_DERIVATION_PATH } from '#src/core/crypto/crypto.constants.ts';
 
 const INVALID_KEY = 'The derived key is not a valid secp256k1 key; run setup again';
 
@@ -48,7 +48,7 @@ function scriptedHmac(digests: readonly Buffer[]): HmacSha512 {
  */
 function derivationError(digests: readonly Buffer[]): Error {
   try {
-    derivePrivateKey(fakeBytes(64), DERIVATION_PATH, scriptedHmac(digests));
+    derivePrivateKey(fakeBytes(64), ETHEREUM_DERIVATION_PATH, scriptedHmac(digests));
   } catch (error) {
     return asError(error);
   }

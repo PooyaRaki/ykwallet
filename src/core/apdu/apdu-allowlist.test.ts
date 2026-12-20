@@ -4,7 +4,7 @@ import { hexBytes } from '#src/testing/hex-bytes.ts';
 import { expect, describe, test as it } from 'vitest';
 import type { AllowedCommand } from '#src/core/apdu/apdu.types.ts';
 import { assertAllowedApdu } from '#src/core/apdu/apdu-allowlist.ts';
-import { READ_COMMANDS, SIGN_COMMANDS, SETUP_COMMANDS } from '#src/core/apdu/apdu.constants.ts';
+import { READ_COMMANDS, SIGN_COMMANDS, SETUP_COMMANDS, BITCOIN_SIGN_COMMANDS } from '#src/core/apdu/apdu.constants.ts';
 
 describe('assertAllowedApdu', () => {
   it('accepts an allowed header with any body', () => {
@@ -69,9 +69,10 @@ function hasTriple(list: readonly AllowedCommand[], entry: AllowedCommand): bool
 
 describe('per-session allowlists', () => {
   it.each(READ_COMMANDS.map((entry) => [`INS=${entry.ins} P2=${entry.p2}`, entry] as const))(
-    'READ command %s is in the sign and setup lists',
+    'READ command %s is in the sign, bitcoin sign and setup lists',
     (_name, entry) => {
       expect(SIGN_COMMANDS).toContain(entry);
+      expect(BITCOIN_SIGN_COMMANDS).toContain(entry);
       expect(SETUP_COMMANDS).toContain(entry);
     },
   );
@@ -102,21 +103,78 @@ describe('per-session allowlists', () => {
   ])('sign refuses %s', (_name, header) => {
     expect(() => assertAllowedApdu(hexBytes(header), SIGN_COMMANDS)).toThrow('APDU not allowed');
   });
+});
 
+describe('per-session allowlists for key generation', () => {
   it('setup allows GENERATE for the signature key', () => {
     expect(() => assertAllowedApdu(hexBytes('00 47 80 00 02 B6 00 00'), SETUP_COMMANDS)).not.toThrow();
   });
 
-  it.each([
-    ['decryption', 'B8 00'],
-    ['authentication', 'A4 00'],
-  ])('setup refuses GENERATE for the %s key', (_name, crt) => {
-    expect(() => assertAllowedApdu(hexBytes(`00 47 80 00 02 ${crt} 00`), SETUP_COMMANDS)).toThrow(
+  it('setup allows GENERATE for the authentication key', () => {
+    expect(() => assertAllowedApdu(hexBytes('00 47 80 00 02 A4 00 00'), SETUP_COMMANDS)).not.toThrow();
+  });
+
+  it('setup refuses GENERATE for the decryption key', () => {
+    expect(() => assertAllowedApdu(hexBytes('00 47 80 00 02 B8 00 00'), SETUP_COMMANDS)).toThrow(
       'command data not allowed',
     );
   });
 
+  it.each([
+    ['attributes', 'C3'],
+    ['fingerprint', 'C9'],
+    ['generation time', 'D0'],
+    ['touch policy', 'D8'],
+  ])('setup allows PUT DATA of the authentication key %s', (_name, tag) => {
+    expect(() => assertAllowedApdu(hexBytes(`00 DA 00 ${tag} 01 00`), SETUP_COMMANDS)).not.toThrow();
+  });
+
   it('sign refuses GENERATE', () => {
     expect(() => assertAllowedApdu(hexBytes('00 47 80 00 02 B6 00 00'), SIGN_COMMANDS)).toThrow('APDU not allowed');
+  });
+});
+
+describe('bitcoin sign allowlist', () => {
+  it.each([
+    ['VERIFY PW1 in mode 82', '00 20 00 82'],
+    ['INTERNAL AUTHENTICATE', '00 88 00 00'],
+    ['GET DATA of the authentication touch policy', '00 CA 00 D8 00'],
+    ['READ PUBLIC KEY of the authentication key', '00 47 81 00 02 A4 00 00'],
+  ])('allows %s', (_name, apdu) => {
+    expect(() => assertAllowedApdu(hexBytes(apdu), BITCOIN_SIGN_COMMANDS)).not.toThrow();
+  });
+
+  it.each([
+    ['PSO:CDS', '00 2A 9E 9A'],
+    ['VERIFY PW1 for signing (81)', '00 20 00 81'],
+    ['VERIFY PW3', '00 20 00 83'],
+    ['PUT DATA', '00 DA 00 D8'],
+    ['GENERATE', '00 47 80 00'],
+  ])('refuses %s', (_name, header) => {
+    expect(() => assertAllowedApdu(hexBytes(header), BITCOIN_SIGN_COMMANDS)).toThrow('APDU not allowed');
+  });
+
+  it('the read list allows the authentication public key read and refuses its generation', () => {
+    expect(() => assertAllowedApdu(hexBytes('00 47 81 00 02 A4 00 00'), READ_COMMANDS)).not.toThrow();
+    expect(() => assertAllowedApdu(hexBytes('00 47 80 00 02 A4 00 00'), READ_COMMANDS)).toThrow('APDU not allowed');
+  });
+
+  it.each(
+    SETUP_COMMANDS.filter((entry) => !hasTriple(READ_COMMANDS, entry)).map(
+      (entry) => [`INS=${entry.ins} P1=${entry.p1} P2=${entry.p2}`, entry] as const,
+    ),
+  )('bitcoin sign refuses the setup-only command %s', (_name, entry) => {
+    expect(() => assertAllowedApdu(apduFor(entry), BITCOIN_SIGN_COMMANDS)).toThrow('APDU not allowed');
+  });
+
+  it.each([
+    ['VERIFY PW1 in mode 82', '00 20 00 82'],
+    ['INTERNAL AUTHENTICATE', '00 88 00 00'],
+  ])('setup refuses %s: it cannot sign with the bitcoin key', (_name, header) => {
+    expect(() => assertAllowedApdu(hexBytes(header), SETUP_COMMANDS)).toThrow('APDU not allowed');
+  });
+
+  it('sign refuses INTERNAL AUTHENTICATE', () => {
+    expect(() => assertAllowedApdu(hexBytes('00 88 00 00'), SIGN_COMMANDS)).toThrow('APDU not allowed');
   });
 });

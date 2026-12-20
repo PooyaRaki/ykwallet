@@ -177,6 +177,7 @@
     {
       "includes": [
         "src/core/crypto/bip32.test.ts",
+        "src/core/crypto/bitcoin-address.test.ts",
         "src/core/crypto/seed.test.ts",
         "src/core/openpgp/fingerprint.test.ts",
         "src/core/openpgp/openpgp-admin-commands.test.ts",

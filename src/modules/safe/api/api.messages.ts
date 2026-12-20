@@ -2,8 +2,6 @@ import { localize } from '#src/shared/i18n/localize.ts';
 
 /** The English text of the Safe services: the reference every other locale follows. */
 const EN = {
-  /** The service could not be reached; the URL and the reason follow. */
-  unreachable: (url: string, reason: string): string => `Could not reach ${url}: ${reason}`,
   /** The service answered with an error status; the URL, the status and the service's own message (maybe empty). */
   refused: (url: string, status: number, detail: string): string => {
     const reason = detail === '' ? '' : `: ${detail}`;
@@ -11,8 +9,6 @@ const EN = {
   },
   /** Added to {@link EN.refused} when the status says the API key is missing or wrong. */
   apiKeyHint: ' (check the API key)',
-  /** The answer is larger than accepted; the URL follows. */
-  responseTooLarge: (url: string): string => `${url} sent an answer larger than 2 MiB`,
   /** The answer is not JSON; the URL follows. */
   responseNotJson: (url: string): string => `${url} did not answer with JSON`,
   /** No Transaction Service is configured for the chain; its id follows. */

@@ -16,11 +16,11 @@ import { SIGN_MESSAGES } from '#src/modules/safe/sign/sign.messages.ts';
 import { runSignCommand } from '#src/modules/safe/sign/sign.command.ts';
 import { YUBIKEY_MESSAGES } from '#src/core/yubikey/yubikey.messages.ts';
 import { createYubiKeyModule } from '#src/core/yubikey/yubikey.module.ts';
-import { timing, CODE_POINT as CP } from '#src/testing/testing.constants.ts';
 import type { Run, FakeCard, SafeTxFixture } from '#src/testing/testing.types.ts';
 import { errorLine, maskedPrompt, visiblePrompt } from '#src/testing/screen-text.ts';
 import { runSign, signerOf, areAllResetAndReleased } from '#src/testing/sign-run.ts';
 import { parseSigningRequest } from '#src/modules/safe/sign/safe/safe-transaction.ts';
+import { timing, CODE_POINT as CP, DISCOVERY_HEADERS } from '#src/testing/testing.constants.ts';
 import {
   fakePin,
   fakeBytes,
@@ -93,8 +93,7 @@ describe('runSignCommand', () => {
     expect(run.exitCode).toBe(0);
     expect(await signerOfHash(run.stdout)).toBe(card.address);
     expect(card.verifiedPins).toStrictEqual([derivePinVerifier(Buffer.from(pin), card.kdf)]);
-    const discovery = ['00A40400', '00CA004F', '00F10000', '00CA00D6', '00CA00C4', '00CA00F9', '00CA006E', '00478100'];
-    expect(card.headers).toStrictEqual([...discovery, ...discovery, '00200081', '002A9E9A']);
+    expect(card.headers).toStrictEqual([...DISCOVERY_HEADERS, ...DISCOVERY_HEADERS, '00200081', '002A9E9A']);
   });
 
   it('asks to use the key, shows the transaction, asks for "sign" before the PIN, and never shows the PIN', async () => {

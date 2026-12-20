@@ -51,13 +51,13 @@ export function extractEcPoint(response: Buffer): Buffer {
 }
 
 /**
- * Reads the signature key's public key out of a READ PUBLIC KEY or GENERATE response.
+ * Reads a slot's public key out of a READ PUBLIC KEY or GENERATE response.
  *
  * @param {Buffer} response - The response data, without the status word.
  *
  * @returns {Buffer} The uncompressed secp256k1 point (`04 ‖ x ‖ y`).
  * @throws {Error} If the response holds no EC point, or it is not a 65-byte uncompressed point on secp256k1.
  */
-export function parseSignaturePublicKey(response: Buffer): Buffer {
+export function parsePublicKey(response: Buffer): Buffer {
   return parseWith(ecPointSchema, extractEcPoint(response), OPENPGP_MESSAGES.command.publicKeyFromCard);
 }

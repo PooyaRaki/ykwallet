@@ -29,6 +29,7 @@ describe('askSettings', () => {
     const info = fakeCardInfo({
       kdf: fakeKdfOn(),
       signatureTouchPolicy: 'fixed',
+      authenticationTouchPolicy: 'fixed',
       pinValidForMultipleSignatures: false,
     });
     const result = await runPrompt([], (io) => askSettings(info, io));
@@ -50,6 +51,14 @@ describe('askSettings', () => {
     const info = fakeCardInfo({ signatureTouchPolicy: touch });
     const result = await runPrompt(['n\r'], (io) => askSettings(info, io));
     expect(successOf(result).setTouchFixed).toBe(true);
+  });
+
+  it('sets touch fixed when only the auth slot is not fixed', async () => {
+    const touch = faker.helpers.arrayElement<TouchPolicy>(['off', 'on', 'cached', 'cached-fixed', 'unknown']);
+    const info = fakeCardInfo({ signatureTouchPolicy: 'fixed', authenticationTouchPolicy: touch });
+    const result = await runPrompt(['n\r'], (io) => askSettings(info, io));
+    expect(successOf(result).setTouchFixed).toBe(true);
+    expect(result.screen).toContain(`${EMOJI.success} ${SETUP_MESSAGES.touchWillBeFixed}\n`);
   });
 
   it('cancels on Ctrl+C', async () => {

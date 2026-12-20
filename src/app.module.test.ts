@@ -9,6 +9,8 @@ import { fakeConfig } from '#src/testing/fake-config.ts';
 import { FakeSignals } from '#src/testing/fake-signals.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import { formatVersion } from '#src/shared/version/version.ts';
+import { BTC_MESSAGES } from '#src/modules/btc/btc.messages.ts';
+import { fakeP2wpkhAddress } from '#src/testing/faker-bitcoin.ts';
 import { HELP_MESSAGES } from '#src/modules/help/help.messages.ts';
 import { MODE_MESSAGES } from '#src/modules/mode/mode.messages.ts';
 import { SAFE_MESSAGES } from '#src/modules/safe/safe.messages.ts';
@@ -18,9 +20,12 @@ import { SETUP_MESSAGES } from '#src/modules/setup/setup.messages.ts';
 import { PUSH_MESSAGES } from '#src/modules/safe/push/push.messages.ts';
 import { SIGN_MESSAGES } from '#src/modules/safe/sign/sign.messages.ts';
 import { SAFE_API_MESSAGES } from '#src/modules/safe/api/api.messages.ts';
+import { BTC_SEND_MESSAGES } from '#src/modules/btc/send/send.messages.ts';
 import { FETCH_MESSAGES } from '#src/modules/safe/fetch/fetch.messages.ts';
 import { ADDRESS_MESSAGES } from '#src/modules/address/address.messages.ts';
 import { VERSION_MESSAGES } from '#src/modules/version/version.messages.ts';
+import { BTC_ADDRESS_MESSAGES } from '#src/modules/btc/address/address.messages.ts';
+import { BTC_BALANCE_MESSAGES } from '#src/modules/btc/balance/balance.messages.ts';
 import {
   fakeFlag,
   fakeHash,
@@ -72,6 +77,7 @@ describe('createAppModule', () => {
       { name: 'mode', summary: MODE_MESSAGES.summary },
       { name: 'address', summary: ADDRESS_MESSAGES.summary },
       { name: 'safe', summary: SAFE_MESSAGES.summary },
+      { name: 'btc', summary: BTC_MESSAGES.summary },
     ];
     const options = [
       { names: ['-h', '--help'], summary: HELP_MESSAGES.summary },
@@ -92,6 +98,18 @@ describe('createAppModule', () => {
     expect(runtime.stdout.text).toBe(`${HELP_MESSAGES.overview(['safe'], commands, options)}\n`);
   });
 
+  it.each([[['btc']], [['btc', '--help']]])('shows the btc overview for %j, listing its commands', async (args) => {
+    const runtime = fakeRuntime();
+    expect(await createAppModule(runtime).run(args)).toBe(0);
+    const commands = [
+      { name: 'address', summary: BTC_ADDRESS_MESSAGES.summary },
+      { name: 'balance', summary: BTC_BALANCE_MESSAGES.summary },
+      { name: 'send', summary: BTC_SEND_MESSAGES.summary },
+    ];
+    const options = [{ names: ['-h', '--help'], summary: HELP_MESSAGES.summary }];
+    expect(runtime.stdout.text).toBe(`${HELP_MESSAGES.overview(['btc'], commands, options)}\n`);
+  });
+
   it('prints the version for -V', async () => {
     const runtime = fakeRuntime();
     expect(await createAppModule(runtime).run(['-V'])).toBe(0);
@@ -105,6 +123,7 @@ describe('createAppModule routing', () => {
     [['safe', 'fetch', 'extra'], FETCH_MESSAGES.noChainId(FETCH_MESSAGES.usage)],
     [['safe', 'push', 'extra'], PUSH_MESSAGES.twoArguments(PUSH_MESSAGES.usage)],
     [['address', 'extra'], ADDRESS_MESSAGES.noArguments(ADDRESS_MESSAGES.usage)],
+    [['btc', 'address', 'extra'], BTC_ADDRESS_MESSAGES.noArguments(BTC_ADDRESS_MESSAGES.usage)],
   ])(
     'routes %j to its module, which refuses a wrong argument before any card or service is touched',
     async (args, message) => {
@@ -122,6 +141,7 @@ describe('createAppModule routing', () => {
     [['version'], ROUTER_MESSAGES.unknownCommand('version', [])],
     [['safe', 'help'], ROUTER_MESSAGES.unknownCommand('help', ['safe'])],
     [['safe', '-V'], ROUTER_MESSAGES.unknownOption('-V', ['safe'])],
+    [['btc', 'receive'], ROUTER_MESSAGES.unknownCommand('receive', ['btc'])],
   ])('refuses %j at its level', async (args, message) => {
     const runtime = fakeRuntime();
     expect(await createAppModule(runtime).run(args)).toBe(1);
@@ -134,6 +154,8 @@ describe('createAppModule mode', () => {
   it.each([
     [['safe', 'fetch', fakeHash(), '--chain-id', String(fakeChainId())], CLI_MESSAGES.onlineOnly(['safe', 'fetch'])],
     [['safe', 'push', fakeHash(), fakeOwnerSignature()], CLI_MESSAGES.onlineOnly(['safe', 'push'])],
+    [['btc', 'balance'], CLI_MESSAGES.onlineOnly(['btc', 'balance'])],
+    [['btc', 'send', fakeP2wpkhAddress('mainnet'), 'max'], CLI_MESSAGES.onlineOnly(['btc', 'send'])],
   ])('refuses %j offline before anything is sent', async (args, message) => {
     const runtime = fakeRuntime();
     expect(await createAppModule(runtime).run(args)).toBe(1);

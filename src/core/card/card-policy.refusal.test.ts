@@ -8,6 +8,7 @@ const compliant: CardInfo = {
   serial: fakeSerial(),
   firmwareVersion: { major: 5, minor: 7, patch: 2 },
   signatureTouchPolicy: 'fixed',
+  authenticationTouchPolicy: 'fixed',
   pinValidForMultipleSignatures: false,
   adminPinTriesLeft: 3,
   pinTriesLeft: 3,

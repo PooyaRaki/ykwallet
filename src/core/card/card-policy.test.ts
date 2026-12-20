@@ -1,12 +1,19 @@
 import { expect, describe, test as it } from 'vitest';
 import type { CardInfo } from '#src/core/card/card.types.ts';
 import { fakeBytes, fakeSerial } from '#src/testing/faker.ts';
-import { firmwareViolation, settingViolations, evaluateCardPolicy } from '#src/core/card/card-policy.ts';
+import { CARD_MESSAGES } from '#src/core/card/card.messages.ts';
+import {
+  firmwareViolation,
+  settingViolations,
+  evaluateCardPolicy,
+  bitcoinPolicyRefusal,
+} from '#src/core/card/card-policy.ts';
 
 const secure: CardInfo = {
   serial: fakeSerial(),
   firmwareVersion: { major: 5, minor: 7, patch: 0 },
   signatureTouchPolicy: 'fixed',
+  authenticationTouchPolicy: 'fixed',
   pinValidForMultipleSignatures: false,
   adminPinTriesLeft: 3,
   pinTriesLeft: 3,
@@ -92,5 +99,37 @@ describe('firmwareViolation and settingViolations', () => {
     const touchOff: CardInfo = { ...secure, signatureTouchPolicy: 'off' };
     expect(firmwareViolation(touchOff)).toBeUndefined();
     expect(settingViolations(touchOff)).toHaveLength(1);
+  });
+});
+
+describe('bitcoinPolicyRefusal', () => {
+  it.each(['on', 'fixed'] as const)('accepts an authentication touch policy of %s', (policy) => {
+    expect(bitcoinPolicyRefusal({ ...secure, authenticationTouchPolicy: policy }, 'refuse')).toBeUndefined();
+  });
+
+  it.each(['off', 'cached', 'cached-fixed', 'unknown'] as const)(
+    'refuses an authentication touch policy of %s',
+    (policy) => {
+      expect(bitcoinPolicyRefusal({ ...secure, authenticationTouchPolicy: policy }, 'refuse')).toBe(
+        CARD_MESSAGES.policyRefused(CARD_MESSAGES.authenticationTouchPolicy(policy)),
+      );
+    },
+  );
+
+  it('joins the authentication touch into the same line as the other gaps', () => {
+    const refusal = bitcoinPolicyRefusal(
+      { ...secure, authenticationTouchPolicy: 'off', kdf: { kind: 'none' } },
+      'refuse',
+    );
+
+    expect(refusal).toBe(
+      CARD_MESSAGES.policyRefused(`${CARD_MESSAGES.kdfOff}; ${CARD_MESSAGES.authenticationTouchPolicy('off')}`),
+    );
+  });
+
+  it('still refuses a blocked PIN first', () => {
+    expect(bitcoinPolicyRefusal({ ...secure, pinTriesLeft: 0, authenticationTouchPolicy: 'off' }, 'refuse')).toBe(
+      CARD_MESSAGES.pinBlocked,
+    );
   });
 });

@@ -9,8 +9,16 @@ import { SETUP_WRITE_HEADER } from '#src/testing/testing.constants.ts';
 import { MAX_KEY_WRITE_ATTEMPTS } from '#src/modules/setup/setup.constants.ts';
 import { signalHoldLog, recordingHooks } from '#src/testing/recording-hooks.ts';
 
-const { VERIFY_PW3, PUT_ATTRIBUTES, GENERATE, PUT_FINGERPRINT, PUT_GENERATION_TIME }: typeof SETUP_WRITE_HEADER =
-  SETUP_WRITE_HEADER;
+const {
+  GENERATE,
+  VERIFY_PW3,
+  PUT_ATTRIBUTES,
+  PUT_FINGERPRINT,
+  PUT_AUTH_ATTRIBUTES,
+  PUT_GENERATION_TIME,
+  PUT_AUTH_FINGERPRINT,
+  PUT_AUTH_GENERATION_TIME,
+}: typeof SETUP_WRITE_HEADER = SETUP_WRITE_HEADER;
 
 /**
  * A plan for a card without KDF that generates the key on the card and switches nothing on.
@@ -24,23 +32,44 @@ function cardPlan(adminPin: Buffer): SetupPlan {
 }
 
 describe('writeSetup with a key generated on the card', () => {
-  it('generates the key, returns its public key and writes its fingerprint', async () => {
+  it('generates both keys on the card, after both attributes', async () => {
     const card = fakeSetupCard();
     const plan = cardPlan(card.adminPin);
     const hooks = recordingHooks();
     const outcome = await writeSetup(card.transmit, plan, hooks);
-    expect(card.headers).toStrictEqual([VERIFY_PW3, PUT_ATTRIBUTES, GENERATE, PUT_FINGERPRINT, PUT_GENERATION_TIME]);
-    expect(outcome).toStrictEqual({ publicKey: card.state.publicKey ?? Buffer.alloc(0), failedStep: undefined });
-    expect(card.state.fingerprint).toStrictEqual(computeFingerprint(outcome.publicKey, plan.createdAt));
+    expect(card.headers).toStrictEqual([
+      VERIFY_PW3,
+      PUT_ATTRIBUTES,
+      PUT_AUTH_ATTRIBUTES,
+      GENERATE,
+      GENERATE,
+      PUT_FINGERPRINT,
+      PUT_GENERATION_TIME,
+      PUT_AUTH_FINGERPRINT,
+      PUT_AUTH_GENERATION_TIME,
+    ]);
     expect(hooks.lines).toContain(SETUP_MESSAGES.writeStep.keyGeneration.progress);
     expect(hooks.lines).not.toContain(SETUP_MESSAGES.writeStep.keyImport.progress);
+    expect(outcome.failedStep).toBeUndefined();
+  });
+
+  it('returns two different generated keys and writes their fingerprints', async () => {
+    const card = fakeSetupCard();
+    const plan = cardPlan(card.adminPin);
+    const outcome = await writeSetup(card.transmit, plan, recordingHooks());
+    const signature = card.state.publicKey ?? Buffer.alloc(0);
+    const authentication = card.state.authPublicKey ?? Buffer.alloc(0);
+    expect(signature.equals(authentication)).toBe(false);
+    expect(outcome.publicKeys).toStrictEqual({ signature, authentication });
+    expect(card.state.fingerprint).toStrictEqual(computeFingerprint(signature, plan.createdAt));
+    expect(card.state.authFingerprint).toStrictEqual(computeFingerprint(authentication, plan.createdAt));
   });
 
   it('tries a failed generation again, without asking', async () => {
     const card = fakeSetupCard({ failOn: GENERATE, failTimes: 1 });
     const hooks = recordingHooks();
     const outcome = await writeSetup(card.transmit, cardPlan(card.adminPin), hooks);
-    expect(outcome.publicKey).toStrictEqual(card.state.publicKey ?? Buffer.alloc(0));
+    expect(outcome.publicKeys.signature).toStrictEqual(card.state.publicKey ?? Buffer.alloc(0));
     expect(hooks.lines.filter((line) => line === SETUP_MESSAGES.writeStep.keyGeneration.progress)).toHaveLength(2);
   });
 
@@ -52,12 +81,21 @@ describe('writeSetup with a key generated on the card', () => {
     expect(card.headers.at(-1)).toBe(GENERATE);
     expect(card.state.publicKey).toBeUndefined();
   });
+});
 
+describe('writeSetup with a key generated on the card, around the generation', () => {
   it('holds signals back from PUT C1 to the end of the generation', async () => {
     const card = fakeSetupCard();
     const { hooks, transmit, events } = signalHoldLog(card.transmit);
     await writeSetup(transmit, cardPlan(card.adminPin), hooks);
-    expect(events.slice(1, 5)).toStrictEqual(['signals held', PUT_ATTRIBUTES, GENERATE, 'signals handled']);
+    expect(events.slice(1, 7)).toStrictEqual([
+      'signals held',
+      PUT_ATTRIBUTES,
+      PUT_AUTH_ATTRIBUTES,
+      GENERATE,
+      GENERATE,
+      'signals handled',
+    ]);
   });
 
   it('refuses a creation time that does not fit in 32 bits before writing anything', async () => {

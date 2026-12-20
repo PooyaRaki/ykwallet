@@ -5,6 +5,7 @@ import { createAppRoutes } from '#src/app.route.ts';
 import type { CliModule } from '#src/cli/cli.types.ts';
 import { createCliModule } from '#src/cli/cli.module.ts';
 import type { Route } from '#src/core/router/router.types.ts';
+import { createBtcModule } from '#src/modules/btc/btc.module.ts';
 import { createPcscModule } from '#src/core/pcsc/pcsc.module.ts';
 import { createHelpModule } from '#src/modules/help/help.module.ts';
 import { createModeModule } from '#src/modules/mode/mode.module.ts';
@@ -34,10 +35,11 @@ export function createAppModule(runtime: AppRuntime): CliModule {
   // Help describes the tree it belongs to, so it reads the routes when it runs, once they exist.
   const help = createHelpModule({ stdout, stderr, routes: (): readonly Route[] => routes });
   const routes = createAppRoutes({
-    setup: createSetupModule({ ...io, yubiKey, random, now }),
+    setup: createSetupModule({ ...io, yubiKey, config, random, now }),
     mode: createModeModule({ stdout, stderr, config }),
     address: createAddressModule({ ...io, yubiKey, random }),
     safe: createSafeModule({ ...io, yubiKey, config, http }),
+    btc: createBtcModule({ ...io, yubiKey, config, http, random }),
     help,
     version: createVersionModule({ stdout, stderr, packageJson: runtime.packageJson }),
   });

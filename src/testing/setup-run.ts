@@ -3,13 +3,18 @@ import { fakePcsc } from '#src/testing/sign-run.ts';
 import { addressOf } from '#src/testing/address-of.ts';
 import { FakeOutput } from '#src/testing/fake-output.ts';
 import { FakeReader } from '#src/testing/fake-reader.ts';
+import { fakeConfig } from '#src/testing/fake-config.ts';
 import { FakeSignals } from '#src/testing/fake-signals.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import { fakeSetupCard } from '#src/testing/fake-setup-card.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
+import { p2wpkhAddress } from '#src/core/crypto/bitcoin-address.ts';
 import { CLEAR_SCREEN } from '#src/modules/setup/setup.constants.ts';
+import { createConfigModule } from '#src/core/config/config.module.ts';
 import { createSetupModule } from '#src/modules/setup/setup.module.ts';
 import { createYubiKeyModule } from '#src/core/yubikey/yubikey.module.ts';
+import type { BitcoinNetwork } from '#src/shared/bitcoin/bitcoin.types.ts';
+import { BITCOIN_NETWORK } from '#src/shared/bitcoin/bitcoin.constants.ts';
 import { timing, SETUP_READ_HEADERS } from '#src/testing/testing.constants.ts';
 import { fakeBytes, fakeNewPin, fakePassphrase, fakeReaderName } from '#src/testing/faker.ts';
 import type {
@@ -51,6 +56,7 @@ export async function runSetup(
   fakes: RandomRunFakes = {},
 ): Promise<Run> {
   const { signals = new FakeSignals(), terminal = new FakeTerminal(), random = fakeBytes } = fakes;
+  const { sources } = fakeConfig(fakes.config);
   for (const keys of typed) {
     terminal.willType(keys);
   }
@@ -64,6 +70,7 @@ export async function runSetup(
     signals,
     random,
     now: () => now,
+    config: createConfigModule(sources),
     yubiKey: createYubiKeyModule({ createPcscContext: factory, timing }),
   }).run(args);
   return { exitCode, stdout: stdout.text, stderr: terminal.screen.text, terminal, contexts, signals };
@@ -183,6 +190,19 @@ export function cardInReader(options: FakeSetupCardOptions = {}): SetupCardInRea
  */
 export function slotAddress(card: FakeSetupCard): string {
   return card.state.publicKey === undefined ? '' : addressOf(card.state.publicKey);
+}
+
+/**
+ * Gives what setup prints on stdout for the keys now on the card: the Ethereum address, then the Bitcoin address.
+ *
+ * @param {FakeSetupCard} card - The fake card after the run, both slots filled.
+ * @param {BitcoinNetwork} [network] - The network of the Bitcoin address; mainnet by default.
+ *
+ * @returns {string} Two lines, each ending with a newline.
+ */
+export function setupOutput(card: FakeSetupCard, network?: BitcoinNetwork): string {
+  const bitcoin = card.state.authPublicKey ?? Buffer.alloc(0);
+  return `${slotAddress(card)}\n${p2wpkhAddress(bitcoin, network ?? BITCOIN_NETWORK.MAINNET)}\n`;
 }
 
 /**
