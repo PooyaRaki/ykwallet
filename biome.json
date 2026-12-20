@@ -225,6 +225,16 @@
       }
     },
     {
+      "includes": ["src/core/terminal/signal-guard.ts"],
+      "linter": {
+        "rules": {
+          "nursery": {
+            "useAwaitInsteadOfThen": "off"
+          }
+        }
+      }
+    },
+    {
       "includes": ["src/core/yubikey/yubikey-discovery.probe.test.ts"],
       "linter": {
         "rules": {

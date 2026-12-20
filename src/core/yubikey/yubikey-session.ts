@@ -19,6 +19,22 @@ import type {
 } from '#src/core/yubikey/yubikey.types.ts';
 
 /**
+ * Disconnects from the card, then releases the PC/SC context, also when disconnecting fails.
+ *
+ * @param {PcscReader} reader - The reader holding the card.
+ * @param {PcscContext} pcsc - The PC/SC context to release.
+ *
+ * @throws {Error} If disconnecting fails.
+ */
+async function disconnect(reader: PcscReader, pcsc: PcscContext): Promise<void> {
+  try {
+    await reader.disconnect();
+  } finally {
+    pcsc.close();
+  }
+}
+
+/**
  * Connects to the card in a reader found with a card.
  *
  * @param {PcscReader} reader - The reader holding the card.
@@ -38,7 +54,7 @@ async function openConnection(
   return {
     transmit: createTransmit(reader, allowlist),
     close: (): Promise<void> => {
-      closing ??= reader.disconnect().finally(() => pcsc.close());
+      closing ??= disconnect(reader, pcsc);
       return closing;
     },
   };
@@ -59,7 +75,11 @@ async function runThenClose<T>(connection: YubiKeyConnection, work: SessionWork<
   try {
     result = await work(connection.transmit);
   } catch (error) {
-    await connection.close().catch(() => undefined);
+    try {
+      await connection.close();
+    } catch {
+      // The error of `work` is the one to report; a failed close after it adds nothing.
+    }
     throw error;
   }
   await connection.close();

@@ -5,6 +5,7 @@ import { vi, expect, describe, test as it } from 'vitest';
 import { answering } from '#src/testing/fake-transmits.ts';
 import { derivePinVerifier } from '#src/core/openpgp/kdf.ts';
 import { fakeSetupCard } from '#src/testing/fake-setup-card.ts';
+import { resultOrError } from '#src/testing/result-or-error.ts';
 import { ApduStatusError } from '#src/core/apdu/apdu-response.ts';
 import { SealedSecret } from '#src/shared/secrets/sealed-secret.ts';
 import type { KdfParameters } from '#src/core/openpgp/openpgp.types.ts';
@@ -66,7 +67,7 @@ describe('verifyAdminPin', () => {
   it('reports the tries left and never the PIN', async () => {
     const { transmit } = answering('63 C2');
     const pin = fakeBytes(8);
-    const error = await verifyAdminPin(transmit, pin, none).catch((error_: unknown) => error_);
+    const error = await resultOrError(verifyAdminPin(transmit, pin, none));
     expect(String(error)).toContain('2 tries');
     expect(String(error)).not.toContain(pin.toString('hex'));
   });
@@ -166,7 +167,7 @@ describe('generateKey', () => {
 
   it('is refused before the admin PIN is verified', async () => {
     const card = fakeSetupCard();
-    const error = await generateKey(card.transmit, 'signature').catch((error_: unknown) => error_);
+    const error = await resultOrError(generateKey(card.transmit, 'signature'));
     expect(error).toBeInstanceOf(ApduStatusError);
     expect(error).toHaveProperty('statusWord', 0x69_82);
   });

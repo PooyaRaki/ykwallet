@@ -3,6 +3,7 @@ import { fakePin } from '#src/testing/faker.ts';
 import { asError } from '#src/testing/as-error.ts';
 import { expect, describe, test as it } from 'vitest';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
+import { resultOrError } from '#src/testing/result-or-error.ts';
 import { RawTerminal } from '#src/core/terminal/raw-terminal.ts';
 import { maskedPrompt, visiblePrompt } from '#src/testing/screen-text.ts';
 import { EntryRefusedError } from '#src/core/terminal/entry-refused-error.ts';
@@ -120,7 +121,7 @@ describe('readMaskedInput limits', () => {
     ['Ctrl+D', '\u0004'],
   ])('cancels on %s', async (_name, key) => {
     const { terminal, result } = typeMasked(`12${key}`);
-    const error = await result.catch((error_: unknown) => error_);
+    const error = await resultOrError(result);
     expect(error).toBeInstanceOf(InputCancelledError);
     expect(asError(error).message).toBe('PIN entry cancelled');
     expect(terminal.screen.text).toBe(`${maskedPrompt(masked.prompt)}\n`);
@@ -134,7 +135,7 @@ describe('readMaskedInput limits', () => {
     ['Ctrl+U', '\u0015'],
   ])('refuses %s, so a stray key never reaches the card as part of the PIN', async (_name, key) => {
     const { terminal, result } = typeMasked(`12${key}34\r`);
-    const error = await result.catch((error_: unknown) => error_);
+    const error = await resultOrError(result);
     expect(error).toBeInstanceOf(EntryRefusedError);
     expect(asError(error).message).toBe('PIN contains a control key (Tab, Esc, an arrow or a Ctrl key); type it again');
     expect(terminalState(terminal)).toStrictEqual(idle);
@@ -199,13 +200,13 @@ describe('readVisibleLine accepted answers', () => {
 
   it('cancels on Ctrl+C after masked characters', async () => {
     const { terminal, raw } = openTerminal('sign1\u0003');
-    const error = await readVisibleLine(raw, terminal.screen, signOnly).catch((error_: unknown) => error_);
+    const error = await resultOrError(readVisibleLine(raw, terminal.screen, signOnly));
     expect(error).toBeInstanceOf(InputCancelledError);
   });
 
   it('cancels on Ctrl+C', async () => {
     const { terminal, raw } = openTerminal('1\u0003');
-    const error = await readVisibleLine(raw, terminal.screen, visible).catch((error_: unknown) => error_);
+    const error = await resultOrError(readVisibleLine(raw, terminal.screen, visible));
     expect(error).toBeInstanceOf(InputCancelledError);
     expect(asError(error).message).toBe('Choice entry cancelled');
   });

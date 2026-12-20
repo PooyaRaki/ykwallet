@@ -2,6 +2,7 @@ import { hexBytes } from '#src/testing/hex-bytes.ts';
 import { expect, describe, test as it } from 'vitest';
 import { answering } from '#src/testing/fake-transmits.ts';
 import { fakePin, fakeBytes } from '#src/testing/faker.ts';
+import { resultOrError } from '#src/testing/result-or-error.ts';
 import type { KdfParameters } from '#src/core/openpgp/openpgp.types.ts';
 import {
   getData,
@@ -96,7 +97,7 @@ describe('verifySigningPin', () => {
 
   it('never puts the PIN in the error message', async () => {
     const { transmit } = answering('63 C0');
-    const error = await verifySigningPin(transmit, pin, { kind: 'none' }).catch((error_: unknown) => error_);
+    const error = await resultOrError(verifySigningPin(transmit, pin, { kind: 'none' }));
     expect(String(error)).not.toContain(pin.toString('utf8'));
   });
 });

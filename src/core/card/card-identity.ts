@@ -146,11 +146,14 @@ export async function readBitcoinIdentity(transmit: Transmit): Promise<BitcoinKe
  */
 export async function readAuthenticationKey(transmit: Transmit): Promise<AuthenticationKey> {
   const applicationRelatedData = await getData(transmit, DATA_OBJECT_TAG.APPLICATION_RELATED);
-  const publicKey = await readSlotPublicKey(transmit, 'authentication', applicationRelatedData).catch(
-    (): 'unreadable' => 'unreadable',
-  );
+  let publicKey: Buffer | undefined;
+  try {
+    publicKey = await readSlotPublicKey(transmit, 'authentication', applicationRelatedData);
+  } catch {
+    return { kind: 'other' };
+  }
   if (publicKey === undefined) {
     return { kind: 'empty' };
   }
-  return publicKey !== 'unreadable' && isSecp256k1Point(publicKey) ? { kind: 'bitcoin', publicKey } : { kind: 'other' };
+  return isSecp256k1Point(publicKey) ? { kind: 'bitcoin', publicKey } : { kind: 'other' };
 }
