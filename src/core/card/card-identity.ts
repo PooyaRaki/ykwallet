@@ -18,22 +18,6 @@ import type {
 } from '#src/core/card/card.types.ts';
 
 /**
- * Tells whether a public key is a point of secp256k1.
- *
- * @param {Buffer} publicKey - The key as the card returned it.
- *
- * @returns {boolean} `true` for a secp256k1 point.
- */
-function isSecp256k1Point(publicKey: Buffer): boolean {
-  try {
-    compressPublicKey(publicKey);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-/**
  * Reads a slot's public key. The slot counts as empty only when no fingerprint was written AND the card refuses the
  * read with a status word: a key imported without a fingerprint is still a key.
  *
@@ -136,8 +120,8 @@ export async function readBitcoinIdentity(transmit: Transmit): Promise<BitcoinKe
 
 /**
  * Reads what the authentication slot holds, so setup can name it before replacing it: nothing, a Bitcoin key, or
- * another key (such as an SSH key). A key the card will not return as a secp256k1 point counts as another key, so it
- * is never replaced unannounced. Read-only; the OpenPGP application must be selected.
+ * another key (such as an SSH key). A key the card will not return as a secp256k1 point fails the read and counts as
+ * another key, so it is never replaced unannounced. Read-only; the OpenPGP application must be selected.
  *
  * @param {Transmit} transmit - Sends one raw APDU to the card.
  *
@@ -155,5 +139,5 @@ export async function readAuthenticationKey(transmit: Transmit): Promise<Authent
   if (publicKey === undefined) {
     return { kind: 'empty' };
   }
-  return isSecp256k1Point(publicKey) ? { kind: 'bitcoin', publicKey } : { kind: 'other' };
+  return { kind: 'bitcoin', publicKey };
 }
