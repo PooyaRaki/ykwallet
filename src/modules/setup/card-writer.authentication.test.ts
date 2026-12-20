@@ -2,6 +2,7 @@ import { hexBytes } from '#src/testing/hex-bytes.ts';
 import { expect, describe, test as it } from 'vitest';
 import { writeSetup } from '#src/modules/setup/card-writer.ts';
 import { fakeSetupCard } from '#src/testing/fake-setup-card.ts';
+import { resultOrError } from '#src/testing/result-or-error.ts';
 import { recordingHooks } from '#src/testing/recording-hooks.ts';
 import type { KeySource } from '#src/modules/setup/setup.types.ts';
 import { SETUP_MESSAGES } from '#src/modules/setup/setup.messages.ts';
@@ -75,7 +76,7 @@ describe('writeSetup with only the ethereum key written', () => {
   it('says the ethereum key may be on the card when every bitcoin import fails after it', async () => {
     const card = fakeSetupCard({ failOn: IMPORT, failAfter: 1 });
     const plan = fakeSetupPlan(card.adminPin);
-    const error = await writeSetup(card.transmit, plan, recordingHooks()).catch((error_: unknown) => error_);
+    const error = await resultOrError(writeSetup(card.transmit, plan, recordingHooks()));
     expect(error).toHaveProperty('message', SETUP_MESSAGES.keyPartlyWritten.seed);
     expect(card.state.publicKey).toStrictEqual(seedKeysOf(plan).ethereum.publicKey);
     expect(card.state.authPublicKey).toBeUndefined();
@@ -85,9 +86,7 @@ describe('writeSetup with only the ethereum key written', () => {
     const card = fakeSetupCard({ failOn: IMPORT, failAfter: 1 });
     const plan = fakeSetupPlan(card.adminPin);
     const keySource: KeySource = { origin: 'restore', keys: seedKeysOf(plan) };
-    const error = await writeSetup(card.transmit, { ...plan, keySource }, recordingHooks()).catch(
-      (error_: unknown) => error_,
-    );
+    const error = await resultOrError(writeSetup(card.transmit, { ...plan, keySource }, recordingHooks()));
     expect(error).toHaveProperty('message', SETUP_MESSAGES.keyPartlyWritten.restore);
   });
 });

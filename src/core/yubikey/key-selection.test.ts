@@ -6,6 +6,7 @@ import { char, escaped } from '#src/testing/unicode.ts';
 import { emojiTitle } from '#src/core/terminal/layout.ts';
 import { lowerCaseHex } from '#src/shared/encoding/hex.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
+import { resultOrError } from '#src/testing/result-or-error.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
 import { RawTerminal } from '#src/core/terminal/raw-terminal.ts';
 import { selectYubiKey } from '#src/core/yubikey/key-selection.ts';
@@ -66,9 +67,7 @@ async function select<K extends ChoosableYubiKey>(
     terminal.willType(typed);
   }
   const raw = RawTerminal.open(terminal, { onInterrupt: () => undefined, drainMs: 0 });
-  const outcome = await selectYubiKey(keys, signer, { terminal: raw, stderr: terminal.screen }).catch(
-    (error: unknown) => error,
-  );
+  const outcome = await resultOrError(selectYubiKey(keys, signer, { terminal: raw, stderr: terminal.screen }));
   raw.close();
   return { outcome, stderr: terminal.screen.text };
 }

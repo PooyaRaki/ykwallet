@@ -67,8 +67,7 @@ export interface TransactionJson {
 
 /** A service the configuration lacks: the Transaction Service of a chain, or the Queue Service. */
 export type MissingService =
-  | { readonly kind: 'txService'; readonly chainId: number }
-  | { readonly kind: 'queueService' };
+  { readonly kind: 'txService'; readonly chainId: number } | { readonly kind: 'queueService' };
 
 /** What a call to the Safe services needs: the configuration, the network, and a terminal to ask for a service. */
 export interface UpstreamDependencies {

@@ -63,13 +63,11 @@ function foreignPoint(): Buffer {
  *
  * @returns {Promise<Buffer>} The 64-byte compact signature, then status 9000.
  */
-function signReply(apdu: Buffer, signingKey: Buffer, options: FakeCardOptions): Promise<Buffer> {
+async function signReply(apdu: Buffer, signingKey: Buffer, options: FakeCardOptions): Promise<Buffer> {
   const digest = Buffer.from(apdu.subarray(5, 5 + 32));
-  const touched = options.beforeSign?.() ?? Promise.resolve();
-  return touched.then(() => {
-    const signature = secp256k1.sign(digest, signingKey, { prehash: false });
-    return Buffer.concat([options.highS === true ? withHighS(signature) : Buffer.from(signature), hexBytes('90 00')]);
-  });
+  await options.beforeSign?.();
+  const signature = secp256k1.sign(digest, signingKey, { prehash: false });
+  return Buffer.concat([options.highS === true ? withHighS(signature) : Buffer.from(signature), hexBytes('90 00')]);
 }
 
 /**

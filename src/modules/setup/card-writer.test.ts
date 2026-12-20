@@ -7,6 +7,7 @@ import { derivePinVerifier } from '#src/core/openpgp/kdf.ts';
 import { checkSetup } from '#src/modules/setup/setup-check.ts';
 import { writeSetup } from '#src/modules/setup/card-writer.ts';
 import { fakeSetupCard } from '#src/testing/fake-setup-card.ts';
+import { resultOrError } from '#src/testing/result-or-error.ts';
 import type { FakeSetupCard } from '#src/testing/testing.types.ts';
 import { SETUP_MESSAGES } from '#src/modules/setup/setup.messages.ts';
 import { computeFingerprint } from '#src/core/openpgp/fingerprint.ts';
@@ -174,9 +175,7 @@ describe('writeSetup key import', () => {
   it('gives up after 3 failed attempts, keeping the last failure as the cause: nothing more is written', async () => {
     const card = fakeSetupCard({ failOn: IMPORT });
     const hooks = recordingHooks();
-    const error = await writeSetup(card.transmit, fakeSetupPlan(card.adminPin), hooks).catch(
-      (error_: unknown) => error_,
-    );
+    const error = await resultOrError(writeSetup(card.transmit, fakeSetupPlan(card.adminPin), hooks));
     expect(error).toBeInstanceOf(Error);
     expect(error).toHaveProperty('message', SETUP_MESSAGES.keyAbandoned.seed);
     expect(error).toHaveProperty('cause', expect.any(Error));
@@ -191,9 +190,7 @@ describe('writeSetup restored key import', () => {
     const card = fakeSetupCard({ failOn: IMPORT });
     const plan = fakeSetupPlan(card.adminPin);
     const keySource: KeySource = { origin: 'restore', keys: seedKeysOf(plan) };
-    const error = await writeSetup(card.transmit, { ...plan, keySource }, recordingHooks()).catch(
-      (error_: unknown) => error_,
-    );
+    const error = await resultOrError(writeSetup(card.transmit, { ...plan, keySource }, recordingHooks()));
     expect(error).toHaveProperty('message', SETUP_MESSAGES.keyAbandoned.restore);
     expect(SETUP_MESSAGES.keyAbandoned.restore).not.toContain('Destroy');
     expect(card.state.publicKey).toBeUndefined();

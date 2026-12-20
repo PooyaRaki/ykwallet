@@ -3,6 +3,7 @@ import { hexBytes } from '#src/testing/hex-bytes.ts';
 import { expect, describe, test as it } from 'vitest';
 import { answering } from '#src/testing/fake-transmits.ts';
 import type { Transmit } from '#src/core/apdu/apdu.types.ts';
+import { resultOrError } from '#src/testing/result-or-error.ts';
 import { fakeBytes, fakeSerial, fakeVersion } from '#src/testing/faker.ts';
 import { readCardInfo, readFirmwareVersion } from '#src/core/card/card-info.ts';
 
@@ -139,7 +140,7 @@ describe('readCardInfo KDF-DO handling', () => {
       [version, '05 01 02 90 00'],
       [kdfDo, sw],
     ]);
-    const error = await readCardInfo(transmit).catch((error_: unknown) => error_);
+    const error = await resultOrError(readCardInfo(transmit));
     expect(asError(error).message).toContain('Reading the KDF settings failed');
     expect(asError(error).message).toContain(named);
   });
