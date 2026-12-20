@@ -290,9 +290,4 @@ export interface PromptRun<T> {
 
 /** The calls of {@link PcscNative} a test can make fail once. */
 export type FailingCall =
-  | 'establishContext'
-  | 'listReaders'
-  | 'getStatusChange'
-  | 'connect'
-  | 'transmit'
-  | 'disconnect';
+  'establishContext' | 'listReaders' | 'getStatusChange' | 'connect' | 'transmit' | 'disconnect';

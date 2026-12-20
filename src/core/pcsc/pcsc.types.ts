@@ -8,13 +8,7 @@ export type FfiIntegerType = 'int32' | 'uint32' | 'int64' | 'uint64';
 
 /** A PC/SC function this tool calls. */
 export type PcscFunction =
-  | 'establishContext'
-  | 'releaseContext'
-  | 'listReaders'
-  | 'getStatusChange'
-  | 'connect'
-  | 'transmit'
-  | 'disconnect';
+  'establishContext' | 'releaseContext' | 'listReaders' | 'getStatusChange' | 'connect' | 'transmit' | 'disconnect';
 
 /** Where the fields of one `SCARD_READERSTATE` sit, in bytes from its start. */
 export interface ReaderStateLayout {

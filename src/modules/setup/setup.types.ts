@@ -132,13 +132,7 @@ export interface WriteStep {
 
 /** The write steps that follow the key import or generation; each names its text in `SETUP_MESSAGES.writeStep`. */
 export type KeySettingStep =
-  | 'fingerprint'
-  | 'generationTime'
-  | 'authFingerprint'
-  | 'authGenerationTime'
-  | 'touch'
-  | 'authTouch'
-  | 'pinOnce';
+  'fingerprint' | 'generationTime' | 'authFingerprint' | 'authGenerationTime' | 'touch' | 'authTouch' | 'pinOnce';
 
 /** One PUT DATA that follows the key import or generation. */
 export interface KeySettingWrite {
