@@ -211,6 +211,20 @@
       }
     },
     {
+      "includes": [
+        "src/core/crypto/crypto.constants.ts",
+        "src/modules/safe/api/api.constants.ts",
+        "src/modules/safe/tx/tx.constants.ts"
+      ],
+      "linter": {
+        "rules": {
+          "nursery": {
+            "useRegexIgnoreCase": "off"
+          }
+        }
+      }
+    },
+    {
       "includes": ["src/core/yubikey/yubikey-discovery.probe.test.ts"],
       "linter": {
         "rules": {
