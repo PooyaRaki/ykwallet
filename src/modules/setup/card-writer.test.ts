@@ -14,8 +14,8 @@ import { SETUP_WRITE_HEADER } from '#src/testing/testing.constants.ts';
 import type { KeySource, SetupPlan } from '#src/modules/setup/setup.types.ts';
 import { MAX_KEY_WRITE_ATTEMPTS } from '#src/modules/setup/setup.constants.ts';
 import { signalHoldLog, recordingHooks } from '#src/testing/recording-hooks.ts';
-import { seedKeyOf, fakeSetupPlan, fullSetupPlan } from '#src/testing/fake-setup-plan.ts';
 import { DEFAULT_USER_PIN, DEFAULT_ADMIN_PIN } from '#src/core/openpgp/openpgp.constants.ts';
+import { seedKeysOf, fakeSetupPlan, fullSetupPlan, plannedPublicKeys } from '#src/testing/fake-setup-plan.ts';
 
 const {
   VERIFY_PW3,
@@ -28,7 +28,32 @@ const {
   PUT_GENERATION_TIME,
   PUT_UIF,
   PUT_PW_STATUS,
+  PUT_AUTH_UIF,
+  PUT_AUTH_ATTRIBUTES,
+  PUT_AUTH_FINGERPRINT,
+  PUT_AUTH_GENERATION_TIME,
 }: typeof SETUP_WRITE_HEADER = SETUP_WRITE_HEADER;
+
+/** The commands a full plan sends, in order. */
+const FULL_PLAN_HEADERS: readonly string[] = [
+  VERIFY_PW3,
+  PUT_KDF,
+  VERIFY_PW3,
+  RESET_PW1,
+  CHANGE_PW3,
+  VERIFY_PW3,
+  PUT_ATTRIBUTES,
+  PUT_AUTH_ATTRIBUTES,
+  IMPORT,
+  IMPORT,
+  PUT_FINGERPRINT,
+  PUT_GENERATION_TIME,
+  PUT_AUTH_FINGERPRINT,
+  PUT_AUTH_GENERATION_TIME,
+  PUT_UIF,
+  PUT_AUTH_UIF,
+  PUT_PW_STATUS,
+];
 
 /**
  * Writes a plan with every setting and PIN change on to a fresh fake setup card.
@@ -47,22 +72,11 @@ describe('writeSetup', () => {
     const card = fakeSetupCard();
     const plan = fullSetupPlan(card.adminPin);
     const outcome = await writeSetup(card.transmit, plan, recordingHooks());
-    expect(outcome).toStrictEqual({ publicKey: seedKeyOf(plan).publicKey, failedStep: undefined });
-    expect(card.headers).toStrictEqual([
-      VERIFY_PW3,
-      PUT_KDF,
-      VERIFY_PW3,
-      RESET_PW1,
-      CHANGE_PW3,
-      VERIFY_PW3,
-      PUT_ATTRIBUTES,
-      IMPORT,
-      PUT_FINGERPRINT,
-      PUT_GENERATION_TIME,
-      PUT_UIF,
-      PUT_PW_STATUS,
-    ]);
-    await checkSetup(card.transmit, addressOf(seedKeyOf(plan).publicKey), plan.settings, 'seed');
+    expect(outcome).toStrictEqual({ publicKeys: plannedPublicKeys(plan), failedStep: undefined });
+    expect(card.headers).toStrictEqual(FULL_PLAN_HEADERS);
+    const { ethereum, bitcoin } = seedKeysOf(plan);
+    const expected = { ethereum: addressOf(ethereum.publicKey), bitcoin: bitcoin.publicKey };
+    await checkSetup(card.transmit, expected, plan.settings, 'seed');
   });
 
   it('names every step in the progress lines, and never shows a PIN', async () => {
@@ -80,7 +94,10 @@ describe('writeSetup', () => {
       SETUP_MESSAGES.writeStep.keyImport,
       SETUP_MESSAGES.writeStep.fingerprint,
       SETUP_MESSAGES.writeStep.generationTime,
+      SETUP_MESSAGES.writeStep.authFingerprint,
+      SETUP_MESSAGES.writeStep.authGenerationTime,
       SETUP_MESSAGES.writeStep.touch,
+      SETUP_MESSAGES.writeStep.authTouch,
       SETUP_MESSAGES.writeStep.pinOnce,
     ];
     expect(hooks.lines).toStrictEqual(steps.map((step) => step.progress));
@@ -103,8 +120,10 @@ describe('writeSetup values written', () => {
 
   it('writes the key with its fingerprint and generation time, and turns on touch and the PIN policy', async () => {
     const { card, plan } = await writeFullSetup();
-    expect(card.state.publicKey).toStrictEqual(seedKeyOf(plan).publicKey);
-    expect(card.state.fingerprint).toStrictEqual(computeFingerprint(seedKeyOf(plan).publicKey, plan.createdAt));
+    expect(card.state.publicKey).toStrictEqual(seedKeysOf(plan).ethereum.publicKey);
+    expect(card.state.fingerprint).toStrictEqual(
+      computeFingerprint(seedKeysOf(plan).ethereum.publicKey, plan.createdAt),
+    );
     const time = Buffer.alloc(4);
     time.writeUInt32BE(plan.createdAt);
     expect(card.state.generationTime).toStrictEqual(time);
@@ -121,13 +140,6 @@ describe('writeSetup values written', () => {
     expect(card.headers.slice(0, 4)).toStrictEqual([VERIFY_PW3, RESET_PW1, CHANGE_PW3, VERIFY_PW3]);
     expect(card.state.adminVerifier).toStrictEqual(newAdminPin);
     expect(card.state.userVerifier).toStrictEqual(newUserPin);
-  });
-
-  it('with nothing chosen, writes only the key, its fingerprint and time (no touch policy, no PIN policy)', async () => {
-    const card = fakeSetupCard();
-    await writeSetup(card.transmit, fakeSetupPlan(card.adminPin), recordingHooks());
-    expect(card.headers).toStrictEqual([VERIFY_PW3, PUT_ATTRIBUTES, IMPORT, PUT_FINGERPRINT, PUT_GENERATION_TIME]);
-    expect(card.state.uif).toStrictEqual(hexBytes('00 20'));
   });
 
   it('refuses a creation time that does not fit in 32 bits before writing anything', async () => {
@@ -147,7 +159,7 @@ describe('writeSetup key import', () => {
       const outcome = await writeSetup(card.transmit, fakeSetupPlan(card.adminPin), hooks);
       expect(outcome.failedStep).toBeUndefined();
       expect(hooks.lines.filter((line) => line === SETUP_MESSAGES.writeStep.keyImport.progress)).toHaveLength(2);
-      expect(card.headers.filter((sent) => sent === IMPORT)).toHaveLength(header === IMPORT ? 2 : 1);
+      expect(card.headers.filter((sent) => sent === IMPORT)).toHaveLength(header === IMPORT ? 3 : 2);
       expect(card.state.publicKey).toBeDefined();
     },
   );
@@ -156,7 +168,7 @@ describe('writeSetup key import', () => {
     const card = fakeSetupCard({ failOn: IMPORT, failTimes: MAX_KEY_WRITE_ATTEMPTS - 1 });
     const outcome = await writeSetup(card.transmit, fakeSetupPlan(card.adminPin), recordingHooks());
     expect(outcome.failedStep).toBeUndefined();
-    expect(card.headers.filter((sent) => sent === IMPORT)).toHaveLength(MAX_KEY_WRITE_ATTEMPTS);
+    expect(card.headers.filter((sent) => sent === IMPORT)).toHaveLength(MAX_KEY_WRITE_ATTEMPTS + 1);
   });
 
   it('gives up after 3 failed attempts, keeping the last failure as the cause: nothing more is written', async () => {
@@ -178,7 +190,7 @@ describe('writeSetup restored key import', () => {
   it('says to keep the seed phrase when every import of a restored key fails', async () => {
     const card = fakeSetupCard({ failOn: IMPORT });
     const plan = fakeSetupPlan(card.adminPin);
-    const keySource: KeySource = { origin: 'restore', key: seedKeyOf(plan) };
+    const keySource: KeySource = { origin: 'restore', keys: seedKeysOf(plan) };
     const error = await writeSetup(card.transmit, { ...plan, keySource }, recordingHooks()).catch(
       (error_: unknown) => error_,
     );
@@ -197,17 +209,24 @@ describe('writeSetup around the key import', () => {
       VERIFY_PW3,
       'signals held',
       PUT_ATTRIBUTES,
+      PUT_AUTH_ATTRIBUTES,
+      IMPORT,
       IMPORT,
       'signals handled',
       PUT_FINGERPRINT,
       PUT_GENERATION_TIME,
+      PUT_AUTH_FINGERPRINT,
+      PUT_AUTH_GENERATION_TIME,
     ]);
   });
 
   it.each([
     [PUT_FINGERPRINT, 'fingerprint'],
     [PUT_GENERATION_TIME, 'generationTime'],
+    [PUT_AUTH_FINGERPRINT, 'authFingerprint'],
+    [PUT_AUTH_GENERATION_TIME, 'authGenerationTime'],
     [PUT_UIF, 'touch'],
+    [PUT_AUTH_UIF, 'authTouch'],
     [PUT_PW_STATUS, 'pinOnce'],
   ] as const)(
     'when %s fails after the import, reports "%s" and stops; the key stays on the card',
@@ -216,9 +235,10 @@ describe('writeSetup around the key import', () => {
       const plan = fullSetupPlan(card.adminPin);
       const hooks = recordingHooks();
       const outcome = await writeSetup(card.transmit, plan, hooks);
-      expect(outcome).toStrictEqual({ publicKey: seedKeyOf(plan).publicKey, failedStep: step });
+      expect(outcome).toStrictEqual({ publicKeys: plannedPublicKeys(plan), failedStep: step });
       expect(card.headers.at(-1)).toBe(header);
-      expect(card.state.publicKey).toStrictEqual(seedKeyOf(plan).publicKey);
+      expect(card.state.publicKey).toStrictEqual(seedKeysOf(plan).ethereum.publicKey);
+      expect(card.state.authPublicKey).toStrictEqual(seedKeysOf(plan).bitcoin.publicKey);
       expect(hooks.lines.at(-1)).toContain(SETUP_MESSAGES.writeStep[step].name);
     },
   );

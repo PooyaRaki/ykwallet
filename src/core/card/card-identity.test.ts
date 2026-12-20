@@ -1,7 +1,7 @@
 import { fakeCard } from '#src/testing/fake-card.ts';
 import { expect, describe, test as it } from 'vitest';
 import { CARD_MESSAGES } from '#src/core/card/card.messages.ts';
-import { readKeyIdentity, readSlotIdentity } from '#src/core/card/card-identity.ts';
+import { readKeyIdentity, readSlotIdentity, readBitcoinIdentity } from '#src/core/card/card-identity.ts';
 
 describe('readKeyIdentity', () => {
   it('selects OpenPGP, reads the card info and then the signature key, read-only', async () => {
@@ -15,6 +15,7 @@ describe('readKeyIdentity', () => {
       '00CA004F',
       '00F10000',
       '00CA00D6',
+      '00CA00D8',
       '00CA00C4',
       '00CA00F9',
       '00CA006E',
@@ -69,5 +70,35 @@ describe('readSlotIdentity', () => {
         : card.transmit(apdu);
     }
     await expect(readSlotIdentity(transmit)).rejects.toThrow('6A88');
+  });
+});
+
+describe('readBitcoinIdentity', () => {
+  it('reads the compressed authentication key', async () => {
+    const card = fakeCard();
+
+    const identity = await readBitcoinIdentity(card.transmit);
+
+    expect(identity.publicKey).toStrictEqual(card.bitcoinPublicKey);
+    expect(identity.info.serial).toBe(card.serial);
+    expect(card.headers).not.toContain('00200082');
+  });
+
+  it('refuses an empty authentication slot', async () => {
+    const card = fakeCard({ emptyAuthSlot: true });
+
+    await expect(readBitcoinIdentity(card.transmit)).rejects.toThrow(CARD_MESSAGES.emptyBitcoinSlot);
+  });
+
+  it('refuses a key that is not a bitcoin key, pointing to setup', async () => {
+    const card = fakeCard({ foreignAuthKey: true });
+
+    await expect(readBitcoinIdentity(card.transmit)).rejects.toThrow(CARD_MESSAGES.notBitcoinKey);
+  });
+
+  it('reads a bitcoin key even when the signature slot is empty', async () => {
+    const card = fakeCard({ emptySlot: true });
+
+    expect((await readBitcoinIdentity(card.transmit)).publicKey).toStrictEqual(card.bitcoinPublicKey);
   });
 });

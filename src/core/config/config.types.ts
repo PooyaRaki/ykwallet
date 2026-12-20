@@ -1,3 +1,4 @@
+import type { BitcoinNetwork } from '#src/shared/bitcoin/bitcoin.types.ts';
 import type { ConnectivityMode } from '#src/shared/connectivity/connectivity.types.ts';
 
 /** Reads and writes the configuration file (`node:fs/promises` in production, a fake in tests). */
@@ -28,6 +29,14 @@ export interface ConfigEnvironment {
   readonly apiKey: string | undefined;
 }
 
+/** The Bitcoin settings: the network the `btc` commands use, and the Esplora server of each network. */
+export interface BitcoinConfig {
+  /** The network of every Bitcoin command. */
+  readonly network: BitcoinNetwork;
+  /** Base URL of the Esplora API of each network, without a final `/`. */
+  readonly esplora: Readonly<Record<BitcoinNetwork, string>>;
+}
+
 /** The validated configuration file. It holds no secret: the API key only comes from the environment. */
 export interface ConfigFile {
   /** Whether the Safe services may be contacted. */
@@ -36,6 +45,8 @@ export interface ConfigFile {
   readonly txServices: Readonly<Record<string, string>>;
   /** Base URL of the Safe Queue Service, without a final `/`. */
   readonly queueService: string | undefined;
+  /** The Bitcoin settings. */
+  readonly bitcoin: BitcoinConfig;
 }
 
 /** The configuration: the file, where it is, and the API key from the environment. */

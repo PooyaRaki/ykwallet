@@ -454,6 +454,18 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@scure/btc-signer@npm:2.4.1":
+  version: 2.4.1
+  resolution: "@scure/btc-signer@npm:2.4.1"
+  dependencies:
+    "@noble/curves": "npm:2.4.0"
+    "@noble/hashes": "npm:2.4.0"
+    "@scure/base": "npm:2.4.0"
+    micro-packed: "npm:0.11.1"
+  checksum: 10c0/f469e94f714bdc24ef42afd6226eceeb417d1ef36be7d0008c2c78c1fc58f40bd48b132c32dbbe408da3b5da584033791397223e48a3bbfeab671bb967fdb7ce
+  languageName: node
+  linkType: hard
+
 "@types/chai@npm:^5.2.2":
   version: 5.2.3
   resolution: "@types/chai@npm:5.2.3"
@@ -1005,6 +1017,15 @@ __metadata:
     "@babel/types": "npm:^7.29.7"
     source-map-js: "npm:^1.2.1"
   checksum: 10c0/d27e94cd1e85f1736f97ab0c6e542170a818c7e573261722d056b3ec4a520e16d836ce4c6b0cd3dd215b1171d83592d48a3736f3da5997a55629a0de05f66e7d
+  languageName: node
+  linkType: hard
+
+"micro-packed@npm:0.11.1":
+  version: 0.11.1
+  resolution: "micro-packed@npm:0.11.1"
+  dependencies:
+    "@scure/base": "npm:2.4.0"
+  checksum: 10c0/2927f70acfe2c4bcb3eb84a44a23e3188b04bca6cf0c72f4254f63c19ffe25b40ea9e72ef2995bb64e058dcfb94373361d264fdcc84741c84839b315190f24b6
   languageName: node
   linkType: hard
 
@@ -1584,6 +1605,7 @@ __metadata:
     "@noble/hashes": "npm:2.4.0"
     "@scure/bip32": "npm:2.4.0"
     "@scure/bip39": "npm:2.4.0"
+    "@scure/btc-signer": "npm:2.4.1"
     "@types/node": "npm:26.6.11"
     "@vitest/coverage-istanbul": "npm:5.1.2"
     typescript: "npm:7.0.2"

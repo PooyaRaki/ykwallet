@@ -1,21 +1,22 @@
-// Mnemonic to signing key with no string and no bigint holding a secret: the mnemonic and the passphrase stay in byte
+// Mnemonic to signing keys with no string and no bigint holding a secret: the mnemonic and the passphrase stay in byte
 // buffers, PBKDF2 and the HMACs run in Node's OpenSSL (which clears its copies when it frees them), and every buffer
 // is zeroed as soon as it is used.
 import { pbkdf2 } from 'node:crypto';
 import { promisify } from 'node:util';
 import { publicKeyOf } from '#src/core/crypto/secp256k1.ts';
 import { derivePrivateKey } from '#src/core/crypto/bip32.ts';
-import type { DerivedKey } from '#src/core/crypto/crypto.types.ts';
 import { SealedSecret } from '#src/shared/secrets/sealed-secret.ts';
 import { PRINTABLE_ASCII } from '#src/shared/text/text.constants.ts';
 import { CRYPTO_MESSAGES } from '#src/core/crypto/crypto.messages.ts';
 import type { RandomBytes } from '#src/shared/secrets/secrets.types.ts';
+import type { DerivedKey, DerivedKeys } from '#src/core/crypto/crypto.types.ts';
 import { encodeMnemonic, assertValidMnemonic } from '#src/core/crypto/mnemonic.ts';
 import {
-  DERIVATION_PATH,
   BIP39_SEED_BYTES,
   BIP39_SALT_PREFIX,
   BIP39_PBKDF2_ROUNDS,
+  BITCOIN_DERIVATION_PATH,
+  ETHEREUM_DERIVATION_PATH,
 } from '#src/core/crypto/crypto.constants.ts';
 
 /** PBKDF2 on libuv's thread pool, so signals and the terminal stay responsive while it runs. */
@@ -46,6 +47,27 @@ function passphraseSalt(passphrase: Buffer): Buffer {
 }
 
 /**
+ * Derives the key at one BIP-32 path of a seed, and seals it.
+ *
+ * @param {Buffer} seed - The 64-byte BIP-39 seed; left unchanged, the caller zeroes it.
+ * @param {readonly number[]} path - Child indices from the master key.
+ * @param {RandomBytes} random - Source of the sealing key and nonce.
+ *
+ * @returns {DerivedKey} The sealed private key and its 65-byte uncompressed public key.
+ * @throws {Error} If a derivation step lands on an invalid key.
+ */
+function deriveKeyAt(seed: Buffer, path: readonly number[], random: RandomBytes): DerivedKey {
+  let privateKey: Buffer | undefined;
+  try {
+    privateKey = derivePrivateKey(seed, path);
+    const publicKey = publicKeyOf(privateKey, 'uncompressed');
+    return { key: SealedSecret.seal(privateKey, random), publicKey };
+  } finally {
+    privateKey?.fill(0);
+  }
+}
+
+/**
  * Derives the 64-byte BIP-39 seed of a mnemonic and passphrase.
  *
  * @param {Uint16Array} words - Indices into the English wordlist; left unchanged, the caller zeroes them.
@@ -67,28 +89,31 @@ export async function deriveBip39Seed(words: Uint16Array, passphrase: Buffer): P
 }
 
 /**
- * Derives the Ethereum signing key (`m/44'/60'/0'/0/0`) of a mnemonic, and seals it.
+ * Derives both signing keys of a mnemonic and seals them: Ethereum (`m/44'/60'/0'/0/0`) and Bitcoin native SegWit
+ * (`m/84'/0'/0'/0/0`). The BIP-39 seed is derived once and zeroed once.
  *
  * @param {Uint16Array} words - Indices into the English wordlist; left unchanged, the caller zeroes them.
  * @param {Buffer} passphrase - Printable ASCII; left unchanged.
- * @param {RandomBytes} random - Source of the sealing key and nonce.
+ * @param {RandomBytes} random - Source of the sealing keys and nonces.
  *
- * @returns {Promise<DerivedKey>} The sealed private key and its 65-byte uncompressed public key.
+ * @returns {Promise<DerivedKeys>} Both sealed keys; the caller destroys them. If the second fails, the first is
+ * destroyed before the error is rethrown.
  * @throws {Error} If the words are not a valid mnemonic, or the passphrase is not printable ASCII.
  */
-export async function deriveSigningKey(
+export async function deriveSigningKeys(
   words: Uint16Array,
   passphrase: Buffer,
   random: RandomBytes,
-): Promise<DerivedKey> {
+): Promise<DerivedKeys> {
   const seed = await deriveBip39Seed(words, passphrase);
-  let privateKey: Buffer | undefined;
+  let ethereum: DerivedKey | undefined;
   try {
-    privateKey = derivePrivateKey(seed, DERIVATION_PATH);
-    const publicKey = publicKeyOf(privateKey, 'uncompressed');
-    return { key: SealedSecret.seal(privateKey, random), publicKey };
+    ethereum = deriveKeyAt(seed, ETHEREUM_DERIVATION_PATH, random);
+    return { ethereum, bitcoin: deriveKeyAt(seed, BITCOIN_DERIVATION_PATH, random) };
+  } catch (error) {
+    ethereum?.key.destroy();
+    throw error;
   } finally {
     seed.fill(0);
-    privateKey?.fill(0);
   }
 }

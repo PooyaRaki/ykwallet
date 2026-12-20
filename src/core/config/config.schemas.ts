@@ -1,13 +1,15 @@
 import { z } from 'zod';
 import { isAbsolute } from 'node:path';
 import { CONFIG_MESSAGES } from '#src/core/config/config.messages.ts';
-import type { ConfigFile, ConfigEnvironment } from '#src/core/config/config.types.ts';
+import { BITCOIN_NETWORK } from '#src/shared/bitcoin/bitcoin.constants.ts';
 import type { ConnectivityMode } from '#src/shared/connectivity/connectivity.types.ts';
+import type { ConfigFile, BitcoinConfig, ConfigEnvironment } from '#src/core/config/config.types.ts';
 import {
   MODE,
   URL_SCHEME,
   LOOPBACK_HOSTS,
   API_KEY_PATTERN,
+  DEFAULT_ESPLORA,
   API_KEY_VARIABLE,
   CHAIN_ID_PATTERN,
   TRAILING_SLASHES,
@@ -51,6 +53,22 @@ export const chainIdSchema: z.ZodType<number, unknown> = z
   .pipe(z.number().max(Number.MAX_SAFE_INTEGER, { message: CONFIG_MESSAGES.chainIdFormat }));
 
 /**
+ * The Bitcoin section of the configuration file. Every key may be left out: an absent section, network or URL takes
+ * its default (mainnet, and mempool.space for each network). Unknown keys fail.
+ */
+export const bitcoinConfigSchema: z.ZodType<BitcoinConfig, unknown> = z.strictObject({
+  network: z
+    .enum([BITCOIN_NETWORK.MAINNET, BITCOIN_NETWORK.SIGNET], { message: CONFIG_MESSAGES.bitcoinNetworkFormat })
+    .default(BITCOIN_NETWORK.MAINNET),
+  esplora: z
+    .strictObject({
+      mainnet: serviceUrlSchema.default(DEFAULT_ESPLORA.mainnet),
+      signet: serviceUrlSchema.default(DEFAULT_ESPLORA.signet),
+    })
+    .prefault({}),
+});
+
+/**
  * The configuration file. Unknown keys fail, so a typo is caught instead of silently ignored, and an `apiKey` fails with
  * its own message: a secret does not belong in a plain file.
  */
@@ -59,9 +77,15 @@ export const configFileSchema: z.ZodType<ConfigFile, unknown> = z
     mode: modeSchema.default(MODE.OFFLINE),
     txServices: z.record(z.string().regex(CHAIN_ID_PATTERN), serviceUrlSchema).default({}),
     queueService: serviceUrlSchema.optional(),
+    bitcoin: bitcoinConfigSchema.prefault({}),
     apiKey: z.never({ message: CONFIG_MESSAGES.apiKeyInFile }).optional(),
   })
-  .transform((config) => ({ mode: config.mode, txServices: config.txServices, queueService: config.queueService }));
+  .transform((config) => ({
+    mode: config.mode,
+    txServices: config.txServices,
+    queueService: config.queueService,
+    bitcoin: config.bitcoin,
+  }));
 
 /** The environment variables the configuration reads; the others are ignored. */
 export const configEnvironmentSchema: z.ZodType<ConfigEnvironment, unknown> = z

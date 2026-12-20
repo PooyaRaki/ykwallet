@@ -36,7 +36,8 @@ async function isOfferAccepted(isOn: boolean, copy: SettingCopy, io: PromptIo): 
 
 /**
  * Collects which card settings to switch on. Settings already on are listed and not asked. The KDF and the touch
- * policy are never asked: the KDF is turned on and the touch policy set to `fixed` unless the card already has them.
+ * policy are never asked: the KDF is turned on and both keys' touch policy set to `fixed` unless the card already has
+ * them.
  * Nothing is written yet.
  *
  * @param {CardInfo} info - What the card reports now.
@@ -49,7 +50,7 @@ export async function askSettings(info: CardInfo, io: PromptIo): Promise<Setting
   io.stderr.write(sectionHeading(`${EMOJI.settings} ${SETUP_MESSAGES.settingsTitle}`, painterFor(io.stderr)));
   const shouldEnableKdf: boolean = info.kdf.kind === 'none';
   note(shouldEnableKdf ? SETUP_MESSAGES.kdfWillBeOn : SETUP_MESSAGES.kdfAlreadyOn, io);
-  const shouldSetTouchFixed = info.signatureTouchPolicy !== 'fixed';
+  const shouldSetTouchFixed = !(info.signatureTouchPolicy === 'fixed' && info.authenticationTouchPolicy === 'fixed');
   note(shouldSetTouchFixed ? SETUP_MESSAGES.touchWillBeFixed : SETUP_MESSAGES.touchAlreadyFixed, io);
   const setPinOnce = await isOfferAccepted(!info.pinValidForMultipleSignatures, SETUP_MESSAGES.pinOnceSetting, io);
   return { enableKdf: shouldEnableKdf, setTouchFixed: shouldSetTouchFixed, setPinOnce };

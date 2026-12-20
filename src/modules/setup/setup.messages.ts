@@ -15,9 +15,10 @@ const EN = {
   help:
     'Usage: ykwallet setup\n' +
     '\n' +
-    'Sets up a YubiKey for signing: makes its signing key (from a new seed phrase on this computer, or on the\n' +
-    'YubiKey itself) or restores one from its seed phrase, sets the PINs and the signing policy, and prints the\n' +
-    'address. It writes to the card, and replaces a key already there only after you type overwrite.\n' +
+    'Sets up a YubiKey for signing: makes its Ethereum and Bitcoin keys (from a new seed phrase on this computer, or\n' +
+    'on the YubiKey itself) or restores them from their seed phrase, sets the PINs and the signing policy, and prints\n' +
+    'both addresses. It writes to the card, and replaces keys already there (in the signature or authentication\n' +
+    'slot, an SSH or GPG key included) only after you type overwrite.\n' +
     '\n' +
     'Offline mode only (see ykwallet mode).\n' +
     '\n' +
@@ -48,7 +49,10 @@ const EN = {
     keyGeneration: { name: 'key generation', progress: 'Generating the key on the YubiKey…' },
     fingerprint: { name: 'fingerprint', progress: 'Writing the key fingerprint…' },
     generationTime: { name: 'generation time', progress: 'Writing the key generation time…' },
+    authFingerprint: { name: 'Bitcoin key fingerprint', progress: 'Writing the Bitcoin key fingerprint…' },
+    authGenerationTime: { name: 'Bitcoin key generation time', progress: 'Writing the Bitcoin key generation time…' },
     touch: { name: 'touch policy', progress: 'Setting the touch policy to fixed…' },
+    authTouch: { name: 'Bitcoin touch policy', progress: 'Setting the Bitcoin key touch policy to fixed…' },
     pinOnce: { name: 'PIN once', progress: 'Making the PIN valid for one signature…' },
   },
   /** A step before the key failed: the step name, the card's error, then what the PINs are now. */
@@ -81,6 +85,18 @@ const EN = {
       'The key generation did not finish. The card may hold no key, or a new key it could not report; do not use ' +
       'it until setup is run again.',
   },
+  /**
+   * Shown when every attempt failed after the Ethereum key was imported at least once: it may be on the card, without
+   * the Bitcoin key, so the seed phrase must be kept either way.
+   */
+  keyPartlyWritten: {
+    seed:
+      'The Bitcoin key could not be written, but the new Ethereum key may already be on the card. Keep the seed ' +
+      'phrase you wrote down, and run setup again (option 3) before you use this card.',
+    restore:
+      'The Bitcoin key could not be written, but the Ethereum key may already be on the card. Keep your seed ' +
+      'phrase, and run setup again (option 3) before you use this card.',
+  },
   /** Shown when the key read back from the card is not the one setup put there, by where the key is made. */
   keyMismatch: {
     seed:
@@ -94,16 +110,21 @@ const EN = {
   /** The answer that lets setup destroy the key in the slot; printable ASCII. */
   overwriteAnswer: 'overwrite',
   /** Prompt for the overwrite answer; it names {@link EN.overwriteAnswer}. */
-  overwritePrompt: 'Type "overwrite" to destroy this key and continue (anything else aborts): ',
+  overwritePrompt: 'Type "overwrite" to destroy these keys and continue (anything else aborts): ',
   /** Title of the overwrite warning box. */
   overwriteTitle: 'Key already on the card',
   /** Start of the overwrite warning; the address of the key in the slot follows. */
   overwriteHead: 'The signature slot already holds a key: ',
-  /** Rest of the overwrite warning, one entry per line. */
-  overwriteBody: [
-    'Setup destroys it for good.',
-    'A Safe that has this address as an owner loses this YubiKey as a signer.',
-  ],
+  /** Follows the Ethereum address in the overwrite warning. */
+  overwriteSafeLoss: 'A Safe that has this address as an owner loses this YubiKey as a signer.',
+  /** Start of the overwrite warning's Bitcoin line; the address of the key in the authentication slot follows. */
+  overwriteBitcoinHead: 'The authentication slot holds a Bitcoin key: ',
+  /** Follows the Bitcoin address in the overwrite warning. */
+  overwriteBitcoinLoss: 'Bitcoin at this address is lost unless you keep the seed phrase of this key.',
+  /** The authentication slot holds a key that is not a Bitcoin key. */
+  overwriteOtherAuthKey: 'The authentication slot holds another key (such as an SSH or GPG key).',
+  /** Last line of the overwrite warning. */
+  overwriteDestroyed: 'Setup destroys every key listed here for good.',
   /** The answer that says the seed is on paper; printable ASCII. */
   seedDoneAnswer: 'done',
   /** Prompt for the seed backup answer; it names {@link EN.seedDoneAnswer}. */
@@ -162,7 +183,8 @@ const EN = {
   /** The note shown under the seed words. */
   seedNote:
     'Write these 24 words down on paper, in order. Never type them into a computer or photograph them.\n' +
-    'They are the only backup of the key, and the screen is cleared once you confirm.\n',
+    'They are the only backup of the keys: they restore both the Ethereum and the Bitcoin wallet. The screen is ' +
+    'cleared once you confirm.\n',
   /** Internal error when the laid-out seed grid and the words do not line up; it never names a word. */
   seedGridMismatch: 'The seed grid does not fit the words',
   /** Heading shown before the settings questions. */
@@ -197,6 +219,8 @@ const EN = {
   noBackupQuestion: 'Generate the key on the YubiKey? It cannot be backed up.',
   /** Title of the box around the new address. */
   addressTitle: 'Your Safe owner address',
+  /** Title of the box around the new Bitcoin address. */
+  bitcoinAddressTitle: 'Your Bitcoin address',
   /** Shown on stderr under the address box, by where the key came from. */
   safeOwnerNote: {
     seed: 'Add this address as a Safe owner.',
@@ -205,8 +229,9 @@ const EN = {
       'Check that this is the owner address your Safe already has. If it is not, a word or the passphrase differs: ' +
       'do not use this card.',
   },
-  /** Reminds of a `ykwallet safe sign` policy item the user chose to leave off; the item follows. */
-  policyReminder: (gap: string): string => `Still off, so ykwallet safe sign refuses this card until it is on: ${gap}`,
+  /** Reminds of a signing policy item still off on the card; the item follows. */
+  policyReminder: (gap: string): string =>
+    `Still off, so ykwallet refuses to sign with this card until it is on: ${gap}`,
   /** A write after the key failed: the step name, then what to do. */
   stoppedAfterKey: (step: string, advice: string): string =>
     `The key is on the card, but setup stopped at the ${step}; ${advice}`,
@@ -220,7 +245,12 @@ const EN = {
       'gpg and ykman may show the slot as empty or with the old fingerprint, though ykwallet safe sign can use the key; ' +
       'run setup again only if you accept a new key and address',
     generationTime: 'this is cosmetic',
+    authFingerprint:
+      'gpg and ykman may show the authentication slot as empty or with the old fingerprint, though ykwallet btc can ' +
+      'use the key; run setup again only if you accept new keys and addresses',
+    authGenerationTime: 'this is cosmetic',
     touch: 'set it with ykman openpgp keys set-touch sig fixed',
+    authTouch: 'set it with ykman openpgp keys set-touch aut fixed',
     pinOnce: 'set it with gpg --card-edit, then admin and forcesig',
   },
   // The card reset, offered once the admin PIN is blocked.

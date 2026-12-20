@@ -1,15 +1,21 @@
 import { faker } from '@faker-js/faker';
 import { fakeCard } from '#src/testing/fake-card.ts';
 import { expect, describe, test as it } from 'vitest';
-import { fakeReaderNames } from '#src/testing/faker.ts';
 import { FakeReader } from '#src/testing/fake-reader.ts';
 import { FakeContext } from '#src/testing/fake-context.ts';
 import type { CardInfo } from '#src/core/card/card.types.ts';
 import { CARD_MESSAGES } from '#src/core/card/card.messages.ts';
 import type { CardCheck } from '#src/core/yubikey/yubikey.types.ts';
-import { discoverYubiKeys, discoverSetupCandidates } from '#src/core/yubikey/yubikey-discovery.ts';
+import { p2wpkhAddress } from '#src/core/crypto/bitcoin-address.ts';
+import { bitcoinPolicyRefusal } from '#src/core/card/card-policy.ts';
+import { BITCOIN_NETWORK } from '#src/shared/bitcoin/bitcoin.constants.ts';
+import { fakeReaderNames, fakeBitcoinNetwork } from '#src/testing/faker.ts';
+import { discoverYubiKeys, discoverBitcoinKeys, discoverSetupCandidates } from '#src/core/yubikey/yubikey-discovery.ts';
 
 const timing = { timeoutMs: 60, settleMs: 5 } as const;
+
+/** Start of every mainnet native SegWit (P2WPKH) address. */
+const MAINNET_P2WPKH = /^bc1q/u;
 
 /**
  * A card check that offers every card.
@@ -138,5 +144,54 @@ describe('empty cards in discovery', () => {
       { available: true, readerName: keyedReader, serial: keyed.serial, address: keyed.address },
       { available: true, readerName: unprintedReader, serial: unprinted.serial, address: unprinted.address },
     ]);
+  });
+});
+
+describe('discoverBitcoinKeys', () => {
+  it('lists a bitcoin key with its bc1q address', async () => {
+    const [reader = ''] = fakeReaderNames(1);
+    const card = fakeCard();
+    const found = await discoverWith(
+      (createContext) => discoverBitcoinKeys(createContext, timing, acceptAll, BITCOIN_NETWORK.MAINNET),
+      [new FakeReader(reader, { card })],
+    );
+    expect(found).toStrictEqual([
+      {
+        available: true,
+        readerName: reader,
+        serial: card.serial,
+        firmwareVersion: { major: 5, minor: 7, patch: 2 },
+        address: p2wpkhAddress(card.bitcoinPublicKey, BITCOIN_NETWORK.MAINNET),
+        publicKey: card.bitcoinPublicKey,
+      },
+    ]);
+    expect(found[0]).toHaveProperty('address', expect.stringMatching(MAINNET_P2WPKH));
+    expect(card.headers).not.toContain('00200082');
+    expect(card.headers).not.toContain('00880000');
+  });
+
+  it('marks a card without a bitcoin key unavailable', async () => {
+    const [reader = ''] = fakeReaderNames(1);
+    const found = await discoverWith(
+      (createContext) => discoverBitcoinKeys(createContext, timing, acceptAll, fakeBitcoinNetwork()),
+      [new FakeReader(reader, { card: fakeCard({ emptyAuthSlot: true }) })],
+    );
+    expect(found).toStrictEqual([{ available: false, readerName: reader, reason: CARD_MESSAGES.emptyBitcoinSlot }]);
+  });
+
+  it('refuses a card whose authentication touch is off', async () => {
+    const [reader = ''] = fakeReaderNames(1);
+    const found = await discoverWith(
+      (createContext) =>
+        discoverBitcoinKeys(
+          createContext,
+          timing,
+          (info: CardInfo) => bitcoinPolicyRefusal(info, 'refuse'),
+          fakeBitcoinNetwork(),
+        ),
+      [new FakeReader(reader, { card: fakeCard({ authUif: '00 20' }) })],
+    );
+    expect(found).toMatchObject([{ available: false, readerName: reader, refused: true }]);
+    expect(found[0]).toHaveProperty('reason', expect.stringContaining(CARD_MESSAGES.authenticationTouchPolicy('off')));
   });
 });

@@ -1,9 +1,10 @@
 import { secp256k1 } from '@noble/curves/secp256k1.js';
+import type { KeySlot } from '#src/core/openpgp/openpgp.types.ts';
 import { KDF_NONE } from '#src/core/openpgp/openpgp.constants.ts';
-import type { DerivedKey } from '#src/core/crypto/crypto.types.ts';
 import type { SetupPlan } from '#src/modules/setup/setup.types.ts';
 import { SealedSecret } from '#src/shared/secrets/sealed-secret.ts';
 import { fakeBytes, fakeNewPin, fakeTimestamp } from '#src/testing/faker.ts';
+import type { DerivedKey, DerivedKeys } from '#src/core/crypto/crypto.types.ts';
 
 /**
  * A random signing key, sealed as setup derives it.
@@ -29,7 +30,7 @@ export function fakeSetupPlan(adminPin: Buffer, overrides: Partial<SetupPlan> = 
     settings: { enableKdf: false, setTouchFixed: false, setPinOnce: false },
     pins: { adminPin, newAdminPin: undefined, newUserPin: undefined },
     kdf: KDF_NONE,
-    keySource: { origin: 'seed', key: fakeDerivedKey() },
+    keySource: { origin: 'seed', keys: { ethereum: fakeDerivedKey(), bitcoin: fakeDerivedKey() } },
     createdAt: fakeTimestamp(),
     random: fakeBytes,
     ...overrides,
@@ -51,16 +52,29 @@ export function fullSetupPlan(adminPin: Buffer): SetupPlan {
 }
 
 /**
- * Gives the host-made key of a plan whose key comes from a seed.
+ * Gives the host-made keys of a plan whose keys come from a seed.
  *
- * @param {SetupPlan} plan - A plan whose key comes from a seed (new or restored).
+ * @param {SetupPlan} plan - A plan whose keys come from a seed (new or restored).
  *
- * @returns {DerivedKey} The key the plan imports.
- * @throws {Error} If the plan generates its key on the card.
+ * @returns {DerivedKeys} The Ethereum and Bitcoin keys the plan imports.
+ * @throws {Error} If the plan generates its keys on the card.
  */
-export function seedKeyOf(plan: SetupPlan): DerivedKey {
+export function seedKeysOf(plan: SetupPlan): DerivedKeys {
   if (plan.keySource.origin === 'card') {
     throw new Error('The plan generates its key on the card');
   }
-  return plan.keySource.key;
+  return plan.keySource.keys;
+}
+
+/**
+ * Gives the public keys a seed plan puts on the card, by slot.
+ *
+ * @param {SetupPlan} plan - A plan whose keys come from a seed.
+ *
+ * @returns {Readonly<Record<KeySlot, Buffer>>} The Ethereum key in `signature`, the Bitcoin key in `authentication`.
+ * @throws {Error} If the plan generates its keys on the card.
+ */
+export function plannedPublicKeys(plan: SetupPlan): Readonly<Record<KeySlot, Buffer>> {
+  const keys = seedKeysOf(plan);
+  return { signature: keys.ethereum.publicKey, authentication: keys.bitcoin.publicKey };
 }

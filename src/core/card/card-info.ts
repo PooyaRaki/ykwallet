@@ -87,7 +87,7 @@ export async function readFirmwareVersion(transmit: Transmit): Promise<FirmwareV
 }
 
 /**
- * Reads the card serial, firmware version, signature touch policy, PW1 validity and retry counter, and KDF. Read-only.
+ * Reads the card serial, firmware version, signature and authentication touch policies, PW1 validity and retry counter, and KDF. Read-only.
  * The OpenPGP application must already be selected.
  *
  * @param {Transmit} transmit - Sends one raw APDU to the card.
@@ -99,7 +99,10 @@ export async function readCardInfo(transmit: Transmit): Promise<CardInfo> {
   const serial = parseSerial(await getData(transmit, DATA_OBJECT_TAG.AID));
   const firmwareVersion = await readFirmwareVersion(transmit);
   const signatureTouchPolicy = parseTouchPolicy(await readOptionalData(transmit, DATA_OBJECT_TAG.UIF_SIGNATURE));
+  const authenticationTouchPolicy = parseTouchPolicy(
+    await readOptionalData(transmit, DATA_OBJECT_TAG.UIF_AUTHENTICATION),
+  );
   const pwStatus = parsePwStatus(await getData(transmit, DATA_OBJECT_TAG.PW_STATUS));
   const kdf = parseKdfDo(await readKdfDo(transmit, firmwareVersion));
-  return { serial, firmwareVersion, signatureTouchPolicy, ...pwStatus, kdf };
+  return { serial, firmwareVersion, signatureTouchPolicy, authenticationTouchPolicy, ...pwStatus, kdf };
 }

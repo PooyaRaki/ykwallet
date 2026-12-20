@@ -9,6 +9,7 @@ import { RawTerminal } from '#src/core/terminal/raw-terminal.ts';
 import type { SafeTxFixture } from '#src/testing/testing.types.ts';
 import { createConfigModule } from '#src/core/config/config.module.ts';
 import { SAFE_API_MESSAGES } from '#src/modules/safe/api/api.messages.ts';
+import { DEFAULT_CONFIG_FILE } from '#src/core/config/config.constants.ts';
 import { InputCancelledError } from '#src/core/terminal/input-cancelled-error.ts';
 import { signatureAdded, transactionAnswers } from '#src/testing/service-answers.ts';
 import type { FakeHttpAnswer, FakeConfigOptions } from '#src/testing/fake-services.types.ts';
@@ -79,7 +80,11 @@ describe('fetchUpstreamTransaction', () => {
       visiblePrompt(SAFE_API_MESSAGES.urlPrompt(SAFE_API_MESSAGES.txServicePrompt(1), service)),
     );
     expect(http.requests[0]?.url).toStartWith(`${service}/`);
-    expect(JSON.parse(text() ?? '')).toStrictEqual({ mode: 'online', txServices: { 1: service } });
+    expect(JSON.parse(text() ?? '')).toStrictEqual({
+      mode: 'online',
+      txServices: { 1: service },
+      bitcoin: DEFAULT_CONFIG_FILE.bitcoin,
+    });
   });
 
   it('asks again after a URL it refuses, and reminds of the API key', async () => {

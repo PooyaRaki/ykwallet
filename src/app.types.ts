@@ -1,3 +1,4 @@
+import type { BtcModule } from '#src/modules/btc/btc.types.ts';
 import type { HttpFetch } from '#src/shared/http/http.types.ts';
 import type { HelpModule } from '#src/modules/help/help.types.ts';
 import type { ModeModule } from '#src/modules/mode/mode.types.ts';
@@ -24,7 +25,7 @@ export interface AppRuntime extends CommandIo {
   readonly now: () => number;
   /** The environment, the home directory and the files the configuration is read from and written to. */
   readonly configSources: ConfigSources;
-  /** The network (`fetch` in production), for the Safe services in online mode. */
+  /** The network (`fetch` in production), for the Safe services and the Esplora server in online mode. */
   readonly http: HttpFetch;
 }
 
@@ -38,6 +39,8 @@ export interface AppModules {
   readonly address: AddressModule;
   /** `ykwallet safe …`. */
   readonly safe: SafeModule;
+  /** `ykwallet btc …`. */
+  readonly btc: BtcModule;
   /** `ykwallet --help`, at every level. */
   readonly help: HelpModule;
   /** `ykwallet --version`. */

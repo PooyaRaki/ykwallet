@@ -3,7 +3,7 @@ import { faker } from '@faker-js/faker';
 import { it, expect, describe } from 'vitest';
 import { fakeBytes } from '#src/testing/faker.ts';
 import { derivePrivateKey } from '#src/core/crypto/bip32.ts';
-import { DERIVATION_PATH, HARDENED_OFFSET } from '#src/core/crypto/crypto.constants.ts';
+import { HARDENED_OFFSET, ETHEREUM_DERIVATION_PATH } from '#src/core/crypto/crypto.constants.ts';
 
 /** BIP-32 test vector 1: its seed, and the private keys of two of its published chains. */
 const VECTOR_1_SEED = Buffer.from('000102030405060708090a0b0c0d0e0f', 'hex');
@@ -27,7 +27,9 @@ describe('derivePrivateKey', () => {
     for (const seed of seeds) {
       const expected = HDKey.fromMasterSeed(seed).derive("m/44'/60'/0'/0/0").privateKey ?? new Uint8Array();
 
-      expect(derivePrivateKey(seed, DERIVATION_PATH).toString('hex')).toBe(Buffer.from(expected).toString('hex'));
+      expect(derivePrivateKey(seed, ETHEREUM_DERIVATION_PATH).toString('hex')).toBe(
+        Buffer.from(expected).toString('hex'),
+      );
     }
   });
 
@@ -35,13 +37,13 @@ describe('derivePrivateKey', () => {
     const seed = fakeBytes(64);
     const copy = Buffer.from(seed);
 
-    derivePrivateKey(seed, DERIVATION_PATH);
+    derivePrivateKey(seed, ETHEREUM_DERIVATION_PATH);
 
     expect(seed).toStrictEqual(copy);
   });
 
   it('returns a 32-byte buffer of its own, so zeroing it leaves nothing behind', () => {
-    const privateKey = derivePrivateKey(fakeBytes(64), DERIVATION_PATH);
+    const privateKey = derivePrivateKey(fakeBytes(64), ETHEREUM_DERIVATION_PATH);
 
     expect(privateKey).toHaveLength(32);
     expect(privateKey.buffer.byteLength).toBe(32);

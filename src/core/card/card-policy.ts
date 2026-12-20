@@ -43,6 +43,25 @@ function violationRefusal(
 }
 
 /**
+ * Builds the refusal of a card from its setting violations: a blocked PIN first, then the firmware and the settings in
+ * one line.
+ *
+ * @param {CardInfo} info - What the card reported.
+ * @param {readonly string[]} settings - The setting violations the caller's policy found.
+ * @param {OldFirmwareRule} oldFirmware - Whether old firmware is refused, refused with the override hint, or accepted.
+ *
+ * @returns {string | undefined} The one-line refusal, or `undefined` when the card may be used.
+ */
+function refusalWith(info: CardInfo, settings: readonly string[], oldFirmware: OldFirmwareRule): string | undefined {
+  const blocked = blockedPinRefusal(info);
+  if (blocked !== undefined) {
+    return blocked;
+  }
+  const firmware = oldFirmware === 'accept' ? undefined : firmwareViolation(info);
+  return violationRefusal(firmware, settings, oldFirmware);
+}
+
+/**
  * Says whether the firmware is old enough to leak the key (EUCLEAK, YSA-2024-03). It is the one policy gap `ykwallet safe sign`
  * lets through on request, so cards that cannot be upgraded can still sign.
  *
@@ -101,10 +120,33 @@ export function evaluateCardPolicy(info: CardInfo): readonly string[] {
  * @returns {string | undefined} The one-line refusal, or `undefined` when the card may be used.
  */
 export function policyRefusal(info: CardInfo, oldFirmware: OldFirmwareRule): string | undefined {
-  const blocked = blockedPinRefusal(info);
-  if (blocked !== undefined) {
-    return blocked;
-  }
-  const firmware = oldFirmware === 'accept' ? undefined : firmwareViolation(info);
-  return violationRefusal(firmware, settingViolations(info), oldFirmware);
+  return refusalWith(info, settingViolations(info), oldFirmware);
+}
+
+/**
+ * Lists the settings that fall short of the policy for Bitcoin signing: the signing policy's settings, then the touch
+ * policy of the authentication key.
+ *
+ * @param {CardInfo} info - What the card reported.
+ *
+ * @returns {readonly string[]} One message per violation; empty when every setting meets the policy.
+ */
+export function bitcoinSettingViolations(info: CardInfo): readonly string[] {
+  const violations = settingViolations(info);
+  return REQUIRED_TOUCH_POLICIES.includes(info.authenticationTouchPolicy)
+    ? violations
+    : [...violations, CARD_MESSAGES.authenticationTouchPolicy(info.authenticationTouchPolicy)];
+}
+
+/**
+ * Applies the card policy for Bitcoin signing to one card: everything `policyRefusal` checks, and the touch policy of
+ * the authentication key, all in one refusal line.
+ *
+ * @param {CardInfo} info - What the card reported about its PINs, firmware and security settings.
+ * @param {OldFirmwareRule} oldFirmware - Whether old firmware is refused, refused with the override hint, or accepted.
+ *
+ * @returns {string | undefined} The one-line refusal, or `undefined` when the card may sign Bitcoin transactions.
+ */
+export function bitcoinPolicyRefusal(info: CardInfo, oldFirmware: OldFirmwareRule): string | undefined {
+  return refusalWith(info, bitcoinSettingViolations(info), oldFirmware);
 }

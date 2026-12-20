@@ -49,6 +49,8 @@ const EN = {
   pinLabel: 'PIN',
   /** Shown when the card waits for the touch that approves the signature. */
   touchRequest: 'Touch your YubiKey…',
+  /** Shown when the card waits for one touch of several: which one, then how many. */
+  touchRequestOf: (index: number, total: number): string => `Touch the YubiKey to sign (${index} of ${total})`,
   /** The card in the session is not the key chosen at discovery; its reader follows. */
   keyChanged: (readerName: string): string =>
     `The YubiKey in reader "${readerName}" is not the one selected (serial or address changed); refusing to continue`,

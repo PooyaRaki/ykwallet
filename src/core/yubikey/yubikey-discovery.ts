@@ -6,13 +6,16 @@ import { READ_COMMANDS } from '#src/core/apdu/apdu.constants.ts';
 import { errorMessage } from '#src/shared/text/error-message.ts';
 import { waitForReaders } from '#src/core/yubikey/reader-wait.ts';
 import { createTransmit } from '#src/core/yubikey/card-channel.ts';
+import { p2wpkhAddress } from '#src/core/crypto/bitcoin-address.ts';
 import { YUBIKEY_MESSAGES } from '#src/core/yubikey/yubikey.messages.ts';
+import type { BitcoinNetwork } from '#src/shared/bitcoin/bitcoin.types.ts';
 import type { PcscReader, PcscFactory } from '#src/core/pcsc/pcsc.types.ts';
 import { READER_NAME_PATTERN } from '#src/core/yubikey/yubikey.constants.ts';
-import { readKeyIdentity, readSlotIdentity } from '#src/core/card/card-identity.ts';
+import { readKeyIdentity, readSlotIdentity, readBitcoinIdentity } from '#src/core/card/card-identity.ts';
 import type {
   CardCheck,
   ReaderTiming,
+  BitcoinYubiKey,
   DiscoveredYubiKey,
   ReaderProbeResult,
   SelectableYubiKey,
@@ -166,5 +169,47 @@ export async function discoverYubiKeys(
       return { available: false, readerName: result.readerName, reason: refusal, refused: true };
     }
     return toSelectable(result.readerName, info, address);
+  });
+}
+
+/**
+ * Discovers every connected YubiKey with a Bitcoin key, read-only: serial, firmware, the authentication public key and
+ * its native SegWit address. Each card is read in its own exclusive connection that ends with a reset; readers that
+ * cannot be read, cards without a Bitcoin key, and cards that `check` refuses are listed as unavailable.
+ *
+ * @param {PcscFactory} createContext - Creates a PC/SC context.
+ * @param {ReaderTiming} timing - How long to wait for readers, and how long to collect more after the first.
+ * @param {CardCheck} check - Refuses a card that was read (the Bitcoin card policy); a refused card is marked `refused`.
+ * @param {BitcoinNetwork} network - The network whose address labels each key.
+ *
+ * @returns {Promise<DiscoveredYubiKey<BitcoinYubiKey>[]>} The YubiKeys, sorted by reader name.
+ * @throws {Error} If no YubiKey with a card shows up in time.
+ */
+export async function discoverBitcoinKeys(
+  createContext: PcscFactory,
+  timing: ReaderTiming,
+  check: CardCheck,
+  network: BitcoinNetwork,
+): Promise<DiscoveredYubiKey<BitcoinYubiKey>[]> {
+  const results = await probeYubiKeyReaders(createContext, readBitcoinIdentity, timing);
+  return results.map((result): DiscoveredYubiKey<BitcoinYubiKey> => {
+    if (!result.available) {
+      return result;
+    }
+    const { readerName } = result;
+    const { info, publicKey } = result.value;
+    const refusal = check(info);
+    if (refusal !== undefined) {
+      return { available: false, readerName, reason: refusal, refused: true };
+    }
+    const { serial, firmwareVersion } = info;
+    return {
+      available: true,
+      readerName,
+      serial,
+      firmwareVersion,
+      address: p2wpkhAddress(publicKey, network),
+      publicKey,
+    };
   });
 }

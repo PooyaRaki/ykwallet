@@ -3,11 +3,12 @@ import { assertKdfWithinCap } from '#src/core/openpgp/kdf.ts';
 import { parseWith } from '#src/shared/validation/validation.ts';
 import { OPENPGP_MESSAGES } from '#src/core/openpgp/openpgp.messages.ts';
 import { findTlvValue, readTlvSequence } from '#src/core/apdu/ber-tlv.ts';
-import type { PwStatus, TouchPolicy, KdfParameters } from '#src/core/openpgp/openpgp.types.ts';
+import type { KeySlot, PwStatus, TouchPolicy, KdfParameters } from '#src/core/openpgp/openpgp.types.ts';
 import { pwStatusSchema, aidSerialSchema, iteratedSaltedS2kSchema } from '#src/core/openpgp/openpgp.schemas.ts';
 import {
   KDF_TAG,
   KDF_NONE,
+  KEY_SLOT,
   KDF_DO_TAGS,
   KDF_ALGORITHM,
   DATA_OBJECT_TAG,
@@ -138,25 +139,27 @@ export function parseKdfDo(kdfDo: Buffer | undefined): KdfParameters {
 }
 
 /**
- * Finds the signature key fingerprint in the application related data (DO 6E). A YubiKey 5 sends 6E wrapped in its
+ * Finds a key slot's fingerprint in the application related data (DO 6E). A YubiKey 5 sends 6E wrapped in its
  * tag, holding 4F (AID), 5F 52 (historical bytes), 7F 74 (general feature management) and then 73 (the discretionary
  * data objects, which hold C5). The bare content of 6E is accepted too.
  *
  * @param {Buffer} applicationRelatedData - Response of GET DATA 6E, with or without the 6E tag and length.
+ * @param {KeySlot} slot - Whose fingerprint: signature (bytes 0–19 of C5) or authentication (bytes 40–59).
  *
- * @returns {Buffer} The first 20 bytes of DO C5: the signature key fingerprint, all zero if none was written. A copy.
+ * @returns {Buffer} The slot's 20 bytes of DO C5, all zero if no key was written. A copy.
  * @throws {Error} If the TLV is malformed, DO 73 or DO C5 is missing, or C5 is shorter than 60 bytes.
  */
-export function parseSignatureFingerprint(applicationRelatedData: Buffer): Buffer {
+export function parseSlotFingerprint(applicationRelatedData: Buffer, slot: KeySlot): Buffer {
   const content = findTlvValue(applicationRelatedData, DATA_OBJECT_TAG.APPLICATION_RELATED) ?? applicationRelatedData;
   const discretionary = findTlvValue(content, DATA_OBJECT_TAG.DISCRETIONARY);
   if (discretionary === undefined) {
     throw new Error(OPENPGP_MESSAGES.noDiscretionaryData);
   }
   const fingerprints = findTlvValue(discretionary, DATA_OBJECT_TAG.FINGERPRINTS);
-  // GnuPG accepts 60 bytes or more (newer firmware may append more fingerprints); the signature key's comes first.
+  // GnuPG accepts 60 bytes or more (newer firmware may append more fingerprints): signature, decryption, authentication.
   if (fingerprints === undefined || fingerprints.length < FINGERPRINTS_LENGTH) {
     throw new Error(OPENPGP_MESSAGES.noFingerprints);
   }
-  return Buffer.from(fingerprints.subarray(0, FINGERPRINT_LENGTH));
+  const { fingerprintOffset } = KEY_SLOT[slot];
+  return Buffer.from(fingerprints.subarray(fingerprintOffset, fingerprintOffset + FINGERPRINT_LENGTH));
 }

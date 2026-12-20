@@ -25,18 +25,27 @@ src/
       push/          ykwallet safe push: a signature added to a pending transaction on the Queue Service
       tx/            library: the Safe transaction (schema, types, EIP-712 hash), shared by fetch and sign
       api/           library: the Safe services, refused offline, asking for a service the first time it is needed
+    btc/             ykwallet btc: a module grouping the Bitcoin commands; nothing outside it imports its folders
+      address/       ykwallet btc address: proves the Bitcoin key with a signed random challenge, prints its address
+      balance/       ykwallet btc balance: the address's balance and unspent outputs, from the Esplora server
+      send/          ykwallet btc send: plan, confirm, sign each input on the card, broadcast
+      tx/            library: amounts, destinations, the spend plan, fee warnings, the transaction and its signing
+                     digests; no terminal, no network
+      api/           library: the Esplora client (unspent outputs, fee estimates, broadcast)
   core/              what the commands are built on
     yubikey/         module: discovery with the card policy, key choice, card sessions, PIN prompts and signing
     card/            library: what a YubiKey's OpenPGP card says (info, identity, policy, firmware), signing on it
     openpgp/         library: OpenPGP card commands, data objects, KDF, fingerprints and key import
     router/          library: routes, the walk down the route tree, strict reading of a command's arguments
     apdu/            library: APDU framing, chained responses, status words, the command allowlist and BER-TLV
-    crypto/          library: secp256k1 (ECDSA, recovery, scalars, public keys), BIP-32 and BIP-39
+    crypto/          library: secp256k1 (ECDSA, recovery, scalars, public keys), BIP-32, BIP-39, Bitcoin addresses
     pcsc/            module: the system PC/SC library through node:ffi, run by a worker thread behind an adapter
     terminal/        library: raw mode, prompts and forms, styling, signals, failure reporting, the command runner
-    config/          module: the configuration file (~/.config/ykwallet/config.json): the mode and the services
-  shared/            plain helpers: async, connectivity mode, encoding, HTTP types, i18n, printable text, validation,
-                     sealed secrets, versions
+    config/          module: the configuration file (~/.config/ykwallet/config.json): the mode, the services and
+                     the Bitcoin network
+  shared/            plain helpers: async, Bitcoin network names, connectivity mode, encoding, HTTP (one bounded
+                     request, shared by the Safe services and Esplora), i18n, printable text, validation, sealed
+                     secrets, versions
   testing/           fakes and fixtures for the tests; production code never imports it
 ```
 
@@ -46,12 +55,14 @@ A **module** binds dependencies. Its `<name>.module.ts` exports one factory, `cr
 what the module needs and returns plain functions typed by an interface in `<name>.types.ts`, like a Nest module and
 its `exports`. From outside, only the factory, the module's route and its `.types`, `.constants`, `.schemas` and
 `.messages` files may be imported. The modules are `core/pcsc`, `core/config`, `core/yubikey`, each feature in
-`modules/` and `modules/safe/`, `modules/safe` itself, and `cli`.
+`modules/`, `modules/safe/` and `modules/btc/`, `modules/safe` and `modules/btc` themselves, and `cli`.
 
 A **library** is stateless functions that take their dependencies as parameters (a `transmit` function, a terminal, a
 stream). Nest keeps such helpers in plain files, and so do we: any of their files may be imported. The libraries are
 `shared`, `core/apdu`, `core/crypto`, `core/openpgp`, `core/card`, `core/terminal`, `core/router`, and the Safe
-module's private `modules/safe/tx` and `modules/safe/api`, which only the folders inside `modules/safe/` may import.
+module's private `modules/safe/tx` and `modules/safe/api`, which only the folders inside `modules/safe/` may import, and
+likewise the Bitcoin module's private `modules/btc/tx` and `modules/btc/api`. The Bitcoin logic lives in those two
+libraries, away from any terminal, so another front end could reuse it.
 
 `app.module.ts` is the only place that wires: it builds the PC/SC and config modules, gives the PC/SC context factory
 and the reader timing to the YubiKey module, gives the YubiKey module, the config module, the network, the streams,
@@ -83,7 +94,8 @@ choice, a session checked to be the chosen key, signing behind the PIN prompt) i
 Each module registers itself in its `<name>.route.ts`, as Nest's `RouterModule` does: `create<Name>Route(module)`
 returns a route naming the words that reach it (`['sign']`, or a flag's spellings, `['-V', '--version']`), its
 one-line summary, its help, and the module's `check` and `run`. A group route holds the routes of its sub-modules:
-`safe` holds `fetch`, `sign` and `push`, so they are typed `ykwallet safe sign`. `app.route.ts` lists the top-level
+`safe` holds `fetch`, `sign` and `push`, so they are typed `ykwallet safe sign`, and `btc` holds `address`, `balance`
+and `send`. `app.route.ts` lists the top-level
 routes in the order the overview shows them.
 
 The CLI walks the words down the tree ([`core/router`](../src/core/router/)): a group alone shows its overview, a
@@ -94,7 +106,7 @@ its arguments with `readArguments`, which refuses repeated flags, `--`, grouped 
 value, and validates them with one zod schema in its `<name>.schemas.ts`: nothing typed is ignored.
 
 A command that runs in one mode only says so on its route (`mode: MODE.OFFLINE` on `setup`, `MODE.ONLINE` on
-`safe fetch` and `safe push`). Before running it, the CLI checks its arguments, reads the mode from the configuration
+`safe fetch`, `safe push`, `btc balance` and `btc send`). Before running it, the CLI checks its arguments, reads the mode from the configuration
 and refuses it in the other mode, naming `ykwallet mode` with the mode it needs
 ([`cli/mode-guard.ts`](../src/cli/mode-guard.ts), a Nest guard reading route metadata). No command checks the mode
 itself; `safe sign` runs in both, and the Safe services library still refuses itself offline.
@@ -109,14 +121,15 @@ import each other, so the feature modules cannot see one another.
   │
  cli
   │
- modules/safe
+ modules/safe  modules/btc
   │
  modules/setup  modules/mode  modules/address  modules/help  modules/version
  modules/safe/fetch  modules/safe/sign  modules/safe/push
+ modules/btc/address  modules/btc/balance  modules/btc/send
   │
- modules/safe/api
+ modules/safe/api  modules/btc/api
   │
- modules/safe/tx
+ modules/safe/tx  modules/btc/tx
   │
  core/yubikey
   │

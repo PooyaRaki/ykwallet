@@ -14,6 +14,8 @@ const EN = {
   hashFormat: `must be a 0x-prefixed ${SCALAR_BYTES}-byte hex string`,
   /** A signature with a scalar out of range. */
   scalarRange: 'r and s must be in [1, n-1]',
+  /** A public key that is not a point of secp256k1. */
+  notOnCurve: 'The public key is not a point on secp256k1',
   /** A raw signature of the wrong length; the length follows. */
   signatureLength: (length: number): string => `Unexpected signature length ${length}`,
   /** A signature that recovers to another address. */

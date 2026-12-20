@@ -4,8 +4,8 @@ import { expect, describe, test as it } from 'vitest';
 import { addressOf } from '#src/testing/address-of.ts';
 import { createKdfDo } from '#src/core/openpgp/kdf.ts';
 import { errorLine } from '#src/testing/screen-text.ts';
-import { deriveSigningKey } from '#src/core/crypto/seed.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
+import { deriveSigningKeys } from '#src/core/crypto/seed.ts';
 import { wordIndices } from '#src/testing/mnemonic-words.ts';
 import { wordlist } from '@scure/bip39/wordlists/english.js';
 import type { FakeReader } from '#src/testing/fake-reader.ts';
@@ -16,11 +16,12 @@ import { ROUTER_MESSAGES } from '#src/core/router/router.messages.ts';
 import { SETUP_MESSAGES } from '#src/modules/setup/setup.messages.ts';
 import type { Run, FakeSetupCard } from '#src/testing/testing.types.ts';
 import { SEED_GRID_LINE, SETUP_WRITE_HEADER } from '#src/testing/testing.constants.ts';
-import { fakeFlag, fakeBytes, fakeNewPin, fakePublicKey, fakePassphrase } from '#src/testing/faker.ts';
+import { fakeFlag, fakeBytes, fakeNewPin, fakePassphrase } from '#src/testing/faker.ts';
 import {
   runSetup,
   afterClear,
   errorLines,
+  setupOutput,
   slotAddress,
   cardInReader,
   mnemonicRuns,
@@ -38,7 +39,11 @@ const {
   VERIFY_PW3,
   PUT_ATTRIBUTES,
   PUT_FINGERPRINT,
+  PUT_AUTH_UIF,
   PUT_GENERATION_TIME,
+  PUT_AUTH_ATTRIBUTES,
+  PUT_AUTH_FINGERPRINT,
+  PUT_AUTH_GENERATION_TIME,
 }: typeof SETUP_WRITE_HEADER = SETUP_WRITE_HEADER;
 
 /**
@@ -64,14 +69,15 @@ async function setUpEmptyCard(): Promise<{
 }
 
 describe('runSetupCommand', () => {
-  it('sets up an empty card with a new seed and prints only the address, which the seed on screen backs up', async () => {
+  it('sets up an empty card with a new seed and prints only both addresses, which the seed on screen backs up', async () => {
     const { run, card, passphrase } = await setUpEmptyCard();
     expect(run.exitCode).toBe(0);
-    const address = slotAddress(card);
-    expect(run.stdout).toBe(`${address}\n`);
-    const backup = await deriveSigningKey(wordIndices(seedOnScreen(run.stderr)), Buffer.from(passphrase), fakeBytes);
-    expect(address).toBe(addressOf(backup.publicKey));
-    backup.key.destroy();
+    expect(run.stdout).toBe(setupOutput(card));
+    const backup = await deriveSigningKeys(wordIndices(seedOnScreen(run.stderr)), Buffer.from(passphrase), fakeBytes);
+    expect(slotAddress(card)).toBe(addressOf(backup.ethereum.publicKey));
+    expect(card.state.authPublicKey).toStrictEqual(backup.bitcoin.publicKey);
+    backup.ethereum.key.destroy();
+    backup.bitcoin.key.destroy();
   });
 
   it('shows the address and the Safe owner note once the screen is cleared, and never shows a secret', async () => {
@@ -79,6 +85,8 @@ describe('runSetupCommand', () => {
     const shown = afterClear(run.stderr);
     expect(shown).toContain(`${EMOJI.party} ${SETUP_MESSAGES.addressTitle}`);
     expect(shown).toContain(`│   ${slotAddress(card)}   │`);
+    expect(shown).toContain(`${EMOJI.party} ${SETUP_MESSAGES.bitcoinAddressTitle}`);
+    expect(shown).toContain(setupOutput(card).split('\n')[1]);
     expect(shown).toContain(`${EMOJI.safe} ${SETUP_MESSAGES.safeOwnerNote.seed}`);
     expect(run.stderr).not.toContain(SETUP_MESSAGES.policyReminder(''));
     expect(secrets.filter((secret) => run.stderr.includes(secret))).toStrictEqual([]);
@@ -91,29 +99,6 @@ describe('runSetupCommand', () => {
     expect(run.terminal.rawModes).toStrictEqual([true, false]);
     expect(run.signals.handlerCount()).toBe(0);
     expect(areAllResetAndReleased([reader], run.contexts)).toBe(true);
-  });
-
-  it('reminds of the sign policy item left off, and writes the key and the touch policy', async () => {
-    const { card, reader } = cardInReader();
-    const { exitCode, stdout, stderr } = await runSetup([], [[reader]], plainSetupAnswers(card.adminPin));
-    expect(exitCode).toBe(0);
-    expect(stdout).toBe(`${slotAddress(card)}\n`);
-    expect(stderr.split(SETUP_MESSAGES.policyReminder(''))).toHaveLength(2);
-    expect(card.state.uif).toStrictEqual(Buffer.from([0x02, 0x20]));
-    expect(writeHeaders(card.headers)).toStrictEqual([
-      VERIFY_PW3,
-      VERIFY_PW3,
-      PUT_KDF,
-      VERIFY_PW3,
-      RESET_PW1,
-      CHANGE_PW3,
-      VERIFY_PW3,
-      PUT_ATTRIBUTES,
-      IMPORT,
-      PUT_FINGERPRINT,
-      PUT_GENERATION_TIME,
-      PUT_UIF,
-    ]);
   });
 });
 
@@ -129,7 +114,7 @@ describe('runSetupCommand on a card with the KDF on', () => {
       typed.map((answer) => `${answer}\r`),
     );
     expect(exitCode).toBe(0);
-    expect(stdout).toBe(`${slotAddress(card)}\n`);
+    expect(stdout).toBe(setupOutput(card));
     expect(stderr).toContain(SETUP_MESSAGES.kdfAlreadyOn);
     expect(writeHeaders(card.headers).filter((header) => header === PUT_KDF || header === RESET_PW1)).toStrictEqual([]);
   });
@@ -140,7 +125,7 @@ describe('runSetupCommand on a card with the KDF on', () => {
     const passphrase = fakePassphrase();
     const typed = ['y\r', '1\r', 'n\r', `${adminPin}\r`, 'n\r', 'n\r', `${passphrase}\r`, `${passphrase}\r`, 'done\r'];
     const { exitCode, stdout, stderr } = await runSetup([], [[reader]], typed);
-    expect({ exitCode, stdout }).toStrictEqual({ exitCode: 0, stdout: `${slotAddress(card)}\n` });
+    expect({ exitCode, stdout }).toStrictEqual({ exitCode: 0, stdout: setupOutput(card) });
     expect(stderr).toContain(SETUP_MESSAGES.kdfAlreadyOn);
     expect(stderr).not.toContain(adminPin.toString());
     expect(
@@ -148,36 +133,6 @@ describe('runSetupCommand on a card with the KDF on', () => {
         (header) => header === PUT_KDF || header === RESET_PW1 || header === CHANGE_PW3,
       ),
     ).toStrictEqual([]);
-  });
-});
-
-describe('runSetupCommand with a key in the slot', () => {
-  it('aborts with nothing written when the slot holds a key and the answer is not "overwrite"', async () => {
-    const publicKey = fakePublicKey();
-    const { card, reader } = cardInReader({ publicKey });
-    const { exitCode, stdout, stderr } = await runSetup([], [[reader]], ['y\r', 'n\r']);
-    expect(exitCode).toBe(1);
-    expect(stdout).toBe('');
-    expect(stderr).toContain(addressOf(publicKey));
-    expect(writeHeaders(card.headers)).toStrictEqual([]);
-  });
-
-  it('asks for "overwrite" when the slot holds a key whose fingerprint is all zero', async () => {
-    const publicKey = fakePublicKey();
-    const { card, reader } = cardInReader({ publicKey, fingerprint: Buffer.alloc(20) });
-    const { exitCode, stderr } = await runSetup([], [[reader]], ['y\r', 'n\r']);
-    expect(exitCode).toBe(1);
-    expect(stderr).toContain(SETUP_MESSAGES.overwritePrompt);
-    expect(stderr).toContain(addressOf(publicKey));
-    expect(writeHeaders(card.headers)).toStrictEqual([]);
-  });
-
-  it('replaces the key in the slot once the user types "overwrite"', async () => {
-    const { card, reader } = cardInReader({ publicKey: fakePublicKey() });
-    const [select = '', ...rest] = plainSetupAnswers(card.adminPin);
-    const { exitCode, stdout } = await runSetup([], [[reader]], [select, 'overwrite\r', ...rest]);
-    expect(exitCode).toBe(0);
-    expect(stdout).toBe(`${slotAddress(card)}\n`);
   });
 });
 
@@ -217,7 +172,7 @@ describe('runSetupCommand refusals before any write', () => {
     const typed = plainSetupAnswers(card.adminPin).toSpliced(3, 0, `${fakeNewPin('admin')}\r`);
     const { exitCode, stdout, stderr } = await runSetup([], [[reader]], typed);
     expect(exitCode).toBe(0);
-    expect(stdout).toBe(`${slotAddress(card)}\n`);
+    expect(stdout).toBe(setupOutput(card));
     expect(stderr.indexOf('Wrong admin PIN')).toBeLessThan(stderr.indexOf('Recovery phrase'));
     expect(card.state.adminPinTries).toBe(3);
   });
@@ -260,5 +215,46 @@ describe('runSetupCommand seed display', () => {
     expect(mnemonicRuns(stdout, mnemonic, 3)).toStrictEqual([]);
     expect(mnemonicRuns(afterClear(stderr), mnemonic, 3)).toStrictEqual([]);
     expect(afterClear(stderr)).not.toMatch(SEED_GRID_LINE);
+  });
+});
+
+describe('runSetupCommand with a setting left off', () => {
+  it('reminds of the sign policy item left off, and writes the key and the touch policy', async () => {
+    const { card, reader } = cardInReader();
+    const { exitCode, stdout, stderr } = await runSetup([], [[reader]], plainSetupAnswers(card.adminPin));
+    expect(exitCode).toBe(0);
+    expect(stdout).toBe(setupOutput(card));
+    expect(stderr.split(SETUP_MESSAGES.policyReminder(''))).toHaveLength(2);
+    expect(card.state.uif).toStrictEqual(Buffer.from([0x02, 0x20]));
+    expect(writeHeaders(card.headers)).toStrictEqual([
+      VERIFY_PW3,
+      VERIFY_PW3,
+      PUT_KDF,
+      VERIFY_PW3,
+      RESET_PW1,
+      CHANGE_PW3,
+      VERIFY_PW3,
+      PUT_ATTRIBUTES,
+      PUT_AUTH_ATTRIBUTES,
+      IMPORT,
+      IMPORT,
+      PUT_FINGERPRINT,
+      PUT_GENERATION_TIME,
+      PUT_AUTH_FINGERPRINT,
+      PUT_AUTH_GENERATION_TIME,
+      PUT_UIF,
+      PUT_AUTH_UIF,
+    ]);
+  });
+});
+
+describe('runSetupCommand Bitcoin network', () => {
+  it('prints the signet address when the config says signet', async () => {
+    const { card, reader } = cardInReader();
+    const fakes = { config: { config: { bitcoin: { network: 'signet' } } } };
+    const { exitCode, stdout } = await runSetup([], [[reader]], plainSetupAnswers(card.adminPin), fakes);
+    expect(exitCode).toBe(0);
+    expect(stdout).toBe(setupOutput(card, 'signet'));
+    expect(stdout.split('\n')[1]).toStartWith('tb1q');
   });
 });

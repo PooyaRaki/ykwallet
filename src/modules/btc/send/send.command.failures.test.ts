@@ -1,0 +1,81 @@
+import { faker } from '@faker-js/faker';
+import { Transaction } from '@scure/btc-signer';
+import { expect, describe, test as it } from 'vitest';
+import { runSend } from '#src/testing/btc-send-run.ts';
+import { formatBtc } from '#src/modules/btc/tx/amount.ts';
+import { BTC_TX_MESSAGES } from '#src/modules/btc/tx/tx.messages.ts';
+import { BTC_API_MESSAGES } from '#src/modules/btc/api/api.messages.ts';
+import { BTC_SEND_MESSAGES } from '#src/modules/btc/send/send.messages.ts';
+import { fakeSats, fakeTxid, fakeFeeRate, fakeP2wpkhAddress, fakeUnspentOutput } from '#src/testing/faker-bitcoin.ts';
+
+/**
+ * The arguments of a small payment to a random mainnet address.
+ *
+ * @returns {string[]} The address and the amount.
+ */
+function smallPayment(): string[] {
+  return [fakeP2wpkhAddress('mainnet'), formatBtc(fakeSats(1000n, 5000n))];
+}
+
+/** A server's answers for a small payment: one output and an estimate. */
+const SERVER = { outputs: [fakeUnspentOutput()], estimates: { 3: 2 } };
+
+describe('runBtcSendCommand refusals', () => {
+  it('does nothing on No', async () => {
+    const { run, card, http } = await runSend(smallPayment(), {
+      ...SERVER,
+      confirm: faker.helpers.arrayElement(['n', '']),
+    });
+    expect({ exitCode: run.exitCode, stdout: run.stdout }).toStrictEqual({ exitCode: 1, stdout: '' });
+    expect(run.stderr).toContain(BTC_SEND_MESSAGES.aborted);
+    expect(card.headers).not.toContain('00200082');
+    expect(http.requests.map((request) => request.init.method)).toStrictEqual(['GET', 'GET']);
+  });
+
+  it('refuses a destination of the other network before any request', async () => {
+    const args = [fakeP2wpkhAddress('signet'), formatBtc(fakeSats())];
+    const { run, http } = await runSend(args, SERVER);
+    expect(run.exitCode).toBe(1);
+    expect(run.stderr).toContain(BTC_TX_MESSAGES.wrongNetwork('mainnet'));
+    expect(http.requests).toStrictEqual([]);
+    expect(run.contexts).toStrictEqual([]);
+  });
+
+  it('stops when the broadcast answers another txid', async () => {
+    const broadcast = { status: 200, body: fakeTxid() };
+    const { run, http } = await runSend(smallPayment(), { ...SERVER, broadcast });
+    const ours = Transaction.fromRaw(Buffer.from(http.requests[2]?.init.body ?? '', 'hex')).id;
+    expect({ exitCode: run.exitCode, stdout: run.stdout }).toStrictEqual({ exitCode: 1, stdout: '' });
+    expect(run.stderr).toContain(BTC_API_MESSAGES.txidMismatch(ours, broadcast.body));
+  });
+});
+
+describe('runBtcSendCommand arguments', () => {
+  it.each(['0', '0.5', 'fast', '1e3'])('refuses --fee-rate %s', async (rate) => {
+    const { run, http } = await runSend([...smallPayment(), '--fee-rate', rate], SERVER);
+    expect(run.exitCode).toBe(1);
+    expect(run.stderr).toContain(BTC_SEND_MESSAGES.feeRateFormat);
+    expect(http.requests).toStrictEqual([]);
+  });
+
+  it('refuses a third positional', async () => {
+    const { run } = await runSend([...smallPayment(), faker.lorem.word()], SERVER);
+    expect(run.exitCode).toBe(1);
+    expect(run.stderr).toContain(BTC_SEND_MESSAGES.twoArguments(BTC_SEND_MESSAGES.usage));
+  });
+
+  it.each(['0', 'all', '0.000000001'])('refuses the amount %s', async (amount) => {
+    const { run } = await runSend([fakeP2wpkhAddress('mainnet'), amount], SERVER);
+    expect(run.exitCode).toBe(1);
+    expect(run.contexts).toStrictEqual([]);
+  });
+
+  it('accepts a fractional --fee-rate', async () => {
+    const rate = faker.number.float({ min: 1, max: 10, fractionDigits: 1 });
+    const { run } = await runSend([...smallPayment(), '--fee-rate', String(rate)], {
+      outputs: [fakeUnspentOutput({ value: fakeSats(1_000_000n, 2_000_000n) })],
+      estimates: { 3: fakeFeeRate() },
+    });
+    expect(run.exitCode).toBe(0);
+  });
+});

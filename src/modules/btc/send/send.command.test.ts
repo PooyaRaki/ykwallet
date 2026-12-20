@@ -1,0 +1,125 @@
+import { faker } from '@faker-js/faker';
+import { expect, describe, test as it } from 'vitest';
+import { runSend } from '#src/testing/btc-send-run.ts';
+import { secp256k1 } from '@noble/curves/secp256k1.js';
+import { formatBtc } from '#src/modules/btc/tx/amount.ts';
+import type { FakeCard } from '#src/testing/testing.types.ts';
+import { p2pkh, SigHash, Transaction } from '@scure/btc-signer';
+import type { UnspentOutput } from '#src/modules/btc/tx/tx.types.ts';
+import { BTC_TX_MESSAGES } from '#src/modules/btc/tx/tx.messages.ts';
+import { outputScriptFor } from '#src/modules/btc/tx/destination.ts';
+import { fakeSats, fakeFeeRate, fakeP2wpkhAddress, fakeUnspentOutput } from '#src/testing/faker-bitcoin.ts';
+
+/** Virtual size of a payment with one P2WPKH input, a P2WPKH recipient and change: ceil(10.5 + 68 + 2 × 31). */
+const ONE_INPUT_WITH_CHANGE = 141;
+
+/**
+ * Decodes the transaction a run broadcast.
+ *
+ * @param {string | undefined} body - The POST body: the raw transaction as hex.
+ *
+ * @returns {Transaction} The transaction.
+ */
+function broadcastOf(body: string | undefined): Transaction {
+  return Transaction.fromRaw(Buffer.from(body ?? '', 'hex'));
+}
+
+/**
+ * Checks one input's witness: a DER signature with SIGHASH_ALL over its BIP 143 digest, by the card's Bitcoin key.
+ *
+ * @param {Transaction} tx - The broadcast transaction.
+ * @param {number} index - The input.
+ * @param {bigint} value - The value of the output it spends.
+ * @param {FakeCard} card - The card that signed.
+ *
+ * @returns {boolean} `true` when the witness verifies.
+ */
+function isWitnessValid(tx: Transaction, index: number, value: bigint, card: FakeCard): boolean {
+  const [signature = new Uint8Array(), publicKey = new Uint8Array()] = tx.getInput(index).finalScriptWitness ?? [];
+  const digest = tx.preimageWitnessV0(index, p2pkh(card.bitcoinPublicKey).script, SigHash.ALL, value);
+  const compact = secp256k1.Signature.fromBytes(signature.subarray(0, -1), 'der').toBytes('compact');
+  return (
+    signature.at(-1) === SigHash.ALL &&
+    card.bitcoinPublicKey.equals(publicKey) &&
+    secp256k1.verify(compact, digest, card.bitcoinPublicKey, { prehash: false })
+  );
+}
+
+/**
+ * A large confirmed output, so one covers any small payment.
+ *
+ * @returns {UnspentOutput} 0.01 to 0.1 BTC.
+ */
+function largeOutput(): UnspentOutput {
+  return fakeUnspentOutput({ value: fakeSats(1_000_000n, 10_000_000n) });
+}
+
+describe('runBtcSendCommand', () => {
+  it('sends and prints the txid', async () => {
+    const output = largeOutput();
+    const destination = fakeP2wpkhAddress('mainnet');
+    const amount = fakeSats(10_000n, 100_000n);
+    const options = { outputs: [output], estimates: { 3: fakeFeeRate() } };
+    const { run, http, card } = await runSend([destination, formatBtc(amount)], options);
+    const tx = broadcastOf(http.requests[2]?.init.body);
+    expect({ exitCode: run.exitCode, stdout: run.stdout, inputs: tx.inputsLength }).toStrictEqual({
+      exitCode: 0,
+      stdout: `${tx.id}\n`,
+      inputs: 1,
+    });
+    expect(Buffer.from(tx.getInput(0).txid ?? []).toString('hex')).toBe(output.txid);
+    expect(tx.getOutput(0)).toStrictEqual({ amount, script: outputScriptFor(destination, 'mainnet') });
+    expect(isWitnessValid(tx, 0, output.value, card)).toBe(true);
+  });
+
+  it('asks one PIN and one touch per input', async () => {
+    const outputs = [fakeUnspentOutput(), fakeUnspentOutput(), fakeUnspentOutput()];
+    const { run, card } = await runSend([fakeP2wpkhAddress('mainnet'), 'max'], { outputs, estimates: { 3: 1 } });
+    expect(run.exitCode).toBe(0);
+    expect(card.headers.filter((header) => header === '00200082')).toHaveLength(1);
+    expect(card.headers.filter((header) => header === '00880000')).toHaveLength(outputs.length);
+    expect(run.stderr).toContain(`(3 of ${outputs.length})`);
+  });
+
+  it('shows the fee warning before the PIN', async () => {
+    const fastest = fakeFeeRate();
+    const args = [fakeP2wpkhAddress('mainnet'), formatBtc(fakeSats(100_000n, 500_000n)), '--fee-rate'];
+    const estimates = { 1: fastest, 3: fastest };
+    const { run } = await runSend([...args, String(3 * fastest)], { outputs: [largeOutput()], estimates });
+    const warning = BTC_TX_MESSAGES.feeRateWarning((3 * fastest).toFixed(1), fastest.toFixed(1));
+    expect(run.stderr.indexOf(warning)).toBeGreaterThan(0);
+    expect(run.stderr.indexOf(warning)).toBeLessThan(run.stderr.indexOf('YubiKey user PIN'));
+  });
+
+  it('max sends everything confirmed with no change output', async () => {
+    const outputs = [fakeUnspentOutput(), fakeUnspentOutput(), fakeUnspentOutput({ confirmed: false })];
+    const { http } = await runSend([fakeP2wpkhAddress('mainnet'), 'max'], { outputs, estimates: { 3: fakeFeeRate() } });
+    const tx = broadcastOf(http.requests[2]?.init.body);
+    expect({ inputs: tx.inputsLength, outputs: tx.outputsLength }).toStrictEqual({ inputs: 2, outputs: 1 });
+  });
+
+  it('uses --fee-rate over the estimate', async () => {
+    const output = largeOutput();
+    const amount = fakeSats(10_000n, 100_000n);
+    const feeRate = fakeFeeRate();
+    const args = [fakeP2wpkhAddress('mainnet'), formatBtc(amount), '--fee-rate', String(feeRate)];
+    const { http } = await runSend(args, { outputs: [output], estimates: { 3: feeRate + 1 } });
+    const change = output.value - amount - BigInt(ONE_INPUT_WITH_CHANGE * feeRate);
+    expect(broadcastOf(http.requests[2]?.init.body).getOutput(1).amount).toBe(change);
+  });
+});
+
+describe('runBtcSendCommand default fee rate', () => {
+  it('pays at least 1 sat/vB when the estimate is lower', async () => {
+    const output = largeOutput();
+    const amount = fakeSats(10_000n, 100_000n);
+    const estimates = { 3: faker.number.float({ min: 0.1, max: 0.9, fractionDigits: 2 }) };
+    const { run, http } = await runSend([fakeP2wpkhAddress('mainnet'), formatBtc(amount)], {
+      outputs: [output],
+      estimates,
+    });
+    expect(run.exitCode).toBe(0);
+    const change = output.value - amount - BigInt(ONE_INPUT_WITH_CHANGE);
+    expect(broadcastOf(http.requests[2]?.init.body).getOutput(1).amount).toBe(change);
+  });
+});

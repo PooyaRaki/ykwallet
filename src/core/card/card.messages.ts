@@ -4,6 +4,14 @@ import { localize } from '#src/shared/i18n/localize.ts';
 const EN = {
   /** A card whose signature slot holds no key. */
   emptySlot: 'Signature slot is empty (run ykwallet setup first)',
+  /** A card whose authentication slot holds no key: set up before Bitcoin support, or never set up. */
+  emptyBitcoinSlot: 'This YubiKey has no Bitcoin key. Run ykwallet setup again with your seed phrase to add it.',
+  /** A card whose authentication slot holds a key that is not secp256k1, such as an SSH key. */
+  notBitcoinKey:
+    'The authentication slot of this YubiKey holds a key that is not a Bitcoin key (an SSH or GPG key, say). Run ' +
+    'ykwallet setup to replace it with your Bitcoin key.',
+  /** An authentication-key signature that does not verify against the slot's public key. */
+  bitcoinSignatureMismatch: 'The YubiKey signature does not verify against its Bitcoin key; nothing was sent',
   /** A card that rejects the Yubico GET VERSION command. */
   notYubiKey: 'Card is not a YubiKey (GET VERSION rejected)',
   /** A card new enough for the KDF-DO that did not report it. */
@@ -19,6 +27,9 @@ const EN = {
   /** A touch policy that lets a signature through without a touch; the policy follows. */
   touchPolicy: (policy: string): string =>
     `Signature touch policy is ${policy}: every signature must require a touch (set it to on or fixed)`,
+  /** An authentication (Bitcoin) key touch policy that lets a signature through without a touch; the policy follows. */
+  authenticationTouchPolicy: (policy: string): string =>
+    `Bitcoin key touch policy is ${policy}: every signature must require a touch (set it to on or fixed)`,
   /** A PIN that stays valid for several signatures. */
   pinValidForMany: 'PIN stays valid for multiple signatures: make it valid for one signature only',
   /** A card without PIN hashing. */

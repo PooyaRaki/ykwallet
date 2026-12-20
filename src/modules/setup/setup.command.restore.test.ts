@@ -1,8 +1,9 @@
 import { faker } from '@faker-js/faker';
 import { expect, describe, test as it } from 'vitest';
 import { addressOf } from '#src/testing/address-of.ts';
-import { deriveSigningKey } from '#src/core/crypto/seed.ts';
+import { deriveSigningKeys } from '#src/core/crypto/seed.ts';
 import { wordIndices } from '#src/testing/mnemonic-words.ts';
+import { p2wpkhAddress } from '#src/core/crypto/bitcoin-address.ts';
 import { CLEAR_SCREEN } from '#src/modules/setup/setup.constants.ts';
 import { SETUP_MESSAGES } from '#src/modules/setup/setup.messages.ts';
 import { SETUP_WRITE_HEADER } from '#src/testing/testing.constants.ts';
@@ -10,6 +11,7 @@ import { fakeBytes, fakePublicKey, fakePassphrase, fakeSeedPhrase, fakeInvalidSe
 import {
   runSetup,
   errorLines,
+  setupOutput,
   slotAddress,
   cardInReader,
   mnemonicRuns,
@@ -17,18 +19,27 @@ import {
 } from '#src/testing/setup-run.ts';
 
 /**
- * The address a seed phrase and passphrase restore to.
+ * The addresses a seed phrase and passphrase restore to, as setup prints them on stdout.
  *
  * @param {string} phrase - The words, separated by single spaces.
  * @param {string} passphrase - The passphrase.
  *
- * @returns {Promise<string>} The checksummed address of the key at `m/44'/60'/0'/0/0`.
+ * @returns {Promise<string>} The checksummed address of the key at `m/44'/60'/0'/0/0`, then the mainnet address of the
+ * key at `m/84'/0'/0'/0/0`, each on its own line.
  */
-async function restoredAddress(phrase: string, passphrase: string): Promise<string> {
-  const derived = await deriveSigningKey(wordIndices(phrase), Buffer.from(passphrase, 'ascii'), fakeBytes);
-  derived.key.destroy();
-  return addressOf(derived.publicKey);
+async function restoredOutput(phrase: string, passphrase: string): Promise<string> {
+  const { ethereum, bitcoin } = await deriveSigningKeys(
+    wordIndices(phrase),
+    Buffer.from(passphrase, 'ascii'),
+    fakeBytes,
+  );
+  ethereum.key.destroy();
+  bitcoin.key.destroy();
+  return `${addressOf(ethereum.publicKey)}\n${p2wpkhAddress(bitcoin.publicKey, 'mainnet')}\n`;
 }
+
+/** A mainnet native SegWit (P2WPKH) address. */
+const MAINNET_P2WPKH = /^bc1q[02-9ac-hj-np-z]{38}$/u;
 
 describe('runSetupCommand restoring a seed phrase', () => {
   it('restores the key of a seed phrase and passphrase, and prints its address', async () => {
@@ -42,8 +53,8 @@ describe('runSetupCommand restoring a seed phrase', () => {
     );
 
     expect(exitCode).toBe(0);
-    expect(stdout).toBe(`${await restoredAddress(phrase, passphrase)}\n`);
-    expect(slotAddress(card)).toBe(await restoredAddress(phrase, passphrase));
+    expect(stdout).toBe(await restoredOutput(phrase, passphrase));
+    expect(stdout).toBe(setupOutput(card));
     expect(mnemonicRuns(`${stdout}${stderr}`, phrase, 2)).toStrictEqual([]);
     expect(stderr).toContain(SETUP_MESSAGES.safeOwnerNote.restore);
     expect(
@@ -75,7 +86,21 @@ describe('runSetupCommand restoring a seed phrase', () => {
     const { exitCode, stdout } = await runSetup([], [[reader]], [select, 'overwrite\r', ...rest]);
 
     expect(exitCode).toBe(0);
-    expect(stdout).toBe(`${await restoredAddress(phrase, passphrase)}\n`);
-    expect(slotAddress(card)).toBe(await restoredAddress(phrase, passphrase));
+    expect(stdout).toBe(await restoredOutput(phrase, passphrase));
+    expect(stdout).toBe(setupOutput(card));
+  });
+});
+
+describe('runSetupCommand restoring both keys', () => {
+  it('restores both addresses from one phrase', async () => {
+    const { card, reader } = cardInReader();
+    const phrase = fakeSeedPhrase();
+    const passphrase = fakePassphrase();
+    const { exitCode, stdout } = await runSetup([], [[reader]], restoreSetupAnswers(card.adminPin, phrase, passphrase));
+    expect(exitCode).toBe(0);
+    const [ethereum, bitcoin] = stdout.split('\n');
+    expect(ethereum).toBe(slotAddress(card));
+    expect(bitcoin).toMatch(MAINNET_P2WPKH);
+    expect(stdout).toBe(await restoredOutput(phrase, passphrase));
   });
 });
