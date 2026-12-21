@@ -2,6 +2,7 @@ import { faker } from '@faker-js/faker';
 import { fakeCard } from '#src/testing/fake-card.ts';
 import { expect, describe, test as it } from 'vitest';
 import { secp256k1 } from '@noble/curves/secp256k1.js';
+import { pinEntryOf } from '#src/testing/pin-entry-of.ts';
 import type { FakeCard } from '#src/testing/testing.types.ts';
 import { CARD_MESSAGES } from '#src/core/card/card.messages.ts';
 import { fakePin, fakeBytes, fakeScalar } from '#src/testing/faker.ts';
@@ -28,7 +29,7 @@ function requestFor(
     digests,
     publicKey: card.bitcoinPublicKey,
     kdf: { kind: 'none' },
-    readPin: () => Promise.resolve(Buffer.from(fakePin())),
+    pinEntry: pinEntryOf(() => Promise.resolve(Buffer.from(fakePin()))),
     onAwaitingTouch: () => undefined,
     ...overrides,
   };
@@ -119,18 +120,20 @@ describe('signWithAuthenticationKey when the card misbehaves', () => {
     const card = fakeCard();
     const pin = Buffer.from(fakePin());
 
-    await signWithAuthenticationKey(requestFor(card, fakeDigests(1), { readPin: () => Promise.resolve(pin) }));
+    await signWithAuthenticationKey(
+      requestFor(card, fakeDigests(1), { pinEntry: pinEntryOf(() => Promise.resolve(pin)) }),
+    );
 
     expect(pin.every((byte) => byte === 0)).toBe(true);
   });
 
   it('zeroes the PIN buffer when VERIFY fails, and signs nothing', async () => {
-    const card = fakeCard({ verifyResponse: '63 C2' });
+    const card = fakeCard({ verifyResponse: '6A 80' });
     const pin = Buffer.from(fakePin());
 
     await expect(
-      signWithAuthenticationKey(requestFor(card, fakeDigests(1), { readPin: () => Promise.resolve(pin) })),
-    ).rejects.toThrow('2 tries left');
+      signWithAuthenticationKey(requestFor(card, fakeDigests(1), { pinEntry: pinEntryOf(() => Promise.resolve(pin)) })),
+    ).rejects.toThrow('SW=6A80');
     expect(pin.every((byte) => byte === 0)).toBe(true);
     expect(card.headers).not.toContain('00880000');
   });

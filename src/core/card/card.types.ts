@@ -44,6 +44,21 @@ export interface BitcoinKeyIdentity {
   readonly publicKey: Buffer;
 }
 
+/** How a signing asks for the user PIN (PW1), again after each wrong one. */
+export interface PinEntry {
+  /** User PIN tries the card reported before the first entry. */
+  readonly triesLeft: number;
+  /**
+   * Reads the user PIN once.
+   *
+   * @param triesLeft - Tries the card has left now.
+   * @returns The PIN bytes; ownership passes to the signer, which zeroes them after VERIFY.
+   */
+  readonly readPin: (triesLeft: number) => Promise<Buffer>;
+  /** Called after each PIN the card refuses, before it is asked again or the signing gives up. */
+  readonly onWrongPin: () => void;
+}
+
 /** Inputs for signing digests with the authentication key in an open, already checked card session. */
 export interface AuthenticationSigningRequest {
   /** Sends APDUs to the connected card (OpenPGP already selected). */
@@ -54,12 +69,8 @@ export interface AuthenticationSigningRequest {
   readonly publicKey: Buffer;
   /** KDF configured on the card. */
   readonly kdf: KdfParameters;
-  /**
-   * Reads the user PIN (PW1).
-   *
-   * @returns The PIN bytes; ownership passes to the signer, which zeroes them after VERIFY.
-   */
-  readonly readPin: () => Promise<Buffer>;
+  /** How the user PIN (PW1) is asked for. */
+  readonly pinEntry: PinEntry;
   /** Called right before the card waits for the touch of digest `index` (from 1) of `total`. */
   readonly onAwaitingTouch: (index: number, total: number) => void;
 }
@@ -74,12 +85,8 @@ export interface CardSigningRequest {
   readonly signer: Hex;
   /** KDF configured on the card. */
   readonly kdf: KdfParameters;
-  /**
-   * Reads the user PIN (PW1).
-   *
-   * @returns The PIN bytes; ownership passes to the signer, which zeroes them after VERIFY.
-   */
-  readonly readPin: () => Promise<Buffer>;
+  /** How the user PIN (PW1) is asked for. */
+  readonly pinEntry: PinEntry;
   /** Called right before the card waits for a touch to confirm the signature; keeps the output out of signing. */
   readonly onAwaitingTouch: () => void;
 }

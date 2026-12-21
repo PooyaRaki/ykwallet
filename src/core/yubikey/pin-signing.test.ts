@@ -6,8 +6,10 @@ import { runPrompt } from '#src/testing/prompt-run.ts';
 import { fakePin, fakeBytes } from '#src/testing/faker.ts';
 import { visiblePrompt } from '#src/testing/screen-text.ts';
 import type { FakeCard } from '#src/testing/testing.types.ts';
+import { CARD_MESSAGES } from '#src/core/card/card.messages.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
 import { readBitcoinIdentity } from '#src/core/card/card-identity.ts';
+import { OPENPGP_MESSAGES } from '#src/core/openpgp/openpgp.messages.ts';
 import { YUBIKEY_MESSAGES } from '#src/core/yubikey/yubikey.messages.ts';
 import { InputCancelledError } from '#src/core/terminal/input-cancelled-error.ts';
 import { confirmPinTries, signDigestsWithPin } from '#src/core/yubikey/pin-signing.ts';
@@ -131,5 +133,49 @@ describe('signDigestsWithPin', () => {
 
     expect(card.headers.filter((header) => header === '00200082')).toHaveLength(1);
     expect(card.headers).not.toContain('00200081');
+  });
+});
+
+describe('signDigestsWithPin after a refused PIN', () => {
+  it('asks again after a wrong PIN, with the tries the card reports, then signs', async () => {
+    const card = fakeCard({ wrongPins: 1 });
+
+    const { outcome, screen } = await signDigests(card, 1, [`${fakePin()}\r`, `${fakePin()}\r`]);
+
+    expect(outcome).toHaveLength(1);
+    expect(screen).toContain(`${EMOJI.unavailable} ${YUBIKEY_MESSAGES.wrongPin}\n${EMOJI.tries} PIN tries left: 2\n`);
+  });
+
+  it('asks yes before the third PIN after two wrong ones', async () => {
+    const card = fakeCard({ wrongPins: 2 });
+    const typed = [`${fakePin()}\r`, `${fakePin()}\r`, 'yes\r', `${fakePin()}\r`];
+
+    const { outcome, screen } = await signDigests(card, 1, typed);
+
+    expect(outcome).toHaveLength(1);
+    expect(screen).toContain(visiblePrompt(lastTryPrompt));
+    expect(card.verifiedPins).toHaveLength(3);
+  });
+
+  it('stops after three wrong PINs, saying how to unblock the PIN, and signs nothing', async () => {
+    const card = fakeCard({ wrongPins: 3 });
+    const typed = [`${fakePin()}\r`, `${fakePin()}\r`, 'yes\r', `${fakePin()}\r`];
+
+    const { outcome } = await signDigests(card, 1, typed);
+
+    expect(asError(outcome).message).toBe(CARD_MESSAGES.pinBlocked);
+    expect(card.verifiedPins).toHaveLength(3);
+    expect(card.headers).not.toContain('00880000');
+  });
+
+  it('asks again for a PIN of the wrong length, spending no try', async () => {
+    const card = fakeCard();
+    const short = faker.string.numeric({ length: { min: 1, max: 5 } });
+
+    const { outcome, screen } = await signDigests(card, 1, [`${short}\r`, `${fakePin()}\r`]);
+
+    expect(outcome).toHaveLength(1);
+    expect(screen).toContain(`${EMOJI.unavailable} ${OPENPGP_MESSAGES.pinLength}\n`);
+    expect(card.verifiedPins).toHaveLength(1);
   });
 });

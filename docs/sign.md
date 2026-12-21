@@ -43,7 +43,8 @@ Run it in an interactive terminal. There are three ways to give the transaction:
 4. **Review.** It shows the decoded transaction, the `safeTxHash`, the signer and any warnings. Type `sign` to go on;
    anything else aborts.
 5. **Sign.** It shows the PIN tries left (with one left, type `yes` to go on). Enter the user PIN (PW1), then touch the
-   YubiKey. 👆
+   YubiKey. 👆 A wrong PIN is asked again until the card has no tries left, which blocks the PIN. An entry of the wrong
+   length is asked again too, without using up a try.
 6. **Push.** It closes the card session, prints the signature, then asks whether to push it to the Queue Service; no,
    the default, ends there. In offline mode a yes is refused with the command that goes online; in online mode a Queue
    Service not set yet is asked for first. A failed push, an answer other than yes or no, or Ctrl+C there, is a warning
@@ -59,13 +60,13 @@ so `ykwallet safe sign '<safe-tx-json>' > signature.txt` works.
 
 `ykwallet setup` uses the same codes.
 
-| Code  | Meaning                                                                                                                                             |
-| ----- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `0`   | Done. The result is on stdout.                                                                                                                      |
-| `1`   | Any error or refusal: bad arguments or JSON, a hash mismatch, the card policy, a wrong PIN, an aborting answer. One `Error: …` line goes to stderr. |
-| `129` | SIGHUP (the terminal went away).                                                                                                                    |
-| `130` | Ctrl+C or Ctrl+D at a prompt, which prints `… cancelled` without `Error:`, or SIGINT.                                                               |
-| `143` | SIGTERM.                                                                                                                                            |
+| Code  | Meaning                                                                                                                                               |
+| ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `0`   | Done. The result is on stdout.                                                                                                                        |
+| `1`   | Any error or refusal: bad arguments or JSON, a hash mismatch, the card policy, a blocked PIN, an aborting answer. One `Error: …` line goes to stderr. |
+| `129` | SIGHUP (the terminal went away).                                                                                                                      |
+| `130` | Ctrl+C or Ctrl+D at a prompt, which prints `… cancelled` without `Error:`, or SIGINT.                                                                 |
+| `143` | SIGTERM.                                                                                                                                              |
 
 On a signal during the card session, the tool resets the card before it exits, and it always restores the terminal.
 If stdin closes while a prompt waits, it fails with `Error: Terminal input closed` (exit code `1`) and resets the card.
