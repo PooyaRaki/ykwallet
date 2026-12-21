@@ -20,7 +20,7 @@ import { fakeBytes, fakeNewPin, fakePassphrase, fakeReaderName } from '#src/test
 import type {
   Run,
   FakeSetupCard,
-  RandomRunFakes,
+  SetupRunFakes,
   SetupCardInReader,
   FakeSetupCardOptions,
 } from '#src/testing/testing.types.ts';
@@ -40,12 +40,14 @@ function requiredPinAnswers(adminPin: Buffer): string[] {
 }
 
 /**
- * Runs the setup command with fakes; the terminal's screen is stderr, and the clock is a random moment.
+ * Runs the setup command with fakes; the terminal's screen is stderr, stdout is redirected unless the fakes say
+ * otherwise, and the clock is a random moment.
  *
  * @param {readonly string[]} args - The command-line arguments.
  * @param {FakeReader[][]} readerSets - Readers per PC/SC context, as for {@link fakePcsc}.
  * @param {readonly string[]} [typed] - Keystrokes for each prompt, in order.
- * @param {RandomRunFakes} [fakes] - Signals, terminal and random source to use instead of fresh ones.
+ * @param {SetupRunFakes} [fakes] - Signals, terminal and random source to use instead of fresh ones, and
+ * whether stdout is a terminal.
  *
  * @returns {Promise<Run>} The exit code, both outputs, and the fakes for further checks.
  */
@@ -53,7 +55,7 @@ export async function runSetup(
   args: readonly string[],
   readerSets: FakeReader[][],
   typed: readonly string[] = [],
-  fakes: RandomRunFakes = {},
+  fakes: SetupRunFakes = {},
 ): Promise<Run> {
   const { signals = new FakeSignals(), terminal = new FakeTerminal(), random = fakeBytes } = fakes;
   const { sources } = fakeConfig(fakes.config);
@@ -61,6 +63,7 @@ export async function runSetup(
     terminal.willType(keys);
   }
   const stdout = new FakeOutput();
+  stdout.isTTY = fakes.isStdoutTty ?? false;
   const { factory, contexts } = fakePcsc(...readerSets);
   const now = faker.date.past().getTime();
   const exitCode = await createSetupModule({

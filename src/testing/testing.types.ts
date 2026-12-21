@@ -150,6 +150,12 @@ export interface RandomRunFakes extends RunFakes {
   readonly random?: RandomBytes;
 }
 
+/** Fakes a test of the setup command wants to control itself. */
+export interface SetupRunFakes extends RandomRunFakes {
+  /** Whether stdout is a terminal too, not a redirect; `false` by default. */
+  readonly isStdoutTty?: boolean;
+}
+
 /** Records the APDUs passed to transmit: the live buffer and a copy taken at transmit time. */
 export interface Recorded {
   readonly transmit: Transmit;

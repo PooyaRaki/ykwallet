@@ -35,8 +35,8 @@ Record the result here before going on: the admin PIN is the factory default aft
 1. Reset the card. Run `ykwallet setup`, choose option `1` and type a passphrase. Setup says the KDF will be turned
    on, the PIN made valid for one signature only and the touch policy set to fixed, without asking. Choose new PINs
    when asked (both are required).
-2. Expected: the card is listed as `empty signature slot`, no overwrite question appears, and the address goes to
-   stdout. No policy reminder is printed.
+2. Expected: the card is listed as `empty signature slot`, no overwrite question appears, and the Ethereum and
+   Bitcoin addresses each appear once, in a box. No policy reminder is printed.
 3. `gpg --card-status` shows a signature key fingerprint (not all zeros), the key attributes `secp256k1`,
    `Signature PIN ....: forced` and `KDF setting ......: on`, and `ykman openpgp info` shows the signature touch
    policy as `Fixed`.
@@ -82,7 +82,7 @@ Record the result here before going on: the admin PIN is the factory default aft
 1. Reset the card. Run `ykwallet setup`, answer `2` at "Where should the key be created?", `N` to every setting asked, and `y`
    to "Generate the key on the YubiKey? It cannot be backed up.". Choose new PINs when asked.
 2. Expected: no passphrase question and no seed screen. The progress shows `Generating the key on the YubiKey…`, the
-   address goes to stdout, and the exit code is `0`.
+   Ethereum and Bitcoin addresses each appear once, in a box, and the exit code is `0`.
 3. `gpg --card-status` shows the key attributes `secp256k1` for the signature key and a signature key fingerprint
    (not all zeros). The encryption and authentication slots are as they were.
 4. `ykwallet safe sign` with a test transaction signs, and the signature recovers to the address setup printed.
