@@ -162,8 +162,8 @@ const EN = {
   /** Refusal of 24 typed words whose checksum is wrong; it never names a word. */
   invalidSeedPhrase:
     'These 24 words are not a valid seed phrase. Check the paper and run setup again; nothing was written.',
-  /** Refusal for a typed word that is not in the list; it never repeats the word. */
-  seedWordUnknown: 'That is not a word of the BIP-39 English list',
+  /** Refusal for a typed word that is not in the list; it says no more than that, and never repeats the word. */
+  seedWordUnknown: 'That word is wrong',
   /** Heading of the passphrase section. */
   passphraseTitle: 'Passphrase',
   /** The lines shown before the passphrase prompts, by where the seed comes from. */

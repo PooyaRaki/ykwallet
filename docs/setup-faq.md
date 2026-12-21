@@ -131,7 +131,7 @@ mistyped as another word of the list, two words are swapped, or a word is missin
 **Fix:** check the paper and run `ykwallet setup` again, typing the words in order. Setup never says which word is wrong,
 so that no word of your phrase is shown.
 
-## `Gave up after 3 failed attempts: That is not a word of the BIP-39 English list`
+## `Gave up after 3 failed attempts: That word is wrong`
 
 **Cause:** with option 3, one word was typed 3 times in a row as something that is not in the BIP-39 English list. Words
 must match exactly, in lower case, and be at most 8 letters. Nothing was written to the card.
