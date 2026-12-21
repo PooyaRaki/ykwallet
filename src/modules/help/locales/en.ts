@@ -1,0 +1,29 @@
+import type { OptionSummary, CommandSummary } from '#src/modules/help/help.types.ts';
+
+/** The English text of the help: the reference every other locale follows. */
+export const EN = {
+  /** One line for the overview: what `-h` and `--help` do. */
+  summary: 'Show this help',
+  /** The overview of one level: usage, its commands, its options, and how to get the help of one command. */
+  overview: (
+    path: readonly string[],
+    commands: readonly CommandSummary[],
+    options: readonly OptionSummary[],
+  ): string => {
+    const prefix = ['ykwallet', ...path].join(' ');
+    const commandWidth = Math.max(...commands.map((command) => command.name.length));
+    const optionNames = options.map((option) => option.names.join(', '));
+    const optionWidth = Math.max(...optionNames.map((names) => names.length));
+    return [
+      `Usage: ${prefix} <command> [options]`,
+      '',
+      'Commands:',
+      ...commands.map((command) => `  ${command.name.padEnd(commandWidth)}   ${command.summary}`),
+      '',
+      'Options:',
+      ...options.map((option, index) => `  ${(optionNames[index] ?? '').padEnd(optionWidth)}   ${option.summary}`),
+      '',
+      `Run ${prefix} <command> --help for the help of one command.`,
+    ].join('\n');
+  },
+};

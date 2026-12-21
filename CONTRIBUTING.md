@@ -34,7 +34,7 @@ review catches most often:
 
 - Test data comes from faker, through the helpers in [src/testing/faker.ts](src/testing/faker.ts). A fixed value is
   allowed only where the value itself is under test.
-- Text a person reads lives in the `<module>.messages.ts` of the folder that owns it, never inline.
+- Text a person reads lives in the `locales/` folder of the module that owns it, one file per language, never inline.
 - No casts (`as`, `!`) and no lint suppressions: narrow the type instead.
 - Every function, test helpers included, has a TSDoc block with `@param {Type} name` and `@returns {Type}`.
 - Imports are sorted by hand, shortest first: Biome cannot sort by length.

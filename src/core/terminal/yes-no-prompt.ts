@@ -6,7 +6,7 @@ import { TERMINAL_MESSAGES } from '#src/core/terminal/terminal.messages.ts';
  * Asks a yes/no question on one line.
  *
  * @param {string} question - The question, without the answer hint.
- * @param {boolean} isDefaultYes - What an empty answer means; shown as the capital letter in the hint.
+ * @param {boolean} isDefaultYes - What an empty answer means; the hint shows it.
  * @param {PromptIo} io - The terminal to read from and the stream to print to.
  *
  * @returns {Promise<boolean>} `true` for `y` or `Y`, `false` for `n` or `N`, and `isDefaultYes` for an empty answer.

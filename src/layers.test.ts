@@ -6,6 +6,7 @@ import {
   LAYER_RANK,
   OPEN_LAYERS,
   GROUP_FOLDERS,
+  LOCALES_FOLDER,
   PRIVATE_GROUPS,
   PUBLIC_FILE_PATTERN,
   SOURCE_IMPORT_PATTERN,
@@ -29,8 +30,8 @@ function layerOf(file: string): string {
     return 'app';
   }
   let layer = top;
-  // Descend while the layer so far is a group folder and a subfolder (not just a file) follows it.
-  while (GROUP_FOLDERS.has(layer) && below.length > 1) {
+  // Descend while the layer so far is a group folder and a subfolder other than `locales/` (not just a file) follows it.
+  while (GROUP_FOLDERS.has(layer) && below.length > 1 && below[0] !== LOCALES_FOLDER) {
     layer = `${layer}/${below.shift() ?? ''}`;
   }
   return layer;

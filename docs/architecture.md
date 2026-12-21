@@ -85,7 +85,8 @@ modules/safe/sign/
   sign.command.ts    the controller: parse the arguments, run the service in the raw terminal, print the result
   sign.service.ts    the flow, step by step, with the confirmation prompt; no arguments, no stdout
   sign.types.ts      SignModuleDependencies, SignModule, CliArguments
-  sign.messages.ts   the command's text, its summary and help included
+  sign.messages.ts   picks the command's text, its summary and help included, in the user's language
+  locales/           that text, one file per language
   safe/              what only this command needs: decoding, display and the DELEGATECALL policy
 ```
 
@@ -159,7 +160,7 @@ module's public face. The ranks and the list of libraries live in
 ## Inside a folder
 
 Each folder keeps everything it owns next to its code; there is no central `types/` folder. The kind files are named
-after the folder: `core/crypto/` keeps its types in `crypto.types.ts` and its text in `crypto.messages.ts`.
+after the folder: `core/crypto/` keeps its types in `crypto.types.ts` and gets its text from `crypto.messages.ts`.
 
 | File                    | Holds                                                                |
 | ----------------------- | -------------------------------------------------------------------- |
@@ -172,24 +173,30 @@ after the folder: `core/crypto/` keeps its types in `crypto.types.ts` and its te
 | `<module>.types.ts`     | Types and interfaces.                                                |
 | `<module>.constants.ts` | Constants and fixed tables.                                          |
 | `<module>.schemas.ts`   | Zod schemas for untrusted input.                                     |
-| `<module>.messages.ts`  | The text a person reads, in every language (see below).              |
+| `<module>.messages.ts`  | Picks the text a person reads, in the user's language (see below).   |
+| `locales/<language>.ts` | That text in one language: `locales/en.ts` and `locales/de.ts`.      |
 
 A type, constant or function used by several folders lives in the lowest of them. [AGENTS.md](../AGENTS.md) has the
 full rules.
 
 ## Text and languages
 
-Each folder keeps the text it shows in its own `<module>.messages.ts`, next to its code, as an object per language.
+Each folder keeps the text it shows in its own `locales/` folder, one file per language, and its `<module>.messages.ts`
+exports the one to show. The rest of the code imports only that file.
 [`src/shared/i18n/`](../src/shared/i18n/) picks the language once, from the first of `LC_ALL`, `LC_MESSAGES` and
 `LANG` that is set (`de_DE.UTF-8` → `de`); a language without text, `C` and `POSIX` fall back to English.
 
-To add a language, say German:
+The tool has English, the reference, and German. To add another language, say French:
 
-1. Add `'de'` to `Locale` in [`i18n.types.ts`](../src/shared/i18n/i18n.types.ts) and to `LOCALES` in
-   [`i18n.constants.ts`](../src/shared/i18n/i18n.constants.ts).
-2. `tsc` now fails on every messages file without German text. In each, add `const DE: typeof EN = { ... }` and pass
-   it as `localize<typeof EN>({ en: EN, de: DE })`. The type makes the German text cover every key with the same
-   placeholders.
-3. Keep the answers a person types (`sign`, `overwrite`, `done`, `yes`, `y`/`n`) printable ASCII, and keep each prompt
-   naming its answer: the terminal echoes only ASCII. Zod's own messages (the part after `Invalid <thing>:`) stay
+1. Add `'fr'` to `LOCALES` in [`i18n.constants.ts`](../src/shared/i18n/i18n.constants.ts), the one list of supported
+   locales.
+2. `tsc` now fails on every messages file without French text. For each, add `locales/fr.ts` with
+   `export const FR = { ... }` and pass it to `localize` next to the others. `localize` accepts it only when it covers
+   every key of the English text, and [`translations.test.ts`](../src/translations.test.ts) checks that each module has
+   one file per supported locale, that no key is missing in any of them, and that each text shows the same values.
+3. Keep the answers a person types (`sign`, `overwrite`, `done`, `yes`, `y`/`n`) as they are in English, and keep each
+   prompt naming its answer: the guides quote them. Zod's own messages (the part that explains a refused value) stay
    English unless a zod locale is loaded.
+
+`yarn build` runs in the `C` locale, so the Tab completion scripts are in English and a release builds to the same bytes
+on every machine.

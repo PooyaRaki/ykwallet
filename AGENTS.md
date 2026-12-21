@@ -13,8 +13,8 @@ Rules for any agent (or human) changing this repository. They are mandatory.
 
 ## Text
 
-- Every string a person reads (prompts, headings, warnings, errors, the answers they type) lives in the `<module>.messages.ts` of the folder that owns it, never inline. Protocol names (`GET DATA`, `PUT DATA`), command lines (`gpg --card-edit`), CLI flags and Safe field names are not text: they stay as they are.
-- A messages file holds one `EN` object, the English reference, and exports `<MODULE>_MESSAGES: typeof EN = localize<typeof EN>({ en: EN })`. A message with values is a function (`(count: number): string => ...`), so a translation can reorder them.
+- Every string a person reads (prompts, headings, warnings, errors, the answers they type) lives in the `locales/` folder of the module that owns it, never inline. Protocol names (`GET DATA`, `PUT DATA`), command lines (`gpg --card-edit`), CLI flags and Safe field names are not text: they stay as they are.
+- The text lives in the module's `locales/` folder, one file per language: `locales/en.ts` exports `EN`, the English reference, and `locales/de.ts` exports `DE`. `<module>.messages.ts` only picks one: `<MODULE>_MESSAGES = localize({ en: EN, de: DE })`, and code imports the text from there, never from `locales/`. `localize` makes every language match the English text, so no module declares a type for it. `LOCALES` in `src/shared/i18n/i18n.constants.ts` is the one list of supported locales, and `src/translations.test.ts` checks that every module has a file and every key for each. A new or changed text changes in every language. A message with values is a function (`(count: number): string => ...`), so a translation can reorder them.
 - Tests run in English (`LC_ALL` is pinned in [vitest.config.ts](vitest.config.ts)), so a test may compare against the catalog (`SETUP_MESSAGES.aborted`) or the English text.
 
 ## Type safety
@@ -30,7 +30,7 @@ Rules for any agent (or human) changing this repository. They are mandatory.
 - Extract interfaces, types, enums and constants into their own files.
 - One file has one responsibility and holds one kind of object: a file of types does not also hold constants or functions, and vice versa.
 - A class gets its own exported module, named after it in kebab case (`PackedReader` → `packed-reader.ts`). Never declare a class inside another module, not even a private helper.
-- Where they go: types and interfaces in `<module>.types.ts`, constants in `<module>.constants.ts`, zod schemas in `<module>.schemas.ts`, user-facing text in `<module>.messages.ts` and a module's route in `<module>.route.ts`, each in the folder of the code that owns them; functions and classes in their own module. There is no central `types/` folder: a type used by several folders lives in the lowest one that uses it.
+- Where they go: types and interfaces in `<module>.types.ts`, constants in `<module>.constants.ts`, zod schemas in `<module>.schemas.ts`, user-facing text in `locales/<language>.ts`, picked by `<module>.messages.ts`, and a module's route in `<module>.route.ts`, each in the folder of the code that owns them; functions and classes in their own module. There is no central `types/` folder: a type used by several folders lives in the lowest one that uses it.
 - File names are kebab case. A dot only separates the kind suffix (`.module`, `.route`, `.command`, `.service`, `.types`, `.constants`, `.schemas`, `.messages`, `.test`): `apdu-transport.ts`, never `apdu.transport.ts`. A test file split by scenario is `<module>.<scenario>.test.ts` (`sign.command.terminal.test.ts`).
 
 ## Imports

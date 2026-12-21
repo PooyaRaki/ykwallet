@@ -1,7 +1,10 @@
 import type { Locale } from '#src/shared/i18n/i18n.types.ts';
 
-/** The locales the tool has text for; never empty, so the locale schema can list them. */
-export const LOCALES: readonly [Locale, ...Locale[]] = ['en'];
+/**
+ * Every locale the tool supports, by the language part of a POSIX locale (`en` of `en_US.UTF-8`). This is the one list
+ * to change: the type check and `src/translations.test.ts` then ask every module for its text in each of them.
+ */
+export const LOCALES = ['en', 'de'] as const;
 
 /** The locale used when the environment names none, or one the tool has no text for (including `C` and `POSIX`). */
 export const DEFAULT_LOCALE: Locale = 'en';

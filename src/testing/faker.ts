@@ -7,6 +7,7 @@ import { wordlist } from '@scure/bip39/wordlists/english.js';
 import { createMnemonic } from '#src/core/crypto/mnemonic.ts';
 import { mnemonicText } from '#src/testing/mnemonic-words.ts';
 import { formatVersion } from '#src/shared/version/version.ts';
+import { LOCALES } from '#src/shared/i18n/i18n.constants.ts';
 import type { Version } from '#src/shared/version/version.types.ts';
 import { NEW_PIN_RULES } from '#src/modules/setup/setup.constants.ts';
 import type { PinReference } from '#src/core/openpgp/openpgp.types.ts';
@@ -255,11 +256,12 @@ export function fakeLocaleName(language: string): string {
 /**
  * A random two-letter language code the tool has no text for.
  *
- * @returns {string} Two lower-case letters other than `en`.
+ * @returns {string} Two lower-case letters that name none of `LOCALES`.
  */
 export function fakeUnsupportedLanguage(): string {
   const language = faker.string.alpha({ casing: 'lower', length: 2 });
-  return language === 'en' ? fakeUnsupportedLanguage() : language;
+  const supported: readonly string[] = LOCALES;
+  return supported.includes(language) ? fakeUnsupportedLanguage() : language;
 }
 
 /**
