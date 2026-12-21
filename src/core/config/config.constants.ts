@@ -29,8 +29,9 @@ export const DEFAULT_ESPLORA: Readonly<Record<BitcoinNetwork, string>> = {
   signet: 'https://mempool.space/signet/api',
 };
 
-/** The configuration when there is no file: offline, no Safe service, Bitcoin mainnet on the default Esplora. */
+/** The configuration when there is no file: the system's language, offline, no Safe service, Bitcoin mainnet on the default Esplora. */
 export const DEFAULT_CONFIG_FILE: ConfigFile = {
+  language: undefined,
   mode: MODE.OFFLINE,
   txServices: {},
   queueService: undefined,

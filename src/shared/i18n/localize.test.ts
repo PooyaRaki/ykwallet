@@ -4,6 +4,12 @@ import { fakeLocaleName, fakeUnsupportedLanguage } from '#src/testing/faker.ts';
 import { localize, resolveLocale, pickLocaleName } from '#src/shared/i18n/localize.ts';
 
 describe('pickLocaleName', () => {
+  it('takes YKWALLET_LANGUAGE over every POSIX variable', () => {
+    const [own, all] = faker.helpers.uniqueArray(() => fakeLocaleName(fakeUnsupportedLanguage()), 2);
+    expect(pickLocaleName({ YKWALLET_LANGUAGE: own, LC_ALL: all })).toBe(own);
+    expect(pickLocaleName({ YKWALLET_LANGUAGE: '', LC_ALL: all })).toBe(all);
+  });
+
   it('takes LC_ALL over LC_MESSAGES over LANG', () => {
     const [all, messages, lang] = faker.helpers.uniqueArray(() => fakeLocaleName(fakeUnsupportedLanguage()), 3);
     expect(pickLocaleName({ LC_ALL: all, LC_MESSAGES: messages, LANG: lang })).toBe(all);

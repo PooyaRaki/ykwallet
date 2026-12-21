@@ -36,8 +36,8 @@ probe the network. `--help` works in either mode.
 
 ## The configuration file
 
-The mode and the services live in `ykwallet/config.json` in `$XDG_CONFIG_HOME` (when it is an absolute path), or in
-`~/.config`. There is no need to write it by hand:
+The mode, the services and the language live in `ykwallet/config.json` in `$XDG_CONFIG_HOME` (when it is an absolute
+path), or in `~/.config`. Add `language` yourself if you want one. There is no need to write the rest by hand:
 
 - `ykwallet mode` writes the mode. Without a file, `ykwallet` is offline.
 - In online mode, a service that is not set yet is asked for **the first time a command needs it**, and saved. For the
@@ -47,6 +47,7 @@ A file with everything set looks like this:
 
 ```json
 {
+  "language": "de",
   "mode": "online",
   "txServices": {
     "1": "https://api.safe.global/tx-service/eth",
@@ -62,6 +63,7 @@ A file with everything set looks like this:
 
 | Key            | Meaning                                                                                                                                                                              |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `language`     | `en` or `de`. Without it, `ykwallet` follows the language of your system. `YKWALLET_LANGUAGE` overrides it for one command.                                                          |
 | `mode`         | `offline` (the default) or `online`.                                                                                                                                                 |
 | `txServices`   | The Transaction Service of each chain, keyed by chain id. Safe's hosted one is `https://api.safe.global/tx-service/<chain>`, with the chain's EIP-3770 short name (`eth`, `sep`, …). |
 | `queueService` | The Queue Service. Safe's hosted one serves every chain.                                                                                                                             |

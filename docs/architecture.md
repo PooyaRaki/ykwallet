@@ -183,8 +183,13 @@ full rules.
 
 Each folder keeps the text it shows in its own `locales/` folder, one file per language, and its `<module>.messages.ts`
 exports the one to show. The rest of the code imports only that file.
-[`src/shared/i18n/`](../src/shared/i18n/) picks the language once, from the first of `LC_ALL`, `LC_MESSAGES` and
-`LANG` that is set (`de_DE.UTF-8` → `de`); a language without text, `C` and `POSIX` fall back to English.
+[`src/shared/i18n/`](../src/shared/i18n/) picks the language once, from the first of `YKWALLET_LANGUAGE`,
+`LC_ALL`, `LC_MESSAGES` and `LANG` that is set (`de_DE.UTF-8` → `de`); a language without text, `C` and `POSIX` fall back
+to English.
+
+Text is picked while its file loads. So `main.ts` first reads `language` from the configuration file, puts it in
+`YKWALLET_LANGUAGE` unless that is already set, and only then imports the app. Nothing `main.ts` imports statically may
+reach a messages file; [`startup.test.ts`](../src/startup.test.ts) checks that.
 
 The tool has English, the reference, and German. To add another language, say French:
 
@@ -198,5 +203,5 @@ The tool has English, the reference, and German. To add another language, say Fr
    prompt naming its answer: the guides quote them. Zod's own messages (the part that explains a refused value) stay
    English unless a zod locale is loaded.
 
-`yarn build` runs in the `C` locale, so the Tab completion scripts are in English and a release builds to the same bytes
-on every machine.
+`yarn build` runs in the `C` locale and clears `YKWALLET_LANGUAGE`, so the Tab completion scripts are in English and a
+release builds to the same bytes on every machine.

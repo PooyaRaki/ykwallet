@@ -10,7 +10,7 @@ const config: ViteUserConfig = defineConfig({
     reporters: ['default', fakerSeedReporter()],
     setupFiles: ['src/testing/faker-seed.ts', 'src/testing/string-matchers-setup.ts'],
     // The tests check the English text, whatever language the shell running them uses.
-    env: { LC_ALL: 'en_US.UTF-8' },
+    env: { YKWALLET_LANGUAGE: '', LC_ALL: 'en_US.UTF-8' },
     // Test files share long-lived workers instead of one fresh worker each; `faker-seed.ts` resets the module cache
     // per file. Two workers per CPU: many tests wait on real timers, so a second worker keeps each CPU busy.
     isolate: false,

@@ -1,3 +1,4 @@
+import type { Locale } from '#src/shared/i18n/i18n.types.ts';
 import type { BitcoinNetwork } from '#src/shared/bitcoin/bitcoin.types.ts';
 import type { ConnectivityMode } from '#src/shared/connectivity/connectivity.types.ts';
 
@@ -23,8 +24,6 @@ export interface ConfigSources {
 
 /** The settings read from the environment, validated; an empty variable counts as unset. */
 export interface ConfigEnvironment {
-  /** `XDG_CONFIG_HOME`, when it is an absolute path; the XDG specification says to ignore a relative one. */
-  readonly configHome: string | undefined;
   /** `YKWALLET_API_KEY`. */
   readonly apiKey: string | undefined;
 }
@@ -39,6 +38,8 @@ export interface BitcoinConfig {
 
 /** The validated configuration file. It holds no secret: the API key only comes from the environment. */
 export interface ConfigFile {
+  /** The language of the tool's text; `undefined` follows the system. */
+  readonly language: Locale | undefined;
   /** Whether the Safe services may be contacted. */
   readonly mode: ConnectivityMode;
   /** Base URL of the Safe Transaction Service of each chain, keyed by the chain id in decimal, without a final `/`. */
@@ -69,4 +70,10 @@ export interface ConfigModule {
    * result and writes it, creating its folder when needed.
    */
   readonly update: (change: (file: ConfigFile) => ConfigFile) => Promise<AppConfig>;
+}
+
+/** The language setting, read on its own before any text is picked. */
+export interface LanguageModule {
+  /** Reads the language; `undefined` when the file is missing or broken, or sets no supported language. */
+  readonly load: () => Promise<Locale | undefined>;
 }

@@ -2,11 +2,12 @@ import { join } from 'node:path';
 import { faker } from '@faker-js/faker';
 import { expect, describe, test as it } from 'vitest';
 import { fakeConfig } from '#src/testing/fake-config.ts';
+import { LOCALES } from '#src/shared/i18n/i18n.constants.ts';
 import type { ConfigSources } from '#src/core/config/config.types.ts';
 import { CONFIG_MESSAGES } from '#src/core/config/config.messages.ts';
 import { DEFAULT_ESPLORA } from '#src/core/config/config.constants.ts';
 import { loadConfig, updateConfig } from '#src/core/config/config-loader.ts';
-import { fakeApiKey, fakeChainId, fakeServiceUrl } from '#src/testing/faker.ts';
+import { fakeApiKey, fakeChainId, fakeServiceUrl, fakeUnsupportedLanguage } from '#src/testing/faker.ts';
 
 /** How the configuration refuses a key of `txServices` that is no chain id. */
 const INVALID_CHAIN_KEY = /^Invalid configuration: .*txServices/su;
@@ -26,6 +27,7 @@ describe('loadConfig', () => {
     const config = { txServices: { [chainId]: `${txService}/` }, queueService: `${queueService}//` };
     const { sources, configPath } = fakeConfig({ config, environment: { YKWALLET_API_KEY: apiKey } });
     expect(await loadConfig(sources)).toStrictEqual({
+      language: undefined,
       mode: 'offline',
       txServices: { [chainId]: txService },
       queueService,
@@ -38,6 +40,7 @@ describe('loadConfig', () => {
   it('accepts an empty configuration, offline and without an API key', async () => {
     const { sources, configPath } = fakeConfig({ config: {} });
     expect(await loadConfig(sources)).toStrictEqual({
+      language: undefined,
       mode: 'offline',
       txServices: {},
       queueService: undefined,
@@ -78,6 +81,20 @@ describe('loadConfig', () => {
   });
 });
 
+describe('loadConfig language', () => {
+  it.each(LOCALES)('reads the language %s, and keeps it when something else changes', async (language) => {
+    const { sources } = fakeConfig({ config: { language } });
+    expect((await loadConfig(sources)).language).toBe(language);
+    await updateConfig(sources, (file) => ({ ...file, mode: 'online' }));
+    expect((await loadConfig(sources)).language).toBe(language);
+  });
+
+  it.each([fakeUnsupportedLanguage(), '', true])('refuses the language %j', async (language) => {
+    const { sources } = fakeConfig({ config: { language } });
+    await expect(loadConfig(sources)).rejects.toThrow(CONFIG_MESSAGES.languageFormat(LOCALES.join(', ')));
+  });
+});
+
 describe('loadConfig refusals', () => {
   it('refuses an API key in the file, whatever its value, and points to YKWALLET_API_KEY', async () => {
     const apiKey = faker.helpers.arrayElement([fakeApiKey(), '', null, faker.number.int()]);
@@ -106,6 +123,7 @@ describe('loadConfig file', () => {
   it('is offline without services when there is no file', async () => {
     const { sources, configPath } = fakeConfig();
     expect(await loadConfig(sources)).toStrictEqual({
+      language: undefined,
       mode: 'offline',
       txServices: {},
       queueService: undefined,
@@ -163,6 +181,7 @@ describe('updateConfig', () => {
     const config = await updateConfig(sources, (file) => ({ ...file, mode: 'online', queueService }));
     const bitcoin = { network: 'mainnet', esplora: DEFAULT_ESPLORA };
     expect(config).toStrictEqual({
+      language: undefined,
       mode: 'online',
       txServices: {},
       queueService,
