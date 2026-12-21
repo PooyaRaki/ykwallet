@@ -387,8 +387,8 @@ exchange is a backup: if the YubiKey is lost, the owner key can be restored.
   and a release uses none. zizmor and actionlint check the workflows on every run; a pull request that adds a
   dependency with a known vulnerability, or a license outside the allowed ones, fails dependency review.
 - Installed from npm, `ykwallet` runs the bundle in `dist/`, which the [release workflow](.github/workflows/release.yml)
-  builds from a tag on `main`, attests (a signed build provenance for the tarball and every `dist/*.js`) and publishes
-  with npm provenance, only after a maintainer approves the publish job and the job has checked the attestation;
+  builds from a tag on `main`, attests (a signed build provenance for the tarball and every script in `dist/`) and
+  publishes with npm provenance, only after a maintainer approves the publish job and the job has checked the attestation;
   [docs/verify.md](docs/verify.md) shows four ways to check it. The bundle is not minified, ships its source map, and inlines no dependency. npm installs the exact
   versions in `dependencies`, but resolves their own dependencies without `yarn.lock` and without the age gate above.
 - From a clone, `yarn sign`, `yarn setup` and `yarn address` run `node` on the sources from `src/main.ts`, with the

@@ -66,7 +66,7 @@ jobs:
         uses: ./.github/actions/pack
 
       - name: Compute checksums
-        run: sha256sum dist/*.js ykwallet.tgz > SHA256SUMS
+        run: sha256sum dist/*.js dist/_ykwallet dist/ykwallet.bash ykwallet.tgz > SHA256SUMS
 
       - name: Keep the tarball and checksums for the next jobs
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -106,7 +106,7 @@ jobs:
       - name: Check the tarball against its checksum
         run: grep ' ykwallet.tgz$' SHA256SUMS | sha256sum -c
 
-      # One attestation for the tarball and each dist/*.js, by the digests in SHA256SUMS.
+      # One attestation for the tarball and each script in dist/, by the digests in SHA256SUMS.
       - name: Attest build provenance
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
