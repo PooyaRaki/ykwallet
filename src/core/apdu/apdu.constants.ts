@@ -36,7 +36,7 @@ export const SW = {
 /** Status word 6983: authentication method blocked (the PIN has no tries left). */
 export const PIN_BLOCKED_STATUS_WORD = 0x69_83;
 
-/** Status word 6982: security status not satisfied. Some cards answer a VERIFY on a blocked PIN with it. */
+/** Status word 6982: security status not satisfied. A YubiKey answers a VERIFY with it when the PIN is wrong. */
 export const SECURITY_STATUS_NOT_SATISFIED = 0x69_82;
 
 /** Most GET RESPONSE follow-ups accepted for one command; a hostile card could otherwise chain forever. */

@@ -9,6 +9,7 @@ import { fakeConfig } from '#src/testing/fake-config.ts';
 import { FakeSignals } from '#src/testing/fake-signals.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import { derivePinVerifier } from '#src/core/openpgp/kdf.ts';
+import { CARD_MESSAGES } from '#src/core/card/card.messages.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
 import { transactionJson } from '#src/testing/safe-tx-fixture.ts';
 import { createConfigModule } from '#src/core/config/config.module.ts';
@@ -172,16 +173,27 @@ describe('runSignCommand refusals', () => {
 });
 
 describe('runSignCommand failures', () => {
-  it('reports a wrong PIN on one line with exit code 1', async () => {
-    const card = fakeCard({ verifyResponse: '63 C2' });
+  it('signs in the same run after a wrong PIN, without choosing the key or confirming again', async () => {
+    const card = fakeCard({ wrongPins: 1 });
+    const { exitCode, stderr } = await runSign(
+      [txJson, '--signer', card.address],
+      [[new FakeReader(readerName, { card })]],
+      ['sign\r', `${fakePin()}\r`, `${pin}\r`],
+    );
+    expect(exitCode).toBe(0);
+    expect(stderr).toContain(YUBIKEY_MESSAGES.wrongPin);
+  });
+
+  it('reports a blocked PIN on one line with exit code 1 after three wrong PINs', async () => {
+    const card = fakeCard({ wrongPins: 3 });
     const reader = new FakeReader(readerName, { card });
     const { exitCode, stderr, contexts } = await runSign(
       [txJson, '--signer', card.address],
       [[reader]],
-      ['sign\r', `${pin}\r`],
+      ['sign\r', `${pin}\r`, `${pin}\r`, 'yes\r', `${pin}\r`],
     );
     expect(exitCode).toBe(1);
-    expect(stderr).toEndWith('Error: PIN failed (SW=63C2: wrong PIN, 2 tries left)\n');
+    expect(stderr).toEndWith(`Error: ${CARD_MESSAGES.pinBlocked}\n`);
     expect(areAllResetAndReleased([reader], contexts)).toBe(true);
   });
 

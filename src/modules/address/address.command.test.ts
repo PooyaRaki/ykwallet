@@ -5,6 +5,7 @@ import { expect, describe, test as it } from 'vitest';
 import { FakeReader } from '#src/testing/fake-reader.ts';
 import { runAddress } from '#src/testing/address-run.ts';
 import { derivePinVerifier } from '#src/core/openpgp/kdf.ts';
+import { CARD_MESSAGES } from '#src/core/card/card.messages.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
 import { areAllResetAndReleased } from '#src/testing/sign-run.ts';
 import type { Run, FakeCard } from '#src/testing/testing.types.ts';
@@ -105,12 +106,16 @@ describe('runAddressCommand refusals', () => {
   });
 
   it('prints no address and does not sign when the card refuses the PIN', async () => {
-    const card = fakeCard({ verifyResponse: '63 C2' });
+    const card = fakeCard({ wrongPins: 3 });
     const reader = new FakeReader(readerName, { card });
-    const { exitCode, stdout, stderr } = await runAddress([], [[reader]], ['y\r', `${pin}\r`]);
+    const { exitCode, stdout, stderr } = await runAddress(
+      [],
+      [[reader]],
+      ['y\r', `${pin}\r`, `${pin}\r`, 'yes\r', `${pin}\r`],
+    );
     expect(exitCode).toBe(1);
     expect(stdout).toBe('');
-    expect(stderr).toContain('2 tries left');
+    expect(stderr).toContain(CARD_MESSAGES.pinBlocked);
     expect(card.headers).not.toContain('002A9E9A');
   });
 });

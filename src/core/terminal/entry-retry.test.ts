@@ -1,7 +1,7 @@
 import { faker } from '@faker-js/faker';
 import { asError } from '#src/testing/as-error.ts';
 import { expect, describe, test as it } from 'vitest';
-import { retryEntry } from '#src/modules/setup/entry-retry.ts';
+import { retryEntry } from '#src/core/terminal/entry-retry.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
 import { failureOf, runPrompt, successOf } from '#src/testing/prompt-run.ts';
 import { EntryRefusedError } from '#src/core/terminal/entry-refused-error.ts';

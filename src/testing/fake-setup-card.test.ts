@@ -98,7 +98,7 @@ describe('fakeSetupCard user PIN', () => {
     const userPinTries = faker.number.int({ min: 1, max: 3 });
     const card = fakeSetupCard({ userPinTries });
     for (let left = userPinTries - 1; left >= 0; left -= 1) {
-      expect(await card.transmit(apdu('00 20 00 81', fakeBytes(8)))).toStrictEqual(Buffer.from([0x63, 0xc0 | left]));
+      expect(await card.transmit(apdu('00 20 00 81', fakeBytes(8)))).toStrictEqual(hexBytes('69 82'));
     }
     expect(await card.transmit(apdu('00 20 00 81', fakeBytes(8)))).toStrictEqual(hexBytes('69 83'));
     expect((await readCardInfo(card.transmit)).pinTriesLeft).toBe(0);

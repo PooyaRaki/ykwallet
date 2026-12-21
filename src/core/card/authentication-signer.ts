@@ -2,7 +2,7 @@ import { secp256k1 } from '@noble/curves/secp256k1.js';
 import type { Transmit } from '#src/core/apdu/apdu.types.ts';
 import { CARD_MESSAGES } from '#src/core/card/card.messages.ts';
 import { parseRawSignature } from '#src/core/crypto/signature.ts';
-import type { KdfParameters } from '#src/core/openpgp/openpgp.types.ts';
+import { verifyTypedPin } from '#src/core/card/pin-verification.ts';
 import type { AuthenticationSigningRequest } from '#src/core/card/card.types.ts';
 import { verifyUserPin, internalAuthenticate } from '#src/core/openpgp/openpgp-commands.ts';
 
@@ -16,24 +16,6 @@ import { verifyUserPin, internalAuthenticate } from '#src/core/openpgp/openpgp-c
 function normalizeSignature(rawSignature: Buffer): Buffer {
   const { r, s } = parseRawSignature(rawSignature);
   return Buffer.from(`${r}${s}`, 'hex');
-}
-
-/**
- * Reads the user PIN, verifies it in mode 82 (KDF applied if enabled) and zeroes it on every path.
- *
- * @param {Transmit} transmit - Sends one raw APDU to the card.
- * @param {() => Promise<Buffer>} readPin - Reads the PIN; the buffer it returns is zeroed here.
- * @param {KdfParameters} kdf - KDF configured on the card.
- *
- * @throws {Error} If the PIN is wrong or malformed.
- */
-async function verifyPinOnce(transmit: Transmit, readPin: () => Promise<Buffer>, kdf: KdfParameters): Promise<void> {
-  const pin = await readPin();
-  try {
-    await verifyUserPin(transmit, pin, kdf);
-  } finally {
-    pin.fill(0);
-  }
 }
 
 /**
@@ -55,21 +37,21 @@ async function signDigest(transmit: Transmit, digest: Buffer, publicKey: Buffer)
 }
 
 /**
- * Signs digests with the authentication key in an open card session whose identity has been checked: reads the PIN
- * once, verifies it in mode 82 (KDF applied if enabled) and zeroes it, then for each digest announces the touch, runs
- * INTERNAL AUTHENTICATE, normalises to low-S and checks the signature against the slot's public key. It stops at the
- * first signature that does not verify.
+ * Signs digests with the authentication key in an open card session whose identity has been checked: reads the PIN,
+ * verifies it once in mode 82 (KDF applied if enabled; a wrong PIN is asked again while tries are left) and zeroes it,
+ * then for each digest announces the touch, runs INTERNAL AUTHENTICATE, normalises to low-S and checks the signature
+ * against the slot's public key. It stops at the first signature that does not verify.
  *
- * @param {AuthenticationSigningRequest} request - The card transport, digests, public key, KDF, PIN reader and touch
+ * @param {AuthenticationSigningRequest} request - The card transport, digests, public key, KDF, PIN entry and touch
  * notice.
  *
  * @returns {Promise<Buffer[]>} One 64-byte compact low-S signature per digest, in digest order.
- * @throws {Error} If the PIN is wrong or malformed, a card command fails, or a signature does not verify.
+ * @throws {Error} If the PIN is blocked or malformed, a card command fails, or a signature does not verify.
  */
 export async function signWithAuthenticationKey(request: AuthenticationSigningRequest): Promise<Buffer[]> {
-  const { transmit, digests, publicKey, kdf, readPin, onAwaitingTouch } = request;
+  const { transmit, digests, publicKey, kdf, pinEntry, onAwaitingTouch } = request;
 
-  await verifyPinOnce(transmit, readPin, kdf);
+  await verifyTypedPin(transmit, pinEntry, (pin) => verifyUserPin(transmit, pin, kdf));
   const signatures: Buffer[] = [];
   for (const [index, digest] of digests.entries()) {
     onAwaitingTouch(index + 1, digests.length);

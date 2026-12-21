@@ -73,6 +73,8 @@ export interface FakeCardOptions {
   readonly adminPinTries?: number;
   /** VERIFY response, hex. */
   readonly verifyResponse?: string;
+  /** How many VERIFYs the card refuses as a wrong PIN (6982, one try spent each) before it accepts one; 0 by default. */
+  readonly wrongPins?: number;
   /** The KDF-DO (GET DATA F9 answer, without the status word); KDF on with random salts by default. */
   readonly kdfDo?: Buffer;
   /** The key PSO:CDS signs with, when it is not the key the card reports (a counterfeit card); `privateKey` by default. */

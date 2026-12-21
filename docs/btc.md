@@ -64,8 +64,9 @@ ykwallet btc send bc1q… max --fee-rate 4      # everything confirmed, minus th
    number of inputs. A fee that is a large share of the amount, or a rate far above the server's fastest estimate,
    adds a warning line. A warning never refuses: a high fee can be what you want.
 5. `Sign and send this payment? (y/N)`: only `y` goes on. Anything else stops before the PIN, with nothing signed.
-6. The user PIN is asked once. Then **each input needs its own touch** (`Touch the YubiKey to sign (2 of 3)`): the
-   card signs one digest per touch, and each input of a SegWit transaction has its own digest.
+6. The user PIN is asked once (again after a wrong one, while the card has tries left). Then **each input needs its own
+   touch** (`Touch the YubiKey to sign (2 of 3)`): the card signs one digest per touch, and each input of a SegWit
+   transaction has its own digest.
 7. Every signature is checked, the fee is recomputed from the signed transaction and must be the one shown, and the
    transaction is broadcast. The server must answer with the transaction's own id, which is printed on stdout.
 

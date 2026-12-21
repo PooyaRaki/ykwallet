@@ -4,6 +4,7 @@ import { mnemonicRuns } from '#src/testing/setup-run.ts';
 import { wordIndices } from '#src/testing/mnemonic-words.ts';
 import { readSeedPhrase } from '#src/modules/setup/seed-entry.ts';
 import { SETUP_MESSAGES } from '#src/modules/setup/setup.messages.ts';
+import { TERMINAL_MESSAGES } from '#src/core/terminal/terminal.messages.ts';
 import { InputCancelledError } from '#src/core/terminal/input-cancelled-error.ts';
 import { fakeSeedWord, fakeSeedPhrase, fakeInvalidSeedPhrase } from '#src/testing/faker.ts';
 import { failureOf, runPrompt, successOf, areAllZeroed, withAllocations } from '#src/testing/prompt-run.ts';
@@ -79,7 +80,9 @@ describe('readSeedPhrase', () => {
     const refused = faker.helpers.multiple(() => fakeSeedWord().toUpperCase(), { count: 3 });
     const result = await runPrompt(typedWithRefusals(fakeSeedPhrase(), 1, refused), (io) => readSeedPhrase(io));
 
-    expect(failureOf(result)).toStrictEqual(new Error(SETUP_MESSAGES.tooManyAttempts(SETUP_MESSAGES.seedWordUnknown)));
+    expect(failureOf(result)).toStrictEqual(
+      new Error(TERMINAL_MESSAGES.tooManyAttempts(SETUP_MESSAGES.seedWordUnknown)),
+    );
   });
 });
 

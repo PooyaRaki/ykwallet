@@ -1,23 +1,10 @@
 import type { Transmit } from '#src/core/apdu/apdu.types.ts';
+import { isPinRefusal } from '#src/core/apdu/apdu-response.ts';
 import { sendCommand } from '#src/core/apdu/apdu-transport.ts';
 import type { PinReference } from '#src/core/openpgp/openpgp.types.ts';
 import type { RandomBytes } from '#src/shared/secrets/secrets.types.ts';
 import { OPENPGP_MESSAGES } from '#src/core/openpgp/openpgp.messages.ts';
-import { isPinRefusal, ApduStatusError } from '#src/core/apdu/apdu-response.ts';
-import { SECURITY_STATUS_NOT_SATISFIED } from '#src/core/apdu/apdu.constants.ts';
 import { OPENPGP_INS, OPENPGP_PARAMS, WRONG_PIN_LENGTH } from '#src/core/openpgp/openpgp.constants.ts';
-
-/**
- * Says whether an error is the card's 6982 answer (security status not satisfied), which some cards give to a VERIFY
- * on a blocked PIN.
- *
- * @param {unknown} error - What a command threw.
- *
- * @returns {boolean} `true` for an `ApduStatusError` with status 6982.
- */
-function isSecurityStatusRefusal(error: unknown): boolean {
-  return error instanceof ApduStatusError && error.statusWord === SECURITY_STATUS_NOT_SATISFIED;
-}
 
 /**
  * Sends a VERIFY with random data, so the card counts one wrong try against the PIN. Used only to block the user PIN
@@ -27,8 +14,7 @@ function isSecurityStatusRefusal(error: unknown): boolean {
  * @param {PinReference} reference - Which PIN to spend a try of: `user` (PW1, signing) or `admin` (PW3).
  * @param {RandomBytes} random - Source of the 8 random bytes sent as the PIN.
  *
- * @throws {ApduStatusError} If the card answers anything but a wrong-PIN (63Cx), blocked (6983) or security status
- * not satisfied (6982, as `ykman` also accepts) status.
+ * @throws {ApduStatusError} If the card answers anything but a wrong-PIN (6982 or 63Cx) or blocked (6983) status.
  * @throws {Error} "The card accepted a random PIN" if it answers 9000.
  */
 export async function sendWrongPin(transmit: Transmit, reference: PinReference, random: RandomBytes): Promise<void> {
@@ -41,7 +27,7 @@ export async function sendWrongPin(transmit: Transmit, reference: PinReference, 
       sensitive: true,
     });
   } catch (error) {
-    if (isPinRefusal(error) || isSecurityStatusRefusal(error)) {
+    if (isPinRefusal(error)) {
       return;
     }
     throw error;

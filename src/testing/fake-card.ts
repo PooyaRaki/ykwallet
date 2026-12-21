@@ -5,10 +5,11 @@ import { secp256k1 } from '@noble/curves/secp256k1.js';
 import { parseKdfDo } from '#src/core/openpgp/card-data.ts';
 import type { Transmit } from '#src/core/apdu/apdu.types.ts';
 import { SECP256K1_N } from '#src/core/crypto/crypto.constants.ts';
+import { FAKE_CARD_RESPONSE } from '#src/testing/testing.constants.ts';
 import { fakeBytes, fakeScalar, fakeSerial } from '#src/testing/faker.ts';
-import { FINGERPRINT_LENGTH } from '#src/core/openpgp/openpgp.constants.ts';
 import type { FakeCard, FakeCardOptions } from '#src/testing/testing.types.ts';
 import { applicationRelatedData } from '#src/testing/application-related-data.ts';
+import { PW_STATUS_LAYOUT, FINGERPRINT_LENGTH } from '#src/core/openpgp/openpgp.constants.ts';
 
 /**
  * Builds the three fingerprints a fake card reports: the signature slot's (zero for an empty slot), the decryption
@@ -121,6 +122,28 @@ function fixedResponses(
 }
 
 /**
+ * Makes the card refuse the VERIFY it is about to answer, as a real YubiKey refuses a wrong PIN: 6982, one user PIN
+ * try spent. Once `wrongPins` have been refused, VERIFY succeeds.
+ *
+ * @param {Map<string, Buffer>} responses - The card's fixed answers; its VERIFY answers and PW status are updated.
+ * @param {number} verifies - How many VERIFYs the card received, this one included.
+ * @param {number | undefined} wrongPins - How many to refuse; `undefined` leaves the answers as they are.
+ */
+function scriptVerify(responses: Map<string, Buffer>, verifies: number, wrongPins: number | undefined): void {
+  if (wrongPins === undefined) {
+    return;
+  }
+  const isWrong = verifies <= wrongPins;
+  const reply = isWrong ? FAKE_CARD_RESPONSE.SECURITY_NOT_SATISFIED : FAKE_CARD_RESPONSE.OK;
+  responses.set('00200081', reply).set('00200082', reply);
+  const pwStatus = responses.get('00CA00C4');
+  if (isWrong && pwStatus !== undefined) {
+    const triesLeft = pwStatus.readUInt8(PW_STATUS_LAYOUT.PW1_RETRIES_INDEX);
+    pwStatus.writeUInt8(Math.max(triesLeft - 1, 0), PW_STATUS_LAYOUT.PW1_RETRIES_INDEX);
+  }
+}
+
+/**
  * Builds a fake YubiKey OpenPGP card that signs with a deterministic key.
  *
  * @param {FakeCardOptions} [options] - Card settings; defaults are a random key, serial and signature fingerprint,
@@ -151,6 +174,7 @@ export function fakeCard(options: FakeCardOptions = {}): FakeCard {
     headers.push(header);
     if (header === '00200081' || header === '00200082') {
       verifiedPins.push(Buffer.from(apdu.subarray(5, 5 + (apdu[4] ?? 0))));
+      scriptVerify(responses, verifiedPins.length, options.wrongPins);
     } else if (header === '002A9E9A') {
       return signReply(apdu, options.signingKey ?? privateKey, options);
     } else if (header === '00880000') {

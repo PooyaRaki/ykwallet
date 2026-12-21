@@ -1,6 +1,6 @@
 // The typed words never become strings: each entry is read into a buffer, turned into its wordlist index and zeroed.
 import { painterFor } from '#src/core/terminal/painter.ts';
-import { retryEntry } from '#src/modules/setup/entry-retry.ts';
+import { retryEntry } from '#src/core/terminal/entry-retry.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
 import { readMaskedInput } from '#src/core/terminal/tty-input.ts';
 import type { PromptIo } from '#src/core/terminal/terminal.types.ts';

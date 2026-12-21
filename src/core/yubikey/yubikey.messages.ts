@@ -45,6 +45,8 @@ const EN = {
   lastPinTryLabel: 'Last PIN try confirmation',
   /** The last try prompt was declined. */
   pinEntryAborted: 'PIN entry aborted by user',
+  /** The card refused the user PIN; the tries line or the blocked error follows. */
+  wrongPin: 'Wrong PIN',
   /** Prompt for the user PIN. */
   pinPrompt: 'YubiKey user PIN: ',
   /** Name of the user PIN, in errors about it. */
