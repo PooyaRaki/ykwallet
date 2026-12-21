@@ -1,6 +1,7 @@
 import { DE } from '#src/shared/secrets/locales/de.ts';
 import { EN } from '#src/shared/secrets/locales/en.ts';
+import { ES } from '#src/shared/secrets/locales/es.ts';
 import { localize } from '#src/shared/i18n/localize.ts';
 
 /** The text of the sealed secret, in the locale of the environment. */
-export const SECRETS_MESSAGES = localize({ en: EN, de: DE });
+export const SECRETS_MESSAGES = localize({ en: EN, de: DE, es: ES });

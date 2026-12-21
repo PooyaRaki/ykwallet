@@ -37,6 +37,10 @@ describe('resolveLocale', () => {
     expect(resolveLocale({ LANG: fakeLocaleName('de') })).toBe('de');
   });
 
+  it('picks Spanish from a Spanish locale name', () => {
+    expect(resolveLocale({ LANG: fakeLocaleName('es') })).toBe('es');
+  });
+
   it.each(['C', 'POSIX', 'C.UTF-8'])('falls back to English for %s', (name) => {
     expect(resolveLocale({ LANG: name })).toBe('en');
   });
@@ -49,13 +53,14 @@ describe('resolveLocale', () => {
 
 describe('localize', () => {
   it('gives the text of the locale the environment names', () => {
-    const [en, de] = [faker.string.uuid(), faker.string.uuid()];
-    expect(localize({ en, de }, { LANG: fakeLocaleName('en') })).toBe(en);
-    expect(localize({ en, de }, { LANG: fakeLocaleName('de') })).toBe(de);
+    const [en, de, es] = [faker.string.uuid(), faker.string.uuid(), faker.string.uuid()];
+    expect(localize({ en, de, es }, { LANG: fakeLocaleName('en') })).toBe(en);
+    expect(localize({ en, de, es }, { LANG: fakeLocaleName('de') })).toBe(de);
+    expect(localize({ en, de, es }, { LANG: fakeLocaleName('es') })).toBe(es);
   });
 
   it('reads the process environment when none is given', () => {
-    const [en, de] = [faker.string.uuid(), faker.string.uuid()];
-    expect(localize({ en, de })).toBe(en);
+    const [en, de, es] = [faker.string.uuid(), faker.string.uuid(), faker.string.uuid()];
+    expect(localize({ en, de, es })).toBe(en);
   });
 });
