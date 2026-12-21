@@ -1,6 +1,7 @@
 import { DE } from '#src/core/apdu/locales/de.ts';
 import { EN } from '#src/core/apdu/locales/en.ts';
+import { ES } from '#src/core/apdu/locales/es.ts';
 import { localize } from '#src/shared/i18n/localize.ts';
 
 /** The text of the APDU layer, in the locale of the environment. */
-export const APDU_MESSAGES = localize({ en: EN, de: DE });
+export const APDU_MESSAGES = localize({ en: EN, de: DE, es: ES });
