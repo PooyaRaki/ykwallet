@@ -67,8 +67,10 @@ Safe transactions, with `ykwallet safe`:
 ## Language
 
 ykwallet speaks English and German, and follows the language of your system: the first of `LC_ALL`, `LC_MESSAGES` and
-`LANG` that is set. To choose it for one command: `LC_ALL=de_DE.UTF-8 ykwallet --help`. The words you type to confirm
-(`sign`, `overwrite`, `done`, `yes`, `y`/`n`) are the same in both. The guides and Tab completion are in English.
+`LANG` that is set. To always use one language, set `"language": "de"` (or `"en"`) in the
+[configuration file](docs/services.md#the-configuration-file). To choose it for one command:
+`YKWALLET_LANGUAGE=de ykwallet --help`. The words you type to confirm (`sign`, `overwrite`, `done`, `yes`, `y`/`n`) are
+the same in both. The guides and Tab completion are in English.
 
 ## Requirements
 
