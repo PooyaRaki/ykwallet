@@ -22,7 +22,12 @@ export const API_KEY_VARIABLE = 'YKWALLET_API_KEY';
 export const MODE = { OFFLINE: 'offline', ONLINE: 'online' } as const;
 
 /** The configuration when there is no file: offline, no service. */
-export const DEFAULT_CONFIG_FILE: ConfigFile = { mode: MODE.OFFLINE, txServices: {}, queueService: undefined };
+export const DEFAULT_CONFIG_FILE: ConfigFile = {
+  mode: MODE.OFFLINE,
+  txServices: {},
+  queueService: undefined,
+  encryptionPrompt: undefined,
+};
 
 /** Spaces per indentation level of the configuration file the tool writes. */
 export const CONFIG_JSON_INDENT = 2;
@@ -47,3 +52,21 @@ export const CONFIG_DIGEST_BYTES = 32;
 
 /** Bytes of the record the card holds: the key, then the digest of the file it last encrypted. */
 export const CONFIG_KEY_RECORD_LENGTH: number = CONFIG_KEY_BYTES + CONFIG_DIGEST_BYTES;
+
+/** The encrypted file format this tool writes and reads. */
+export const CONFIG_ENVELOPE_VERSION = 1;
+
+/** The file cipher, as `node:crypto` names it. */
+export const CONFIG_CIPHER = 'aes-256-gcm';
+
+/** Bytes of the AES-GCM IV; a new one on every save. */
+export const CONFIG_IV_BYTES = 12;
+
+/** Bytes of the AES-GCM authentication tag. */
+export const CONFIG_TAG_BYTES = 16;
+
+/** A card serial as the envelope records it: 8 upper-case hex digits. */
+export const CARD_SERIAL_PATTERN = /^[0-9A-F]{8}$/u;
+
+/** Added to the configuration file's path for the file a save writes before it replaces the old one. */
+export const CONFIG_TEMP_SUFFIX = '.tmp';

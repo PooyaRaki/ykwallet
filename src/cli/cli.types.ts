@@ -1,7 +1,7 @@
 import type { Route } from '#src/core/router/router.types.ts';
 import type { Version } from '#src/shared/version/version.types.ts';
 import type { ConfigModule } from '#src/core/config/config.types.ts';
-import type { TextOutput } from '#src/core/terminal/terminal.types.ts';
+import type { TextOutput, PromptContext } from '#src/core/terminal/terminal.types.ts';
 
 /** The running Node.js and the oldest one the package supports. */
 export interface NodeVersions {
@@ -20,7 +20,7 @@ export interface CliDependencies {
   /** The top-level routes; one of them is the help route. */
   readonly routes: readonly Route[];
   /** Holds the mode, read before a command that runs in one mode only. */
-  readonly config: ConfigModule;
+  readonly config: ConfigModule<PromptContext>;
 }
 
 /** What the CLI module is built from. */
@@ -34,7 +34,7 @@ export interface CliModuleDependencies {
   /** The top-level routes; one of them is the help route. */
   readonly routes: readonly Route[];
   /** Holds the mode, read before a command that runs in one mode only. */
-  readonly config: ConfigModule;
+  readonly config: ConfigModule<PromptContext>;
 }
 
 /** The `ykwallet` command line, ready to run. */

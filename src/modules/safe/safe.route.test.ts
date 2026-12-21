@@ -1,17 +1,16 @@
 import { FakeHttp } from '#src/testing/fake-http.ts';
 import { expect, describe, test as it } from 'vitest';
 import { FakeOutput } from '#src/testing/fake-output.ts';
-import { fakeConfig } from '#src/testing/fake-config.ts';
 import { FakeSignals } from '#src/testing/fake-signals.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import { createSafeRoute } from '#src/modules/safe/safe.route.ts';
 import { SAFE_MESSAGES } from '#src/modules/safe/safe.messages.ts';
 import { createSafeModule } from '#src/modules/safe/safe.module.ts';
-import { createConfigModule } from '#src/core/config/config.module.ts';
 import { PUSH_MESSAGES } from '#src/modules/safe/push/push.messages.ts';
 import { SIGN_MESSAGES } from '#src/modules/safe/sign/sign.messages.ts';
 import { createYubiKeyModule } from '#src/core/yubikey/yubikey.module.ts';
 import { FETCH_MESSAGES } from '#src/modules/safe/fetch/fetch.messages.ts';
+import { fakeConfig, fakeConfigModule } from '#src/testing/fake-config.ts';
 import { DEFAULT_READER_TIMING } from '#src/core/yubikey/yubikey.constants.ts';
 
 describe('createSafeRoute', () => {
@@ -28,7 +27,7 @@ describe('createSafeRoute', () => {
       stderr: new FakeOutput(),
       signals: new FakeSignals(),
       yubiKey,
-      config: createConfigModule(fakeConfig().sources),
+      config: fakeConfigModule(fakeConfig().sources),
       http: new FakeHttp([]).fetch,
     });
     const route = createSafeRoute(safe);

@@ -3,12 +3,11 @@ import { expect, describe, test as it } from 'vitest';
 import { CLI_MESSAGES } from '#src/cli/cli.messages.ts';
 import { errorLine } from '#src/testing/screen-text.ts';
 import { FakeOutput } from '#src/testing/fake-output.ts';
-import { fakeConfig } from '#src/testing/fake-config.ts';
 import { refuseWrongMode } from '#src/cli/mode-guard.ts';
-import { fakeWord, fakeCommandRoute } from '#src/testing/faker.ts';
+import { fakeWord, fakeSerial, fakeCommandRoute } from '#src/testing/faker.ts';
 import type { CommandRoute } from '#src/core/router/router.types.ts';
 import { CONFIG_MESSAGES } from '#src/core/config/config.messages.ts';
-import { createConfigModule } from '#src/core/config/config.module.ts';
+import { fakeConfig, fakeConfigModule, fakeEncryptedConfig } from '#src/testing/fake-config.ts';
 import type { ConnectivityMode } from '#src/shared/connectivity/connectivity.types.ts';
 
 /**
@@ -26,7 +25,7 @@ async function guard(
 ): Promise<{ refused: number | undefined; stderr: string; path: readonly string[] }> {
   const stderr = new FakeOutput();
   const path = faker.helpers.multiple(fakeWord, { count: { min: 1, max: 2 } });
-  const deps = { args: [], stderr, routes: [], config: createConfigModule(fakeConfig({ config }).sources) };
+  const deps = { args: [], stderr, routes: [], config: fakeConfigModule(fakeConfig({ config }).sources) };
   const refused = await refuseWrongMode(deps, command, path, []);
   return { refused, stderr: stderr.text, path };
 }
@@ -70,5 +69,15 @@ describe('refuseWrongMode errors', () => {
     const { refused, stderr } = await guard(fakeCommandRoute({ mode: 'offline' }), { mode: faker.lorem.word() });
     expect(refused).toBe(1);
     expect(stderr).toContain(CONFIG_MESSAGES.modeFormat);
+  });
+});
+
+describe('refuseWrongMode on an encrypted configuration', () => {
+  it('lets an offline command run without its card, so a lost card does not block setup', async () => {
+    const config = await fakeEncryptedConfig(fakeSerial());
+    const stderr = new FakeOutput();
+    const deps = { args: [], stderr, routes: [], config: fakeConfigModule(config.sources) };
+    expect(await refuseWrongMode(deps, fakeCommandRoute({ mode: 'offline' }), [fakeWord()], [])).toBeUndefined();
+    expect(stderr.text).toBe('');
   });
 });

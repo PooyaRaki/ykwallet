@@ -1,11 +1,16 @@
 import { join, dirname } from 'node:path';
 import { parseWith } from '#src/shared/validation/validation.ts';
 import { CONFIG_MESSAGES } from '#src/core/config/config.messages.ts';
-import { configFileSchema, configEnvironmentSchema } from '#src/core/config/config.schemas.ts';
+import {
+  configFileSchema,
+  configEnvironmentSchema,
+  encryptedConfigFileSchema,
+} from '#src/core/config/config.schemas.ts';
 import type {
-  AppConfig,
+  ConfigDisk,
   ConfigFile,
   ConfigFiles,
+  ConfigContent,
   ConfigSources,
   ConfigEnvironment,
 } from '#src/core/config/config.types.ts';
@@ -30,6 +35,38 @@ function configPath(environment: ConfigEnvironment, homeDirectory: string): stri
 }
 
 /**
+ * Whether parsed JSON is an encrypted configuration: an object with an `encrypted` key.
+ *
+ * @param {unknown} value - The parsed file.
+ *
+ * @returns {boolean} `true` for the envelope form.
+ */
+function isEnvelope(value: unknown): boolean {
+  return typeof value === 'object' && value !== null && Object.hasOwn(value, 'encrypted');
+}
+
+/**
+ * Validates the configuration file's text as the plain form or the envelope.
+ *
+ * @param {string} text - The file's content.
+ * @param {string} path - The file, named in the errors.
+ *
+ * @returns {ConfigContent} The plain file, or the envelope with the exact text.
+ * @throws {Error} If the text is not JSON or not valid in its form.
+ */
+function parseContent(text: string, path: string): ConfigContent {
+  const parsed = parseConfigJson(text, path);
+  if (isEnvelope(parsed)) {
+    return {
+      kind: 'encrypted',
+      file: parseWith(encryptedConfigFileSchema, parsed, CONFIG_MESSAGES.configContext),
+      text,
+    };
+  }
+  return { kind: 'plain', file: parseWith(configFileSchema, parsed, CONFIG_MESSAGES.configContext) };
+}
+
+/**
  * Reads the configuration file.
  *
  * @param {ConfigFiles} files - Reads the file system.
@@ -38,7 +75,7 @@ function configPath(environment: ConfigEnvironment, homeDirectory: string): stri
  * @returns {Promise<string | undefined>} The file's content, or `undefined` when there is no file.
  * @throws {Error} If the file exists but cannot be read.
  */
-async function readConfigText(files: ConfigFiles, path: string): Promise<string | undefined> {
+export async function readConfigText(files: ConfigFiles, path: string): Promise<string | undefined> {
   try {
     return await files.readText(path);
   } catch (error) {
@@ -58,7 +95,7 @@ async function readConfigText(files: ConfigFiles, path: string): Promise<string 
  * @returns {unknown} The parsed value, not yet validated.
  * @throws {Error} If the text is not JSON.
  */
-function parseConfigJson(text: string, path: string): unknown {
+export function parseConfigJson(text: string, path: string): unknown {
   try {
     return JSON.parse(text);
   } catch (error) {
@@ -67,59 +104,44 @@ function parseConfigJson(text: string, path: string): unknown {
 }
 
 /**
- * Reads the environment and the configuration file, both validated with zod.
+ * Reads the environment and the configuration file, both validated with zod, without the card: a plain file is read
+ * whole, an encrypted one only as its envelope.
  *
  * @param {ConfigSources} sources - The environment, the home directory and the file system.
  *
- * @returns {Promise<{ environment: ConfigEnvironment; path: string; file: ConfigFile }>} The environment, the path of
- * the file, and the file (the defaults, offline, when there is none).
+ * @returns {Promise<ConfigDisk>} The environment, the path of the file, and what it holds (the defaults, offline, when
+ * there is none).
  * @throws {Error} If an environment variable is invalid, or the file is not JSON or invalid.
  */
-async function readConfig(
-  sources: ConfigSources,
-): Promise<{ environment: ConfigEnvironment; path: string; file: ConfigFile }> {
+export async function readConfigDisk(sources: ConfigSources): Promise<ConfigDisk> {
   const environment = parseWith(configEnvironmentSchema, sources.environment, CONFIG_MESSAGES.environmentContext);
   const path = configPath(environment, sources.homeDirectory);
   const text = await readConfigText(sources.files, path);
-  const file =
-    text === undefined
-      ? DEFAULT_CONFIG_FILE
-      : parseWith(configFileSchema, parseConfigJson(text, path), CONFIG_MESSAGES.configContext);
-  return { environment, path, file };
+  if (text === undefined) {
+    return { environment, path, content: { kind: 'plain', file: DEFAULT_CONFIG_FILE } };
+  }
+  return { environment, path, content: parseContent(text, path) };
 }
 
 /**
- * Loads the configuration: the environment variables and the file. The file holds no secret and refuses an API key:
- * the key only comes from `YKWALLET_API_KEY`, for example from a password manager. Without a file, `ykwallet` is offline.
+ * The text the tool writes for a configuration value: indented JSON and a final newline.
  *
- * @param {ConfigSources} sources - The environment, the home directory and the file system.
+ * @param {unknown} value - The plain file or the envelope.
  *
- * @returns {Promise<AppConfig>} The validated configuration.
- * @throws {Error} If an environment variable is invalid, or the file is not JSON or invalid (an API key in it
- * included).
+ * @returns {string} The file's text.
  */
-export async function loadConfig(sources: ConfigSources): Promise<AppConfig> {
-  const { environment, path, file } = await readConfig(sources);
-  return { ...file, path, apiKey: environment.apiKey };
+export function configText(value: unknown): string {
+  return `${JSON.stringify(value, undefined, CONFIG_JSON_INDENT)}\n`;
 }
 
 /**
- * Changes the configuration file: reads it, applies the change, validates the result as a file read back would be,
- * and writes it as indented JSON, creating its folder when needed.
+ * Writes a plain configuration file, creating its folder when needed.
  *
- * @param {ConfigSources} sources - The environment, the home directory and the file system.
- * @param {(file: ConfigFile) => ConfigFile} change - Gives the new file from the current one.
- *
- * @returns {Promise<AppConfig>} The configuration after the change.
- * @throws {Error} If the current file or the changed one is invalid, or the file cannot be written.
+ * @param {ConfigFiles} files - Writes the file system.
+ * @param {string} path - The configuration file.
+ * @param {ConfigFile} file - The validated file.
  */
-export async function updateConfig(
-  sources: ConfigSources,
-  change: (file: ConfigFile) => ConfigFile,
-): Promise<AppConfig> {
-  const { environment, path, file } = await readConfig(sources);
-  const changed = parseWith(configFileSchema, change(file), CONFIG_MESSAGES.configContext);
-  await sources.files.makeDirectory(dirname(path));
-  await sources.files.writeText(path, `${JSON.stringify(changed, undefined, CONFIG_JSON_INDENT)}\n`);
-  return { ...changed, path, apiKey: environment.apiKey };
+export async function writePlainConfig(files: ConfigFiles, path: string, file: ConfigFile): Promise<void> {
+  await files.makeDirectory(dirname(path));
+  await files.writeText(path, configText(file));
 }

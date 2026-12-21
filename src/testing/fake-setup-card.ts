@@ -379,7 +379,8 @@ function commandData(apdu: Buffer): Buffer {
  * @param {FakeSetupCardOptions} [options] - Card settings; by default KDF off, an empty slot, touch off, a random
  * admin PIN with 3 tries.
  *
- * @returns {FakeSetupCard} The card's transmit function, the headers it received, its starting admin PIN and its state.
+ * @returns {FakeSetupCard} The card's transmit function, the headers it received, its starting admin PIN, its state and
+ * its serial.
  */
 export function fakeSetupCard(options: FakeSetupCardOptions = {}): FakeSetupCard {
   const adminPin = startingAdminPin(options);
@@ -414,5 +415,5 @@ export function fakeSetupCard(options: FakeSetupCardOptions = {}): FakeSetupCard
     }
   };
 
-  return { transmit, headers, adminPin, state: card.state };
+  return { transmit, headers, adminPin, state: card.state, serial: card.serial };
 }

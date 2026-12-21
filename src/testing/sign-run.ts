@@ -1,7 +1,7 @@
+import { randomBytes } from 'node:crypto';
 import { FakeHttp } from '#src/testing/fake-http.ts';
 import { isHex, type Hex, recoverAddress } from 'viem';
 import { FakeOutput } from '#src/testing/fake-output.ts';
-import { fakeConfig } from '#src/testing/fake-config.ts';
 import { FakeContext } from '#src/testing/fake-context.ts';
 import { FakeSignals } from '#src/testing/fake-signals.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
@@ -12,6 +12,7 @@ import { createConfigModule } from '#src/core/config/config.module.ts';
 import { createSignModule } from '#src/modules/safe/sign/sign.module.ts';
 import { createYubiKeyModule } from '#src/core/yubikey/yubikey.module.ts';
 import { timing, signatureLine } from '#src/testing/testing.constants.ts';
+import { fakeConfig, fakeConfigModule } from '#src/testing/fake-config.ts';
 
 /**
  * Builds a PC/SC factory; each call creates a context announcing the next set of readers (the last set repeats).
@@ -64,15 +65,13 @@ export async function runSign(
   }
   const stdout = new FakeOutput();
   const { factory, contexts } = fakePcsc(...readerSets);
-  const exitCode = await createSignModule({
-    terminal,
-    stdout,
-    stderr: terminal.screen,
-    signals,
-    yubiKey: createYubiKeyModule({ createPcscContext: factory, timing }),
-    config: createConfigModule(fakeConfig(fakes.config).sources),
-    http: http.fetch,
-  }).run(args);
+  const io = { terminal, stdout, stderr: terminal.screen, signals };
+  const yubiKey = createYubiKeyModule({ createPcscContext: factory, timing });
+  const config =
+    fakes.configSources === undefined
+      ? fakeConfigModule(fakeConfig(fakes.config).sources)
+      : createConfigModule(fakes.configSources, yubiKey.configKeyStore(io), randomBytes);
+  const exitCode = await createSignModule({ ...io, yubiKey, config, http: http.fetch }).run(args);
   return { exitCode, stdout: stdout.text, stderr: terminal.screen.text, terminal, contexts, signals };
 }
 

@@ -18,6 +18,34 @@ const EN = {
   modeFormat: 'must be offline or online',
   /** A chain id that is not a positive decimal number. */
   chainIdFormat: 'must be a chain id: a positive decimal number',
+  /** The card holds no configuration key, or not one of the right size. */
+  noConfigKeyOnCard:
+    'the YubiKey holds no key for this configuration (it may have been reset). The configuration cannot be read: ' +
+    'delete ykwallet/config.json in your configuration folder (~/.config by default) and set the services again',
+  /** The encrypted file does not decrypt with the card's key. */
+  configTampered: 'the configuration file was changed outside ykwallet or encrypted with another key',
+  /** The plain save went through, but the encryption the person asked for afterwards failed; the reason follows. */
+  savedNotEncrypted: (reason: string): string =>
+    `The configuration was saved, but not encrypted: ${reason}. Run ykwallet config encrypt to try again`,
+  /** The encrypted file is not the one whose digest the card holds. */
+  configNotLatest:
+    'the configuration file is not the one ykwallet last wrote: it was edited, or an older copy was put back. If ' +
+    'another ykwallet command was saving at the same time, run this one again',
+  /** A save stopped half-way and its temporary file does not match the card; its path follows. */
+  configTempLeftover: (path: string): string =>
+    `the configuration file does not match the YubiKey, and neither does the unfinished save in ${path}`,
+  /** `config encrypt` on a file that is already encrypted. */
+  configAlreadyEncrypted: 'the configuration is already encrypted',
+  /** `config decrypt` on a plain file. */
+  configNotEncrypted: 'the configuration is not encrypted',
+  /** The person kept the key already on the card. */
+  configEncryptAborted: 'Encryption cancelled: the key already on the YubiKey was kept',
+  /** `config api-key` on a plain file the person did not agree to encrypt. */
+  apiKeyNeedsEncryption: 'the API key is stored only in an encrypted configuration: run ykwallet config encrypt first',
+  /** Name of the typed API key, in errors about it. */
+  apiKeyContext: 'API key',
+  /** A base64 field of the encrypted file has the wrong size; the field's name follows. */
+  envelopeField: (field: string): string => `${field} is not valid base64 of the expected size`,
 };
 
 /** The text of the configuration, in the locale of the environment. */

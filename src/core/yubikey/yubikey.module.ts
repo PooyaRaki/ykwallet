@@ -1,6 +1,9 @@
 import { policyRefusal } from '#src/core/card/card-policy.ts';
 import { signWithPin } from '#src/core/yubikey/pin-signing.ts';
 import { selectYubiKey } from '#src/core/yubikey/key-selection.ts';
+import type { ConfigKeyStore } from '#src/core/config/config.types.ts';
+import type { PromptContext } from '#src/core/terminal/terminal.types.ts';
+import { createConfigKeyStore } from '#src/core/yubikey/config-key-store.ts';
 import type { CardInfo, OldFirmwareRule } from '#src/core/card/card.types.ts';
 import { withKeySession, withVerifiedKeySession } from '#src/core/yubikey/yubikey-session.ts';
 import { discoverYubiKeys, discoverSetupCandidates } from '#src/core/yubikey/yubikey-discovery.ts';
@@ -13,6 +16,7 @@ import type {
   SelectableYubiKey,
   VerifiedSessionWork,
   YubiKeyModuleDependencies,
+  ConfigKeyStoreDependencies,
 } from '#src/core/yubikey/yubikey.types.ts';
 
 /**
@@ -26,7 +30,7 @@ import type {
  */
 export function createYubiKeyModule(deps: YubiKeyModuleDependencies): YubiKeyModule {
   const { createPcscContext, timing } = deps;
-  return {
+  const module: YubiKeyModule = {
     discoverCompliant: (oldFirmware: OldFirmwareRule): Promise<DiscoveredYubiKey[]> =>
       discoverYubiKeys(createPcscContext, timing, (info: CardInfo) => policyRefusal(info, oldFirmware)),
     discoverSetupCandidates: (): Promise<DiscoveredYubiKey<SelectableYubiKey>[]> =>
@@ -37,5 +41,8 @@ export function createYubiKeyModule(deps: YubiKeyModuleDependencies): YubiKeyMod
     withVerifiedSession: <T>(key: AvailableYubiKey, access: SessionAccess, work: VerifiedSessionWork<T>): Promise<T> =>
       withVerifiedKeySession(deps, key, access, work),
     signWithPin,
+    configKeyStore: (io: ConfigKeyStoreDependencies['io']): ConfigKeyStore<PromptContext> =>
+      createConfigKeyStore({ yubiKey: module, io }),
   };
+  return module;
 }

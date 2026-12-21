@@ -34,4 +34,16 @@ export interface FakeConfig {
   readonly configPath: string;
   /** The configuration file's current text, as last written; `undefined` while there is none. */
   readonly text: () => string | undefined;
+  /** The text of any file under the fake home; `undefined` while there is none. */
+  readonly textAt: (path: string) => string | undefined;
+  /** Writes a file under the fake home, as another program would. */
+  readonly setText: (path: string, text: string) => void;
+  /** Makes the next rename fail, as a full disk or a crash between two writes would. */
+  readonly failNextRename: () => void;
+}
+
+/** A {@link FakeConfig} holding an encrypted file, and the record its card must hold. */
+export interface FakeEncryptedConfig extends FakeConfig {
+  /** The 64 bytes for the card's DO 0103: the file's key and digest. */
+  readonly record: Buffer;
 }

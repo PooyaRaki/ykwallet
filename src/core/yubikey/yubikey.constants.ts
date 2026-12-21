@@ -5,3 +5,6 @@ export const DEFAULT_READER_TIMING: ReaderTiming = { timeoutMs: 15_000, settleMs
 
 /** PC/SC reader names matching this are treated as YubiKeys. */
 export const READER_NAME_PATTERN = /yubi/iu;
+
+/** The most characters accepted as an answer to the offer to encrypt the configuration; longer input is an error. */
+export const OFFER_ANSWER_MAX_LENGTH = 16;

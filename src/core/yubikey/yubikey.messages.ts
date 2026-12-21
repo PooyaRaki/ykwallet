@@ -52,6 +52,25 @@ const EN = {
   /** The card in the session is not the key chosen at discovery; its reader follows. */
   keyChanged: (readerName: string): string =>
     `The YubiKey in reader "${readerName}" is not the one selected (serial or address changed); refusing to continue`,
+  /** The card that holds the configuration key is not connected; its serial follows. */
+  configCardMissing: (serial: string): string =>
+    `The configuration is encrypted with a key on the YubiKey with serial ${serial}: connect that YubiKey. If it is ` +
+    'lost or was wiped, the configuration cannot be read: delete ykwallet/config.json in your configuration folder ' +
+    '(~/.config by default) and set the services again',
+  /** Ends `configCardMissing` when some readers could not be read; their names and reasons follow. */
+  configCardUnreadable: (readers: string): string => `. Readers that could not be read: ${readers}`,
+  /** An encrypted configuration is needed but there is no terminal to type the PIN on. */
+  configNeedsTerminal: 'The configuration is encrypted: run this in a terminal, to type the YubiKey user PIN',
+  /** DO 0103 already holds something before `config encrypt` writes a new key. */
+  configKeyReplace:
+    'This YubiKey already holds a configuration key, maybe for another configuration. Replace it (that configuration can no longer be read)?',
+  /** The offer to encrypt a plain configuration after it was written. */
+  offerEncryptionPrompt:
+    'Encrypt the configuration with a key on your YubiKey? Type yes, no (ask again next time) or never: ',
+  /** Name of the answer to the offer, in errors about it. */
+  offerEncryptionLabel: 'answer',
+  /** The answers the offer accepts. */
+  offerEncryptionAnswers: { yes: 'yes', yesShort: 'y', notNow: 'no', never: 'never' },
 };
 
 /** The text of the YubiKey device layer, in the locale of the environment. */

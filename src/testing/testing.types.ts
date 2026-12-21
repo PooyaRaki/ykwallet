@@ -6,6 +6,7 @@ import type { FakeContext } from '#src/testing/fake-context.ts';
 import type { FakeSignals } from '#src/testing/fake-signals.ts';
 import type { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import type { WriteHooks } from '#src/modules/setup/setup.types.ts';
+import type { ConfigSources } from '#src/core/config/config.types.ts';
 import type { KdfParameters } from '#src/core/openpgp/openpgp.types.ts';
 import type { RandomBytes } from '#src/shared/secrets/secrets.types.ts';
 import type { FakeConfigOptions } from '#src/testing/fake-services.types.ts';
@@ -71,6 +72,8 @@ export interface FakeCardOptions {
   readonly emptySlot?: boolean;
   /** Remaining admin PIN tries in the default PW status; 3 by default. */
   readonly adminPinTries?: number;
+  /** What private-use DO 0103 holds at first; empty by default. */
+  readonly configKeyDo?: Buffer;
   /** VERIFY response, hex. */
   readonly verifyResponse?: string;
   /** The KDF-DO (GET DATA F9 answer, without the status word); KDF on with random salts by default. */
@@ -94,6 +97,8 @@ export interface FakeCard {
   readonly serial: string;
   /** The KDF the card reports, to derive the PIN verifier a test expects in VERIFY. */
   readonly kdf: KdfParameters;
+  /** A copy of what private-use DO 0103 holds now. */
+  readonly configKeyDo: () => Buffer;
 }
 
 /** Behaviour of a fake reader. */
@@ -122,6 +127,8 @@ export interface RunFakes {
   readonly terminal?: FakeTerminal;
   /** The configuration (default: no configuration file). */
   readonly config?: FakeConfigOptions;
+  /** Configuration sources read through the cards' key store, as the app does, instead of {@link config}. */
+  readonly configSources?: ConfigSources;
   /** The network (default: one that answers nothing). */
   readonly http?: FakeHttp;
   /** Keystrokes for the push question after a signature and any prompt it leads to (default: Enter, which is no). */
@@ -216,6 +223,8 @@ export interface FakeSetupCard {
   /** The admin PIN the card starts with (the factory PIN when `kdfDo` is given). */
   readonly adminPin: Buffer;
   readonly state: FakeSetupCardState;
+  /** The card serial, 8 upper-case hex digits. */
+  readonly serial: string;
 }
 
 /** A fake setup card behind one reader, used for both discovery and the session. */

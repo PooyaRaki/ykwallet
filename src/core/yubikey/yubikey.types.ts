@@ -1,8 +1,9 @@
 import type { Hex } from 'viem';
+import type { ConfigKeyStore } from '#src/core/config/config.types.ts';
 import type { PcscReader, PcscFactory } from '#src/core/pcsc/pcsc.types.ts';
 import type { Transmit, AllowedCommand } from '#src/core/apdu/apdu.types.ts';
-import type { PromptIo, SessionGuard } from '#src/core/terminal/terminal.types.ts';
 import type { CardInfo, KeyIdentity, FirmwareVersion, OldFirmwareRule } from '#src/core/card/card.types.ts';
+import type { PromptIo, CommandIo, SessionGuard, PromptContext } from '#src/core/terminal/terminal.types.ts';
 
 /** An open, exclusive connection to the smart card inside a YubiKey. */
 export interface YubiKeyConnection {
@@ -117,6 +118,14 @@ export interface PinSigningRequest {
   readonly io: PromptIo;
 }
 
+/** What the configuration key store needs: the YubiKey module and the command's streams and signals. */
+export interface ConfigKeyStoreDependencies {
+  /** Finds, chooses and opens the card. */
+  readonly yubiKey: Pick<YubiKeyModule, 'discoverSetupCandidates' | 'select' | 'withSession'>;
+  /** The terminal, stderr and signals, for a run that has no interactive phase open yet. */
+  readonly io: Pick<CommandIo, 'terminal' | 'stderr' | 'signals'>;
+}
+
 /** The YubiKey module: finds, chooses and opens YubiKeys, bound once to its PC/SC dependencies. */
 export interface YubiKeyModule {
   /** Discovers the connected YubiKeys and applies the card policy to each (see `policyRefusal`). */
@@ -139,4 +148,6 @@ export interface YubiKeyModule {
   ) => Promise<T>;
   /** Reads and verifies the user PIN, then signs the hash once the user touches the key. */
   readonly signWithPin: (request: PinSigningRequest) => Promise<Hex>;
+  /** The card side of the encrypted configuration: DO 0103 behind the user PIN. */
+  readonly configKeyStore: (io: ConfigKeyStoreDependencies['io']) => ConfigKeyStore<PromptContext>;
 }

@@ -35,7 +35,8 @@ export async function runSignCommand(args: readonly string[], deps: SignModuleDe
     await withRawTerminal(deps, async (phase) => {
       const signed = await signTransaction(parsed, phase, deps);
       deps.stdout.write(`${signed.signature}\n`);
-      await offerPush(signed, { terminal: phase.terminal, stderr: deps.stderr }, deps);
+      const io = { terminal: phase.terminal, stderr: deps.stderr };
+      await offerPush(signed, { io, guard: phase.signalHandlers.guardSession }, deps);
     });
   });
 }

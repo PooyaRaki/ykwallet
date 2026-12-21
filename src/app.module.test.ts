@@ -17,10 +17,12 @@ import { ROUTER_MESSAGES } from '#src/core/router/router.messages.ts';
 import { SETUP_MESSAGES } from '#src/modules/setup/setup.messages.ts';
 import { PUSH_MESSAGES } from '#src/modules/safe/push/push.messages.ts';
 import { SIGN_MESSAGES } from '#src/modules/safe/sign/sign.messages.ts';
+import { YUBIKEY_MESSAGES } from '#src/core/yubikey/yubikey.messages.ts';
 import { SAFE_API_MESSAGES } from '#src/modules/safe/api/api.messages.ts';
 import { FETCH_MESSAGES } from '#src/modules/safe/fetch/fetch.messages.ts';
 import { ADDRESS_MESSAGES } from '#src/modules/address/address.messages.ts';
 import { VERSION_MESSAGES } from '#src/modules/version/version.messages.ts';
+import { CONFIG_COMMAND_MESSAGES } from '#src/modules/config/config.messages.ts';
 import {
   fakeFlag,
   fakeHash,
@@ -64,12 +66,13 @@ function fakeRuntime(): FakeRuntime {
 }
 
 describe('createAppModule', () => {
-  it('lists setup, mode, address and safe under Commands, and help and version under Options', async () => {
+  it('lists setup, mode, config, address and safe under Commands, and help and version under Options', async () => {
     const runtime = fakeRuntime();
     expect(await createAppModule(runtime).run(['--help'])).toBe(0);
     const commands = [
       { name: 'setup', summary: SETUP_MESSAGES.summary },
       { name: 'mode', summary: MODE_MESSAGES.summary },
+      { name: 'config', summary: CONFIG_COMMAND_MESSAGES.summary },
       { name: 'address', summary: ADDRESS_MESSAGES.summary },
       { name: 'safe', summary: SAFE_MESSAGES.summary },
     ];
@@ -90,6 +93,18 @@ describe('createAppModule', () => {
     ];
     const options = [{ names: ['-h', '--help'], summary: HELP_MESSAGES.summary }];
     expect(runtime.stdout.text).toBe(`${HELP_MESSAGES.overview(['safe'], commands, options)}\n`);
+  });
+
+  it.each([[['config']], [['config', '--help']]])('shows the config overview for %j', async (args) => {
+    const runtime = fakeRuntime();
+    expect(await createAppModule(runtime).run(args)).toBe(0);
+    const commands = [
+      { name: 'encrypt', summary: CONFIG_COMMAND_MESSAGES.encryptSummary },
+      { name: 'decrypt', summary: CONFIG_COMMAND_MESSAGES.decryptSummary },
+      { name: 'api-key', summary: CONFIG_COMMAND_MESSAGES.apiKeySummary },
+    ];
+    const options = [{ names: ['-h', '--help'], summary: HELP_MESSAGES.summary }];
+    expect(runtime.stdout.text).toBe(`${HELP_MESSAGES.overview(['config'], commands, options)}\n`);
   });
 
   it('prints the version for -V', async () => {
@@ -154,6 +169,16 @@ describe('createAppModule mode', () => {
     expect(runtime.stderr.text).toBe(lines.map(errorLine).join(''));
   });
 
+  it('writes a plain configuration and asks to encrypt it, without touching a card', async () => {
+    const terminal = new FakeTerminal();
+    terminal.willType(`${YUBIKEY_MESSAGES.offerEncryptionAnswers.never}\r`);
+    const config = fakeConfig();
+    const runtime = { ...fakeRuntime(), terminal, stderr: terminal.screen, configSources: config.sources };
+    expect(await createAppModule(runtime).run(['mode', 'online'])).toBe(0);
+    expect(terminal.screen.text).toContain(YUBIKEY_MESSAGES.offerEncryptionPrompt);
+    expect(JSON.parse(config.text() ?? '')).toStrictEqual({ mode: 'online', txServices: {}, encryptionPrompt: false });
+  });
+
   it('refuses setup online, and still shows its help', async () => {
     const runtime = { ...fakeRuntime(), configSources: fakeConfig({ config: { mode: 'online' } }).sources };
     expect(await createAppModule(runtime).run(['setup'])).toBe(1);
@@ -197,6 +222,10 @@ describe('createAppModule help text', () => {
     [[]],
     [['setup']],
     [['mode']],
+    [['config']],
+    [['config', 'encrypt']],
+    [['config', 'decrypt']],
+    [['config', 'api-key']],
     [['address']],
     [['safe']],
     [['safe', 'fetch']],

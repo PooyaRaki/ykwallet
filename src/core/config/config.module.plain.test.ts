@@ -1,14 +1,39 @@
 import { join } from 'node:path';
 import { faker } from '@faker-js/faker';
+import { randomBytes } from 'node:crypto';
 import { expect, describe, test as it } from 'vitest';
 import { fakeConfig } from '#src/testing/fake-config.ts';
-import type { ConfigSources } from '#src/core/config/config.types.ts';
 import { CONFIG_MESSAGES } from '#src/core/config/config.messages.ts';
-import { loadConfig, updateConfig } from '#src/core/config/config-loader.ts';
+import { createConfigModule } from '#src/core/config/config.module.ts';
+import { FakeConfigKeyStore } from '#src/testing/fake-config-key-store.ts';
 import { fakeApiKey, fakeChainId, fakeServiceUrl } from '#src/testing/faker.ts';
+import type { AppConfig, ConfigFile, ConfigSources } from '#src/core/config/config.types.ts';
 
 /** How the configuration refuses a key of `txServices` that is no chain id. */
 const INVALID_CHAIN_KEY = /^Invalid configuration: .*txServices/su;
+
+/**
+ * Loads the configuration as a run would, with a card that is never asked for (the file is plain).
+ *
+ * @param {ConfigSources} sources - The environment, the home directory and the files.
+ *
+ * @returns {Promise<AppConfig>} The configuration.
+ */
+function loadConfig(sources: ConfigSources): Promise<AppConfig> {
+  return createConfigModule(sources, new FakeConfigKeyStore(), randomBytes).load();
+}
+
+/**
+ * Changes the configuration as a run would, with no terminal to offer encryption on.
+ *
+ * @param {ConfigSources} sources - The environment, the home directory and the files.
+ * @param {(file: ConfigFile) => ConfigFile} change - The change.
+ *
+ * @returns {Promise<AppConfig>} The configuration after the change.
+ */
+function updateConfig(sources: ConfigSources, change: (file: ConfigFile) => ConfigFile): Promise<AppConfig> {
+  return createConfigModule(sources, new FakeConfigKeyStore(), randomBytes).update(change);
+}
 
 describe('loadConfig', () => {
   it('reads the services, drops the final slashes of the URLs, and takes the API key from the environment', async () => {
@@ -22,6 +47,7 @@ describe('loadConfig', () => {
       mode: 'offline',
       txServices: { [chainId]: txService },
       queueService,
+      encryptionPrompt: undefined,
       apiKey,
       path: configPath,
     });
@@ -33,6 +59,7 @@ describe('loadConfig', () => {
       mode: 'offline',
       txServices: {},
       queueService: undefined,
+      encryptionPrompt: undefined,
       apiKey: undefined,
       path: configPath,
     });
@@ -100,6 +127,7 @@ describe('loadConfig file', () => {
       mode: 'offline',
       txServices: {},
       queueService: undefined,
+      encryptionPrompt: undefined,
       apiKey: undefined,
       path: configPath,
     });
@@ -151,7 +179,14 @@ describe('updateConfig', () => {
     const { sources, configPath, text } = fakeConfig();
     const queueService = fakeServiceUrl();
     const config = await updateConfig(sources, (file) => ({ ...file, mode: 'online', queueService }));
-    expect(config).toStrictEqual({ mode: 'online', txServices: {}, queueService, apiKey: undefined, path: configPath });
+    expect(config).toStrictEqual({
+      mode: 'online',
+      txServices: {},
+      queueService,
+      encryptionPrompt: undefined,
+      apiKey: undefined,
+      path: configPath,
+    });
     expect(text()).toBe(`${JSON.stringify({ mode: 'online', txServices: {}, queueService }, null, 2)}\n`);
   });
 

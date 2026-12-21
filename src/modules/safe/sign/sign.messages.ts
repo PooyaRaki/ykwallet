@@ -31,6 +31,9 @@ const EN = {
   noChainId: (usage: string): string => `A safeTxHash needs --chain-id. ${usage}`,
   /** `--chain-id` with transaction JSON, which carries its own chain; the usage line follows. */
   chainIdWithJson: (usage: string): string => `--chain-id goes only with a safeTxHash. ${usage}`,
+  /** The chosen card is not the one whose DO 0103 holds the encrypted configuration's key; that card's serial follows. */
+  signerNotConfigCard: (serial: string): string =>
+    `This YubiKey does not hold the configuration key: sign with YubiKey ${serial}, or run ykwallet config decrypt first`,
   /** Asked after the signature is printed; no ends the command. */
   pushQuestion: 'Push the signature to the Safe Queue Service? No ends here',
   /** The signature was added; the owner it is from follows. */

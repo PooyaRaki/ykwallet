@@ -40,6 +40,25 @@ export async function confirmPinTries(triesLeft: number, io: PromptIo): Promise<
 }
 
 /**
+ * Asks for the user PIN: shows the tries left (asking for `yes` on the last one), then reads the PIN masked.
+ *
+ * @param {number} triesLeft - Tries the card reports as remaining for the PIN.
+ * @param {PromptIo} io - The terminal to read from and the stream to print to.
+ *
+ * @returns {Promise<Buffer>} The PIN bytes; the caller zeroes them.
+ * @throws {Error} If the PIN is blocked, or on the last try if the answer is not `yes`.
+ * @throws {InputCancelledError} On Ctrl+C or Ctrl+D.
+ */
+export async function readUserPin(triesLeft: number, io: PromptIo): Promise<Buffer> {
+  await confirmPinTries(triesLeft, io);
+  return await readMaskedInput(io.terminal, io.stderr, {
+    prompt: YUBIKEY_MESSAGES.pinPrompt,
+    label: YUBIKEY_MESSAGES.pinLabel,
+    maxBytes: PW1_MAX_LENGTH,
+  });
+}
+
+/**
  * Signs a hash with the verified card: shows the PIN tries left (asking for `yes` on the last one), reads the user PIN
  * masked and has the card verify it, announces the touch, and checks the signature recovers to the card's address.
  *
@@ -57,14 +76,7 @@ export async function signWithPin(request: PinSigningRequest): Promise<Hex> {
     hash,
     signer: identity.address,
     kdf: identity.info.kdf,
-    readPin: async (): Promise<Buffer> => {
-      await confirmPinTries(identity.info.pinTriesLeft, io);
-      return await readMaskedInput(io.terminal, io.stderr, {
-        prompt: YUBIKEY_MESSAGES.pinPrompt,
-        label: YUBIKEY_MESSAGES.pinLabel,
-        maxBytes: PW1_MAX_LENGTH,
-      });
-    },
+    readPin: (): Promise<Buffer> => readUserPin(identity.info.pinTriesLeft, io),
     onAwaitingTouch: (): void => writeLine(io.stderr, `${EMOJI.touch} ${YUBIKEY_MESSAGES.touchRequest}`, 'prompt'),
   });
 }

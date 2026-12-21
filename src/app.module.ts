@@ -15,6 +15,7 @@ import { createYubiKeyModule } from '#src/core/yubikey/yubikey.module.ts';
 import { createAddressModule } from '#src/modules/address/address.module.ts';
 import { createVersionModule } from '#src/modules/version/version.module.ts';
 import { DEFAULT_READER_TIMING } from '#src/core/yubikey/yubikey.constants.ts';
+import { createConfigCommandsModule } from '#src/modules/config/config.module.ts';
 
 /**
  * Builds the whole app from the process runtime.
@@ -29,13 +30,14 @@ export function createAppModule(runtime: AppRuntime): CliModule {
   const { terminal, stdout, stderr, signals, random, now, http } = runtime;
   const io = { terminal, stdout, stderr, signals };
   const pcsc = createPcscModule();
-  const config = createConfigModule(runtime.configSources);
   const yubiKey = createYubiKeyModule({ createPcscContext: pcsc.createContext, timing: DEFAULT_READER_TIMING });
+  const config = createConfigModule(runtime.configSources, yubiKey.configKeyStore(io), random);
   // Help describes the tree it belongs to, so it reads the routes when it runs, once they exist.
   const help = createHelpModule({ stdout, stderr, routes: (): readonly Route[] => routes });
   const routes = createAppRoutes({
     setup: createSetupModule({ ...io, yubiKey, random, now }),
     mode: createModeModule({ stdout, stderr, config }),
+    config: createConfigCommandsModule({ ...io, config }),
     address: createAddressModule({ ...io, yubiKey, random }),
     safe: createSafeModule({ ...io, yubiKey, config, http }),
     help,

@@ -8,6 +8,7 @@ import type { ConfigSources } from '#src/core/config/config.types.ts';
 import type { RandomBytes } from '#src/shared/secrets/secrets.types.ts';
 import type { AddressModule } from '#src/modules/address/address.types.ts';
 import type { VersionModule } from '#src/modules/version/version.types.ts';
+import type { ConfigCommandsModule } from '#src/modules/config/config.types.ts';
 
 /**
  * What the app module takes from the process: its streams and signals, its versions, randomness, the clock, where the
@@ -34,6 +35,8 @@ export interface AppModules {
   readonly setup: SetupModule;
   /** `ykwallet mode`. */
   readonly mode: ModeModule;
+  /** `ykwallet config …`. */
+  readonly config: ConfigCommandsModule;
   /** `ykwallet address`. */
   readonly address: AddressModule;
   /** `ykwallet safe …`. */

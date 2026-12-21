@@ -43,23 +43,45 @@ function signReply(apdu: Buffer, signingKey: Buffer, beforeSign: FakeCardOptions
 }
 
 /**
- * Builds a fake YubiKey OpenPGP card that signs with a deterministic key.
+ * Answers GET DATA or PUT DATA of private-use DO 0103 like the card: refused until VERIFY PW1 mode 82 succeeded.
  *
- * @param {FakeCardOptions} [options] - Card settings; defaults are a random key, serial and signature fingerprint,
- * firmware 5.7.2, touch fixed, PIN valid once, the KDF on, a key in the signature slot that also signs.
+ * @param {Buffer} apdu - The command APDU.
+ * @param {string} header - Its header, upper-case hex.
+ * @param {{ value: Buffer; unlocked: boolean }} configKey - The data object and whether the PIN unlocks it; written
+ * in place by PUT DATA.
  *
- * @returns {FakeCard} The card's transmit function, what it recorded, its signer address and serial.
+ * @returns {Buffer} The data object and `9000`, `9000` after a write, or `6982` while locked.
  */
-export function fakeCard(options: FakeCardOptions = {}): FakeCard {
-  const privateKey = options.privateKey ?? fakeBytes(32);
-  const serial = options.serial ?? fakeSerial();
-  const publicKey = Buffer.from(secp256k1.getPublicKey(privateKey, false));
-  const kdfDo = options.kdfDo ?? createKdfDo(fakeBytes).encoded;
+function configKeyReply(apdu: Buffer, header: string, configKey: { value: Buffer; unlocked: boolean }): Buffer {
+  if (!configKey.unlocked) {
+    return hexBytes('69 82');
+  }
+  if (header === '00CA0103') {
+    return Buffer.concat([configKey.value, hexBytes('90 00')]);
+  }
+  configKey.value = Buffer.from(apdu.subarray(5, 5 + (apdu[4] ?? 0)));
+  return hexBytes('90 00');
+}
+
+/**
+ * Builds the fixed answers of a fake card, keyed by APDU header.
+ *
+ * @param {FakeCardOptions} options - The card settings.
+ * @param {string} serial - The card serial, as hex.
+ * @param {Buffer} publicKey - The uncompressed public key of the signature slot.
+ * @param {Buffer} kdfDo - The encoded KDF data object.
+ *
+ * @returns {Map<string, Buffer>} Each header's response, status word included.
+ */
+function cardResponses(
+  options: FakeCardOptions,
+  serial: string,
+  publicKey: Buffer,
+  kdfDo: Buffer,
+): Map<string, Buffer> {
   const pwStatus =
     options.pwStatus ?? `00 7F 7F 7F 03 00 ${(options.adminPinTries ?? 3).toString(16).padStart(2, '0')}`;
-  const headers: string[] = [];
-  const verifiedPins: Buffer[] = [];
-  const responses = new Map<string, Buffer>([
+  return new Map<string, Buffer>([
     ['00A40400', hexBytes('90 00')],
     [
       '00478100',
@@ -74,7 +96,27 @@ export function fakeCard(options: FakeCardOptions = {}): FakeCard {
     ['00CA00C4', hexBytes(`${pwStatus} 90 00`)],
     ['00CA00F9', Buffer.concat([kdfDo, hexBytes('90 00')])],
     ['00200081', hexBytes(options.verifyResponse ?? '90 00')],
+    ['00200082', hexBytes(options.verifyResponse ?? '90 00')],
   ]);
+}
+
+/**
+ * Builds a fake YubiKey OpenPGP card that signs with a deterministic key.
+ *
+ * @param {FakeCardOptions} [options] - Card settings; defaults are a random key, serial and signature fingerprint,
+ * firmware 5.7.2, touch fixed, PIN valid once, the KDF on, a key in the signature slot that also signs.
+ *
+ * @returns {FakeCard} The card's transmit function, what it recorded, its signer address and serial.
+ */
+export function fakeCard(options: FakeCardOptions = {}): FakeCard {
+  const privateKey = options.privateKey ?? fakeBytes(32);
+  const serial = options.serial ?? fakeSerial();
+  const publicKey = Buffer.from(secp256k1.getPublicKey(privateKey, false));
+  const kdfDo = options.kdfDo ?? createKdfDo(fakeBytes).encoded;
+  const headers: string[] = [];
+  const verifiedPins: Buffer[] = [];
+  const responses = cardResponses(options, serial, publicKey, kdfDo);
+  const configKey = { value: Buffer.from(options.configKeyDo ?? Buffer.alloc(0)), unlocked: false };
   /**
    * Answers one APDU like the card would, recording its header (and the PIN verifier for VERIFY).
    *
@@ -85,10 +127,13 @@ export function fakeCard(options: FakeCardOptions = {}): FakeCard {
   const transmit: Transmit = (apdu: Buffer): Promise<Buffer> => {
     const header = apdu.subarray(0, 4).toString('hex').toUpperCase();
     headers.push(header);
-    if (header === '00200081') {
+    if (header === '00200081' || header === '00200082') {
       verifiedPins.push(Buffer.from(apdu.subarray(5, 5 + (apdu[4] ?? 0))));
+      configKey.unlocked ||= header === '00200082' && (options.verifyResponse ?? '90 00') === '90 00';
     } else if (header === '002A9E9A') {
       return signReply(apdu, options.signingKey ?? privateKey, options.beforeSign);
+    } else if (header === '00CA0103' || header === '00DA0103') {
+      return Promise.resolve(configKeyReply(apdu, header, configKey));
     }
     const response = responses.get(header);
     return response === undefined ? Promise.reject(new Error(`unexpected ${header}`)) : Promise.resolve(response);
@@ -100,5 +145,6 @@ export function fakeCard(options: FakeCardOptions = {}): FakeCard {
     address: publicKeyToAddress(`0x${publicKey.toString('hex')}`),
     serial,
     kdf: parseKdfDo(kdfDo),
+    configKeyDo: (): Buffer => Buffer.from(configKey.value),
   };
 }

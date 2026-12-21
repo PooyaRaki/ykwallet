@@ -18,7 +18,6 @@ import { InputCancelledError } from '#src/core/terminal/input-cancelled-error.ts
 import { parseSigningRequest } from '#src/modules/safe/sign/safe/safe-transaction.ts';
 import { askTransactionSource } from '#src/modules/safe/sign/builder/transaction-builder.ts';
 import { postUpstreamSignature, fetchUpstreamTransaction } from '#src/modules/safe/api/upstream.ts';
-import type { PromptIo, TerminalIo, TextOutput, InteractivePhase } from '#src/core/terminal/terminal.types.ts';
 import { describeTransaction, renderTransactionReport } from '#src/modules/safe/sign/safe/transaction-display.ts';
 import type {
   CliArguments,
@@ -26,6 +25,14 @@ import type {
   TransactionSource,
   SignModuleDependencies,
 } from '#src/modules/safe/sign/sign.types.ts';
+import type {
+  PromptIo,
+  TerminalIo,
+  TextOutput,
+  SessionGuard,
+  PromptContext,
+  InteractivePhase,
+} from '#src/core/terminal/terminal.types.ts';
 
 /**
  * Prints a loud warning box when the chosen key has firmware older than 5.7.0 (EUCLEAK). Such a key is only offered
@@ -68,6 +75,7 @@ function pushWarning(error: unknown, retry: string): string {
  * @param {TransactionSource} source - The JSON, the hash and chain to fetch, or nothing yet.
  * @param {SignModuleDependencies} deps - The configuration and the network.
  * @param {TerminalIo} io - The terminal and stderr, to ask how to give the transaction or for a missing service.
+ * @param {SessionGuard} guard - The phase's session guard, for the card that unlocks an encrypted configuration.
  *
  * @returns {Promise<string>} The transaction JSON, still to be validated by `parseSigningRequest`.
  * @throws {Error} In offline mode for a hash, if the configuration is invalid, or the transaction cannot be fetched or
@@ -77,15 +85,52 @@ async function transactionJson(
   source: TransactionSource,
   deps: SignModuleDependencies,
   io: TerminalIo,
+  guard: SessionGuard,
 ): Promise<string> {
   if (source.kind === 'ask') {
-    return await transactionJson(await askTransactionSource(io, deps.config), deps, io);
+    return await transactionJson(await askTransactionSource(io, deps.config, guard), deps, io, guard);
   }
   if (source.kind === 'json') {
     return source.json;
   }
-  const upstream = { config: deps.config, http: deps.http, prompts: io };
+  const upstream = { config: deps.config, http: deps.http, prompts: { io, guard } };
   return JSON.stringify(await fetchUpstreamTransaction(upstream, source.request));
+}
+
+/**
+ * Unlocks an encrypted configuration before anything else, so its PIN is typed first and never mistaken for the
+ * signing PIN asked after the review. A plain configuration is left alone: signing a given JSON needs none.
+ *
+ * @param {SignModuleDependencies} deps - The configuration.
+ * @param {PromptContext} prompts - The open interactive phase, for the card PIN.
+ *
+ * @returns {Promise<string | undefined>} The serial of the card holding the configuration key; `undefined` when plain.
+ * @throws {Error} If the card is missing, the PIN is wrong, or the file does not match the card.
+ */
+async function unlockConfig(deps: SignModuleDependencies, prompts: PromptContext): Promise<string | undefined> {
+  const state = await deps.config.state();
+  if (state.kind === 'plain') {
+    return undefined;
+  }
+  await deps.config.load(prompts);
+  return state.card;
+}
+
+/**
+ * Checks the card chosen to sign: refuses one other than the card holding the configuration key (one card per
+ * configuration for now), then warns loudly if its firmware is old.
+ *
+ * @param {AvailableYubiKey} key - The card chosen to sign.
+ * @param {string | undefined} configCard - The serial of the configuration card; `undefined` when plain.
+ * @param {TextOutput} stderr - Where the warning goes.
+ *
+ * @throws {Error} `SIGN_MESSAGES.signerNotConfigCard` if the serials differ.
+ */
+function checkSigner(key: AvailableYubiKey, configCard: string | undefined, stderr: TextOutput): void {
+  if (configCard !== undefined && key.serial !== configCard) {
+    throw new Error(SIGN_MESSAGES.signerNotConfigCard(configCard));
+  }
+  warnAboutOldFirmware(key, stderr);
 }
 
 /**
@@ -118,11 +163,13 @@ export async function confirmSigningRequest(
 /**
  * Signs a Safe transaction with a YubiKey, with the terminal already in raw mode. The flow:
  *
+ * 0. Unlock an encrypted configuration: its card and PIN (the first of two PIN entries).
  * 1. Take the transaction JSON, have the user build it, or fetch it by its hash from the Transaction Service. Validate it
- *    and compute its safeTxHash locally. No card has been touched yet.
+ *    and compute its safeTxHash locally. No card has been touched yet, but the configuration's.
  * 2. Discover the connected YubiKeys, read-only, and apply the card policy to each: a card that breaks it (a blocked
  *    PIN included) is listed as unavailable; old firmware passes only with `--i-accept-old-firmware`.
- * 3. Pick one: the `--signer` match, or the user's choice; warn loudly if it has old firmware.
+ * 3. Pick one: the `--signer` match, or the user's choice; refuse it if it is not the configuration's card; warn loudly
+ *    if it has old firmware.
  * 4. Open one exclusive session to it and check it is still the same key.
  * 5. Show the decoded transaction and require the user to type `sign`.
  * 6. Show the PIN tries left, read the PIN and verify it.
@@ -141,18 +188,19 @@ export async function signTransaction(
   phase: InteractivePhase,
   deps: SignModuleDependencies,
 ): Promise<SignedTransaction> {
-  const { yubiKey } = deps;
   const io = { terminal: phase.terminal, stderr: deps.stderr };
+  const prompts = { io, guard: phase.signalHandlers.guardSession };
 
-  const request = parseSigningRequest(await transactionJson(args.source, deps, io));
-  const keys = await yubiKey.discoverCompliant(args.acceptOldFirmware ? 'accept' : 'overridable');
-  const key = await yubiKey.select(keys, args.signer, io);
-  warnAboutOldFirmware(key, deps.stderr);
+  const configCard = await unlockConfig(deps, prompts);
+  const request = parseSigningRequest(await transactionJson(args.source, deps, io, prompts.guard));
+  const keys = await deps.yubiKey.discoverCompliant(args.acceptOldFirmware ? 'accept' : 'overridable');
+  const key = await deps.yubiKey.select(keys, args.signer, io);
+  checkSigner(key, configCard, deps.stderr);
 
-  const access = { allowlist: SIGN_COMMANDS, guard: phase.signalHandlers.guardSession };
-  const signature = await yubiKey.withVerifiedSession(key, access, async (transmit, identity) => {
+  const access = { allowlist: SIGN_COMMANDS, guard: prompts.guard };
+  const signature = await deps.yubiKey.withVerifiedSession(key, access, async (transmit, identity) => {
     await confirmSigningRequest(request, key, io);
-    return await yubiKey.signWithPin({ transmit, identity, hash: request.hash, io });
+    return await deps.yubiKey.signWithPin({ transmit, identity, hash: request.hash, io });
   });
   return { safeTxHash: request.hash, signature };
 }
@@ -165,17 +213,22 @@ export async function signTransaction(
  * a question, which skip the push.
  *
  * @param {SignedTransaction} signed - The safeTxHash and the signature.
- * @param {PromptIo} io - The terminal to read from and the stream to print to.
+ * @param {PromptContext} prompts - The terminal, stderr and the phase's session guard (for an encrypted configuration).
  * @param {SignModuleDependencies} deps - The configuration and the network.
  *
  */
-export async function offerPush(signed: SignedTransaction, io: PromptIo, deps: SignModuleDependencies): Promise<void> {
+export async function offerPush(
+  signed: SignedTransaction,
+  prompts: PromptContext,
+  deps: SignModuleDependencies,
+): Promise<void> {
+  const { io } = prompts;
   const retry = SIGN_MESSAGES.pushCommand(signed.safeTxHash, signed.signature);
   try {
     if (!(await isAnsweredYes(SIGN_MESSAGES.pushQuestion, false, io))) {
       return;
     }
-    const upstream = { config: deps.config, http: deps.http, prompts: io };
+    const upstream = { config: deps.config, http: deps.http, prompts };
     const owners: readonly string[] = await postUpstreamSignature(upstream, signed);
     for (const owner of owners) {
       writeLine(io.stderr, `${EMOJI.success} ${SIGN_MESSAGES.pushed(owner)}`, 'success');

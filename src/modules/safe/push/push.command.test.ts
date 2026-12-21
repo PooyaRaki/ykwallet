@@ -3,17 +3,16 @@ import { FakeHttp } from '#src/testing/fake-http.ts';
 import { expect, describe, test as it } from 'vitest';
 import { errorLine } from '#src/testing/screen-text.ts';
 import { FakeOutput } from '#src/testing/fake-output.ts';
-import { fakeConfig } from '#src/testing/fake-config.ts';
 import { FakeSignals } from '#src/testing/fake-signals.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
 import { signatureAdded } from '#src/testing/service-answers.ts';
 import { PUSH_PATH } from '#src/modules/safe/push/push.constants.ts';
 import { ROUTER_MESSAGES } from '#src/core/router/router.messages.ts';
-import { createConfigModule } from '#src/core/config/config.module.ts';
 import { PUSH_MESSAGES } from '#src/modules/safe/push/push.messages.ts';
 import { runPushCommand } from '#src/modules/safe/push/push.command.ts';
 import { SAFE_API_MESSAGES } from '#src/modules/safe/api/api.messages.ts';
+import { fakeConfig, fakeConfigModule } from '#src/testing/fake-config.ts';
 import type { FakeHttpAnswer, RecordedRequest } from '#src/testing/fake-services.types.ts';
 import { fakeFlag, fakeHash, fakeApiKey, fakeAddress, fakeServiceUrl, fakeOwnerSignature } from '#src/testing/faker.ts';
 
@@ -44,7 +43,7 @@ async function runPush(
     stdout,
     stderr,
     signals: new FakeSignals(),
-    config: createConfigModule(sources),
+    config: fakeConfigModule(sources),
     http: http.fetch,
   });
   return { exitCode, stdout: stdout.text, stderr: stderr.text, requests: http.requests };

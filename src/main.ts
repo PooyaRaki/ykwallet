@@ -4,7 +4,7 @@ import { homedir } from 'node:os';
 import process from 'node:process';
 import { randomBytes } from 'node:crypto';
 import { createAppModule } from '#src/app.module.ts';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, rename, readFile, writeFile } from 'node:fs/promises';
 import packageJson from '../package.json' with { type: 'json' };
 import { createProcessSignals } from '#src/core/terminal/process-signals.ts';
 
@@ -23,6 +23,7 @@ const app = createAppModule({
     files: {
       readText: (path: string): Promise<string> => readFile(path, 'utf8'),
       writeText: (path: string, text: string): Promise<void> => writeFile(path, text, 'utf8'),
+      rename: (from: string, to: string): Promise<void> => rename(from, to),
       makeDirectory: async (path: string): Promise<void> => {
         await mkdir(path, { recursive: true });
       },

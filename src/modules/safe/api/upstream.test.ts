@@ -1,14 +1,13 @@
 import { faker } from '@faker-js/faker';
 import { FakeHttp } from '#src/testing/fake-http.ts';
 import { expect, describe, test as it } from 'vitest';
-import { fakeConfig } from '#src/testing/fake-config.ts';
 import { request } from '#src/testing/safe-tx-fixture.ts';
 import { visiblePrompt } from '#src/testing/screen-text.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import { RawTerminal } from '#src/core/terminal/raw-terminal.ts';
 import type { SafeTxFixture } from '#src/testing/testing.types.ts';
-import { createConfigModule } from '#src/core/config/config.module.ts';
 import { SAFE_API_MESSAGES } from '#src/modules/safe/api/api.messages.ts';
+import { fakeConfig, fakeConfigModule } from '#src/testing/fake-config.ts';
 import { InputCancelledError } from '#src/core/terminal/input-cancelled-error.ts';
 import { signatureAdded, transactionAnswers } from '#src/testing/service-answers.ts';
 import type { FakeHttpAnswer, FakeConfigOptions } from '#src/testing/fake-services.types.ts';
@@ -54,8 +53,14 @@ function upstream(
   const prompts =
     typed === undefined
       ? undefined
-      : { terminal: RawTerminal.open(terminal, { onInterrupt: () => undefined, drainMs: 0 }), stderr: terminal.screen };
-  const deps = { config: createConfigModule(sources), http: http.fetch, prompts };
+      : {
+          io: {
+            terminal: RawTerminal.open(terminal, { onInterrupt: () => undefined, drainMs: 0 }),
+            stderr: terminal.screen,
+          },
+          guard: (): (() => void) => (): void => undefined,
+        };
+  const deps = { config: fakeConfigModule(sources), http: http.fetch, prompts };
   return { deps, http, screen: (): string => terminal.screen.text, text };
 }
 

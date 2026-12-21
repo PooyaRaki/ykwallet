@@ -5,11 +5,11 @@ import { writeLine } from '#src/core/terminal/painter.ts';
 import { MODE } from '#src/core/config/config.constants.ts';
 import { readTextLine } from '#src/core/terminal/tty-input.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
-import type { PromptIo } from '#src/core/terminal/terminal.types.ts';
 import { serviceUrlSchema } from '#src/core/config/config.schemas.ts';
 import { fetchTransaction } from '#src/modules/safe/api/tx-service.ts';
 import { postSignature } from '#src/modules/safe/api/queue-service.ts';
 import { SAFE_API_MESSAGES } from '#src/modules/safe/api/api.messages.ts';
+import type { PromptIo, PromptContext } from '#src/core/terminal/terminal.types.ts';
 import type { AppConfig, ConfigFile, ConfigModule } from '#src/core/config/config.types.ts';
 import {
   MAX_URL_LENGTH,
@@ -99,9 +99,9 @@ function announceMissing(io: PromptIo | undefined, service: MissingService): Pro
  * @throws {Error} Without a terminal to ask on, or if the file cannot be written.
  */
 async function askAndSave(deps: UpstreamDependencies, service: MissingService): Promise<AppConfig> {
-  const io = announceMissing(deps.prompts, service);
+  const io = announceMissing(deps.prompts?.io, service);
   const url = await askServiceUrl(io, service);
-  const config = await deps.config.update((file) => withService(file, service, url));
+  const config = await deps.config.update((file) => withService(file, service, url), deps.prompts);
   writeLine(io.stderr, `${EMOJI.write} ${SAFE_API_MESSAGES.saved(config.path)}`, 'success');
   if (config.apiKey === undefined) {
     writeLine(io.stderr, SAFE_API_MESSAGES.apiKeyReminder, 'muted');
@@ -113,13 +113,17 @@ async function askAndSave(deps: UpstreamDependencies, service: MissingService): 
  * Loads the configuration, refusing in offline mode. A command can call it before asking for anything that needs a
  * Safe service, so the user learns the mode first.
  *
- * @param {ConfigModule} config - The configuration.
+ * @param {ConfigModule<PromptContext>} config - The configuration.
+ * @param {PromptContext} [prompts] - The open interactive phase, for the PIN of an encrypted configuration.
  *
  * @returns {Promise<AppConfig>} The configuration, online.
  * @throws {Error} In offline mode (naming `ykwallet mode online`), or if the configuration is invalid.
  */
-export async function loadOnlineConfig(config: ConfigModule): Promise<AppConfig> {
-  const loaded = await config.load();
+export async function loadOnlineConfig(
+  config: ConfigModule<PromptContext>,
+  prompts?: PromptContext,
+): Promise<AppConfig> {
+  const loaded = await config.load(prompts);
   if (loaded.mode !== MODE.ONLINE) {
     throw new Error(SAFE_API_MESSAGES.offline);
   }
@@ -141,7 +145,7 @@ export async function fetchUpstreamTransaction(
   deps: UpstreamDependencies,
   request: TransactionRequest,
 ): Promise<TransactionJson> {
-  const config = await loadOnlineConfig(deps.config);
+  const config = await loadOnlineConfig(deps.config, deps.prompts);
   const ready =
     config.txServices[String(request.chainId)] === undefined
       ? await askAndSave(deps, { kind: 'txService', chainId: request.chainId })
@@ -163,7 +167,7 @@ export async function postUpstreamSignature(
   deps: UpstreamDependencies,
   request: SignatureRequest,
 ): Promise<readonly Address[]> {
-  const config = await loadOnlineConfig(deps.config);
+  const config = await loadOnlineConfig(deps.config, deps.prompts);
   const ready = config.queueService === undefined ? await askAndSave(deps, { kind: 'queueService' }) : config;
   return await postSignature(ready, deps.http, request);
 }

@@ -114,6 +114,7 @@ export const LAYER_RANK: ReadonlyMap<string, number> = new Map([
   ['modules/setup', 7],
   ['modules/address', 7],
   ['modules/mode', 7],
+  ['modules/config', 7],
   ['modules/help', 7],
   ['modules/version', 7],
   ['modules/safe/fetch', 7],

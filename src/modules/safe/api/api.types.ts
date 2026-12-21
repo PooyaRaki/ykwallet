@@ -1,7 +1,7 @@
 import type { Hex, Address } from 'viem';
 import type { HttpFetch } from '#src/shared/http/http.types.ts';
 import type { ConfigModule } from '#src/core/config/config.types.ts';
-import type { PromptIo } from '#src/core/terminal/terminal.types.ts';
+import type { PromptContext } from '#src/core/terminal/terminal.types.ts';
 
 /** One call to a Safe service. */
 export interface ServiceRequest {
@@ -73,8 +73,11 @@ export type MissingService =
 /** What a call to the Safe services needs: the configuration, the network, and a terminal to ask for a service. */
 export interface UpstreamDependencies {
   /** Says whether `ykwallet` is online and where the services are; saves a service the user gives. */
-  readonly config: ConfigModule;
+  readonly config: ConfigModule<PromptContext>;
   readonly http: HttpFetch;
-  /** Asks for a service missing from the configuration; `undefined` without a terminal, when that is an error. */
-  readonly prompts: PromptIo | undefined;
+  /**
+   * Asks for a service missing from the configuration, and for the card PIN of an encrypted one; `undefined` without a
+   * terminal, when that is an error.
+   */
+  readonly prompts: PromptContext | undefined;
 }

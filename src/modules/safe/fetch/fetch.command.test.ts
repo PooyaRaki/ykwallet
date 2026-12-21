@@ -4,7 +4,6 @@ import { FakeHttp } from '#src/testing/fake-http.ts';
 import { expect, describe, test as it } from 'vitest';
 import { errorLine } from '#src/testing/screen-text.ts';
 import { FakeOutput } from '#src/testing/fake-output.ts';
-import { fakeConfig } from '#src/testing/fake-config.ts';
 import { request } from '#src/testing/safe-tx-fixture.ts';
 import { FakeSignals } from '#src/testing/fake-signals.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
@@ -12,11 +11,11 @@ import { transactionAnswers } from '#src/testing/service-answers.ts';
 import { CONFIG_MESSAGES } from '#src/core/config/config.messages.ts';
 import { ROUTER_MESSAGES } from '#src/core/router/router.messages.ts';
 import { SAFE_TX_MESSAGES } from '#src/modules/safe/tx/tx.messages.ts';
-import { createConfigModule } from '#src/core/config/config.module.ts';
 import { FETCH_PATH } from '#src/modules/safe/fetch/fetch.constants.ts';
 import type { FakeHttpAnswer } from '#src/testing/fake-services.types.ts';
 import { SAFE_API_MESSAGES } from '#src/modules/safe/api/api.messages.ts';
 import { FETCH_MESSAGES } from '#src/modules/safe/fetch/fetch.messages.ts';
+import { fakeConfig, fakeConfigModule } from '#src/testing/fake-config.ts';
 import { runFetchCommand } from '#src/modules/safe/fetch/fetch.command.ts';
 import { VALIDATION_MESSAGES } from '#src/shared/validation/validation.messages.ts';
 import { parseSigningRequest } from '#src/modules/safe/sign/safe/safe-transaction.ts';
@@ -59,7 +58,7 @@ async function runFetch(
     stdout,
     stderr,
     signals: new FakeSignals(),
-    config: createConfigModule(sources),
+    config: fakeConfigModule(sources),
     http: http.fetch,
   });
   return { exitCode, stdout: stdout.text, stderr: stderr.text, urls: http.requests.map(({ url }) => url) };
