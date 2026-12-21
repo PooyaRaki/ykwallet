@@ -124,8 +124,11 @@ describe.each(Object.values(SHELL))('shipped completion in %s', (shell) => {
 });
 
 describe('shipped completion file', () => {
-  it('has the name each shell looks for or a user links to', () => {
-    expect(completionFiles().map((file) => file.name)).toStrictEqual(['_ykwallet', 'ykwallet.bash']);
+  it('sits where each shell looks for it', () => {
+    expect(completionFiles().map((file) => file.name)).toStrictEqual([
+      'share/zsh/site-functions/_ykwallet',
+      'share/bash-completion/completions/ykwallet',
+    ]);
   });
 
   it('suggests in bash only the words that start as typed', async () => {

@@ -1,8 +1,14 @@
 /** The shells with a completion script. */
 export const SHELL = { ZSH: 'zsh', BASH: 'bash' } as const;
 
-/** The name of each shell's file in `dist/`: zsh finds a completion only by the name `_<command>`. */
-export const COMPLETION_FILE_NAME = { zsh: '_ykwallet', bash: 'ykwallet.bash' } as const;
+/**
+ * Where each shell's script sits in `dist/`. bash-completion finds a completion next to the command's `bin` folder by
+ * exactly this path; zsh finds one only by the name `_<command>`.
+ */
+export const COMPLETION_FILE = {
+  zsh: 'share/zsh/site-functions/_ykwallet',
+  bash: 'share/bash-completion/completions/ykwallet',
+} as const;
 
 /**
  * Decides what to suggest, in the syntax zsh and bash 3.2 share. `_ykwallet_suggest` takes the word under the cursor,

@@ -26,7 +26,7 @@ workflow identity, before it publishes anything. Check your installed bundle aga
 
 ```sh
 cd "$(npm root --global)/ykwallet"
-for file in dist/*.js dist/_ykwallet dist/ykwallet.bash; do
+for file in dist/*.js dist/bin/*.js dist/share/*/*/*; do
   gh attestation verify "$file" --repo PooyaRaki/ykwallet \
     --signer-workflow PooyaRaki/ykwallet/.github/workflows/release.yml
 done
@@ -36,8 +36,9 @@ Each file must verify. The same command checks a downloaded `ykwallet.tgz`.
 
 ## 3. Checksums from the GitHub release
 
-Each GitHub release has `SHA256SUMS`, with the SHA-256 of `dist/ykwallet.js`, `dist/pcsc-worker.js`, any other
-`dist/*.js` file, the completion scripts `dist/_ykwallet` and `dist/ykwallet.bash`, and the tarball `ykwallet.tgz`.
+Each GitHub release has `SHA256SUMS`, with the SHA-256 of the `ykwallet` command `dist/bin/ykwallet.js`, the bundle it loads
+(`dist/ykwallet.js`, `dist/pcsc-worker.js` and any other `dist/*.js` file), the zsh and bash completion scripts under
+`dist/share/`, and the tarball `ykwallet.tgz`.
 Compare them with your installed copy:
 
 ```sh
@@ -62,7 +63,7 @@ cd ykwallet
 git checkout v<version>
 yarn install --immutable
 yarn build
-sha256sum dist/*.js dist/_ykwallet dist/ykwallet.bash
+sha256sum dist/*.js dist/bin/*.js dist/share/*/*/*
 ```
 
 The sums must match the `dist/` lines of `SHA256SUMS`. You need the Node version in `.node-version` and Yarn through

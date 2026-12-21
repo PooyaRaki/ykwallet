@@ -13,7 +13,7 @@ src/
   app.route.ts       registers each feature module's route at the top level (Nest's RouterModule)
   cli/               the router: an old Node.js refused, the words walked down the route tree, the mode guard
   completion/        generates the zsh and bash completion scripts from the route tree; only the build uses it, and it
-                     writes them into dist/
+                     writes them into dist/share/
   modules/           the commands; they never import each other
     setup/           ykwallet setup: prompts, seed phrase entry and display, card writer, card reset, the check after
     mode/            ykwallet mode: shows or switches between offline and online mode

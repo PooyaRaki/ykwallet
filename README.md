@@ -110,7 +110,7 @@ For zsh:
 
 ```sh
 mkdir -p ~/.zfunc
-ln -sf "$(npm root --global)/ykwallet/dist/_ykwallet" ~/.zfunc/_ykwallet
+ln -sf "$(npm root --global)/ykwallet/dist/share/zsh/site-functions/_ykwallet" ~/.zfunc/_ykwallet
 ```
 
 Then add this line to `~/.zshrc`, before the line that runs `compinit` (add `autoload -Uz compinit && compinit` after it
@@ -120,18 +120,19 @@ if there is none), and open a new terminal:
 fpath=(~/.zfunc $fpath)
 ```
 
-For bash 4.2 or later, with version 2 of the `bash-completion` package (`bash-completion@2` in Homebrew):
+A recent `bash-completion` package finds the bash script of an npm install by itself, so try Tab first. Otherwise, for
+bash 4.2 or later, with version 2 of the `bash-completion` package (`bash-completion@2` in Homebrew):
 
 ```sh
 mkdir -p ~/.local/share/bash-completion/completions
-ln -sf "$(npm root --global)/ykwallet/dist/ykwallet.bash" ~/.local/share/bash-completion/completions/ykwallet
+ln -sf "$(npm root --global)/ykwallet/dist/share/bash-completion/completions/ykwallet" ~/.local/share/bash-completion/completions/ykwallet
 ```
 
 For the bash that macOS ships, or without that package, load the script in every terminal instead, which still
 never starts ykwallet:
 
 ```sh
-ln -sf "$(npm root --global)/ykwallet/dist/ykwallet.bash" ~/.ykwallet.bash
+ln -sf "$(npm root --global)/ykwallet/dist/share/bash-completion/completions/ykwallet" ~/.ykwallet.bash
 echo 'source ~/.ykwallet.bash' >> ~/.bash_profile  # ~/.bashrc on Linux
 ```
 

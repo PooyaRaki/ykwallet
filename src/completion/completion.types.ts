@@ -30,7 +30,7 @@ export interface CompletionLevel {
 export interface CompletionFile {
   /** The shell it is for. */
   readonly shell: Shell;
-  /** Its name in `dist/`. */
+  /** Its path inside `dist/`, with `/` separators. */
   readonly name: string;
   /** Its content. */
   readonly source: string;
