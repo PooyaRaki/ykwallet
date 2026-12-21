@@ -2,13 +2,13 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { expect, describe, test as it } from 'vitest';
 import type { Route } from '#src/core/router/router.types.ts';
-import { SHELL } from '#src/completion/completion.constants.ts';
-import type { Shell } from '#src/completion/completion.types.ts';
 import { fakeP2wpkhAddress } from '#src/testing/faker-bitcoin.ts';
 import { suggestedWords } from '#src/testing/shell-completion.ts';
 import { spawnProgram } from '#src/shared/process/spawn-program.ts';
 import { completionFiles } from '#src/completion/completion-files.ts';
+import { SHELL } from '#src/modules/completion/completion.constants.ts';
 import { completionRoutes } from '#src/completion/completion-routes.ts';
+import type { Shell } from '#src/modules/completion/completion.types.ts';
 import { rm, mkdtemp, readdir, symlink, writeFile } from 'node:fs/promises';
 import { fakeFlag, fakeHash, fakeUint, fakeWord, fakeChainId } from '#src/testing/faker.ts';
 
@@ -68,11 +68,12 @@ function commandFlags(
 
 describe.each(Object.values(SHELL))('shipped completion in %s', (shell) => {
   it.each<{ line: readonly string[]; expected: readonly string[] }>([
-    { line: [''], expected: ['setup', 'mode', 'update', 'address', 'safe', 'btc'] },
+    { line: [''], expected: ['setup', 'mode', 'update', 'completion', 'address', 'safe', 'btc'] },
     { line: ['-'], expected: ['-h', '--help', '-V', '--version'] },
     { line: ['safe', ''], expected: ['fetch', 'sign', 'push'] },
     { line: ['safe', '-'], expected: ['-h', '--help'] },
     { line: ['mode', ''], expected: ['offline', 'online'] },
+    { line: ['completion', 'install', ''], expected: ['zsh', 'bash'] },
     { line: ['btc', 'send', fakeP2wpkhAddress('mainnet'), ''], expected: ['max'] },
     { line: ['btc', 'send', '--fee-rate', fakeUint(), fakeP2wpkhAddress('mainnet'), ''], expected: ['max'] },
   ])('suggests the words that fit after $line', async ({ line, expected }) => {

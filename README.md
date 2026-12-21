@@ -17,18 +17,19 @@ transactions, and `ykwallet btc` to receive and send bitcoin.
 
 ## Commands
 
-| Command                | Does                                                                       |
-| ---------------------- | -------------------------------------------------------------------------- |
-| `ykwallet setup`       | Creates or restores the key on a YubiKey and sets its PINs (offline mode)  |
-| `ykwallet address`     | Proves the key with the user PIN, then prints its signer address           |
-| `ykwallet mode`        | Shows or switches between offline (the default) and online mode            |
-| `ykwallet update`      | Installs the latest release, once you say yes (online mode)                |
-| `ykwallet safe sign`   | Signs a Safe transaction, given as JSON, built in the terminal, or fetched |
-| `ykwallet safe fetch`  | Fetches a pending Safe transaction as JSON (online mode)                   |
-| `ykwallet safe push`   | Adds a signature to a pending Safe transaction (online mode)               |
-| `ykwallet btc address` | Proves the Bitcoin key with the user PIN, then prints its address          |
-| `ykwallet btc balance` | Prints the Bitcoin balance and unspent outputs (online mode)               |
-| `ykwallet btc send`    | Sends bitcoin, signed on the card, one touch per input (online mode)       |
+| Command                       | Does                                                                       |
+| ----------------------------- | -------------------------------------------------------------------------- |
+| `ykwallet setup`              | Creates or restores the key on a YubiKey and sets its PINs (offline mode)  |
+| `ykwallet address`            | Proves the key with the user PIN, then prints its signer address           |
+| `ykwallet mode`               | Shows or switches between offline (the default) and online mode            |
+| `ykwallet update`             | Installs the latest release, once you say yes (online mode)                |
+| `ykwallet completion install` | Sets up Tab completion for zsh or bash                                     |
+| `ykwallet safe sign`          | Signs a Safe transaction, given as JSON, built in the terminal, or fetched |
+| `ykwallet safe fetch`         | Fetches a pending Safe transaction as JSON (online mode)                   |
+| `ykwallet safe push`          | Adds a signature to a pending Safe transaction (online mode)               |
+| `ykwallet btc address`        | Proves the Bitcoin key with the user PIN, then prints its address          |
+| `ykwallet btc balance`        | Prints the Bitcoin balance and unspent outputs (online mode)               |
+| `ykwallet btc send`           | Sends bitcoin, signed on the card, one touch per input (online mode)       |
 
 `-h`/`--help` works at every level (`ykwallet --help`, `ykwallet safe --help`, `ykwallet safe sign --help`), and
 `ykwallet --version` prints the version.
@@ -103,41 +104,18 @@ looks for updates on its own. npm does not check who built a release: [Verify a 
 
 ## Tab completion
 
-ykwallet comes with completion scripts for zsh and bash. Link the one for your shell once; `ykwallet update` then keeps
-it up to date. Your shell reads it on the first Tab after `ykwallet`, and it never starts ykwallet.
-
-For zsh:
-
 ```sh
-mkdir -p ~/.zfunc
-ln -sf "$(npm root --global)/ykwallet/dist/share/zsh/site-functions/_ykwallet" ~/.zfunc/_ykwallet
+ykwallet completion install   # shows the line it adds to your shell's startup file, and adds it after you answer y
 ```
 
-Then add this line to `~/.zshrc`, before the line that runs `compinit` (add `autoload -Uz compinit && compinit` after it
-if there is none), and open a new terminal:
+Then open a new terminal. It works in zsh and bash, and `ykwallet update` keeps it up to date. To undo it, remove that
+line, which ends in `# ykwallet completion`, from the file it named.
 
-```sh
-fpath=(~/.zfunc $fpath)
-```
+In bash you may not need this: a recent `bash-completion` package finds the script of an npm install by itself. Try Tab
+first.
 
-A recent `bash-completion` package finds the bash script of an npm install by itself, so try Tab first. Otherwise, for
-bash 4.2 or later, with version 2 of the `bash-completion` package (`bash-completion@2` in Homebrew):
-
-```sh
-mkdir -p ~/.local/share/bash-completion/completions
-ln -sf "$(npm root --global)/ykwallet/dist/share/bash-completion/completions/ykwallet" ~/.local/share/bash-completion/completions/ykwallet
-```
-
-For the bash that macOS ships, or without that package, load the script in every terminal instead, which still
-never starts ykwallet:
-
-```sh
-ln -sf "$(npm root --global)/ykwallet/dist/share/bash-completion/completions/ykwallet" ~/.ykwallet.bash
-echo 'source ~/.ykwallet.bash' >> ~/.bash_profile  # ~/.bashrc on Linux
-```
-
-If you switch to another Node.js with a version manager, its global packages live elsewhere: link again. Completion
-never suggests an address, a hash, an amount or a chain id.
+Completion never starts ykwallet, and never suggests an address, a hash, an amount or a chain id. If you switch to
+another Node.js with a version manager, its global packages live elsewhere: run the command again there.
 
 ## Quick start
 

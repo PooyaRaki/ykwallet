@@ -1,8 +1,10 @@
 import { shellQuote } from '#src/shared/text/shell-quote.ts';
 import type { Route } from '#src/core/router/router.types.ts';
+import { SHELL } from '#src/modules/completion/completion.constants.ts';
 import { completionLevels } from '#src/completion/completion-levels.ts';
-import type { Shell, CompletionLevel } from '#src/completion/completion.types.ts';
-import { SHELL, ZSH_ADAPTER, BASH_ADAPTER, SUGGEST_FUNCTION } from '#src/completion/completion.constants.ts';
+import type { Shell } from '#src/modules/completion/completion.types.ts';
+import type { CompletionLevel } from '#src/completion/completion.types.ts';
+import { ZSH_ADAPTER, BASH_ADAPTER, SUGGEST_FUNCTION } from '#src/completion/completion.constants.ts';
 
 /**
  * Writes a shell array.

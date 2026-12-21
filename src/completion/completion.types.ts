@@ -1,8 +1,5 @@
 import type { RouteOption } from '#src/core/router/router.types.ts';
-import type { SHELL } from '#src/completion/completion.constants.ts';
-
-/** A shell with a completion script. */
-export type Shell = (typeof SHELL)[keyof typeof SHELL];
+import type { Shell } from '#src/modules/completion/completion.types.ts';
 
 /** A word Tab suggests. */
 export interface Suggestion {

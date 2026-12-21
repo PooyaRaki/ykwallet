@@ -18,12 +18,14 @@ import { createYubiKeyModule } from '#src/core/yubikey/yubikey.module.ts';
 import { createAddressModule } from '#src/modules/address/address.module.ts';
 import { createVersionModule } from '#src/modules/version/version.module.ts';
 import { DEFAULT_READER_TIMING } from '#src/core/yubikey/yubikey.constants.ts';
+import { createCompletionModule } from '#src/modules/completion/completion.module.ts';
 
 /**
  * Builds the whole app from the process runtime.
  *
  * @param {AppRuntime} runtime - The process streams and signals, `package.json`, the Node.js version, randomness, the
- * clock, where the configuration comes from, the network, this copy's folder, and how to run a program.
+ * clock, where the configuration comes from, the network, this copy's folder, how to run a program, and how
+ * to add to a file.
  *
  * @returns {CliModule} The `ykwallet` command line, ready to run.
  * @throws {Error} If `package.json` or the Node.js version is malformed.
@@ -34,7 +36,7 @@ export function createAppModule(runtime: AppRuntime): CliModule {
   const pcsc = createPcscModule();
   const config = createConfigModule(runtime.configSources);
   const yubiKey = createYubiKeyModule({ createPcscContext: pcsc.createContext, timing: DEFAULT_READER_TIMING });
-  const { homeDirectory, files } = runtime.configSources;
+  const { homeDirectory, files, environment } = runtime.configSources;
   const npm = createNpmModule({ ...runtime, homeDirectory });
   // Help describes the tree it belongs to, so it reads the routes when it runs, once they exist.
   const help = createHelpModule({ stdout, stderr, routes: (): readonly Route[] => routes });
@@ -50,6 +52,15 @@ export function createAppModule(runtime: AppRuntime): CliModule {
       packageJson,
       packageFolder,
       readText: files.readText,
+    }),
+    completion: createCompletionModule({
+      ...io,
+      environment,
+      homeDirectory,
+      packageFolder,
+      platform: runtime.platform,
+      readText: files.readText,
+      appendText: runtime.appendText,
     }),
     address: createAddressModule({ ...io, yubiKey, random }),
     safe: createSafeModule({ ...io, yubiKey, config, http }),

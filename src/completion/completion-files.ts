@@ -1,7 +1,7 @@
 import { completionRoutes } from '#src/completion/completion-routes.ts';
 import { completionScript } from '#src/completion/completion-script.ts';
 import type { CompletionFile } from '#src/completion/completion.types.ts';
-import { SHELL, COMPLETION_FILE } from '#src/completion/completion.constants.ts';
+import { SHELL, COMPLETION_FILE } from '#src/modules/completion/completion.constants.ts';
 
 /**
  * Generates the completion scripts the package ships, one for each shell.

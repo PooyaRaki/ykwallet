@@ -29,6 +29,7 @@ import { VERSION_MESSAGES } from '#src/modules/version/version.messages.ts';
 import { fakeRelease, fakeRegistryAnswer } from '#src/testing/fake-release.ts';
 import { BTC_ADDRESS_MESSAGES } from '#src/modules/btc/address/address.messages.ts';
 import { BTC_BALANCE_MESSAGES } from '#src/modules/btc/balance/balance.messages.ts';
+import { COMPLETION_MESSAGES } from '#src/modules/completion/completion.messages.ts';
 import {
   fakeFlag,
   fakeHash,
@@ -72,6 +73,7 @@ function fakeRuntime(): FakeRuntime {
     platform: 'linux',
     packageFolder: fakeGlobalRoot(),
     runProgram: new FakePrograms().run,
+    appendText: (): Promise<void> => Promise.resolve(),
     realPath: (path: string): Promise<string> => Promise.resolve(path),
   };
 }
@@ -84,6 +86,7 @@ describe('createAppModule', () => {
       { name: 'setup', summary: SETUP_MESSAGES.summary },
       { name: 'mode', summary: MODE_MESSAGES.summary },
       { name: 'update', summary: UPDATE_MESSAGES.summary },
+      { name: 'completion', summary: COMPLETION_MESSAGES.summary },
       { name: 'address', summary: ADDRESS_MESSAGES.summary },
       { name: 'safe', summary: SAFE_MESSAGES.summary },
       { name: 'btc', summary: BTC_MESSAGES.summary },
@@ -131,6 +134,7 @@ describe('createAppModule routing', () => {
     [['setup', 'extra'], SETUP_MESSAGES.usage],
     [['safe', 'fetch', 'extra'], FETCH_MESSAGES.noChainId(FETCH_MESSAGES.usage)],
     [['safe', 'push', 'extra'], PUSH_MESSAGES.twoArguments(PUSH_MESSAGES.usage)],
+    [['completion', 'install', 'zsh', 'extra'], COMPLETION_MESSAGES.oneShell(COMPLETION_MESSAGES.usage)],
     [['address', 'extra'], ADDRESS_MESSAGES.noArguments(ADDRESS_MESSAGES.usage)],
     [['btc', 'address', 'extra'], BTC_ADDRESS_MESSAGES.noArguments(BTC_ADDRESS_MESSAGES.usage)],
   ])(

@@ -1,15 +1,3 @@
-/** The shells with a completion script. */
-export const SHELL = { ZSH: 'zsh', BASH: 'bash' } as const;
-
-/**
- * Where each shell's script sits in `dist/`. bash-completion finds a completion next to the command's `bin` folder by
- * exactly this path; zsh finds one only by the name `_<command>`.
- */
-export const COMPLETION_FILE = {
-  zsh: 'share/zsh/site-functions/_ykwallet',
-  bash: 'share/bash-completion/completions/ykwallet',
-} as const;
-
 /**
  * Decides what to suggest, in the syntax zsh and bash 3.2 share. `_ykwallet_suggest` takes the word under the cursor,
  * then the words before it without `ykwallet`, and fills `suggestions` with `word:summary` entries; it fails when there

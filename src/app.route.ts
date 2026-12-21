@@ -9,19 +9,21 @@ import { createSetupRoute } from '#src/modules/setup/setup.route.ts';
 import { createUpdateRoute } from '#src/modules/update/update.route.ts';
 import { createAddressRoute } from '#src/modules/address/address.route.ts';
 import { createVersionRoute } from '#src/modules/version/version.route.ts';
+import { createCompletionRoute } from '#src/modules/completion/completion.route.ts';
 
 /**
  * Registers every feature module as a top-level route.
  *
  * @param {AppModules} modules - The feature modules.
  *
- * @returns {readonly Route[]} The commands setup, mode, update, address, safe and btc, then the help and version flags.
+ * @returns {readonly Route[]} The commands setup, mode, update, completion, address, safe and btc, then the help and version flags.
  */
 export function createAppRoutes(modules: AppModules): readonly Route[] {
   return [
     createSetupRoute(modules.setup),
     createModeRoute(modules.mode),
     createUpdateRoute(modules.update),
+    createCompletionRoute(modules.completion),
     createAddressRoute(modules.address),
     createSafeRoute(modules.safe),
     createBtcRoute(modules.btc),
