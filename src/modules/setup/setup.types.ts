@@ -230,12 +230,15 @@ export interface KeyWriteAttempt {
   readonly isSignatureKeyWritten: boolean;
 }
 
-/** The keys a card already holds, named in the overwrite warning before setup replaces them. */
+/**
+ * The keys a card already holds, named in the overwrite warning before setup replaces them. It holds no address or
+ * public key: the warning names a key only by its slot, so the screen does not reveal it.
+ */
 export interface KeysOnCard {
-  /** Ethereum address of the key in the signature slot, or `undefined` when that slot is empty. */
-  readonly ethereum: Address | undefined;
-  /** Bitcoin address of a secp256k1 key in the authentication slot, or `undefined`. */
-  readonly bitcoin: string | undefined;
+  /** Whether the signature slot holds a key (the Ethereum key). */
+  readonly hasEthereumKey: boolean;
+  /** Whether the authentication slot holds a secp256k1 key (the Bitcoin key). */
+  readonly hasBitcoinKey: boolean;
   /** Whether the authentication slot holds a key that is not a Bitcoin key (such as an SSH key). */
   readonly hasOtherAuthenticationKey: boolean;
 }

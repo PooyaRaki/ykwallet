@@ -46,10 +46,10 @@ Record the result here before going on: the admin PIN is the factory default aft
 ## 3. A card that already holds a key, touch `fixed`
 
 1. Put a key on the card with touch `fixed` (item 2 leaves the card in this state).
-2. Run `ykwallet setup`. Expected: the card is listed with its address, setup shows the overwrite warning with that
-   address, and any answer other than `overwrite` aborts with exit code `1` and nothing
-   written (check with `gpg --card-status`). An empty line or a prefix of `overwrite` gives `Setup aborted by user`;
-   other text gives an invalid-answer error.
+2. Run `ykwallet setup`. Expected: the card is listed as `key on the card` (no address), setup shows the
+   overwrite warning, which names the slot but not the address, and any answer other than `overwrite` aborts with
+   exit code `1` and nothing written (check with `gpg --card-status`). An empty line or a prefix of `overwrite`
+   gives `Setup aborted by user`; other text gives an invalid-answer error.
 3. Run it again and type `overwrite`. Expected: either the new key is imported and the address printed, or the
    import fails with an `Error:` line that names the step. Which one is the finding: the code does not yet know whether
    a `fixed` policy blocks a key import. Record the outcome and, if the import fails, whether setup said so clearly

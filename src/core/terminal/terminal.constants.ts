@@ -137,6 +137,14 @@ export const BOX = {
   vertical: '│',
 } as const;
 
+/** The mark of a bulleted item and the indent of its lines. */
+export const BULLET = {
+  /** Starts an item's first line. */
+  mark: '•',
+  /** Indents every line of an item; continuation lines get one more, to sit under the text. */
+  indent: '  ',
+} as const;
+
 /** Display width of a section heading rule, in columns. */
 export const HEADING_WIDTH = 64;
 

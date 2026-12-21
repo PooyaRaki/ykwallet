@@ -13,11 +13,11 @@ import type { ChoosableYubiKey, DiscoveredYubiKey } from '#src/core/yubikey/yubi
 
 /**
  * Formats one line of the key list. The reader name and failure reason come from PC/SC and the card, so they are
- * made printable before they are painted.
+ * made printable before they are painted. It says whether the card holds a key but never shows its address, so the screen does not reveal it: the serial tells keys apart.
  *
  * @param {DiscoveredYubiKey<ChoosableYubiKey>} key - The key to describe.
  * @param {string} marker - The list number, or `*` for the key chosen by `--signer`.
- * @param {Paint} paint - Colours the address, and the whole line of an unavailable key.
+ * @param {Paint} paint - Colours the whole line of an unavailable key.
  *
  * @returns {string} One indented line, without a trailing newline.
  */
@@ -29,7 +29,7 @@ function formatKey(key: DiscoveredYubiKey<ChoosableYubiKey>, marker: string, pai
       'muted',
     );
   }
-  const slot = key.address === undefined ? YUBIKEY_MESSAGES.emptySlotLabel : paint(key.address, 'value');
+  const slot = key.address === undefined ? YUBIKEY_MESSAGES.emptySlotLabel : YUBIKEY_MESSAGES.keyOnCardLabel;
   return `  ${marker}) ${EMOJI.card} ${YUBIKEY_MESSAGES.keyDetails(key.serial, formatVersion(key.firmwareVersion))}  ${slot}  (${reader})`;
 }
 

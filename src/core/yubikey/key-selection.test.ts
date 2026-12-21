@@ -43,9 +43,9 @@ const keyB: DiscoveredYubiKey = {
 };
 const busy: DiscoveredYubiKey = { available: false, readerName: readerBusy, reason: 'Sharing violation' };
 
-const listA = `  1) ${EMOJI.card} serial ${keyA.serial}  firmware 5.7.2  ${addressA}  (${readerA})`;
+const listA = `  1) ${EMOJI.card} serial ${keyA.serial}  firmware 5.7.2  ${YUBIKEY_MESSAGES.keyOnCardLabel}  (${readerA})`;
 const listBusy = `  -) ${EMOJI.unavailable} unavailable: Sharing violation  (${readerBusy})`;
-const listB = `  2) ${EMOJI.card} serial ${keyB.serial}  firmware 5.4.3  ${addressB}  (${readerB})`;
+const listB = `  2) ${EMOJI.card} serial ${keyB.serial}  firmware 5.4.3  ${YUBIKEY_MESSAGES.keyOnCardLabel}  (${readerB})`;
 const discovered = heading(`${EMOJI.search} Discovered YubiKeys`);
 
 /**
@@ -77,7 +77,7 @@ describe('selectYubiKey with --signer', () => {
     const { outcome, stderr } = await select([keyA, busy, keyB], lowerCaseHex(addressB));
     expect(outcome).toBe(keyB);
     expect(stderr).toBe(
-      `${heading(emojiTitle(EMOJI.card, 'Using YubiKey'))}  *) ${EMOJI.card} serial ${keyB.serial}  firmware 5.4.3  ${addressB}  (${readerB})\n`,
+      `${heading(emojiTitle(EMOJI.card, 'Using YubiKey'))}  *) ${EMOJI.card} serial ${keyB.serial}  firmware 5.4.3  ${YUBIKEY_MESSAGES.keyOnCardLabel}  (${readerB})\n`,
     );
   });
 
@@ -177,7 +177,9 @@ describe('selectYubiKey display safety', () => {
     };
     const { stderr } = await select([hostile, failing], undefined, 'y\r');
     const escapedName = `Yubico YubiKey${escaped(CP.ESC)}[2J${escaped(CP.RIGHT_TO_LEFT_OVERRIDE)}0`;
-    expect(stderr).toContain(`  1) ${EMOJI.card} serial ${keyA.serial}  firmware 5.7.2  ${addressA}  (${escapedName})`);
+    expect(stderr).toContain(
+      `  1) ${EMOJI.card} serial ${keyA.serial}  firmware 5.7.2  ${YUBIKEY_MESSAGES.keyOnCardLabel}  (${escapedName})`,
+    );
     expect(stderr).toContain(
       `  -) ${EMOJI.unavailable} unavailable: card says ${escaped(CP.ESC)}]0;pwned${escaped(CP.BEL)}  (Yubico${escaped(CP.CR)}YubiKey 1)`,
     );
@@ -224,12 +226,13 @@ describe('selectYubiKey with bitcoin keys', () => {
     publicKey,
   };
 
-  it('lists a bitcoin key by its bc1q address', async () => {
+  it('lists a bitcoin key without its bc1q address', async () => {
     const { outcome, stderr } = await select([bitcoinKey], undefined, 'y\r');
     expect(outcome).toBe(bitcoinKey);
     expect(stderr).toContain(
-      `  1) ${EMOJI.card} serial ${keyA.serial}  firmware 5.7.2  ${bitcoinKey.address}  (${readerA})`,
+      `  1) ${EMOJI.card} serial ${keyA.serial}  firmware 5.7.2  ${YUBIKEY_MESSAGES.keyOnCardLabel}  (${readerA})`,
     );
+    expect(stderr).not.toContain(bitcoinKey.address);
   });
 
   it('refuses two bitcoin keys with the same address', async () => {

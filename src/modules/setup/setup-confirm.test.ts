@@ -1,23 +1,37 @@
 import { faker } from '@faker-js/faker';
 import { asError } from '#src/testing/as-error.ts';
-import { fakeAddress } from '#src/testing/faker.ts';
 import { expect, describe, test as it } from 'vitest';
 import { SETUP_MESSAGES } from '#src/modules/setup/setup.messages.ts';
 import { failureOf, runPrompt, successOf } from '#src/testing/prompt-run.ts';
 import { InputCancelledError } from '#src/core/terminal/input-cancelled-error.ts';
-import { isWipeConfirmed, confirmOverwrite } from '#src/modules/setup/setup-confirm.ts';
+import { isWipeConfirmed, showWipeWarning, confirmOverwrite } from '#src/modules/setup/setup-confirm.ts';
 
 describe('confirmOverwrite', () => {
-  const address = fakeAddress();
-  const keys = { ethereum: address, bitcoin: undefined, hasOtherAuthenticationKey: false };
+  const keys = { hasEthereumKey: true, hasBitcoinKey: false, hasOtherAuthenticationKey: false };
 
-  it('names the address and the consequences, and proceeds on "overwrite"', async () => {
+  it('names the key and the consequences, and proceeds on "overwrite"', async () => {
     const result = await runPrompt(['overwrite\r'], (io) => confirmOverwrite(keys, io));
     expect(result.settled.status).toBe('fulfilled');
-    expect(result.screen).toContain(address);
-    expect(result.screen).toContain(SETUP_MESSAGES.overwriteDestroyed);
-    expect(result.screen).toContain(SETUP_MESSAGES.overwriteSafeLoss);
-    expect(result.screen).not.toContain(SETUP_MESSAGES.overwriteBitcoinHead);
+    expect(result.screen).toContain(SETUP_MESSAGES.overwriteTitle);
+    expect(result.screen).toContain(`  • ${SETUP_MESSAGES.overwriteItem.ethereum[0]}`);
+    expect(result.screen).toContain(SETUP_MESSAGES.cannotBeUndone);
+    expect(result.screen).not.toContain(SETUP_MESSAGES.overwriteItem.bitcoin[0]);
+  });
+
+  it('lists every key as a bullet, in slot order, between the list head and the closing line', async () => {
+    const allKeys = { hasEthereumKey: true, hasBitcoinKey: true, hasOtherAuthenticationKey: true };
+    const { screen } = await runPrompt(['overwrite\r'], (io) => confirmOverwrite(allKeys, io));
+    const { ethereum, bitcoin, otherAuthentication } = SETUP_MESSAGES.overwriteItem;
+    const order = [
+      SETUP_MESSAGES.overwriteListHead,
+      `  • ${ethereum[0]}`,
+      `    ${ethereum[1]}`,
+      `  • ${bitcoin[0]}`,
+      `  • ${otherAuthentication[0]}`,
+      SETUP_MESSAGES.cannotBeUndone,
+    ].map((text) => screen.indexOf(text));
+    expect(order.every((position) => position >= 0)).toBe(true);
+    expect(order).toStrictEqual([...order].sort((a, b) => a - b));
   });
 
   it.each(['', 'o', 'overwrit'])('aborts on %p', async (typed) => {
@@ -33,6 +47,32 @@ describe('confirmOverwrite', () => {
   it('cancels on Ctrl+D', async () => {
     const result = await runPrompt(['\u0004'], (io) => confirmOverwrite(keys, io));
     expect(failureOf(result)).toBeInstanceOf(InputCancelledError);
+  });
+});
+
+describe('showWipeWarning', () => {
+  it.each(['lastTry', 'blocked'] as const)('lists what a %s wipe does, naming the Ethereum key apart', async (kind) => {
+    const { screen } = await runPrompt([], (io) => Promise.resolve(showWipeWarning(kind, true, io)));
+    const item = SETUP_MESSAGES.wipeWarningItem;
+    expect(screen).toContain(SETUP_MESSAGES.wipeWarningTitle[kind]);
+    const order = [
+      SETUP_MESSAGES.wipeWarningListHead,
+      `  • ${item.ethereumKey[0]}`,
+      `  • ${item.otherKeys[0]}`,
+      `  • ${item.pins[0]}`,
+      SETUP_MESSAGES.cannotBeUndone,
+    ].map((text) => screen.indexOf(text));
+    expect(order.every((position) => position >= 0)).toBe(true);
+    expect(order).toStrictEqual([...order].sort((a, b) => a - b));
+    expect(screen).not.toContain(item.allKeys[0]);
+  });
+
+  it('says every key is deleted when the signature slot is empty', async () => {
+    const { screen } = await runPrompt([], (io) => Promise.resolve(showWipeWarning('lastTry', false, io)));
+    const item = SETUP_MESSAGES.wipeWarningItem;
+    expect(screen).toContain(`  • ${item.allKeys[0]}`);
+    expect(screen).not.toContain(item.ethereumKey[0]);
+    expect(screen).not.toContain(item.otherKeys[0]);
   });
 });
 

@@ -16,6 +16,8 @@ const EN = {
   unavailable: (reason: string): string => `unavailable: ${reason}`,
   /** A key whose signature slot holds no key, in the key list. */
   emptySlotLabel: 'empty signature slot',
+  /** A key that holds a key, in the key list, in place of its address: it names no address, to keep the key private. */
+  keyOnCardLabel: 'key on the card',
   /** One usable key: its serial, then its firmware version. */
   keyDetails: (serial: string, firmware: string): string => `serial ${serial}  firmware ${firmware}`,
   /** No key matches `--signer`; the address follows. */
