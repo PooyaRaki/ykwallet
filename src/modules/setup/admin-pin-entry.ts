@@ -49,7 +49,7 @@ async function readAdminPin(io: PromptIo): Promise<Buffer> {
  */
 function showTriesLeft(triesLeft: number, address: Hex | undefined, io: PromptIo): void {
   if (triesLeft === 1) {
-    showWipeWarning('lastTry', address, io);
+    showWipeWarning('lastTry', address !== undefined, io);
     return;
   }
   io.stderr.write(`${EMOJI.tries} ${SETUP_MESSAGES.adminTriesLabel}: ${triesLeft}\n`);

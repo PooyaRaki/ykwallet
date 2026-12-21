@@ -89,7 +89,7 @@ async function wipeCard(transmit: Transmit, context: SetupSessionContext): Promi
  * @throws {InputCancelledError} On Ctrl+C or Ctrl+D.
  */
 async function offerWipe(transmit: Transmit, address: Hex | undefined, context: SetupSessionContext): Promise<never> {
-  showWipeWarning('blocked', address, context.io);
+  showWipeWarning('blocked', address !== undefined, context.io);
   if (!(await isWipeConfirmed(context.io))) {
     throw new Error(SETUP_MESSAGES.aborted);
   }
@@ -315,7 +315,7 @@ async function createAndWriteKey(
  * @throws {Error} If the read fails, or the user does not type `overwrite`.
  */
 async function confirmKeysOnCard(transmit: Transmit, slot: SlotIdentity, context: SetupSessionContext): Promise<void> {
-  const keys = keysOnCard(slot, await readAuthenticationKey(transmit), context.network);
+  const keys = keysOnCard(slot, await readAuthenticationKey(transmit));
   if (keys !== undefined) {
     await confirmOverwrite(keys, context.io);
   }

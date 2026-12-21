@@ -113,14 +113,14 @@ const EN = {
   overwritePrompt: 'Type "overwrite" to destroy these keys and continue (anything else aborts): ',
   /** Title of the overwrite warning box. */
   overwriteTitle: 'Key already on the card',
-  /** Start of the overwrite warning; the address of the key in the slot follows. */
-  overwriteHead: 'The signature slot already holds a key: ',
-  /** Follows the Ethereum address in the overwrite warning. */
-  overwriteSafeLoss: 'A Safe that has this address as an owner loses this YubiKey as a signer.',
-  /** Start of the overwrite warning's Bitcoin line; the address of the key in the authentication slot follows. */
-  overwriteBitcoinHead: 'The authentication slot holds a Bitcoin key: ',
-  /** Follows the Bitcoin address in the overwrite warning. */
-  overwriteBitcoinLoss: 'Bitcoin at this address is lost unless you keep the seed phrase of this key.',
+  /** The overwrite warning's Ethereum line; it names no address, to keep the key private. */
+  overwriteEthereumKey: 'The signature slot already holds an Ethereum key.',
+  /** Follows the Ethereum line in the overwrite warning. */
+  overwriteSafeLoss: 'A Safe that has its address as an owner loses this YubiKey as a signer.',
+  /** The overwrite warning's Bitcoin line; it names no address, to keep the key private. */
+  overwriteBitcoinKey: 'The authentication slot holds a Bitcoin key.',
+  /** Follows the Bitcoin line in the overwrite warning. */
+  overwriteBitcoinLoss: 'Bitcoin at its address is lost unless you keep the seed phrase of this key.',
   /** The authentication slot holds a key that is not a Bitcoin key. */
   overwriteOtherAuthKey: 'The authentication slot holds another key (such as an SSH or GPG key).',
   /** Last line of the overwrite warning. */
@@ -266,8 +266,8 @@ const EN = {
     'every OpenPGP key on it is deleted (signature, encryption and authentication),',
     'and both PINs go back to the factory values.',
   ],
-  /** Starts the wipe warning line naming the key in the signature slot; its address follows. */
-  wipeWarningKey: 'The signature slot holds the key of ',
+  /** The wipe warning's line for a key in the signature slot; it names no address, to keep the key private. */
+  wipeWarningKey: 'This includes the Ethereum key in the signature slot.',
   /** Asked after the wipe warning on a card whose admin PIN is already blocked. */
   wipeQuestion: 'Wipe the card now?',
   /** Shown after the card refuses an admin PIN. */

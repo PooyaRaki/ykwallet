@@ -48,7 +48,7 @@ describe('readCheckedAdminPin', () => {
     expect(card.state.adminPinTries).toBe(3);
   });
 
-  it('warns before the final try, with no confirmation, and names the key in the slot', async () => {
+  it('warns before the final try, with no confirmation, and names the key in the slot without its address', async () => {
     const card = fakeSetupCard({ adminPinTries: 1 });
     const info = await readCardInfo(card.transmit);
     const address = addressOf(fakePublicKey());
@@ -60,7 +60,8 @@ describe('readCheckedAdminPin', () => {
     expect(result.screen.indexOf(SETUP_MESSAGES.wipeWarningTitle.lastTry)).toBeLessThan(
       result.screen.indexOf(SETUP_MESSAGES.adminPinPrompt),
     );
-    expect(result.screen).toContain(address);
+    expect(result.screen).toContain(SETUP_MESSAGES.wipeWarningKey);
+    expect(result.screen).not.toContain(address);
     expect(result.screen).not.toContain('"yes"');
   });
 });
