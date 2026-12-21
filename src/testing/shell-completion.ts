@@ -1,6 +1,6 @@
-import { SHELL } from '#src/completion/completion.constants.ts';
-import type { Shell } from '#src/completion/completion.types.ts';
 import { spawnProgram } from '#src/shared/process/spawn-program.ts';
+import { SHELL } from '#src/modules/completion/completion.constants.ts';
+import type { Shell } from '#src/modules/completion/completion.types.ts';
 
 /**
  * Loads the script given as `$1` in zsh, completes the words after `$2` with the cursor on word `$2`, and prints what

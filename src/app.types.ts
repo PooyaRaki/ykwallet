@@ -11,6 +11,7 @@ import type { RandomBytes } from '#src/shared/secrets/secrets.types.ts';
 import type { UpdateModule } from '#src/modules/update/update.types.ts';
 import type { AddressModule } from '#src/modules/address/address.types.ts';
 import type { VersionModule } from '#src/modules/version/version.types.ts';
+import type { CompletionModule } from '#src/modules/completion/completion.types.ts';
 
 /**
  * What the app module takes from the process: its streams and signals, its versions, randomness, the clock, where the
@@ -36,6 +37,8 @@ export interface AppRuntime extends CommandIo {
   readonly packageFolder: string;
   /** Runs a program and waits for it: only npm, for `ykwallet update`. */
   readonly runProgram: RunProgram;
+  /** Adds UTF-8 text at the end of a file, creating it when there is none: only a shell's startup file. */
+  readonly appendText: (path: string, text: string) => Promise<void>;
   /** Resolves every link in a path (`realpath` in production). */
   readonly realPath: (path: string) => Promise<string>;
 }
@@ -48,6 +51,8 @@ export interface AppModules {
   readonly mode: ModeModule;
   /** `ykwallet update`. */
   readonly update: UpdateModule;
+  /** `ykwallet completion …`. */
+  readonly completion: CompletionModule;
   /** `ykwallet address`. */
   readonly address: AddressModule;
   /** `ykwallet safe …`. */

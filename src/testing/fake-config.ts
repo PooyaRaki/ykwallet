@@ -15,13 +15,13 @@ function fileNotFound(path: string): Error {
 }
 
 /**
- * A file system in memory, holding at most the configuration file.
+ * A file system in memory.
  *
  * @param {Map<string, string>} contents - The files, by path; written files land here.
  *
  * @returns {ConfigFiles} Reads and writes the files; folders always exist.
  */
-function fakeConfigFiles(contents: Map<string, string>): ConfigFiles {
+export function fakeConfigFiles(contents: Map<string, string>): ConfigFiles {
   return {
     readText: (path: string): Promise<string> => {
       const text = contents.get(path);

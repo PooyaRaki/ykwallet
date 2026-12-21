@@ -1643,7 +1643,7 @@ __metadata:
     vitest: "npm:5.1.2"
     zod: "npm:4.6.7"
   bin:
-    ykwallet: dist/ykwallet.js
+    ykwallet: dist/bin/ykwallet.js
   languageName: unknown
   linkType: soft
 

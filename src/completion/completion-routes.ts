@@ -13,6 +13,7 @@ export function completionRoutes(): readonly Route[] {
     setup: command,
     mode: command,
     update: command,
+    completion: command,
     address: command,
     safe: { fetch: command, sign: command, push: command },
     btc: { address: command, balance: command, send: command },
