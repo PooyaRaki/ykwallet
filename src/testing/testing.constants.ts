@@ -144,6 +144,9 @@ export const LAYER_RANK: ReadonlyMap<string, number> = new Map([
  */
 export const GROUP_FOLDERS: ReadonlySet<string> = new Set(['core', 'modules', 'modules/safe', 'modules/btc']);
 
+/** The folder that holds a module's text, one file per language: part of the module, never a layer of its own. */
+export const LOCALES_FOLDER = 'locales';
+
 /**
  * The group folders that are modules of their own: from outside, only the public face of their own files may be
  * imported, never a file of one of their subfolders (`modules/safe/tx/` is reached only from inside `modules/safe/`).

@@ -1,0 +1,37 @@
+import type { Messages } from '#src/core/yubikey/locales/messages.types.ts';
+
+/** The German text of the YubiKey device layer. */
+export const DE: Messages = {
+  notFound: 'Kein YubiKey gefunden. Führen Sie aus: gpgconf --kill scdaemon',
+  noUsable: 'Kein verwendbarer YubiKey gefunden. Falls gpg läuft, führen Sie aus: gpgconf --kill scdaemon',
+  gone: (readerName: string): string => `Der YubiKey im Leser „${readerName}“ ist nicht mehr verbunden`,
+  discoveredTitle: 'Gefundene YubiKeys',
+  usingTitle: 'Verwendeter YubiKey',
+  unavailable: (reason: string): string => `nicht verfügbar: ${reason}`,
+  emptySlotLabel: 'leerer Signatur-Slot',
+  keyOnCardLabel: 'Schlüssel auf der Karte',
+  keyDetails: (serial: string, firmware: string): string => `Seriennummer ${serial}  Firmware ${firmware}`,
+  signerNotFound: (signer: string): string => `Kein gefundener YubiKey hat die Signer-Adresse ${signer}`,
+  duplicateIdentity:
+    'Zwei verbundene Geräte melden dieselbe Seriennummer oder Adresse; Abbruch (möglicherweise ein gefälschtes Gerät)',
+  singleKeyPrompt: (hint: string): string => `Diesen YubiKey verwenden? [${hint}]: `,
+  selectKeyPrompt: (count: number): string => `YubiKey auswählen [1-${count}]: `,
+  keyChoiceLabel: 'YubiKey-Auswahl',
+  noKeySelected: 'Kein YubiKey ausgewählt',
+  noCompliantKey: 'Kein verbundener YubiKey erfüllt die Kartenrichtlinie; der Grund steht in der Liste oben',
+  pinTriesLabel: 'Verbleibende PIN-Versuche',
+  lastPinTryPrompt:
+    'Nur noch 1 PIN-Versuch: Eine falsche PIN sperrt die PIN. Geben Sie "yes" ein, um mit der PIN fortzufahren (alles ' +
+    'andere bricht ab): ',
+  lastPinTryAnswer: 'yes',
+  lastPinTryLabel: 'Bestätigung des letzten PIN-Versuchs',
+  pinEntryAborted: 'PIN-Eingabe vom Benutzer abgebrochen',
+  wrongPin: 'Falsche PIN',
+  pinPrompt: 'Benutzer-PIN des YubiKeys: ',
+  pinLabel: 'PIN',
+  touchRequest: 'Berühren Sie Ihren YubiKey…',
+  touchRequestOf: (index: number, total: number): string =>
+    `Berühren Sie den YubiKey zum Signieren (${index} von ${total})`,
+  keyChanged: (readerName: string): string =>
+    `Der YubiKey im Leser „${readerName}“ ist nicht der ausgewählte (Seriennummer oder Adresse geändert); Abbruch`,
+};

@@ -1,0 +1,63 @@
+import type { Messages } from '#src/core/openpgp/locales/messages.types.ts';
+import {
+  OPENPGP_AID,
+  PW1_MAX_LENGTH,
+  PW1_MIN_LENGTH,
+  PW3_MAX_LENGTH,
+  PW3_MIN_LENGTH,
+  FINGERPRINTS_LENGTH,
+  SECP256K1_KEY_BYTES,
+  MAX_KDF_ITERATION_OCTETS,
+  UNCOMPRESSED_POINT_BYTES,
+} from '#src/core/openpgp/openpgp.constants.ts';
+
+/** The German text of the OpenPGP card commands. */
+export const DE: Messages = {
+  command: {
+    adminPin: 'Admin-PIN',
+    newPin: 'Neue PIN',
+    oldAdminPin: 'Alte Admin-PIN',
+    newAdminPin: 'Neue Admin-PIN',
+    generateKey: {
+      signature: 'Signaturschlüssel erzeugen',
+      authentication: 'Authentifizierungsschlüssel erzeugen',
+    },
+    importKey: {
+      signature: 'Signaturschlüssel importieren',
+      authentication: 'Authentifizierungsschlüssel importieren',
+    },
+    internalAuthenticate: 'Mit dem Authentifizierungsschlüssel signieren',
+    setUserPin: 'Benutzer-PIN setzen',
+    changeAdminPin: 'Admin-PIN ändern',
+    selectOpenPgp: 'OpenPGP auswählen',
+    readPublicKey: 'Öffentlichen Schlüssel lesen',
+    pin: 'PIN',
+    sign: 'Signieren',
+    wrongPin: 'Falsche PIN',
+    pwStatus: 'PW-Status',
+    digest: 'Digest',
+    signatureFromCard: 'Signatur von der Karte',
+    publicKeyFromCard: 'öffentlicher Schlüssel von der Karte',
+  },
+  putData: (description: string, tag: string): string => `${description} (PUT DATA ${tag})`,
+  kdfUnexpectedTag: (tag: string): string => `KDF-DO enthält das unerwartete Tag ${tag}`,
+  kdfRepeatedTag: (tag: string): string => `KDF-DO enthält das Tag ${tag} mehrfach`,
+  kdfNotIteratedSalted: 'Der KDF-Algorithmus ist nicht Iterated-Salted-S2K',
+  kdfUnsupported: 'Die Karte verwendet eine nicht unterstützte KDF (KDF-DO nicht verstanden)',
+  kdfIterationsTooLarge: (count: number): string =>
+    `KDF-Iterationszahl zu groß (${count} > ${MAX_KDF_ITERATION_OCTETS} Oktette)`,
+  noDiscretionaryData: 'Die Application Related Data enthalten keine Discretionary Data Objects (73)',
+  noFingerprints: `Die Application Related Data enthalten keine Fingerabdrücke von ${FINGERPRINTS_LENGTH} oder mehr Bytes (C5)`,
+  invalidCreationTime: 'Der Erstellungszeitpunkt muss eine vorzeichenlose 32-Bit-Ganzzahl sein',
+  publicKeyLength: `Der öffentliche Schlüssel muss ${UNCOMPRESSED_POINT_BYTES} Bytes lang sein`,
+  privateKeyLength: `Der private Schlüssel muss ${SECP256K1_KEY_BYTES} Bytes lang sein`,
+  truncatedPublicKey: 'Abgeschnittene Vorlage des öffentlichen Schlüssels in der Kartenantwort',
+  noPublicKey: 'Kein öffentlicher Schlüssel in der Kartenantwort',
+  randomPinAccepted: 'Die Karte hat eine zufällige PIN akzeptiert',
+  pinLength: `Die PIN muss ${PW1_MIN_LENGTH}–${PW1_MAX_LENGTH} Bytes lang sein`,
+  adminPinLength: `Die Admin-PIN muss ${PW3_MIN_LENGTH}–${PW3_MAX_LENGTH} Bytes lang sein`,
+  pointNotUncompressed: 'Der EC-Punkt muss unkomprimiert sein (mit 04 beginnen)',
+  pointNotOnCurve: 'Der EC-Punkt liegt nicht auf secp256k1',
+  aidPrefix: `muss mit ${OPENPGP_AID.toString('hex').toUpperCase()} beginnen`,
+  pwValidity: 'das erste Byte muss 00 oder 01 sein',
+};

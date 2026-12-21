@@ -1,0 +1,15 @@
+import type { Messages } from '#src/core/config/locales/messages.types.ts';
+
+/** The German text of the configuration. */
+export const DE: Messages = {
+  configNotJson: (path: string): string => `${path} ist kein gültiges JSON`,
+  configContext: 'Konfiguration',
+  serviceUrl: 'muss eine https-URL sein (http nur für localhost)',
+  apiKeyInFile:
+    'der API-Schlüssel darf nicht in der Datei stehen: Entfernen Sie ihn und setzen Sie stattdessen YKWALLET_API_KEY',
+  apiKeyFormat: 'muss aus sichtbaren ASCII-Zeichen ohne Leerzeichen bestehen',
+  environmentContext: 'Umgebung',
+  modeFormat: 'muss offline oder online sein',
+  bitcoinNetworkFormat: 'muss mainnet oder signet sein',
+  chainIdFormat: 'muss eine Chain-ID sein: eine positive Dezimalzahl',
+};
