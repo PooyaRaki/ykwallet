@@ -1,4 +1,4 @@
-import { join } from 'node:path';
+import { join, dirname } from 'node:path';
 import { faker } from '@faker-js/faker';
 import { glob } from 'node:fs/promises';
 import { fakeLocaleName } from '#src/testing/faker.ts';
@@ -11,6 +11,14 @@ const SOURCE_DIR: string = import.meta.dirname;
 
 /** Every messages file, relative to `src/`. */
 const MESSAGES_FILES: readonly string[] = await Array.fromAsync(glob('**/*.messages.ts', { cwd: SOURCE_DIR }));
+
+/** Every module with text: the folders that hold a messages file or a `locales/` folder, relative to `src/`. */
+const MODULES: readonly string[] = [
+  ...new Set([
+    ...MESSAGES_FILES.map((file) => dirname(file)),
+    ...(await Array.fromAsync(glob('**/locales', { cwd: SOURCE_DIR }))).map((folder) => dirname(folder)),
+  ]),
+];
 
 /** The locales held against the English reference. */
 const TRANSLATIONS: readonly Locale[] = LOCALES.filter((locale) => locale !== DEFAULT_LOCALE);
@@ -89,13 +97,36 @@ function markersIn(text: string): readonly string[] {
   return MARKERS.filter((marker) => text.includes(marker));
 }
 
+describe('the supported locales', () => {
+  it.each(MODULES)('each have their file in %s, and no other locale does', async (module) => {
+    const files = await Array.fromAsync(glob('locales/*', { cwd: join(SOURCE_DIR, module) }));
+    expect(new Set(files)).toStrictEqual(new Set(LOCALES.map((locale) => join('locales', `${locale}.ts`))));
+  });
+
+  it.each(MODULES)('each have every key of %s', async (module) => {
+    const file = MESSAGES_FILES.find((path) => dirname(path) === module) ?? '';
+    const keysByLocale = new Map<Locale, readonly string[]>();
+    for (const locale of LOCALES) {
+      keysByLocale.set(locale, [...(await loadTexts(file, locale)).keys()]);
+    }
+    const allKeys = [...new Set([...keysByLocale.values()].flat())];
+
+    expect(allKeys).not.toHaveLength(0);
+    for (const [locale, keys] of keysByLocale) {
+      expect(
+        allKeys.filter((key) => !keys.includes(key)),
+        `keys missing in ${locale}`,
+      ).toStrictEqual([]);
+    }
+  });
+});
+
 describe.each(TRANSLATIONS)('the %s translation', (locale) => {
-  it.each(MESSAGES_FILES)('covers %s with the same keys and values', async (file) => {
+  it.each(MESSAGES_FILES)('shows the same values in each text of %s', async (file) => {
     const reference = await loadTexts(file, DEFAULT_LOCALE);
     const translation = await loadTexts(file, locale);
 
     expect(translation).not.toStrictEqual(reference);
-    expect([...translation.keys()]).toStrictEqual([...reference.keys()]);
     for (const [path, text] of reference) {
       expect(translation.get(path), path).not.toBe('');
       expect(markersIn(translation.get(path) ?? ''), path).toStrictEqual(markersIn(text));

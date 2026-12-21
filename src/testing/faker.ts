@@ -260,7 +260,8 @@ export function fakeLocaleName(language: string): string {
  */
 export function fakeUnsupportedLanguage(): string {
   const language = faker.string.alpha({ casing: 'lower', length: 2 });
-  return LOCALES.some((locale) => locale === language) ? fakeUnsupportedLanguage() : language;
+  const supported: readonly string[] = LOCALES;
+  return supported.includes(language) ? fakeUnsupportedLanguage() : language;
 }
 
 /**

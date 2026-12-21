@@ -1,5 +1,7 @@
-/** A language the tool has text for, as the language part of a POSIX locale (`en` of `en_US.UTF-8`). */
-export type Locale = 'en' | 'de';
+import type { LOCALES } from '#src/shared/i18n/i18n.constants.ts';
+
+/** A locale the tool supports: one of `LOCALES`. */
+export type Locale = (typeof LOCALES)[number];
 
 /** The environment variables a locale is read from: the process environment, or a fake one in tests. */
 export type LocaleEnvironment = Readonly<Record<string, string | undefined>>;
