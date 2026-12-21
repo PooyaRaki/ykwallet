@@ -1,6 +1,7 @@
 import { faker } from '@faker-js/faker';
 import { expect, describe, test as it } from 'vitest';
 import { CONFIG_MESSAGES } from '#src/core/config/config.messages.ts';
+import { DEFAULT_CONFIG_FILE } from '#src/core/config/config.constants.ts';
 import { fakeBytes, fakeApiKey, fakeSerial, fakeChainId, fakeServiceUrl } from '#src/testing/faker.ts';
 import {
   configFileSchema,
@@ -41,9 +42,11 @@ describe('the encrypted settings schema', () => {
     const chainId = String(fakeChainId());
     const txService = fakeServiceUrl();
     expect(protectedSettingsSchema.parse({ apiKey, txServices: { [chainId]: txService } })).toStrictEqual({
+      language: undefined,
       mode: 'offline',
-      txServices: { [chainId]: txService },
       queueService: undefined,
+      bitcoin: DEFAULT_CONFIG_FILE.bitcoin,
+      txServices: { [chainId]: txService },
       apiKey,
     });
   });

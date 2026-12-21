@@ -1,15 +1,11 @@
 import type { Hex, Address } from 'viem';
-import type { FakeHttp } from '#src/testing/fake-http.ts';
 import type { Transmit } from '#src/core/apdu/apdu.types.ts';
 import type { FakeReader } from '#src/testing/fake-reader.ts';
 import type { FakeContext } from '#src/testing/fake-context.ts';
 import type { FakeSignals } from '#src/testing/fake-signals.ts';
 import type { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import type { WriteHooks } from '#src/modules/setup/setup.types.ts';
-import type { ConfigSources } from '#src/core/config/config.types.ts';
 import type { KdfParameters } from '#src/core/openpgp/openpgp.types.ts';
-import type { RandomBytes } from '#src/shared/secrets/secrets.types.ts';
-import type { FakeConfigOptions } from '#src/testing/fake-services.types.ts';
 
 // Adds to Vitest's types: the run's faker seed to what `provide` and `inject` carry, and the matchers of
 // `string-matchers.ts` to the type of `expect(...)`.
@@ -76,12 +72,26 @@ export interface FakeCardOptions {
   readonly configKeyDo?: Buffer;
   /** VERIFY response, hex. */
   readonly verifyResponse?: string;
+  /** How many VERIFYs the card refuses as a wrong PIN (6982, one try spent each) before it accepts one; 0 by default. */
+  readonly wrongPins?: number;
   /** The KDF-DO (GET DATA F9 answer, without the status word); KDF on with random salts by default. */
   readonly kdfDo?: Buffer;
   /** The key PSO:CDS signs with, when it is not the key the card reports (a counterfeit card); `privateKey` by default. */
   readonly signingKey?: Buffer;
-  /** Awaited before answering PSO:CDS (simulates the touch wait); a rejection fails the command. */
+  /** Awaited before answering PSO:CDS or INTERNAL AUTHENTICATE (simulates the touch wait); a rejection fails it. */
   readonly beforeSign?: () => Promise<void>;
+  /** The 32-byte private key of the authentication slot (the Bitcoin key); random by default. */
+  readonly authPrivateKey?: Buffer;
+  /** The key INTERNAL AUTHENTICATE signs with, for a counterfeit card; `authPrivateKey` by default. */
+  readonly authSigningKey?: Buffer;
+  /** UIF (touch policy) of the authentication key (GET DATA D8 response), hex; `02 20` (fixed) by default. */
+  readonly authUif?: string;
+  /** An empty authentication slot: an all-zero fingerprint, and its READ PUBLIC KEY answers 6A88. */
+  readonly emptyAuthSlot?: boolean;
+  /** The authentication slot holds a key on another curve (such as an SSH key), not a Bitcoin key. */
+  readonly foreignAuthKey?: boolean;
+  /** INTERNAL AUTHENTICATE answers the high-S form of its signature, as a card may. `false` by default. */
+  readonly highS?: boolean;
 }
 
 /** A fake OpenPGP card. */
@@ -93,6 +103,8 @@ export interface FakeCard {
   readonly verifiedPins: Buffer[];
   /** Address of the card's signature key. */
   readonly address: Hex;
+  /** The authentication (Bitcoin) key's public key, 33 bytes compressed. */
+  readonly bitcoinPublicKey: Buffer;
   /** Serial the card reports. */
   readonly serial: string;
   /** The KDF the card reports, to derive the PIN verifier a test expects in VERIFY. */
@@ -121,24 +133,16 @@ export interface Run {
   readonly signals: FakeSignals;
 }
 
-/** Fakes a test wants to control itself. */
-export interface RunFakes {
-  readonly signals?: FakeSignals;
-  readonly terminal?: FakeTerminal;
-  /** The configuration (default: no configuration file). */
-  readonly config?: FakeConfigOptions;
-  /** Configuration sources read through the cards' key store, as the app does, instead of {@link config}. */
-  readonly configSources?: ConfigSources;
-  /** The network (default: one that answers nothing). */
-  readonly http?: FakeHttp;
-  /** Keystrokes for the push question after a signature and any prompt it leads to (default: Enter, which is no). */
-  readonly push?: readonly string[];
-}
-
-/** Fakes a test of a command that draws random bytes wants to control itself. */
-export interface RandomRunFakes extends RunFakes {
-  /** Source of the random bytes; faker bytes by default. */
-  readonly random?: RandomBytes;
+/** What a fake card remembers while it answers. */
+export interface FakeCardMemory {
+  /** Headers (CLA INS P1 P2, upper-case hex) received. */
+  readonly headers: string[];
+  /** The PIN bytes of every VERIFY received. */
+  readonly verifiedPins: Buffer[];
+  /** The key of the configuration (DO 0103), empty when unset. */
+  configKeyDo: Buffer;
+  /** Whether a VERIFY in mode 82 succeeded, which unlocks DO 0103. */
+  isConfigKeyUnlocked: boolean;
 }
 
 /** Records the APDUs passed to transmit: the live buffer and a copy taken at transmit time. */
@@ -162,18 +166,26 @@ export interface FakeSetupCardOptions {
   readonly firmware?: string;
   /** Public key already in the signature slot; empty slot by default. */
   readonly publicKey?: Buffer;
+  /** Public key already in the authentication slot; empty slot by default. Its fingerprint is random. */
+  readonly authPublicKey?: Buffer;
   /** Signature key fingerprint on the card (DO C7); all zero without `publicKey`, random with it, by default. */
   readonly fingerprint?: Buffer;
   /** Touch policy UIF value on the card; `00 20` (off) by default. */
   readonly uif?: Buffer;
+  /** Touch policy UIF value of the authentication key on the card (DO D8); `00 20` (off) by default. */
+  readonly authUif?: Buffer;
   /** Whether the PIN is already valid for one signature only; `false` by default. */
   readonly pinOnce?: boolean;
   /** Once the slot holds a key, answer READ PUBLIC KEY with this key instead (a card that lies). */
   readonly readBackPublicKey?: Buffer;
+  /** Once the authentication slot holds a key, answer its READ PUBLIC KEY with this key instead (a card that lies). */
+  readonly readBackAuthPublicKey?: Buffer;
   /** Header (CLA INS P1 P2, upper-case hex) of the command to fail with SW 6581. */
   readonly failOn?: string;
   /** How many times `failOn` fails before it succeeds; every time by default. */
   readonly failTimes?: number;
+  /** How many `failOn` commands succeed before the first failure; none by default. */
+  readonly failAfter?: number;
   /** Header of a PUT DATA the card answers with 9000 but does not apply (a setting that reads back off). */
   readonly ignoreWrite?: string;
 }
@@ -201,6 +213,16 @@ export interface FakeSetupCardState {
   generationTime: Buffer | undefined;
   /** Touch policy UIF value (DO D6). */
   uif: Buffer;
+  /** Touch policy UIF value of the authentication key (DO D8). */
+  authUif: Buffer;
+  /** Algorithm attributes of the authentication key (DO C3). */
+  authAttributes: Buffer | undefined;
+  /** Public key in the authentication slot (the Bitcoin key). */
+  authPublicKey: Buffer | undefined;
+  /** Authentication key fingerprint (DO C9); all zero for an empty slot. */
+  authFingerprint: Buffer;
+  /** Authentication key generation time (DO D0). */
+  authGenerationTime: Buffer | undefined;
   /** First PW status byte: 00 valid once, 01 valid for several signatures. */
   pinValidity: number;
 }
@@ -211,8 +233,8 @@ export interface FakeSetupCardModel {
   readonly state: FakeSetupCardState;
   /** The serial number, as 8 upper-case hex digits. */
   readonly serial: string;
-  /** The decryption and authentication key fingerprints, which setup never changes. */
-  readonly otherFingerprints: Buffer;
+  /** The decryption key fingerprint, which setup never changes. */
+  readonly decryptionFingerprint: Buffer;
 }
 
 /** A stateful fake OpenPGP card that answers the setup commands, and refuses anything off the setup allowlist. */
@@ -267,9 +289,4 @@ export interface PromptRun<T> {
 
 /** The calls of {@link PcscNative} a test can make fail once. */
 export type FailingCall =
-  | 'establishContext'
-  | 'listReaders'
-  | 'getStatusChange'
-  | 'connect'
-  | 'transmit'
-  | 'disconnect';
+  'establishContext' | 'listReaders' | 'getStatusChange' | 'connect' | 'transmit' | 'disconnect';

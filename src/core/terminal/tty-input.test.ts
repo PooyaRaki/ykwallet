@@ -3,6 +3,7 @@ import { fakePin } from '#src/testing/faker.ts';
 import { asError } from '#src/testing/as-error.ts';
 import { expect, describe, test as it } from 'vitest';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
+import { resultOrError } from '#src/testing/result-or-error.ts';
 import { RawTerminal } from '#src/core/terminal/raw-terminal.ts';
 import { maskedPrompt, visiblePrompt } from '#src/testing/screen-text.ts';
 import { EntryRefusedError } from '#src/core/terminal/entry-refused-error.ts';
@@ -11,6 +12,7 @@ import { InputCancelledError } from '#src/core/terminal/input-cancelled-error.ts
 import { readMaskedInput, readVisibleLine } from '#src/core/terminal/tty-input.ts';
 
 const masked = { prompt: 'PIN: ', label: 'PIN', maxBytes: 8 } as const;
+const lengthShown = { ...masked, showsLength: true } as const;
 const visible = { prompt: 'Pick: ', label: 'Choice', validAnswers: ['12', 'ab', 'c', 'y', 'ok', 'sign'] } as const;
 const signOnly = { prompt: 'Pick: ', label: 'Choice', validAnswers: ['sign'] } as const;
 
@@ -101,6 +103,43 @@ describe('readMaskedInput', () => {
   });
 });
 
+describe('readMaskedInput with showsLength', () => {
+  it('shows one * per character, and never the characters', async () => {
+    const word = faker.string.alpha({ casing: 'lower', length: { min: 3, max: masked.maxBytes } });
+    const { terminal, raw } = openTerminal(word, '\r');
+    expect(await readMaskedInput(raw, terminal.screen, lengthShown)).toStrictEqual(Buffer.from(word));
+    expect(terminal.screen.text).toBe(`${maskedPrompt(masked.prompt)}${'*'.repeat(word.length)}\n`);
+  });
+
+  it('erases one * per backspace, and none on an empty entry', async () => {
+    const kept = faker.string.alpha();
+    const { terminal, raw } = openTerminal(DEL, `${faker.string.alpha(2)}${DEL}`, `${BS}${BS}`, `${kept}\r`);
+    expect(await readMaskedInput(raw, terminal.screen, lengthShown)).toStrictEqual(Buffer.from(kept));
+    expect(terminal.screen.text).toBe(`${maskedPrompt(masked.prompt)}**\b \b\b \b*\n`);
+  });
+
+  it('counts a multi-byte character as one *, and a stray continuation byte as none', async () => {
+    const { terminal, raw } = openTerminal(`é€${DEL}`, Buffer.from([0x80]), `${DEL}${faker.string.alpha()}\r`);
+    await readMaskedInput(raw, terminal.screen, lengthShown);
+    expect(terminal.screen.text).toBe(`${maskedPrompt(masked.prompt)}**\b \b\b \b*\n`);
+  });
+
+  it('ignores characters past the limit, so backspace removes the last one shown', async () => {
+    const word = faker.string.alpha(masked.maxBytes);
+    const { terminal, raw } = openTerminal(`${word}${faker.string.alpha(3)}${DEL}\r`);
+    expect(await readMaskedInput(raw, terminal.screen, lengthShown)).toStrictEqual(Buffer.from(word.slice(0, -1)));
+    expect(terminal.screen.text).toBe(`${maskedPrompt(masked.prompt)}${'*'.repeat(word.length)}\b \b\n`);
+  });
+
+  it('shows no * for a control key, which refuses the entry', async () => {
+    const length = faker.number.int({ min: 1, max: masked.maxBytes });
+    const { terminal, raw } = openTerminal(`${faker.string.alpha(length)}\t`);
+    const error = await resultOrError(readMaskedInput(raw, terminal.screen, lengthShown));
+    expect(error).toBeInstanceOf(EntryRefusedError);
+    expect(terminal.screen.text).toBe(`${maskedPrompt(masked.prompt)}${'*'.repeat(length)}\n`);
+  });
+});
+
 describe('readMaskedInput limits', () => {
   it('accepts exactly maxBytes', async () => {
     const pin = faker.string.numeric(masked.maxBytes);
@@ -120,7 +159,7 @@ describe('readMaskedInput limits', () => {
     ['Ctrl+D', '\u0004'],
   ])('cancels on %s', async (_name, key) => {
     const { terminal, result } = typeMasked(`12${key}`);
-    const error = await result.catch((error_: unknown) => error_);
+    const error = await resultOrError(result);
     expect(error).toBeInstanceOf(InputCancelledError);
     expect(asError(error).message).toBe('PIN entry cancelled');
     expect(terminal.screen.text).toBe(`${maskedPrompt(masked.prompt)}\n`);
@@ -134,7 +173,7 @@ describe('readMaskedInput limits', () => {
     ['Ctrl+U', '\u0015'],
   ])('refuses %s, so a stray key never reaches the card as part of the PIN', async (_name, key) => {
     const { terminal, result } = typeMasked(`12${key}34\r`);
-    const error = await result.catch((error_: unknown) => error_);
+    const error = await resultOrError(result);
     expect(error).toBeInstanceOf(EntryRefusedError);
     expect(asError(error).message).toBe('PIN contains a control key (Tab, Esc, an arrow or a Ctrl key); type it again');
     expect(terminalState(terminal)).toStrictEqual(idle);
@@ -199,13 +238,13 @@ describe('readVisibleLine accepted answers', () => {
 
   it('cancels on Ctrl+C after masked characters', async () => {
     const { terminal, raw } = openTerminal('sign1\u0003');
-    const error = await readVisibleLine(raw, terminal.screen, signOnly).catch((error_: unknown) => error_);
+    const error = await resultOrError(readVisibleLine(raw, terminal.screen, signOnly));
     expect(error).toBeInstanceOf(InputCancelledError);
   });
 
   it('cancels on Ctrl+C', async () => {
     const { terminal, raw } = openTerminal('1\u0003');
-    const error = await readVisibleLine(raw, terminal.screen, visible).catch((error_: unknown) => error_);
+    const error = await resultOrError(readVisibleLine(raw, terminal.screen, visible));
     expect(error).toBeInstanceOf(InputCancelledError);
     expect(asError(error).message).toBe('Choice entry cancelled');
   });

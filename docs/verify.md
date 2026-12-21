@@ -3,7 +3,7 @@
 Every release of `ykwallet` is built and published by the [release workflow](../.github/workflows/release.yml) from a
 `v<version>` tag of this repository. The bundle is not minified and ships with its source map, so what you run reads
 like the source. There are four ways to check that the copy you installed is that build. Each one is independent of
-the others.
+the others. Check again after `ykwallet update`: npm installs a release without checking who built it.
 
 ## 1. npm provenance
 
@@ -21,12 +21,12 @@ attestation. `npm view ykwallet --json` shows the attestation link; it names thi
 
 ## 2. GitHub build attestation
 
-The release workflow signs a build provenance attestation for the tarball and for every `dist/*.js`, with its own
+The release workflow signs a build provenance attestation for the tarball and for every script in `dist/`, with its own
 workflow identity, before it publishes anything. Check your installed bundle against it with the GitHub CLI:
 
 ```sh
 cd "$(npm root --global)/ykwallet"
-for file in dist/*.js; do
+for file in dist/*.js dist/bin/*.js dist/share/*/*/*; do
   gh attestation verify "$file" --repo PooyaRaki/ykwallet \
     --signer-workflow PooyaRaki/ykwallet/.github/workflows/release.yml
 done
@@ -36,8 +36,10 @@ Each file must verify. The same command checks a downloaded `ykwallet.tgz`.
 
 ## 3. Checksums from the GitHub release
 
-Each GitHub release has `SHA256SUMS`, with the SHA-256 of `dist/ykwallet.js`, `dist/pcsc-worker.js`, any other
-`dist/*.js` file and the tarball `ykwallet.tgz`. Compare them with your installed copy:
+Each GitHub release has `SHA256SUMS`, with the SHA-256 of the `ykwallet` command `dist/bin/ykwallet.js`, the bundle it loads
+(`dist/ykwallet.js`, `dist/pcsc-worker.js` and any other `dist/*.js` file), the zsh and bash completion scripts under
+`dist/share/`, and the tarball `ykwallet.tgz`.
+Compare them with your installed copy:
 
 ```sh
 cd "$(npm root --global)/ykwallet"
@@ -61,7 +63,7 @@ cd ykwallet
 git checkout v<version>
 yarn install --immutable
 yarn build
-sha256sum dist/*.js
+sha256sum dist/*.js dist/bin/*.js dist/share/*/*/*
 ```
 
 The sums must match the `dist/` lines of `SHA256SUMS`. You need the Node version in `.node-version` and Yarn through

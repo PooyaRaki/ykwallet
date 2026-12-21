@@ -7,19 +7,17 @@ import { FakeSignals } from '#src/testing/fake-signals.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import { fakeSetupCard } from '#src/testing/fake-setup-card.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
+import { p2wpkhAddress } from '#src/core/crypto/bitcoin-address.ts';
+import type { SetupRunFakes } from '#src/testing/run-fakes.types.ts';
 import { CLEAR_SCREEN } from '#src/modules/setup/setup.constants.ts';
 import { createSetupModule } from '#src/modules/setup/setup.module.ts';
 import { createYubiKeyModule } from '#src/core/yubikey/yubikey.module.ts';
+import type { BitcoinNetwork } from '#src/shared/bitcoin/bitcoin.types.ts';
+import { BITCOIN_NETWORK } from '#src/shared/bitcoin/bitcoin.constants.ts';
 import { fakeConfig, fakeConfigModule } from '#src/testing/fake-config.ts';
 import { timing, SETUP_READ_HEADERS } from '#src/testing/testing.constants.ts';
 import { fakeBytes, fakeNewPin, fakePassphrase, fakeReaderName } from '#src/testing/faker.ts';
-import type {
-  Run,
-  FakeSetupCard,
-  RandomRunFakes,
-  SetupCardInReader,
-  FakeSetupCardOptions,
-} from '#src/testing/testing.types.ts';
+import type { Run, FakeSetupCard, SetupCardInReader, FakeSetupCardOptions } from '#src/testing/testing.types.ts';
 
 /**
  * The answers to the PIN prompts on a card without the KDF: the admin PIN, then a random new admin PIN and a random new
@@ -36,12 +34,14 @@ function requiredPinAnswers(adminPin: Buffer): string[] {
 }
 
 /**
- * Runs the setup command with fakes; the terminal's screen is stderr, and the clock is a random moment.
+ * Runs the setup command with fakes; the terminal's screen is stderr, stdout is redirected unless the fakes say
+ * otherwise, and the clock is a random moment.
  *
  * @param {readonly string[]} args - The command-line arguments.
  * @param {FakeReader[][]} readerSets - Readers per PC/SC context, as for {@link fakePcsc}.
  * @param {readonly string[]} [typed] - Keystrokes for each prompt, in order.
- * @param {RandomRunFakes} [fakes] - Signals, terminal and random source to use instead of fresh ones.
+ * @param {SetupRunFakes} [fakes] - Signals, terminal and random source to use instead of fresh ones, and
+ * whether stdout is a terminal.
  *
  * @returns {Promise<Run>} The exit code, both outputs, and the fakes for further checks.
  */
@@ -49,13 +49,14 @@ export async function runSetup(
   args: readonly string[],
   readerSets: FakeReader[][],
   typed: readonly string[] = [],
-  fakes: RandomRunFakes = {},
+  fakes: SetupRunFakes = {},
 ): Promise<Run> {
   const { signals = new FakeSignals(), terminal = new FakeTerminal(), random = fakeBytes } = fakes;
   for (const keys of typed) {
     terminal.willType(keys);
   }
   const stdout = new FakeOutput();
+  stdout.isTTY = fakes.isStdoutTty ?? false;
   const { factory, contexts } = fakePcsc(...readerSets);
   const now = faker.date.past().getTime();
   const exitCode = await createSetupModule({
@@ -72,8 +73,8 @@ export async function runSetup(
 }
 
 /**
- * The answers of a run on a card without the KDF that makes the key from a seed, declines the PIN once setting, sets
- * random new PINs, types a random passphrase twice and confirms the seed.
+ * The answers of a run on a card without the KDF that makes the key from a seed, sets random new PINs, types a random
+ * passphrase twice and confirms the seed.
  *
  * @param {Buffer} adminPin - The admin PIN to type.
  *
@@ -81,24 +82,24 @@ export async function runSetup(
  */
 export function plainSetupAnswers(adminPin: Buffer): string[] {
   const passphrase = fakePassphrase();
-  return ['y\r', '1\r', 'n\r', ...requiredPinAnswers(adminPin), `${passphrase}\r`, `${passphrase}\r`, 'done\r'];
+  return ['y\r', '1\r', ...requiredPinAnswers(adminPin), `${passphrase}\r`, `${passphrase}\r`, 'done\r'];
 }
 
 /**
- * The answers of a run on a card without the KDF that generates the key on the card, declines the PIN once setting,
- * sets random new PINs and accepts that the key has no backup.
+ * The answers of a run on a card without the KDF that generates the key on the card, sets random new PINs and accepts
+ * that the key has no backup.
  *
  * @param {Buffer} adminPin - The admin PIN to type.
  *
  * @returns {string[]} One entry per prompt.
  */
 export function cardSetupAnswers(adminPin: Buffer): string[] {
-  return ['y\r', '2\r', 'n\r', ...requiredPinAnswers(adminPin), 'y\r'];
+  return ['y\r', '2\r', ...requiredPinAnswers(adminPin), 'y\r'];
 }
 
 /**
- * The answers of a run on a card without the KDF that restores the key from a seed phrase, declines the PIN once
- * setting, sets random new PINs, types the 24 words and then the passphrase twice.
+ * The answers of a run on a card without the KDF that restores the key from a seed phrase, sets random new PINs, types
+ * the 24 words and then the passphrase twice.
  *
  * @param {Buffer} adminPin - The admin PIN to type.
  * @param {string} phrase - The words, separated by single spaces.
@@ -108,7 +109,7 @@ export function cardSetupAnswers(adminPin: Buffer): string[] {
  */
 export function restoreSetupAnswers(adminPin: Buffer, phrase: string, passphrase: string): string[] {
   const words = phrase.split(' ').map((word) => `${word}\r`);
-  return ['y\r', '3\r', 'n\r', ...requiredPinAnswers(adminPin), ...words, `${passphrase}\r`, `${passphrase}\r`];
+  return ['y\r', '3\r', ...requiredPinAnswers(adminPin), ...words, `${passphrase}\r`, `${passphrase}\r`];
 }
 
 /**
@@ -185,6 +186,19 @@ export function cardInReader(options: FakeSetupCardOptions = {}): SetupCardInRea
  */
 export function slotAddress(card: FakeSetupCard): string {
   return card.state.publicKey === undefined ? '' : addressOf(card.state.publicKey);
+}
+
+/**
+ * Gives what setup prints on stdout for the keys now on the card: the Ethereum address, then the Bitcoin address.
+ *
+ * @param {FakeSetupCard} card - The fake card after the run, both slots filled.
+ * @param {BitcoinNetwork} [network] - The network of the Bitcoin address; mainnet by default.
+ *
+ * @returns {string} Two lines, each ending with a newline.
+ */
+export function setupOutput(card: FakeSetupCard, network?: BitcoinNetwork): string {
+  const bitcoin = card.state.authPublicKey ?? Buffer.alloc(0);
+  return `${slotAddress(card)}\n${p2wpkhAddress(bitcoin, network ?? BITCOIN_NETWORK.MAINNET)}\n`;
 }
 
 /**

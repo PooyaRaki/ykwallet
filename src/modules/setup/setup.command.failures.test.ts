@@ -3,7 +3,7 @@ import { vi, expect, describe, test as it } from 'vitest';
 import { SealedSecret } from '#src/shared/secrets/sealed-secret.ts';
 import { SETUP_MESSAGES } from '#src/modules/setup/setup.messages.ts';
 import { SETUP_WRITE_HEADER } from '#src/testing/testing.constants.ts';
-import { runSetup, errorLines, slotAddress, cardInReader, plainSetupAnswers } from '#src/testing/setup-run.ts';
+import { runSetup, errorLines, setupOutput, cardInReader, plainSetupAnswers } from '#src/testing/setup-run.ts';
 
 const { PUT_ATTRIBUTES, IMPORT, PUT_FINGERPRINT, PUT_GENERATION_TIME, PUT_UIF }: typeof SETUP_WRITE_HEADER =
   SETUP_WRITE_HEADER;
@@ -18,7 +18,7 @@ describe('runSetupCommand when a write after the import fails', () => {
       const { card, reader } = cardInReader({ failOn: header });
       const { exitCode, stdout, stderr } = await runSetup([], [[reader]], plainSetupAnswers(card.adminPin));
       expect(exitCode).toBe(1);
-      expect(stdout).toBe(`${slotAddress(card)}\n`);
+      expect(stdout).toBe(setupOutput(card));
       const [line, ...others] = errorLines(stderr);
       expect(others).toStrictEqual([]);
       expect(line).toContain(SETUP_MESSAGES.writeStep[step].name);
@@ -27,13 +27,12 @@ describe('runSetupCommand when a write after the import fails', () => {
     },
   );
 
-  it('after a failed fingerprint, reminds of the touch and the chosen PIN setting it never wrote', async () => {
+  it('after a failed fingerprint, reminds of both touch policies and the PIN once it never wrote', async () => {
     const { card, reader } = cardInReader({ failOn: PUT_FINGERPRINT });
-    const typed = plainSetupAnswers(card.adminPin).with(2, 'y\r');
-    const { exitCode, stdout, stderr } = await runSetup([], [[reader]], typed);
+    const { exitCode, stdout, stderr } = await runSetup([], [[reader]], plainSetupAnswers(card.adminPin));
     expect(exitCode).toBe(1);
-    expect(stdout).toBe(`${slotAddress(card)}\n`);
-    expect(stderr.split(SETUP_MESSAGES.policyReminder(''))).toHaveLength(3);
+    expect(stdout).toBe(setupOutput(card));
+    expect(stderr.split(SETUP_MESSAGES.policyReminder(''))).toHaveLength(4);
     const [line, ...others] = errorLines(stderr);
     expect(others).toStrictEqual([]);
     expect(stderr.endsWith(`${line}\n`)).toBe(true);
@@ -43,7 +42,7 @@ describe('runSetupCommand when a write after the import fails', () => {
     const { card, reader } = cardInReader({ ignoreWrite: PUT_UIF });
     const { exitCode, stdout, stderr } = await runSetup([], [[reader]], plainSetupAnswers(card.adminPin));
     expect(exitCode).toBe(1);
-    expect(stdout).toBe(`${slotAddress(card)}\n`);
+    expect(stdout).toBe(setupOutput(card));
     const [line, ...others] = errorLines(stderr);
     expect(others).toStrictEqual([]);
     expect(line).toContain(SETUP_MESSAGES.settingNotOn(SETUP_MESSAGES.writeStep.touch.name));
@@ -64,8 +63,8 @@ describe('runSetupCommand key write', () => {
     const { card, reader } = cardInReader({ failOn: IMPORT, failTimes: 1 });
     const { exitCode, stdout } = await runSetup([], [[reader]], plainSetupAnswers(card.adminPin));
     expect(exitCode).toBe(0);
-    expect(stdout).toBe(`${slotAddress(card)}\n`);
-    expect(card.headers.filter((header) => header === IMPORT)).toHaveLength(2);
+    expect(stdout).toBe(setupOutput(card));
+    expect(card.headers.filter((header) => header === IMPORT)).toHaveLength(3);
   });
 
   it('tells the user no key was written when every attempt fails', async () => {
@@ -78,18 +77,18 @@ describe('runSetupCommand key write', () => {
   });
 });
 
-describe('runSetupCommand sealed key', () => {
+describe('runSetupCommand sealed keys', () => {
   it.each([
     ['succeeds', {}],
     ['fails at the fingerprint', { failOn: PUT_FINGERPRINT }],
     ['reads back another key', { readBackPublicKey: fakePublicKey() }],
     ['stops after every import attempt fails', { failOn: IMPORT }],
-  ])('is destroyed once when the run %s', async (_, options) => {
+  ])('are each destroyed once (Ethereum and Bitcoin) when the run %s', async (_, options) => {
     const { card, reader } = cardInReader(options);
     const destroy = vi.spyOn(SealedSecret.prototype, 'destroy');
     try {
       await runSetup([], [[reader]], plainSetupAnswers(card.adminPin));
-      expect(destroy).toHaveBeenCalledTimes(1);
+      expect(destroy).toHaveBeenCalledTimes(2);
     } finally {
       destroy.mockRestore();
     }

@@ -306,7 +306,7 @@ export function bindPcscNative(binding: PcscBinding): PcscNative {
  *
  * @returns {Promise<T>} What the action resolves to.
  */
-export function withoutFfiWarning<T>(action: () => Promise<T>): Promise<T> {
+export async function withoutFfiWarning<T>(action: () => Promise<T>): Promise<T> {
   const original = process.emitWarning;
   /**
    * Passes every warning but the FFI one on to the original `emitWarning`.
@@ -320,11 +320,13 @@ export function withoutFfiWarning<T>(action: () => Promise<T>): Promise<T> {
     }
   }
   process.emitWarning = emitWarning;
-  return Promise.try(action).finally(() => {
+  try {
+    return await action();
+  } finally {
     if (process.emitWarning === emitWarning) {
       process.emitWarning = original;
     }
-  });
+  }
 }
 
 /**

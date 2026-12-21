@@ -1,5 +1,5 @@
 import { painterFor } from '#src/core/terminal/painter.ts';
-import { retryEntry } from '#src/modules/setup/entry-retry.ts';
+import { retryEntry } from '#src/core/terminal/entry-retry.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
 import { readMaskedInput } from '#src/core/terminal/tty-input.ts';
 import { isAnsweredYes } from '#src/core/terminal/yes-no-prompt.ts';

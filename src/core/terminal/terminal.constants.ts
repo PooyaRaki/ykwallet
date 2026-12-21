@@ -59,14 +59,20 @@ export const UTF8 = {
 /** A key number as typed: decimal digits without a leading zero. */
 export const KEY_CHOICE_PATTERN = /^[1-9]\d*$/u;
 
-/** Echoed, on a visible prompt, for each character that does not keep the text a prefix of an accepted answer. */
-export const OVERFLOW_ECHO = '*';
+/**
+ * Echoed in place of a character: on a visible prompt when it does not keep the text a prefix of an accepted answer,
+ * and on a masked prompt that shows the length of the entry.
+ */
+export const MASK_ECHO = '*';
 
 /** How long input is discarded before each prompt is written, so type-ahead never becomes an answer. */
 export const TYPE_AHEAD_DRAIN_MS = 25;
 
 /** Terminal sequence that erases the last echoed character. */
 export const ERASE_CHARACTER = '\b \b';
+
+/** How many times a refused PIN or passphrase entry may be typed in all before the command stops. */
+export const MAX_ENTRY_ATTEMPTS = 3;
 
 /** Process exit codes. */
 export const EXIT_CODE = {
@@ -135,6 +141,14 @@ export const BOX = {
   bottomRight: '╯',
   horizontal: '─',
   vertical: '│',
+} as const;
+
+/** The mark of a bulleted item and the indent of its lines. */
+export const BULLET = {
+  /** Starts an item's first line. */
+  mark: '•',
+  /** Indents every line of an item; continuation lines get one more, to sit under the text. */
+  indent: '  ',
 } as const;
 
 /** Display width of a section heading rule, in columns. */

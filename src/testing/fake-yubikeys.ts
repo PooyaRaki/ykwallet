@@ -1,12 +1,13 @@
 import type { Transmit } from '#src/core/apdu/apdu.types.ts';
-import { YUBIKEY_MESSAGES } from '#src/core/yubikey/yubikey.messages.ts';
 import type { FakeCard } from '#src/testing/testing.types.ts';
 import { selectYubiKey } from '#src/core/yubikey/key-selection.ts';
 import { fakeVersion, fakeReaderName } from '#src/testing/faker.ts';
 import { assertAllowedApdu } from '#src/core/apdu/apdu-allowlist.ts';
+import { YUBIKEY_MESSAGES } from '#src/core/yubikey/yubikey.messages.ts';
 import type {
   SessionWork,
   SessionAccess,
+  ChoosableYubiKey,
   SelectableYubiKey,
   DiscoveredYubiKey,
   ConfigKeyStoreDependencies,
@@ -40,7 +41,7 @@ export function fakeYubiKeys(
     discoverSetupCandidates: (): Promise<DiscoveredYubiKey<SelectableYubiKey>[]> =>
       keys.length === 0 ? Promise.reject(new Error(YUBIKEY_MESSAGES.notFound)) : Promise.resolve(keys),
     select: selectYubiKey,
-    withSession: <T>(key: SelectableYubiKey, access: SessionAccess, work: SessionWork<T>): Promise<T> => {
+    withSession: <T>(key: ChoosableYubiKey, access: SessionAccess, work: SessionWork<T>): Promise<T> => {
       const card = cards.find((candidate) => candidate.serial === key.serial);
       if (card === undefined) {
         return Promise.reject(new Error(`no fake card ${key.serial}`));

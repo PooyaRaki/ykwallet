@@ -1,3 +1,4 @@
+import { MODE } from '#src/core/config/config.constants.ts';
 import type { ModeModule } from '#src/modules/mode/mode.types.ts';
 import { MODE_MESSAGES } from '#src/modules/mode/mode.messages.ts';
 import type { CommandRoute } from '#src/core/router/router.types.ts';
@@ -15,6 +16,7 @@ export function createModeRoute(module: ModeModule): CommandRoute {
     names: ['mode'],
     summary: MODE_MESSAGES.summary,
     help: MODE_MESSAGES.help,
+    words: [[MODE.OFFLINE, MODE.ONLINE]],
     check: module.check,
     run: module.run,
   };

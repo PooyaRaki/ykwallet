@@ -1,21 +1,29 @@
-import { policyRefusal } from '#src/core/card/card-policy.ts';
-import { signWithPin } from '#src/core/yubikey/pin-signing.ts';
 import { selectYubiKey } from '#src/core/yubikey/key-selection.ts';
 import type { ConfigKeyStore } from '#src/core/config/config.types.ts';
 import type { PromptContext } from '#src/core/terminal/terminal.types.ts';
+import type { BitcoinNetwork } from '#src/shared/bitcoin/bitcoin.types.ts';
 import { createConfigKeyStore } from '#src/core/yubikey/config-key-store.ts';
 import type { CardInfo, OldFirmwareRule } from '#src/core/card/card.types.ts';
-import { withKeySession, withVerifiedKeySession } from '#src/core/yubikey/yubikey-session.ts';
-import { discoverYubiKeys, discoverSetupCandidates } from '#src/core/yubikey/yubikey-discovery.ts';
+import { signWithPin, signDigestsWithPin } from '#src/core/yubikey/pin-signing.ts';
+import { policyRefusal, bitcoinPolicyRefusal } from '#src/core/card/card-policy.ts';
+import { discoverYubiKeys, discoverBitcoinKeys, discoverSetupCandidates } from '#src/core/yubikey/yubikey-discovery.ts';
+import {
+  withKeySession,
+  withVerifiedKeySession,
+  withVerifiedBitcoinKeySession,
+} from '#src/core/yubikey/yubikey-session.ts';
 import type {
   SessionWork,
   SessionAccess,
   YubiKeyModule,
+  BitcoinYubiKey,
   AvailableYubiKey,
+  ChoosableYubiKey,
   DiscoveredYubiKey,
   SelectableYubiKey,
   VerifiedSessionWork,
   YubiKeyModuleDependencies,
+  VerifiedBitcoinSessionWork,
   ConfigKeyStoreDependencies,
 } from '#src/core/yubikey/yubikey.types.ts';
 
@@ -35,12 +43,28 @@ export function createYubiKeyModule(deps: YubiKeyModuleDependencies): YubiKeyMod
       discoverYubiKeys(createPcscContext, timing, (info: CardInfo) => policyRefusal(info, oldFirmware)),
     discoverSetupCandidates: (): Promise<DiscoveredYubiKey<SelectableYubiKey>[]> =>
       discoverSetupCandidates(createPcscContext, timing),
+    discoverBitcoin: (
+      oldFirmware: OldFirmwareRule,
+      network: BitcoinNetwork,
+    ): Promise<DiscoveredYubiKey<BitcoinYubiKey>[]> =>
+      discoverBitcoinKeys(
+        createPcscContext,
+        timing,
+        (info: CardInfo) => bitcoinPolicyRefusal(info, oldFirmware),
+        network,
+      ),
     select: selectYubiKey,
-    withSession: <T>(key: SelectableYubiKey, access: SessionAccess, work: SessionWork<T>): Promise<T> =>
+    withSession: <T>(key: ChoosableYubiKey, access: SessionAccess, work: SessionWork<T>): Promise<T> =>
       withKeySession(deps, key, access, work),
     withVerifiedSession: <T>(key: AvailableYubiKey, access: SessionAccess, work: VerifiedSessionWork<T>): Promise<T> =>
       withVerifiedKeySession(deps, key, access, work),
+    withVerifiedBitcoinSession: <T>(
+      key: BitcoinYubiKey,
+      access: SessionAccess,
+      work: VerifiedBitcoinSessionWork<T>,
+    ): Promise<T> => withVerifiedBitcoinKeySession(deps, key, access, work),
     signWithPin,
+    signDigestsWithPin,
     configKeyStore: (io: ConfigKeyStoreDependencies['io']): ConfigKeyStore<PromptContext> =>
       createConfigKeyStore({ yubiKey: module, io }),
   };

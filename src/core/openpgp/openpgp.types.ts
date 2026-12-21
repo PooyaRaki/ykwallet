@@ -1,4 +1,4 @@
-/** Touch policy of the signature key, from the UIF data object (DO D6). */
+/** Touch policy of a key slot, from its UIF data object (D6 for the signature key, D8 for authentication). */
 export type TouchPolicy = 'off' | 'on' | 'fixed' | 'cached' | 'cached-fixed' | 'unknown';
 
 /** Hash algorithm of the OpenPGP iterated-salted S2K. */
@@ -42,4 +42,23 @@ export interface PwStatus {
   readonly pinTriesLeft: number;
   /** Remaining tries of the admin PIN, PW3 (PW status byte 6); 0 means the admin PIN is blocked. */
   readonly adminPinTriesLeft: number;
+}
+
+/** The OpenPGP key slots ykwallet uses: signature (the Ethereum key) and authentication (the Bitcoin key). */
+export type KeySlot = 'signature' | 'authentication';
+
+/** Where a key slot lives on the card: its control reference template and its data objects. */
+export interface KeySlotTags {
+  /** Control reference template naming the slot in GENERATE and key import (`B6 00`, `A4 00`). */
+  readonly crt: Buffer;
+  /** Data object of the slot's algorithm attributes. */
+  readonly attributes: number;
+  /** Data object of the slot's key fingerprint. */
+  readonly fingerprint: number;
+  /** Data object of the slot's key generation time. */
+  readonly generationTime: number;
+  /** Data object of the slot's user interaction flag (touch policy). */
+  readonly uif: number;
+  /** Offset of the slot's fingerprint inside DO C5 (signature, decryption, authentication). */
+  readonly fingerprintOffset: number;
 }

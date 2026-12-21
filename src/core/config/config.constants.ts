@@ -1,4 +1,6 @@
 import type { ConfigFile } from '#src/core/config/config.types.ts';
+import type { BitcoinNetwork } from '#src/shared/bitcoin/bitcoin.types.ts';
+import { BITCOIN_NETWORK } from '#src/shared/bitcoin/bitcoin.constants.ts';
 
 /** A chain id as written in the configuration and on the command line: decimal digits without a leading zero. */
 export const CHAIN_ID_PATTERN = /^[1-9][0-9]*$/u;
@@ -21,19 +23,24 @@ export const API_KEY_VARIABLE = 'YKWALLET_API_KEY';
 /** The connectivity modes. */
 export const MODE = { OFFLINE: 'offline', ONLINE: 'online' } as const;
 
-/** The configuration when there is no file: offline, no service. */
+/** The Esplora server of each Bitcoin network when the configuration names none. */
+export const DEFAULT_ESPLORA: Readonly<Record<BitcoinNetwork, string>> = {
+  mainnet: 'https://mempool.space/api',
+  signet: 'https://mempool.space/signet/api',
+};
+
+/** The configuration when there is no file: the system's language, offline, no Safe service, Bitcoin mainnet on the default Esplora. */
 export const DEFAULT_CONFIG_FILE: ConfigFile = {
+  language: undefined,
   mode: MODE.OFFLINE,
   txServices: {},
   queueService: undefined,
+  bitcoin: { network: BITCOIN_NETWORK.MAINNET, esplora: DEFAULT_ESPLORA },
   encryptionPrompt: undefined,
 };
 
 /** Spaces per indentation level of the configuration file the tool writes. */
 export const CONFIG_JSON_INDENT = 2;
-
-/** The error code of a missing file. */
-export const FILE_NOT_FOUND = 'ENOENT';
 
 /** The only hosts a service may be reached at over plain `http`: this machine. */
 export const LOOPBACK_HOSTS: ReadonlySet<string> = new Set(['localhost', '127.0.0.1', '[::1]']);

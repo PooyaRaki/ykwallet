@@ -4,7 +4,7 @@ import { styleText, stripVTControlCharacters } from 'node:util';
 import { FakeColorOutput } from '#src/testing/fake-color-output.ts';
 import { painterFor, plainPaint } from '#src/core/terminal/painter.ts';
 import { EMOJI, HEADING_WIDTH } from '#src/core/terminal/terminal.constants.ts';
-import { drawBox, displayWidth, sectionHeading } from '#src/core/terminal/layout.ts';
+import { drawBox, bulletLines, displayWidth, sectionHeading } from '#src/core/terminal/layout.ts';
 
 /**
  * Splits drawn text into its screen lines, without the final newline.
@@ -29,6 +29,18 @@ describe('sectionHeading', () => {
   it('keeps a short rule after a title longer than the heading width', () => {
     const title = faker.string.alpha(HEADING_WIDTH);
     expect(sectionHeading(title, plainPaint)).toBe(`\n── ${title} ──\n`);
+  });
+});
+
+describe('bulletLines', () => {
+  it('puts a bullet before a one-line item', () => {
+    const line = faker.lorem.sentence();
+    expect(bulletLines([line])).toStrictEqual([`  • ${line}`]);
+  });
+
+  it('indents the other lines of an item under its text', () => {
+    const [first, second, third] = [faker.lorem.sentence(), faker.lorem.sentence(), faker.lorem.sentence()];
+    expect(bulletLines([first, second, third])).toStrictEqual([`  • ${first}`, `    ${second}`, `    ${third}`]);
   });
 });
 

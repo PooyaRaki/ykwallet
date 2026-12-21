@@ -6,14 +6,22 @@ import { char, escaped } from '#src/testing/unicode.ts';
 import { emojiTitle } from '#src/core/terminal/layout.ts';
 import { lowerCaseHex } from '#src/shared/encoding/hex.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
+import { resultOrError } from '#src/testing/result-or-error.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
 import { RawTerminal } from '#src/core/terminal/raw-terminal.ts';
 import { selectYubiKey } from '#src/core/yubikey/key-selection.ts';
+import { p2wpkhAddress } from '#src/core/crypto/bitcoin-address.ts';
 import { CODE_POINT as CP } from '#src/testing/testing.constants.ts';
 import { heading, visiblePrompt } from '#src/testing/screen-text.ts';
 import { YUBIKEY_MESSAGES } from '#src/core/yubikey/yubikey.messages.ts';
-import { fakePin, fakeSerial, fakeAddress, fakeReaderNames } from '#src/testing/faker.ts';
-import type { DiscoveredYubiKey, SelectableYubiKey } from '#src/core/yubikey/yubikey.types.ts';
+import { BITCOIN_NETWORK } from '#src/shared/bitcoin/bitcoin.constants.ts';
+import { fakePin, fakeSerial, fakeAddress, fakeReaderNames, fakeCompressedPublicKey } from '#src/testing/faker.ts';
+import type {
+  BitcoinYubiKey,
+  ChoosableYubiKey,
+  DiscoveredYubiKey,
+  SelectableYubiKey,
+} from '#src/core/yubikey/yubikey.types.ts';
 
 const addressA: Hex = fakeAddress();
 const addressB: Hex = fakeAddress();
@@ -35,9 +43,9 @@ const keyB: DiscoveredYubiKey = {
 };
 const busy: DiscoveredYubiKey = { available: false, readerName: readerBusy, reason: 'Sharing violation' };
 
-const listA = `  1) ${EMOJI.card} serial ${keyA.serial}  firmware 5.7.2  ${addressA}  (${readerA})`;
+const listA = `  1) ${EMOJI.card} serial ${keyA.serial}  firmware 5.7.2  ${YUBIKEY_MESSAGES.keyOnCardLabel}  (${readerA})`;
 const listBusy = `  -) ${EMOJI.unavailable} unavailable: Sharing violation  (${readerBusy})`;
-const listB = `  2) ${EMOJI.card} serial ${keyB.serial}  firmware 5.4.3  ${addressB}  (${readerB})`;
+const listB = `  2) ${EMOJI.card} serial ${keyB.serial}  firmware 5.4.3  ${YUBIKEY_MESSAGES.keyOnCardLabel}  (${readerB})`;
 const discovered = heading(`${EMOJI.search} Discovered YubiKeys`);
 
 /**
@@ -49,7 +57,7 @@ const discovered = heading(`${EMOJI.search} Discovered YubiKeys`);
  *
  * @returns {Promise<{ outcome: unknown; stderr: string }>} The chosen key or the error, and everything shown.
  */
-async function select<K extends SelectableYubiKey>(
+async function select<K extends ChoosableYubiKey>(
   keys: readonly DiscoveredYubiKey<K>[],
   signer: Hex | undefined,
   typed?: string,
@@ -59,9 +67,7 @@ async function select<K extends SelectableYubiKey>(
     terminal.willType(typed);
   }
   const raw = RawTerminal.open(terminal, { onInterrupt: () => undefined, drainMs: 0 });
-  const outcome = await selectYubiKey(keys, signer, { terminal: raw, stderr: terminal.screen }).catch(
-    (error: unknown) => error,
-  );
+  const outcome = await resultOrError(selectYubiKey(keys, signer, { terminal: raw, stderr: terminal.screen }));
   raw.close();
   return { outcome, stderr: terminal.screen.text };
 }
@@ -71,7 +77,7 @@ describe('selectYubiKey with --signer', () => {
     const { outcome, stderr } = await select([keyA, busy, keyB], lowerCaseHex(addressB));
     expect(outcome).toBe(keyB);
     expect(stderr).toBe(
-      `${heading(emojiTitle(EMOJI.card, 'Using YubiKey'))}  *) ${EMOJI.card} serial ${keyB.serial}  firmware 5.4.3  ${addressB}  (${readerB})\n`,
+      `${heading(emojiTitle(EMOJI.card, 'Using YubiKey'))}  *) ${EMOJI.card} serial ${keyB.serial}  firmware 5.4.3  ${YUBIKEY_MESSAGES.keyOnCardLabel}  (${readerB})\n`,
     );
   });
 
@@ -171,7 +177,9 @@ describe('selectYubiKey display safety', () => {
     };
     const { stderr } = await select([hostile, failing], undefined, 'y\r');
     const escapedName = `Yubico YubiKey${escaped(CP.ESC)}[2J${escaped(CP.RIGHT_TO_LEFT_OVERRIDE)}0`;
-    expect(stderr).toContain(`  1) ${EMOJI.card} serial ${keyA.serial}  firmware 5.7.2  ${addressA}  (${escapedName})`);
+    expect(stderr).toContain(
+      `  1) ${EMOJI.card} serial ${keyA.serial}  firmware 5.7.2  ${YUBIKEY_MESSAGES.keyOnCardLabel}  (${escapedName})`,
+    );
     expect(stderr).toContain(
       `  -) ${EMOJI.unavailable} unavailable: card says ${escaped(CP.ESC)}]0;pwned${escaped(CP.BEL)}  (Yubico${escaped(CP.CR)}YubiKey 1)`,
     );
@@ -204,5 +212,32 @@ describe('selectYubiKey with empty candidates', () => {
   it('matches --signer only against defined addresses', async () => {
     const { outcome } = await select([emptyA, keyB], addressB);
     expect(outcome).toBe(keyB);
+  });
+});
+
+describe('selectYubiKey with bitcoin keys', () => {
+  const publicKey = fakeCompressedPublicKey();
+  const bitcoinKey: BitcoinYubiKey = {
+    available: true,
+    readerName: readerA,
+    serial: keyA.serial,
+    firmwareVersion: { major: 5, minor: 7, patch: 2 },
+    address: p2wpkhAddress(publicKey, BITCOIN_NETWORK.MAINNET),
+    publicKey,
+  };
+
+  it('lists a bitcoin key without its bc1q address', async () => {
+    const { outcome, stderr } = await select([bitcoinKey], undefined, 'y\r');
+    expect(outcome).toBe(bitcoinKey);
+    expect(stderr).toContain(
+      `  1) ${EMOJI.card} serial ${keyA.serial}  firmware 5.7.2  ${YUBIKEY_MESSAGES.keyOnCardLabel}  (${readerA})`,
+    );
+    expect(stderr).not.toContain(bitcoinKey.address);
+  });
+
+  it('refuses two bitcoin keys with the same address', async () => {
+    const twin: BitcoinYubiKey = { ...bitcoinKey, readerName: readerB, serial: keyB.serial };
+    const { outcome } = await select([bitcoinKey, twin], undefined, '1\r');
+    expect(asError(outcome).message).toBe(YUBIKEY_MESSAGES.duplicateIdentity);
   });
 });

@@ -104,33 +104,12 @@ async function transactionJson(
  * @param {SignModuleDependencies} deps - The configuration.
  * @param {PromptContext} prompts - The open interactive phase, for the card PIN.
  *
- * @returns {Promise<string | undefined>} The serial of the card holding the configuration key; `undefined` when plain.
  * @throws {Error} If the card is missing, the PIN is wrong, or the file does not match the card.
  */
-async function unlockConfig(deps: SignModuleDependencies, prompts: PromptContext): Promise<string | undefined> {
-  const state = await deps.config.state();
-  if (state.kind === 'plain') {
-    return undefined;
+async function unlockConfig(deps: SignModuleDependencies, prompts: PromptContext): Promise<void> {
+  if ((await deps.config.state()).kind === 'encrypted') {
+    await deps.config.load(prompts);
   }
-  await deps.config.load(prompts);
-  return state.card;
-}
-
-/**
- * Checks the card chosen to sign: refuses one other than the card holding the configuration key (one card per
- * configuration for now), then warns loudly if its firmware is old.
- *
- * @param {AvailableYubiKey} key - The card chosen to sign.
- * @param {string | undefined} configCard - The serial of the configuration card; `undefined` when plain.
- * @param {TextOutput} stderr - Where the warning goes.
- *
- * @throws {Error} `SIGN_MESSAGES.signerNotConfigCard` if the serials differ.
- */
-function checkSigner(key: AvailableYubiKey, configCard: string | undefined, stderr: TextOutput): void {
-  if (configCard !== undefined && key.serial !== configCard) {
-    throw new Error(SIGN_MESSAGES.signerNotConfigCard(configCard));
-  }
-  warnAboutOldFirmware(key, stderr);
 }
 
 /**
@@ -189,19 +168,23 @@ export async function signTransaction(
   deps: SignModuleDependencies,
 ): Promise<SignedTransaction> {
   const io = { terminal: phase.terminal, stderr: deps.stderr };
-  const prompts = { io, guard: phase.signalHandlers.guardSession };
+  const { guardSession: guard } = phase.signalHandlers;
 
-  const configCard = await unlockConfig(deps, prompts);
-  const request = parseSigningRequest(await transactionJson(args.source, deps, io, prompts.guard));
+  await unlockConfig(deps, { io, guard });
+  const request = parseSigningRequest(await transactionJson(args.source, deps, io, guard));
   const keys = await deps.yubiKey.discoverCompliant(args.acceptOldFirmware ? 'accept' : 'overridable');
   const key = await deps.yubiKey.select(keys, args.signer, io);
-  checkSigner(key, configCard, deps.stderr);
+  await deps.config.requireCard(key.serial);
+  warnAboutOldFirmware(key, deps.stderr);
 
-  const access = { allowlist: SIGN_COMMANDS, guard: prompts.guard };
-  const signature = await deps.yubiKey.withVerifiedSession(key, access, async (transmit, identity) => {
-    await confirmSigningRequest(request, key, io);
-    return await deps.yubiKey.signWithPin({ transmit, identity, hash: request.hash, io });
-  });
+  const signature = await deps.yubiKey.withVerifiedSession(
+    key,
+    { allowlist: SIGN_COMMANDS, guard },
+    async (transmit, identity) => {
+      await confirmSigningRequest(request, key, io);
+      return await deps.yubiKey.signWithPin({ transmit, identity, hash: request.hash, io });
+    },
+  );
   return { safeTxHash: request.hash, signature };
 }
 

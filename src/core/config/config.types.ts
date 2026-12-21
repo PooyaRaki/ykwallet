@@ -1,4 +1,6 @@
+import type { Locale } from '#src/shared/i18n/i18n.types.ts';
 import type { RandomBytes } from '#src/shared/secrets/secrets.types.ts';
+import type { BitcoinNetwork } from '#src/shared/bitcoin/bitcoin.types.ts';
 import type { ConnectivityMode } from '#src/shared/connectivity/connectivity.types.ts';
 
 /** Reads and writes the configuration file (`node:fs/promises` in production, a fake in tests). */
@@ -25,20 +27,30 @@ export interface ConfigSources {
 
 /** The settings read from the environment, validated; an empty variable counts as unset. */
 export interface ConfigEnvironment {
-  /** `XDG_CONFIG_HOME`, when it is an absolute path; the XDG specification says to ignore a relative one. */
-  readonly configHome: string | undefined;
   /** `YKWALLET_API_KEY`. */
   readonly apiKey: string | undefined;
 }
 
+/** The Bitcoin settings: the network the `btc` commands use, and the Esplora server of each network. */
+export interface BitcoinConfig {
+  /** The network of every Bitcoin command. */
+  readonly network: BitcoinNetwork;
+  /** Base URL of the Esplora API of each network, without a final `/`. */
+  readonly esplora: Readonly<Record<BitcoinNetwork, string>>;
+}
+
 /** The settings a person writes, plain or encrypted. */
 export interface ConfigSettings {
+  /** The language of the tool's text; `undefined` follows the system. */
+  readonly language: Locale | undefined;
   /** Whether the Safe services may be contacted. */
   readonly mode: ConnectivityMode;
   /** Base URL of the Safe Transaction Service of each chain, keyed by the chain id in decimal, without a final `/`. */
   readonly txServices: Readonly<Record<string, string>>;
   /** Base URL of the Safe Queue Service, without a final `/`. */
   readonly queueService: string | undefined;
+  /** The Bitcoin settings. */
+  readonly bitcoin: BitcoinConfig;
 }
 
 /** The validated configuration as a command changes it. A plain file holds no secret: it refuses an API key. */
@@ -61,12 +73,17 @@ export interface ConfigKeyRecord {
   readonly digest: Buffer;
 }
 
-/** The readable part of an encrypted file: the format version, the card that holds its key, and the ciphertext. */
+/**
+ * An encrypted file's envelope: the format version, the card that holds its key, the language, and the ciphertext. The
+ * language is readable because text is picked before the PIN can be typed; it is authenticated with the rest.
+ */
 export interface ConfigEnvelope {
   /** The envelope format. */
   readonly version: 1;
   /** Serial of the card whose DO 0103 holds the key, as 8 upper-case hex digits. */
   readonly card: string;
+  /** The language of the tool's text, a readable copy of the encrypted setting; left out when none is set. */
+  readonly language?: Locale | undefined;
   /** The 12-byte AES-GCM IV, in base64; new on every save. */
   readonly iv: string;
   /** The 16-byte AES-GCM authentication tag, in base64. */
@@ -203,6 +220,11 @@ export interface ConfigModule<Context> {
   readonly update: (change: (file: ConfigFile) => ConfigFile, context?: Context) => Promise<AppConfig>;
   /** Tells whether the file is encrypted, without the card. */
   readonly state: () => Promise<ConfigState>;
+  /**
+   * Refuses to sign with a card other than the one that holds the key of an encrypted configuration (one card per
+   * configuration for now). Any card may sign when the configuration is plain.
+   */
+  readonly requireCard: (serial: string) => Promise<void>;
   /** Encrypts a plain configuration with a key stored on a card the person picks; returns that card's serial. */
   readonly encrypt: (context?: Context) => Promise<string>;
   /** Writes an encrypted configuration back as plain JSON and clears the key on the card. */
@@ -211,4 +233,10 @@ export interface ConfigModule<Context> {
   readonly setApiKey: (apiKey: string, context?: Context) => Promise<void>;
   /** Destroys the sealed copy kept for the run. */
   readonly destroy: () => void;
+}
+
+/** The language setting, read on its own before any text is picked. */
+export interface LanguageModule {
+  /** Reads the language; `undefined` when the file is missing or broken, or sets no supported language. */
+  readonly load: () => Promise<Locale | undefined>;
 }

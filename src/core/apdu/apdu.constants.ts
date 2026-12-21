@@ -36,7 +36,7 @@ export const SW = {
 /** Status word 6983: authentication method blocked (the PIN has no tries left). */
 export const PIN_BLOCKED_STATUS_WORD = 0x69_83;
 
-/** Status word 6982: security status not satisfied. Some cards answer a VERIFY on a blocked PIN with it. */
+/** Status word 6982: security status not satisfied. A YubiKey answers a VERIFY with it when the PIN is wrong. */
 export const SECURITY_STATUS_NOT_SATISFIED = 0x69_82;
 
 /** Most GET RESPONSE follow-ups accepted for one command; a hostile card could otherwise chain forever. */
@@ -64,14 +64,18 @@ export const READ_COMMANDS: readonly AllowedCommand[] = [
   { ins: 0xca, p1: 0x00, p2: 0xc4 },
   /** GET DATA: user interaction flag (touch policy) of the signature key. */
   { ins: 0xca, p1: 0x00, p2: 0xd6 },
+  /** GET DATA: user interaction flag (touch policy) of the authentication key. */
+  { ins: 0xca, p1: 0x00, p2: 0xd8 },
   /** GET DATA: KDF-DO. */
   { ins: 0xca, p1: 0x00, p2: 0xf9 },
   /** GET DATA: application related data. */
   { ins: 0xca, p1: 0x00, p2: 0x6e },
   /** Yubico GET VERSION (firmware version). */
   { ins: 0xf1, p1: 0x00, p2: 0x00 },
-  /** GENERATE ASYMMETRIC KEY PAIR in read-only mode: only the signature key's public key (CRT B6 00). */
+  /** GENERATE ASYMMETRIC KEY PAIR in read-only mode: the signature key's public key (CRT B6 00). */
   { ins: 0x47, p1: 0x81, p2: 0x00, data: [0xb6, 0x00] },
+  /** GENERATE ASYMMETRIC KEY PAIR in read-only mode: the authentication key's public key (CRT A4 00). */
+  { ins: 0x47, p1: 0x81, p2: 0x00, data: [0xa4, 0x00] },
   /** GET RESPONSE. */
   { ins: 0xc0, p1: 0x00, p2: 0x00 },
 ];
@@ -104,9 +108,22 @@ export const CONFIG_KEY_COMMANDS: readonly AllowedCommand[] = [
 ];
 
 /**
- * The commands `setup` may send: the read-only list plus what it takes to provision the signature key, set the PINs
- * and reset a card whose admin PIN is blocked (VERIFY PW1, TERMINATE DF, ACTIVATE FILE). It cannot sign, and it can
- * generate only the signature key.
+ * The commands the Bitcoin commands may send: the read-only list plus VERIFY PW1 in mode 82 and INTERNAL AUTHENTICATE
+ * (a signature with the authentication key). PSO:CDS, VERIFY PW1 for the signature key and every write are refused
+ * before transmit.
+ */
+export const BITCOIN_SIGN_COMMANDS: readonly AllowedCommand[] = [
+  ...READ_COMMANDS,
+  /** VERIFY PW1 in mode 82, which authorises INTERNAL AUTHENTICATE. */
+  { ins: 0x20, p1: 0x00, p2: 0x82 },
+  /** INTERNAL AUTHENTICATE: a signature with the authentication key. */
+  { ins: 0x88, p1: 0x00, p2: 0x00 },
+];
+
+/**
+ * The commands `setup` may send: the read-only list plus what it takes to provision the signature and authentication
+ * keys, set the PINs and reset a card whose admin PIN is blocked (VERIFY PW1, TERMINATE DF, ACTIVATE FILE). It cannot
+ * sign, and it can generate only the signature and authentication keys.
  */
 export const SETUP_COMMANDS: readonly AllowedCommand[] = [
   ...READ_COMMANDS,
@@ -122,10 +139,20 @@ export const SETUP_COMMANDS: readonly AllowedCommand[] = [
   { ins: 0xda, p1: 0x00, p2: 0xce },
   /** PUT DATA: user interaction flag (touch policy) of the signature key (D6). */
   { ins: 0xda, p1: 0x00, p2: 0xd6 },
+  /** PUT DATA: authentication key attributes (C3). */
+  { ins: 0xda, p1: 0x00, p2: 0xc3 },
+  /** PUT DATA: authentication key fingerprint (C9). */
+  { ins: 0xda, p1: 0x00, p2: 0xc9 },
+  /** PUT DATA: authentication key generation time (D0). */
+  { ins: 0xda, p1: 0x00, p2: 0xd0 },
+  /** PUT DATA: user interaction flag (touch policy) of the authentication key (D8). */
+  { ins: 0xda, p1: 0x00, p2: 0xd8 },
   /** PUT DATA: KDF-DO (F9). */
   { ins: 0xda, p1: 0x00, p2: 0xf9 },
-  /** GENERATE ASYMMETRIC KEY PAIR: generate the signature key only (CRT B6 00). */
+  /** GENERATE ASYMMETRIC KEY PAIR: generate the signature key (CRT B6 00). */
   { ins: 0x47, p1: 0x80, p2: 0x00, data: [0xb6, 0x00] },
+  /** GENERATE ASYMMETRIC KEY PAIR: generate the authentication key (CRT A4 00). */
+  { ins: 0x47, p1: 0x80, p2: 0x00, data: [0xa4, 0x00] },
   /** PUT DATA (odd INS): import a private key (DB 3F FF). */
   { ins: 0xdb, p1: 0x3f, p2: 0xff },
   /** CHANGE REFERENCE DATA for PW3 (admin PIN). */

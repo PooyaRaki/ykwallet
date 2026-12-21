@@ -51,11 +51,10 @@ function deferringSession(signals: FakeSignals): { calls: string[]; finish: () =
   );
   handlers.guardSession(close);
   const { promise, resolve } = Promise.withResolvers<void>();
-  const work = handlers.deferWhile(() =>
-    promise.then(() => {
-      calls.push('work done');
-    }),
-  );
+  const work = handlers.deferWhile(async () => {
+    await promise;
+    calls.push('work done');
+  });
   return { calls, finish: resolve, work };
 }
 

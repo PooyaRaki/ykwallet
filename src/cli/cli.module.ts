@@ -1,9 +1,9 @@
 import { runCli } from '#src/cli/cli-router.ts';
 import { findHelpRoute } from '#src/cli/help-route.ts';
-import { minimumNodeSchema } from '#src/cli/cli.schemas.ts';
 import { refuseUnsupportedNode } from '#src/cli/node-support.ts';
 import { versionSchema } from '#src/shared/version/version.schemas.ts';
 import type { CliModule, CliModuleDependencies } from '#src/cli/cli.types.ts';
+import { minimumNodeSchema } from '#src/shared/version/node-engine.schemas.ts';
 
 /**
  * Builds the CLI module: the router over the route tree, behind the check that refuses a Node.js older than

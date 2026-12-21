@@ -1,17 +1,17 @@
 import { faker } from '@faker-js/faker';
-import { fakeFlag } from '#src/testing/faker.ts';
 import { expect, describe, test as it } from 'vitest';
-import { fakeServiceUrl } from '#src/testing/faker.ts';
 import { errorLine } from '#src/testing/screen-text.ts';
 import { FakeOutput } from '#src/testing/fake-output.ts';
 import { MODE_PATH } from '#src/modules/mode/mode.constants.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
+import { fakeFlag, fakeServiceUrl } from '#src/testing/faker.ts';
 import { createModeRoute } from '#src/modules/mode/mode.route.ts';
 import { MODE_MESSAGES } from '#src/modules/mode/mode.messages.ts';
 import { runModeCommand } from '#src/modules/mode/mode.command.ts';
 import { createModeModule } from '#src/modules/mode/mode.module.ts';
 import { CONFIG_MESSAGES } from '#src/core/config/config.messages.ts';
 import { ROUTER_MESSAGES } from '#src/core/router/router.messages.ts';
+import { DEFAULT_CONFIG_FILE } from '#src/core/config/config.constants.ts';
 import { fakeConfig, fakeConfigModule } from '#src/testing/fake-config.ts';
 import type { FakeConfigOptions } from '#src/testing/fake-services.types.ts';
 
@@ -57,13 +57,13 @@ describe('runModeCommand', () => {
     expect(exitCode).toBe(0);
     expect(stdout).toBe(`${MODE_MESSAGES.online}\n`);
     expect(stderr).toBe(`${EMOJI.write} ${MODE_MESSAGES.saved(configPath)}\n`);
-    expect(saved).toStrictEqual({ mode: 'online', txServices: {}, queueService });
+    expect(saved).toStrictEqual({ mode: 'online', txServices: {}, queueService, bitcoin: DEFAULT_CONFIG_FILE.bitcoin });
   });
 
   it('switches back to offline', async () => {
     const { stdout, saved } = await runMode(['offline'], { config: { mode: 'online' } });
     expect(stdout).toBe(`${MODE_MESSAGES.offline}\n`);
-    expect(saved).toStrictEqual({ mode: 'offline', txServices: {} });
+    expect(saved).toStrictEqual({ mode: 'offline', txServices: {}, bitcoin: DEFAULT_CONFIG_FILE.bitcoin });
   });
 });
 

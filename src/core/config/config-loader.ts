@@ -1,38 +1,21 @@
-import { join, dirname } from 'node:path';
+import { dirname } from 'node:path';
+import { configPath } from '#src/core/config/config-path.ts';
 import { parseWith } from '#src/shared/validation/validation.ts';
 import { CONFIG_MESSAGES } from '#src/core/config/config.messages.ts';
-import {
-  configFileSchema,
-  configEnvironmentSchema,
-  encryptedConfigFileSchema,
-} from '#src/core/config/config.schemas.ts';
+import { readOptionalText } from '#src/shared/files/read-optional-text.ts';
+import { CONFIG_JSON_INDENT, DEFAULT_CONFIG_FILE } from '#src/core/config/config.constants.ts';
 import type {
   ConfigDisk,
   ConfigFile,
   ConfigFiles,
   ConfigContent,
   ConfigSources,
-  ConfigEnvironment,
 } from '#src/core/config/config.types.ts';
 import {
-  CONFIG_FILE,
-  FILE_NOT_FOUND,
-  CONFIG_JSON_INDENT,
-  DEFAULT_CONFIG_FILE,
-  DEFAULT_CONFIG_HOME,
-} from '#src/core/config/config.constants.ts';
-
-/**
- * Finds the configuration file: `ykwallet/config.json` in `$XDG_CONFIG_HOME`, or in `~/.config` when that is unset.
- *
- * @param {ConfigEnvironment} environment - The validated environment.
- * @param {string} homeDirectory - The user's home directory.
- *
- * @returns {string} The path of the configuration file, which may not exist.
- */
-function configPath(environment: ConfigEnvironment, homeDirectory: string): string {
-  return join(environment.configHome ?? join(homeDirectory, DEFAULT_CONFIG_HOME), ...CONFIG_FILE);
-}
+  configFileSchema,
+  configEnvironmentSchema,
+  encryptedConfigFileSchema,
+} from '#src/core/config/config.schemas.ts';
 
 /**
  * Whether parsed JSON is an encrypted configuration: an object with an `encrypted` key.
@@ -67,26 +50,6 @@ function parseContent(text: string, path: string): ConfigContent {
 }
 
 /**
- * Reads the configuration file.
- *
- * @param {ConfigFiles} files - Reads the file system.
- * @param {string} path - The configuration file.
- *
- * @returns {Promise<string | undefined>} The file's content, or `undefined` when there is no file.
- * @throws {Error} If the file exists but cannot be read.
- */
-export async function readConfigText(files: ConfigFiles, path: string): Promise<string | undefined> {
-  try {
-    return await files.readText(path);
-  } catch (error) {
-    if (error instanceof Error && 'code' in error && error.code === FILE_NOT_FOUND) {
-      return undefined;
-    }
-    throw error;
-  }
-}
-
-/**
  * Parses the configuration file's text.
  *
  * @param {string} text - The file's content.
@@ -115,8 +78,8 @@ export function parseConfigJson(text: string, path: string): unknown {
  */
 export async function readConfigDisk(sources: ConfigSources): Promise<ConfigDisk> {
   const environment = parseWith(configEnvironmentSchema, sources.environment, CONFIG_MESSAGES.environmentContext);
-  const path = configPath(environment, sources.homeDirectory);
-  const text = await readConfigText(sources.files, path);
+  const path = configPath(sources);
+  const text = await readOptionalText(sources.files.readText, path);
   if (text === undefined) {
     return { environment, path, content: { kind: 'plain', file: DEFAULT_CONFIG_FILE } };
   }

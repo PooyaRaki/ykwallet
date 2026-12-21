@@ -8,11 +8,14 @@ describe('isPinRefusal', () => {
     expect(isPinRefusal(new ApduStatusError(faker.lorem.words(), { statusWord }))).toBe(true);
   });
 
-  it('accepts the 6983 blocked status', () => {
-    expect(isPinRefusal(new ApduStatusError(faker.lorem.words(), { statusWord: 0x69_83 }))).toBe(true);
+  it.each([
+    ['6982, a wrong PIN on a YubiKey', 0x69_82],
+    ['6983, a blocked PIN', 0x69_83],
+  ])('accepts %s', (_name, statusWord) => {
+    expect(isPinRefusal(new ApduStatusError(faker.lorem.words(), { statusWord }))).toBe(true);
   });
 
-  it.each([0x6a_80, 0x69_82, 0x63_00, 0x90_00])('refuses the status %s', (statusWord) => {
+  it.each([0x6a_80, 0x63_00, 0x90_00])('refuses the status %s', (statusWord) => {
     expect(isPinRefusal(new ApduStatusError(faker.lorem.words(), { statusWord }))).toBe(false);
   });
 

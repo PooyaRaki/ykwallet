@@ -4,6 +4,12 @@ import { fakeLocaleName, fakeUnsupportedLanguage } from '#src/testing/faker.ts';
 import { localize, resolveLocale, pickLocaleName } from '#src/shared/i18n/localize.ts';
 
 describe('pickLocaleName', () => {
+  it('takes YKWALLET_LANGUAGE over every POSIX variable', () => {
+    const [own, all] = faker.helpers.uniqueArray(() => fakeLocaleName(fakeUnsupportedLanguage()), 2);
+    expect(pickLocaleName({ YKWALLET_LANGUAGE: own, LC_ALL: all })).toBe(own);
+    expect(pickLocaleName({ YKWALLET_LANGUAGE: '', LC_ALL: all })).toBe(all);
+  });
+
   it('takes LC_ALL over LC_MESSAGES over LANG', () => {
     const [all, messages, lang] = faker.helpers.uniqueArray(() => fakeLocaleName(fakeUnsupportedLanguage()), 3);
     expect(pickLocaleName({ LC_ALL: all, LC_MESSAGES: messages, LANG: lang })).toBe(all);
@@ -27,6 +33,10 @@ describe('resolveLocale', () => {
     expect(resolveLocale({ LC_ALL: fakeLocaleName('EN') })).toBe('en');
   });
 
+  it('picks German from a German locale name', () => {
+    expect(resolveLocale({ LANG: fakeLocaleName('de') })).toBe('de');
+  });
+
   it.each(['C', 'POSIX', 'C.UTF-8'])('falls back to English for %s', (name) => {
     expect(resolveLocale({ LANG: name })).toBe('en');
   });
@@ -39,12 +49,13 @@ describe('resolveLocale', () => {
 
 describe('localize', () => {
   it('gives the text of the locale the environment names', () => {
-    const text = faker.lorem.sentence();
-    expect(localize({ en: text }, { LANG: fakeLocaleName('en') })).toBe(text);
+    const [en, de] = [faker.string.uuid(), faker.string.uuid()];
+    expect(localize({ en, de }, { LANG: fakeLocaleName('en') })).toBe(en);
+    expect(localize({ en, de }, { LANG: fakeLocaleName('de') })).toBe(de);
   });
 
   it('reads the process environment when none is given', () => {
-    const text = faker.lorem.sentence();
-    expect(localize({ en: text })).toBe(text);
+    const [en, de] = [faker.string.uuid(), faker.string.uuid()];
+    expect(localize({ en, de })).toBe(en);
   });
 });

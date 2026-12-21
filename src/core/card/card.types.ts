@@ -14,6 +14,8 @@ export interface CardInfo extends PwStatus {
   readonly firmwareVersion: FirmwareVersion;
   /** Touch policy of the signature key. */
   readonly signatureTouchPolicy: TouchPolicy;
+  /** Touch policy of the authentication key (the Bitcoin key). */
+  readonly authenticationTouchPolicy: TouchPolicy;
   /** PIN key derivation configured on the card. */
   readonly kdf: KdfParameters;
 }
@@ -34,6 +36,45 @@ export interface SlotIdentity {
   readonly address: Hex | undefined;
 }
 
+/** What identifies the Bitcoin key on a card: its card info and the public key of its authentication slot. */
+export interface BitcoinKeyIdentity {
+  /** Read-only card facts (serial, firmware, policy-relevant settings, KDF). */
+  readonly info: CardInfo;
+  /** The authentication key's public key, 33 bytes compressed. */
+  readonly publicKey: Buffer;
+}
+
+/** How a signing asks for the user PIN (PW1), again after each wrong one. */
+export interface PinEntry {
+  /** User PIN tries the card reported before the first entry. */
+  readonly triesLeft: number;
+  /**
+   * Reads the user PIN once.
+   *
+   * @param triesLeft - Tries the card has left now.
+   * @returns The PIN bytes; ownership passes to the signer, which zeroes them after VERIFY.
+   */
+  readonly readPin: (triesLeft: number) => Promise<Buffer>;
+  /** Called after each PIN the card refuses, before it is asked again or the signing gives up. */
+  readonly onWrongPin: () => void;
+}
+
+/** Inputs for signing digests with the authentication key in an open, already checked card session. */
+export interface AuthenticationSigningRequest {
+  /** Sends APDUs to the connected card (OpenPGP already selected). */
+  readonly transmit: Transmit;
+  /** The 32-byte digests to sign, in order; each takes one touch. */
+  readonly digests: readonly Buffer[];
+  /** The authentication key's public key (33 or 65 bytes); every signature must verify against it. */
+  readonly publicKey: Buffer;
+  /** KDF configured on the card. */
+  readonly kdf: KdfParameters;
+  /** How the user PIN (PW1) is asked for. */
+  readonly pinEntry: PinEntry;
+  /** Called right before the card waits for the touch of digest `index` (from 1) of `total`. */
+  readonly onAwaitingTouch: (index: number, total: number) => void;
+}
+
 /** Inputs for signing a 32-byte hash in an open, already checked card session. */
 export interface CardSigningRequest {
   /** Sends APDUs to the connected card (OpenPGP already selected). */
@@ -44,12 +85,8 @@ export interface CardSigningRequest {
   readonly signer: Hex;
   /** KDF configured on the card. */
   readonly kdf: KdfParameters;
-  /**
-   * Reads the user PIN (PW1).
-   *
-   * @returns The PIN bytes; ownership passes to the signer, which zeroes them after VERIFY.
-   */
-  readonly readPin: () => Promise<Buffer>;
+  /** How the user PIN (PW1) is asked for. */
+  readonly pinEntry: PinEntry;
   /** Called right before the card waits for a touch to confirm the signature; keeps the output out of signing. */
   readonly onAwaitingTouch: () => void;
 }
@@ -59,3 +96,11 @@ export interface CardSigningRequest {
  * `--i-accept-old-firmware` override (`overridable`), or `accept` it once the override was given.
  */
 export type OldFirmwareRule = 'refuse' | 'overridable' | 'accept';
+
+/** What the authentication slot holds, read before setup replaces it. */
+export type AuthenticationKey =
+  | { readonly kind: 'empty' }
+  /** A secp256k1 key: a Bitcoin key, uncompressed (65 bytes). */
+  | { readonly kind: 'bitcoin'; readonly publicKey: Buffer }
+  /** Any other key, such as an RSA or Ed25519 key kept for SSH or GPG. */
+  | { readonly kind: 'other' };

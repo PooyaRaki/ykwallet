@@ -41,8 +41,9 @@ jobs:
           # Builds the bundle twice and fails if any byte differs, then checks that it starts and resolves its imports.
           - name: build
             command: >-
-              yarn build && sha256sum dist/* > "$RUNNER_TEMP/dist.sha256" && yarn build &&
-              sha256sum -c "$RUNNER_TEMP/dist.sha256" && node dist/ykwallet.js --version && node dist/ykwallet.js --help
+              yarn build && find dist -type f -exec sha256sum {} + > "$RUNNER_TEMP/dist.sha256" && yarn build &&
+              sha256sum -c "$RUNNER_TEMP/dist.sha256" && node dist/bin/ykwallet.js --version &&
+              node dist/bin/ykwallet.js --help
 
     steps:
       # Every job refuses network access to any host not listed: a dependency that calls home fails the build.
@@ -79,7 +80,7 @@ jobs:
       # The test job's lcov report. A pull request from a fork has no secrets, and uploads without a token.
       - name: Upload coverage reports to Codecov
         if: matrix.name == 'test'
-        uses: codecov/codecov-action@0fb7174895f61a3b6b78fc075e0cd60383518dac # v5.5.5
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
           slug: PooyaRaki/ykwallet
@@ -244,6 +245,6 @@ jobs:
         with:
           fail-on-severity: low
           fail-on-scopes: runtime, development, unknown
-          allow-licenses: MIT, ISC, 0BSD, BSD-2-Clause, BSD-3-Clause, Apache-2.0, MPL-2.0
+          allow-licenses: MIT, ISC, 0BSD, BSD-2-Clause, BSD-3-Clause, Apache-2.0, MPL-2.0, BlueOak-1.0.0
           comment-summary-in-pr: never
           show-openssf-scorecard: true

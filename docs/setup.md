@@ -1,8 +1,22 @@
 # Setting up a YubiKey
 
-`ykwallet setup` puts a secp256k1 key in the OpenPGP signature slot of a YubiKey (a new one, or one restored from its
-seed phrase), turns on the card settings
-`ykwallet safe sign` needs, and prints the key's Ethereum address.
+`ykwallet setup` puts two secp256k1 keys on a YubiKey's OpenPGP card (new ones, or ones restored from their seed
+phrase), turns on the card settings the signing commands need, and prints both addresses:
+
+- the **Ethereum** key, `m/44'/60'/0'/0/0`, in the OpenPGP **signature** slot, for `ykwallet address` and `ykwallet safe`;
+- the **Bitcoin** key, BIP-84 `m/84'/0'/0'/0/0`, in the OpenPGP **authentication** slot, for `ykwallet btc`
+  ([Bitcoin](btc.md)).
+
+With a seed phrase, one phrase restores both, in ykwallet or in any standard wallet. Generated on the YubiKey, each
+slot makes its own key and neither can be backed up. A card set up before ykwallet had Bitcoin has an empty
+authentication slot: run setup again with your phrase (option 3) to add the Bitcoin key; the Ethereum address stays
+the same.
+
+> [!IMPORTANT]
+> Setup uses only the OpenPGP application. It **replaces the OpenPGP authentication key**, so an SSH or GPG
+> authentication key kept there is lost (setup names it and asks you to type `overwrite` first), and the wipe it offers for a blocked admin PIN resets the whole OpenPGP
+> application (every OpenPGP key, for SSH, GPG or anything else). The PIV application (smart-card login on macOS or
+> Windows, for example) is never touched.
 
 > [!WARNING]
 > Unlike `ykwallet safe sign`, `ykwallet setup` **writes to the card**. Read [Seed-backed keys](../SECURITY.md#seed-backed-keys)
@@ -13,11 +27,11 @@ Run it with no arguments, in an interactive terminal, on a clean, offline machin
 
 ## Where the key is created
 
-| Option                  | Backup                                                                      | Trade-off                                                    |
-| ----------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| **1. On this computer** | A 24-word seed phrase on paper. It restores the key if the YubiKey is lost. | Anyone who gets the words can sign without the YubiKey.      |
-| **2. On the YubiKey**   | None. The key never leaves the card.                                        | Lose the YubiKey and the other Safe owners must replace you. |
-| **3. Restore**          | The 24 words and passphrase you already have, from an earlier option 1.     | The same as option 1: the words and passphrase can sign.     |
+| Option                  | Backup                                                                      | Trade-off                                                     |
+| ----------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| **1. On this computer** | A 24-word seed phrase on paper. It restores the key if the YubiKey is lost. | Anyone who gets the words can sign without the YubiKey.       |
+| **2. On the YubiKey**   | None. The keys never leave the card.                                        | Lose the YubiKey and its funds and Safe ownership go with it. |
+| **3. Restore**          | The 24 words and passphrase you already have, from an earlier option 1.     | The same as option 1: the words and passphrase can sign.      |
 
 Option 3 is for getting the same Safe owner back on a card, for example after a blocked PIN wiped the YubiKey, or on a
 new YubiKey after the old one was lost. It prints the same address as before only if the words and the passphrase are
@@ -36,12 +50,15 @@ step 6 changes only the card's counter: each wrong PIN uses up one of its tries.
    the factory values. `Wipe the card now? (y/N)`: only `y` wipes; `n`, Enter or any other key stops with nothing
    changed. A wipe also turns PIN hashing (KDF) off; the next setup run turns it back on. After a wipe setup stops:
    run it again to set up the blank card.
-3. **Confirm an overwrite.** If the slot holds a key, setup shows its address and warns that the key is destroyed for
-   good, so any Safe with that owner loses this signer. Type `overwrite` to go on; anything else aborts.
+3. **Confirm an overwrite.** If either slot holds a key, setup names each and warns that they are destroyed for good:
+   the Ethereum address (any Safe with that owner loses this signer), the Bitcoin address (its bitcoin is lost unless
+   you keep that key's seed phrase), or another key in the authentication slot, such as an SSH key. Type `overwrite`
+   to go on; anything else aborts.
 4. **Choose where the key comes from:** `1`, `2` or `3` from the table above. There is no default.
-5. **Choose the card settings.** It asks `y/N` for a PIN valid for one signature, unless it is already on. Two
-   settings are not asked: setup always turns on PIN hashing (KDF), and always sets touch `fixed` for every signature
-   (it cannot be turned off without deleting the key).
+5. **See the card settings.** Nothing is asked: setup always turns on PIN hashing (KDF), always makes the PIN valid
+   for one signature only, so every signature asks for the PIN, and always sets touch `fixed` on both keys, so every
+   signature needs a touch (it cannot be turned off without deleting the key). A setting the card already has is
+   listed as already on.
 6. **Enter the PINs.** Type the admin PIN. The card checks it at once: a wrong PIN is asked again, with the tries the
    card reports. The count is kept by the card, so closing setup does not give you new tries; only a correct PIN
    restores them. Before the last try a red box warns that a wrong PIN wipes the card, and the prompt follows with no
@@ -58,33 +75,36 @@ step 6 changes only the card's counter: each wrong PIN uses up one of its tries.
    - Option 1: write the 24 words on paper, in order, then type `done`. Never type them into a computer (except into
      `ykwallet setup` option 3, to restore the key) or photograph them. The screen and scrollback are then cleared.
    - Option 2: answer `y` to `Generate the key on the YubiKey? It cannot be backed up.`; anything else aborts.
-   - Option 3: type the 24 words in order, one per prompt (`Word 3 of 24:`). Nothing you type is shown. A word that is
-     not in the BIP-39 English list (it must match exactly, in lower case) is asked again, up to 3 attempts. Once all
-     24 are in, setup checks the phrase: if its checksum is wrong, setup stops before writing anything. Then type the
-     passphrase you used when the key was made, twice. A different passphrase gives a different address, without an
-     error.
-9. **Write the card.** Setup imports or generates the key, trying again by itself if that fails (up to 3 attempts),
-   then reads the public key back and checks it. If every import attempt fails, no key was written: with option 1,
-   destroy the paper; with option 3, keep it, since it is still your backup. If every generation attempt fails, the card may hold no key or a new one: run setup again before using it.
-10. **Get the address.** ✅ Options 1 and 2: add the printed address as an owner of your Safe. Option 3: check that it
-    is the owner address your Safe already has; if it is not, a word or the passphrase differs, so do not use the
-    card.
+   - Option 3: type the 24 words in order, one per prompt (`Word 3 of 24:`). Each letter you type shows as `*`, and
+     backspace removes the last one. A word that is not in the BIP-39 English list (it must match exactly, in lower
+     case) is asked again, up to 3 attempts. Once all 24 are in, setup checks the phrase: if its checksum is wrong,
+     setup stops before writing anything. Then type the passphrase you used when the key was made, twice; nothing
+     you type there is shown. A different passphrase gives a different address, without an error.
+9. **Write the card.** Setup imports or generates the Ethereum key, then the Bitcoin key, trying again by itself if a
+   write fails (up to 3 attempts), then reads both public keys back and checks them. If every import attempt fails before the Ethereum key is in, no key was
+   written: with option 1, destroy the paper; with option 3, keep it, since it is still your backup. If the Ethereum
+   key went in but the Bitcoin key did not, keep the paper either way and run setup again with option 3. If every generation attempt fails, the card may hold no key or a new one: run setup again before using it.
+10. **Get the addresses.** ✅ Setup prints the Ethereum address, then the Bitcoin address. Options 1 and 2: add the
+    Ethereum address as an owner of your Safe. Option 3: check that they are the addresses you already have; if they
+    are not, a word or the passphrase differs, so do not use the card.
 
 With option 1 or 3, keep the paper (and the passphrase, apart from it) safe: anyone who has both can sign as this owner
 without the YubiKey. If you declined a setting `ykwallet safe sign` requires, setup says so, and `ykwallet safe sign` refuses the card
 until you turn it on.
 
-Only the address goes to stdout, so `ykwallet setup > address.txt` works. Exit codes are the same as for
+In a terminal, each address is shown once, in its box. When stdout is redirected, only the two addresses go to it,
+Ethereum then Bitcoin, one per line, so `ykwallet setup > addresses.txt` works. Exit codes are the same as for
 [`ykwallet safe sign`](sign.md#exit-codes).
 
 ## When something goes wrong
 
 - **Setup stops with an error:** look it up in the [setup FAQ](setup-faq.md).
-- **A step after the key write fails** (the fingerprint, the generation time, the touch policy or the PIN setting), or
-  a chosen setting reads back off: the key is on the card. Setup prints the address, what `ykwallet safe sign` still refuses,
+- **A step after the key write fails** (a fingerprint, a generation time, a touch policy or the PIN setting), or
+  a chosen setting reads back off: the keys are on the card. Setup prints the addresses, what the signing commands still refuse,
   and one `Error:` line naming the step, then exits `1`. After a failed fingerprint or generation time, the touch and
   PIN-once writes were not attempted.
-  - Touch or PIN setting off: `ykwallet safe sign` refuses the card until you fix it with `gpg` or `ykman`.
+  - Touch or PIN setting off: the signing commands refuse the card until you fix it with `gpg` or `ykman`
+    (`ykman openpgp keys set-touch sig fixed`, or `aut` for the Bitcoin key).
   - Fingerprint failed: `ykwallet safe sign` still works, but `gpg` and `ykman` show the slot as empty (or with the old
     fingerprint of a replaced key). Running setup again makes a new key and a new address with options 1 and 2, and
     puts back the same key and address with option 3.

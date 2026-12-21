@@ -2,10 +2,11 @@ import { faker } from '@faker-js/faker';
 import { randomBytes } from 'node:crypto';
 import { hexBytes } from '#src/testing/hex-bytes.ts';
 import { expect, describe, test as it } from 'vitest';
+import { LOCALES } from '#src/shared/i18n/i18n.constants.ts';
 import { fakeBytes, fakeSerial } from '#src/testing/faker.ts';
 import { CONFIG_MESSAGES } from '#src/core/config/config.messages.ts';
-import type { EncryptedConfigFile } from '#src/core/config/config.types.ts';
 import { openConfig, sealConfig, configDigest } from '#src/core/config/config-envelope.ts';
+import type { ConfigEnvelope, EncryptedConfigFile } from '#src/core/config/config.types.ts';
 
 /**
  * Random plaintext, as the JSON of a configuration would be.
@@ -14,6 +15,15 @@ import { openConfig, sealConfig, configDigest } from '#src/core/config/config-en
  */
 function fakePlaintext(): Buffer {
   return Buffer.from(faker.lorem.paragraph(), 'utf8');
+}
+
+/**
+ * The readable part of an envelope: a random card and language.
+ *
+ * @returns {Pick<ConfigEnvelope, 'card' | 'language'>} The fields.
+ */
+function fakeReadable(): Pick<ConfigEnvelope, 'card' | 'language'> {
+  return { card: fakeSerial(), language: faker.helpers.arrayElement(LOCALES) };
 }
 
 /**
@@ -34,34 +44,34 @@ describe('sealConfig and openConfig', () => {
   it('round-trips the plaintext', () => {
     const plain = fakePlaintext();
     const key = fakeBytes(32);
-    expect(openConfig(sealConfig(plain, key, fakeSerial(), randomBytes), key)).toStrictEqual(plain);
+    expect(openConfig(sealConfig(plain, key, fakeReadable(), randomBytes), key)).toStrictEqual(plain);
   });
 
-  it('records the version and the card serial in the clear', () => {
-    const card = fakeSerial();
-    const sealed = sealConfig(fakePlaintext(), fakeBytes(32), card, randomBytes);
+  it('records the version, the card serial and the language in the clear', () => {
+    const readable = fakeReadable();
+    const sealed = sealConfig(fakePlaintext(), fakeBytes(32), readable, randomBytes);
     expect(sealed.encrypted.version).toBe(1);
-    expect(sealed.encrypted.card).toBe(card);
+    expect(sealed.encrypted).toMatchObject(readable);
   });
 
   it('leaves no plaintext in the file', () => {
     const plain = fakePlaintext();
-    const text = JSON.stringify(sealConfig(plain, fakeBytes(32), fakeSerial(), randomBytes));
+    const text = JSON.stringify(sealConfig(plain, fakeBytes(32), fakeReadable(), randomBytes));
     expect(text).not.toContain(plain.toString('utf8').slice(0, 12));
   });
 
   it('uses a new IV on every seal', () => {
     const plain = fakePlaintext();
     const key = fakeBytes(32);
-    const card = fakeSerial();
-    expect(sealConfig(plain, key, card, randomBytes).encrypted.iv).not.toBe(
-      sealConfig(plain, key, card, randomBytes).encrypted.iv,
+    const readable = fakeReadable();
+    expect(sealConfig(plain, key, readable, randomBytes).encrypted.iv).not.toBe(
+      sealConfig(plain, key, readable, randomBytes).encrypted.iv,
     );
   });
 
   it.each(['data', 'iv', 'tag'] as const)('refuses a file whose %s changed', (field) => {
     const key = fakeBytes(32);
-    const sealed = sealConfig(fakePlaintext(), key, fakeSerial(), randomBytes);
+    const sealed = sealConfig(fakePlaintext(), key, fakeReadable(), randomBytes);
     const tampered: EncryptedConfigFile = {
       encrypted: { ...sealed.encrypted, [field]: flipBit(sealed.encrypted[field]) },
     };
@@ -70,13 +80,23 @@ describe('sealConfig and openConfig', () => {
 
   it('refuses a file whose card serial changed', () => {
     const key = fakeBytes(32);
-    const sealed = sealConfig(fakePlaintext(), key, fakeSerial(), randomBytes);
+    const sealed = sealConfig(fakePlaintext(), key, fakeReadable(), randomBytes);
     const tampered: EncryptedConfigFile = { encrypted: { ...sealed.encrypted, card: fakeSerial() } };
     expect(() => openConfig(tampered, key)).toThrow(CONFIG_MESSAGES.configTampered);
   });
 
+  it('refuses a file whose language changed or was added', () => {
+    const key = fakeBytes(32);
+    const [language, other] = faker.helpers.shuffle(LOCALES);
+    for (const sealedWith of [language, undefined]) {
+      const sealed = sealConfig(fakePlaintext(), key, { card: fakeSerial(), language: sealedWith }, randomBytes);
+      const tampered: EncryptedConfigFile = { encrypted: { ...sealed.encrypted, language: other } };
+      expect(() => openConfig(tampered, key)).toThrow(CONFIG_MESSAGES.configTampered);
+    }
+  });
+
   it('refuses another key', () => {
-    const sealed = sealConfig(fakePlaintext(), fakeBytes(32), fakeSerial(), randomBytes);
+    const sealed = sealConfig(fakePlaintext(), fakeBytes(32), fakeReadable(), randomBytes);
     expect(() => openConfig(sealed, fakeBytes(32))).toThrow(CONFIG_MESSAGES.configTampered);
   });
 });

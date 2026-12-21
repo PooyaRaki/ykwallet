@@ -8,6 +8,7 @@ describe('localeSchema', () => {
     expect(localeSchema.parse(fakeLocaleName('en'))).toBe('en');
     expect(localeSchema.parse(fakeLocaleName('EN'))).toBe('en');
     expect(localeSchema.parse('en')).toBe('en');
+    expect(localeSchema.parse(fakeLocaleName('de'))).toBe('de');
   });
 
   it('gives the default locale for a language without text', () => {

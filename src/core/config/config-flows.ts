@@ -34,10 +34,11 @@ function ioOf<Context>(deps: ConfigDependencies<Context>, path: string): Encrypt
  *
  * @param {ConfigSettings} settings - Plain or protected settings.
  *
- * @returns {ConfigSettings} The mode and the services, nothing else.
+ * @returns {ConfigSettings} The language, the mode, the services and the Bitcoin section, nothing else.
  */
 function settingsOf(settings: ConfigSettings): ConfigSettings {
-  return { mode: settings.mode, txServices: settings.txServices, queueService: settings.queueService };
+  const { language, mode, txServices, queueService, bitcoin } = settings;
+  return { language, mode, txServices, queueService, bitcoin };
 }
 
 /**
@@ -266,6 +267,21 @@ export async function configurationState<Context>(deps: ConfigDependencies<Conte
     return content.kind === 'encrypted' ? { kind: 'encrypted', card: content.file.encrypted.card } : { kind: 'plain' };
   } catch {
     return { kind: 'plain' };
+  }
+}
+
+/**
+ * Checks a card chosen to sign: with an encrypted configuration, only the card that holds its key may sign.
+ *
+ * @param {ConfigDependencies<Context>} deps - The sources.
+ * @param {string} serial - The card chosen to sign.
+ *
+ * @throws {Error} `CONFIG_MESSAGES.signerNotConfigCard` if another card holds the key.
+ */
+export async function requireConfigCard<Context>(deps: ConfigDependencies<Context>, serial: string): Promise<void> {
+  const state = await configurationState(deps);
+  if (state.kind === 'encrypted' && state.card !== serial) {
+    throw new Error(CONFIG_MESSAGES.signerNotConfigCard(state.card));
   }
 }
 

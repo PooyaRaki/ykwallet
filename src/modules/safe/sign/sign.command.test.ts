@@ -8,6 +8,7 @@ import { FakeReader } from '#src/testing/fake-reader.ts';
 import { FakeSignals } from '#src/testing/fake-signals.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import { derivePinVerifier } from '#src/core/openpgp/kdf.ts';
+import { CARD_MESSAGES } from '#src/core/card/card.messages.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
 import { transactionJson } from '#src/testing/safe-tx-fixture.ts';
 import { SIGN_MESSAGES } from '#src/modules/safe/sign/sign.messages.ts';
@@ -15,11 +16,11 @@ import { runSignCommand } from '#src/modules/safe/sign/sign.command.ts';
 import { YUBIKEY_MESSAGES } from '#src/core/yubikey/yubikey.messages.ts';
 import { createYubiKeyModule } from '#src/core/yubikey/yubikey.module.ts';
 import { fakeConfig, fakeConfigModule } from '#src/testing/fake-config.ts';
-import { timing, CODE_POINT as CP } from '#src/testing/testing.constants.ts';
 import type { Run, FakeCard, SafeTxFixture } from '#src/testing/testing.types.ts';
 import { errorLine, maskedPrompt, visiblePrompt } from '#src/testing/screen-text.ts';
 import { runSign, signerOf, areAllResetAndReleased } from '#src/testing/sign-run.ts';
 import { parseSigningRequest } from '#src/modules/safe/sign/safe/safe-transaction.ts';
+import { timing, CODE_POINT as CP, DISCOVERY_HEADERS } from '#src/testing/testing.constants.ts';
 import {
   fakePin,
   fakeBytes,
@@ -92,8 +93,7 @@ describe('runSignCommand', () => {
     expect(run.exitCode).toBe(0);
     expect(await signerOfHash(run.stdout)).toBe(card.address);
     expect(card.verifiedPins).toStrictEqual([derivePinVerifier(Buffer.from(pin), card.kdf)]);
-    const discovery = ['00A40400', '00CA004F', '00F10000', '00CA00D6', '00CA00C4', '00CA00F9', '00CA006E', '00478100'];
-    expect(card.headers).toStrictEqual([...discovery, ...discovery, '00200081', '002A9E9A']);
+    expect(card.headers).toStrictEqual([...DISCOVERY_HEADERS, ...DISCOVERY_HEADERS, '00200081', '002A9E9A']);
   });
 
   it('asks to use the key, shows the transaction, asks for "sign" before the PIN, and never shows the PIN', async () => {
@@ -172,16 +172,27 @@ describe('runSignCommand refusals', () => {
 });
 
 describe('runSignCommand failures', () => {
-  it('reports a wrong PIN on one line with exit code 1', async () => {
-    const card = fakeCard({ verifyResponse: '63 C2' });
+  it('signs in the same run after a wrong PIN, without choosing the key or confirming again', async () => {
+    const card = fakeCard({ wrongPins: 1 });
+    const { exitCode, stderr } = await runSign(
+      [txJson, '--signer', card.address],
+      [[new FakeReader(readerName, { card })]],
+      ['sign\r', `${fakePin()}\r`, `${pin}\r`],
+    );
+    expect(exitCode).toBe(0);
+    expect(stderr).toContain(YUBIKEY_MESSAGES.wrongPin);
+  });
+
+  it('reports a blocked PIN on one line with exit code 1 after three wrong PINs', async () => {
+    const card = fakeCard({ wrongPins: 3 });
     const reader = new FakeReader(readerName, { card });
     const { exitCode, stderr, contexts } = await runSign(
       [txJson, '--signer', card.address],
       [[reader]],
-      ['sign\r', `${pin}\r`],
+      ['sign\r', `${pin}\r`, `${pin}\r`, 'yes\r', `${pin}\r`],
     );
     expect(exitCode).toBe(1);
-    expect(stderr).toEndWith('Error: PIN failed (SW=63C2: wrong PIN, 2 tries left)\n');
+    expect(stderr).toEndWith(`Error: ${CARD_MESSAGES.pinBlocked}\n`);
     expect(areAllResetAndReleased([reader], contexts)).toBe(true);
   });
 

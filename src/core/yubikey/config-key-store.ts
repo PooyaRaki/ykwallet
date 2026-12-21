@@ -1,8 +1,9 @@
 import { readCardInfo } from '#src/core/card/card-info.ts';
 import type { Transmit } from '#src/core/apdu/apdu.types.ts';
-import { readUserPin } from '#src/core/yubikey/pin-signing.ts';
 import { readTextLine } from '#src/core/terminal/tty-input.ts';
+import { createPinEntry } from '#src/core/yubikey/pin-signing.ts';
 import { isAnsweredYes } from '#src/core/terminal/yes-no-prompt.ts';
+import { verifyTypedPin } from '#src/core/card/pin-verification.ts';
 import { verifyUserPin } from '#src/core/openpgp/openpgp-commands.ts';
 import { CONFIG_KEY_COMMANDS } from '#src/core/apdu/apdu.constants.ts';
 import { withRawTerminal } from '#src/core/terminal/command-runner.ts';
@@ -120,21 +121,17 @@ async function findCard(
 }
 
 /**
- * Asks for the user PIN and has the card verify it in mode 82, zeroing the PIN right after.
+ * Asks for the user PIN and has the card verify it in mode 82, zeroing the PIN right after. A wrong PIN is asked again
+ * while tries are left.
  *
  * @param {Transmit} transmit - The open session.
  * @param {PromptIo} io - The terminal for the PIN.
  *
- * @throws {Error} If the PIN is blocked, refused (with the tries left) or the entry is aborted.
+ * @throws {Error} If the PIN is blocked or the entry is aborted.
  */
 async function unlock(transmit: Transmit, io: PromptIo): Promise<void> {
   const info = await readCardInfo(transmit);
-  const pin = await readUserPin(info.pinTriesLeft, io);
-  try {
-    await verifyUserPin(transmit, pin, info.kdf);
-  } finally {
-    pin.fill(0);
-  }
+  await verifyTypedPin(transmit, createPinEntry(info, io), (pin) => verifyUserPin(transmit, pin, info.kdf));
 }
 
 /**

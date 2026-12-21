@@ -34,23 +34,25 @@ function problemAfterKey(result: SetupResult): string | undefined {
 }
 
 /**
- * Prints the address in a box on stderr and bare on stdout.
+ * Prints one address in a box on stderr, and bare on stdout when stdout is redirected: in a terminal both would show,
+ * the same address twice.
  *
- * @param {string} address - The address of the key in the signature slot.
+ * @param {string} title - The title of the box.
+ * @param {string} address - The address.
  * @param {CommandIo} deps - Provides stdout and stderr.
  */
-function showAddress(address: string, deps: CommandIo): void {
+function showAddress(title: string, address: string, deps: CommandIo): void {
   const paint = painterFor(deps.stderr);
   const lines = ['', `  ${paint(address, 'value')}  `, ''];
-  deps.stderr.write(
-    `\n${drawBox(lines, { title: emojiTitle(EMOJI.party, SETUP_MESSAGES.addressTitle), role: 'success' }, paint)}`,
-  );
-  deps.stdout.write(`${address}\n`);
+  deps.stderr.write(`\n${drawBox(lines, { title: emojiTitle(EMOJI.party, title), role: 'success' }, paint)}`);
+  if (deps.stdout.isTTY !== true) {
+    deps.stdout.write(`${address}\n`);
+  }
 }
 
 /**
- * Prints the address in a box on stderr and bare on stdout, then on stderr the Safe owner note (only when nothing went wrong) and the policy items
- * the card still misses.
+ * Prints the Ethereum address, then the Bitcoin address, as {@link showAddress} does, then on stderr the Safe owner
+ * note (only when nothing went wrong) and the policy items the card still misses.
  *
  * @param {SetupResult} result - How the run ended.
  * @param {CommandIo} deps - Provides stdout and stderr.
@@ -58,7 +60,8 @@ function showAddress(address: string, deps: CommandIo): void {
  * @throws {Error} Naming the failed step or the setting that reads back off, if there is one.
  */
 function reportResult(result: SetupResult, deps: CommandIo): void {
-  showAddress(result.address, deps);
+  showAddress(SETUP_MESSAGES.addressTitle, result.address, deps);
+  showAddress(SETUP_MESSAGES.bitcoinAddressTitle, result.bitcoinAddress, deps);
   const problem = problemAfterKey(result);
   if (problem === undefined) {
     writeLine(deps.stderr, `${EMOJI.safe} ${SETUP_MESSAGES.safeOwnerNote[result.origin]}`, 'success');
@@ -84,9 +87,10 @@ export function parseSetupArguments(args: readonly string[]): void {
 
 /**
  * The `ykwallet setup` command: refuses any argument and a redirected stderr, runs {@link setUpYubiKey} with the
- * terminal in raw mode, then prints the address to stdout, and on stderr the Safe owner note and any `ykwallet safe sign`
- * policy item still off. If a write after the key step failed, or a chosen setting reads back off, an `Error:` line
- * names it instead of the note, and the exit code is 1. Prompts, progress and errors go to stderr.
+ * terminal in raw mode, then prints the Ethereum and the Bitcoin address in boxes on stderr (and to stdout, one per
+ * line, when it is redirected), the Safe owner note and any `ykwallet safe sign` policy item still off. If a write
+ * after the key step failed, or a chosen setting reads back off, an `Error:` line names it instead of the note, and the
+ * exit code is 1. Prompts, progress and errors go to stderr.
  *
  * @param {readonly string[]} args - The arguments after `setup`.
  * @param {SetupModuleDependencies} deps - The streams, signals, the YubiKey module, the random source and the clock.

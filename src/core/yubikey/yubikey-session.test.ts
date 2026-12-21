@@ -2,13 +2,19 @@ import { fakeCard } from '#src/testing/fake-card.ts';
 import { hexBytes } from '#src/testing/hex-bytes.ts';
 import { FakeReader } from '#src/testing/fake-reader.ts';
 import { FakeContext } from '#src/testing/fake-context.ts';
+import type { FakeCard } from '#src/testing/testing.types.ts';
 import { SIGN_COMMANDS } from '#src/core/apdu/apdu.constants.ts';
+import { p2wpkhAddress } from '#src/core/crypto/bitcoin-address.ts';
 import { vi, expect, describe, type Mock, test as it } from 'vitest';
-import { withKeySession } from '#src/core/yubikey/yubikey-session.ts';
+import { fakeScalar, fakeBitcoinNetwork } from '#src/testing/faker.ts';
+import type { BitcoinYubiKey } from '#src/core/yubikey/yubikey.types.ts';
 import type { SessionGuard } from '#src/core/terminal/terminal.types.ts';
+import { BITCOIN_SIGN_COMMANDS } from '#src/core/apdu/apdu.constants.ts';
+import { YUBIKEY_MESSAGES } from '#src/core/yubikey/yubikey.messages.ts';
 import { select, remainingListeners } from '#src/testing/pcsc-test-helpers.ts';
 import { fakeSerial, fakeVersion, fakeReaderNames } from '#src/testing/faker.ts';
 import type { SessionWork, SelectableYubiKey } from '#src/core/yubikey/yubikey.types.ts';
+import { withKeySession, withVerifiedBitcoinKeySession } from '#src/core/yubikey/yubikey-session.ts';
 
 const timing = { timeoutMs: 60, settleMs: 10 } as const;
 /** Two YubiKey reader names; readerA sorts before readerB. */
@@ -125,5 +131,80 @@ describe('withKeySession failures', () => {
     context.attach(new FakeReader(readerA, { card: fakeCard() }));
     await expect(session).rejects.toThrow(`The YubiKey in reader "${readerB}" is no longer connected`);
     expect(context.closeCount).toBe(1);
+  });
+});
+
+/**
+ * The Bitcoin key discovery would list for a card.
+ *
+ * @param {FakeCard} card - The card discovery read.
+ * @param {string} readerName - Its reader.
+ *
+ * @returns {BitcoinYubiKey} The listed key.
+ */
+function listedBitcoinKey(card: FakeCard, readerName: string): BitcoinYubiKey {
+  return {
+    available: true,
+    readerName,
+    serial: card.serial,
+    firmwareVersion: { major: 5, minor: 7, patch: 2 },
+    address: p2wpkhAddress(card.bitcoinPublicKey, fakeBitcoinNetwork()),
+    publicKey: card.bitcoinPublicKey,
+  };
+}
+
+/**
+ * Opens a verified Bitcoin session to `listed` over a reader holding `inReader`, recording whether the work ran.
+ *
+ * @param {BitcoinYubiKey} listed - The key discovery listed.
+ * @param {FakeCard} inReader - The card actually in the reader when the session opens.
+ *
+ * @returns {Promise<{ session: Promise<string>; ran: () => boolean }>} The session and whether its work ran.
+ */
+function startBitcoinSession(
+  listed: BitcoinYubiKey,
+  inReader: FakeCard,
+): { session: Promise<string>; ran: () => boolean } {
+  const context = new FakeContext();
+  let didRun = false;
+  const deps = { createPcscContext: (): FakeContext => context, timing };
+  const session = withVerifiedBitcoinKeySession(
+    deps,
+    listed,
+    { allowlist: BITCOIN_SIGN_COMMANDS, guard: () => (): void => undefined },
+    (_transmit, identity) => {
+      didRun = true;
+      return Promise.resolve(identity.info.serial);
+    },
+  );
+  context.attach(new FakeReader(listed.readerName, { card: inReader }));
+  return { session, ran: (): boolean => didRun };
+}
+
+describe('withVerifiedBitcoinKeySession', () => {
+  it('runs the work when the card is the listed one', async () => {
+    const card = fakeCard();
+    const { session, ran } = startBitcoinSession(listedBitcoinKey(card, readerA), card);
+
+    expect(await session).toBe(card.serial);
+    expect(ran()).toBe(true);
+  });
+
+  it('refuses a bitcoin session when the auth key changed', async () => {
+    const listed = fakeCard();
+    const swapped = fakeCard({ serial: listed.serial });
+    const { session, ran } = startBitcoinSession(listedBitcoinKey(listed, readerA), swapped);
+
+    await expect(session).rejects.toThrow(YUBIKEY_MESSAGES.keyChanged(readerA));
+    expect(ran()).toBe(false);
+  });
+
+  it('refuses a bitcoin session when the serial changed', async () => {
+    const listed = fakeCard();
+    const swapped = fakeCard({ authPrivateKey: fakeScalar() });
+    const { session, ran } = startBitcoinSession(listedBitcoinKey(listed, readerA), swapped);
+
+    await expect(session).rejects.toThrow(YUBIKEY_MESSAGES.keyChanged(readerA));
+    expect(ran()).toBe(false);
   });
 });

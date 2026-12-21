@@ -6,7 +6,7 @@ import { runSign, signerOf } from '#src/testing/sign-run.ts';
 import { fakeEncryptedConfig } from '#src/testing/fake-config.ts';
 import { transactionJson } from '#src/testing/safe-tx-fixture.ts';
 import type { Run, FakeCard } from '#src/testing/testing.types.ts';
-import { SIGN_MESSAGES } from '#src/modules/safe/sign/sign.messages.ts';
+import { CONFIG_MESSAGES } from '#src/core/config/config.messages.ts';
 import { YUBIKEY_MESSAGES } from '#src/core/yubikey/yubikey.messages.ts';
 import { parseSigningRequest } from '#src/modules/safe/sign/safe/safe-transaction.ts';
 import { fakePin, fakeSerial, fakeReaderName, fakeSafeTxFixture } from '#src/testing/faker.ts';
@@ -53,7 +53,7 @@ describe('runSignCommand with an encrypted configuration', () => {
       configSources: config.sources,
     });
     expect(run.exitCode).toBe(1);
-    expect(run.stderr).toEndWith(errorLine(SIGN_MESSAGES.signerNotConfigCard(holder.serial)));
+    expect(run.stderr).toEndWith(errorLine(CONFIG_MESSAGES.signerNotConfigCard(holder.serial)));
     expect(signer.headers).not.toContain('00200081');
   });
 });

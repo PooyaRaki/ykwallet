@@ -3,12 +3,14 @@ import { hexBytes } from '#src/testing/hex-bytes.ts';
 import { expect, describe, test as it } from 'vitest';
 import { answering } from '#src/testing/fake-transmits.ts';
 import type { Transmit } from '#src/core/apdu/apdu.types.ts';
+import { resultOrError } from '#src/testing/result-or-error.ts';
 import { fakeBytes, fakeSerial, fakeVersion } from '#src/testing/faker.ts';
 import { readCardInfo, readFirmwareVersion } from '#src/core/card/card-info.ts';
 
 const aid = '00 CA 00 4F 00';
 const version = '00 F1 00 00 00';
 const uif = '00 CA 00 D6 00';
+const authUif = '00 CA 00 D8 00';
 const pwStatus = '00 CA 00 C4 00';
 const kdfDo = '00 CA 00 F9 00';
 const serial = fakeSerial();
@@ -19,6 +21,7 @@ const yubiKey: ReadonlyMap<string, string> = new Map([
   [aid, `D2 76 00 01 24 01 03 04 00 06 ${serial} 00 00 90 00`],
   [version, '05 07 02 90 00'],
   [uif, '02 20 90 00'],
+  [authUif, '01 20 90 00'],
   [pwStatus, '00 7F 7F 7F 03 00 03 90 00'],
   [kdfDo, `81 01 03 82 01 08 83 04 00 78 00 00 84 08 ${salt.toString('hex')} 90 00`],
 ]);
@@ -58,6 +61,7 @@ describe('readCardInfo', () => {
       serial,
       firmwareVersion: { major: 5, minor: 7, patch: 2 },
       signatureTouchPolicy: 'fixed',
+      authenticationTouchPolicy: 'on',
       pinValidForMultipleSignatures: false,
       pinTriesLeft: 3,
       adminPinTriesLeft: 3,
@@ -69,7 +73,7 @@ describe('readCardInfo', () => {
         pw3Salt: undefined,
       },
     });
-    expect(sent).toStrictEqual([aid, version, uif, pwStatus, kdfDo]);
+    expect(sent).toStrictEqual([aid, version, uif, authUif, pwStatus, kdfDo]);
   });
 
   it('throws "not a YubiKey" when GET VERSION is rejected', async () => {
@@ -85,6 +89,11 @@ describe('readCardInfo', () => {
   it('uses touch policy unknown when the UIF read is rejected', async () => {
     const { transmit } = fakeCard([[uif, '6A 88']]);
     expect((await readCardInfo(transmit)).signatureTouchPolicy).toBe('unknown');
+  });
+
+  it('uses authentication touch policy unknown when its UIF read is rejected', async () => {
+    const { transmit } = fakeCard([[authUif, '6A 88']]);
+    expect((await readCardInfo(transmit)).authenticationTouchPolicy).toBe('unknown');
   });
 });
 
@@ -131,14 +140,14 @@ describe('readCardInfo KDF-DO handling', () => {
       [version, '05 01 02 90 00'],
       [kdfDo, sw],
     ]);
-    const error = await readCardInfo(transmit).catch((error_: unknown) => error_);
+    const error = await resultOrError(readCardInfo(transmit));
     expect(asError(error).message).toContain('Reading the KDF settings failed');
     expect(asError(error).message).toContain(named);
   });
 });
 
 describe('readCardInfo errors and flags', () => {
-  it.each([uif, kdfDo])('propagates transport failures of %s', async (apdu) => {
+  it.each([uif, authUif, kdfDo])('propagates transport failures of %s', async (apdu) => {
     const { transmit } = fakeCard([[apdu, '90']]);
     await expect(readCardInfo(transmit)).rejects.toThrow('Invalid card response');
   });

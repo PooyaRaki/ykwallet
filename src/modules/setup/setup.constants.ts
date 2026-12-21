@@ -29,9 +29,6 @@ export const MAX_KEY_WRITE_ATTEMPTS = 3;
 /** Tries each PIN has on a card fresh from a reset. */
 export const FACTORY_PIN_TRIES = 3;
 
-/** How many times a refused PIN or passphrase entry may be typed in all before setup stops. */
-export const MAX_ENTRY_ATTEMPTS = 3;
-
 /** Longest passphrase in bytes. */
 export const PASSPHRASE_MAX_LENGTH = 256;
 

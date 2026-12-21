@@ -4,11 +4,11 @@ import { CLI_MESSAGES } from '#src/cli/cli.messages.ts';
 import { errorLine } from '#src/testing/screen-text.ts';
 import { FakeOutput } from '#src/testing/fake-output.ts';
 import { refuseWrongMode } from '#src/cli/mode-guard.ts';
-import { fakeWord, fakeSerial, fakeCommandRoute } from '#src/testing/faker.ts';
 import type { CommandRoute } from '#src/core/router/router.types.ts';
 import { CONFIG_MESSAGES } from '#src/core/config/config.messages.ts';
-import { fakeConfig, fakeConfigModule, fakeEncryptedConfig } from '#src/testing/fake-config.ts';
+import { fakeWord, fakeSerial, fakeCommandRoute } from '#src/testing/faker.ts';
 import type { ConnectivityMode } from '#src/shared/connectivity/connectivity.types.ts';
+import { fakeConfig, fakeConfigModule, fakeEncryptedConfig } from '#src/testing/fake-config.ts';
 
 /**
  * Runs the mode guard over a command.

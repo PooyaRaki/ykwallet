@@ -177,6 +177,7 @@
     {
       "includes": [
         "src/core/crypto/bip32.test.ts",
+        "src/core/crypto/bitcoin-address.test.ts",
         "src/core/crypto/seed.test.ts",
         "src/core/openpgp/fingerprint.test.ts",
         "src/core/openpgp/openpgp-admin-commands.test.ts",
@@ -189,7 +190,8 @@
         "src/modules/setup/setup-confirm.test.ts",
         "src/modules/setup/setup.command.reset.test.ts",
         "src/modules/setup/setup.constants.ts",
-        "src/testing/testing.constants.ts"
+        "src/testing/testing.constants.ts",
+        "src/translations.test.ts"
       ],
       "linter": {
         "rules": {
@@ -205,6 +207,30 @@
         "rules": {
           "nursery": {
             "noProcessExit": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "src/core/crypto/crypto.constants.ts",
+        "src/modules/safe/api/api.constants.ts",
+        "src/modules/safe/tx/tx.constants.ts"
+      ],
+      "linter": {
+        "rules": {
+          "nursery": {
+            "useRegexIgnoreCase": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/core/terminal/signal-guard.ts"],
+      "linter": {
+        "rules": {
+          "nursery": {
+            "useAwaitInsteadOfThen": "off"
           }
         }
       }

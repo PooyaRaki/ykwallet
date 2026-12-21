@@ -1,5 +1,5 @@
 import { sha256, sha512 } from '@noble/hashes/sha2.js';
-import type { TouchPolicy, KdfParameters } from '#src/core/openpgp/openpgp.types.ts';
+import type { KeySlot, KeySlotTags, TouchPolicy, KdfParameters } from '#src/core/openpgp/openpgp.types.ts';
 
 /** OpenPGP card application identifier. */
 export const OPENPGP_AID = Buffer.from('D27600012401', 'hex');
@@ -20,6 +20,7 @@ export const OPENPGP_INS = {
   RESET_RETRY_COUNTER: 0x2c,
   TERMINATE_DF: 0xe6,
   ACTIVATE_FILE: 0x44,
+  INTERNAL_AUTHENTICATE: 0x88,
 } as const;
 
 /** P1/P2 parameters for the OpenPGP commands this tool sends. */
@@ -30,6 +31,7 @@ export const OPENPGP_PARAMS = {
   VERIFY_PW1_SIGN: [0x00, 0x81],
   VERIFY_PW1_OTHER: [0x00, 0x82],
   CONFIG_KEY_DO: [0x01, 0x03],
+  INTERNAL_AUTHENTICATE: [0x00, 0x00],
   COMPUTE_DIGITAL_SIGNATURE: [0x9e, 0x9a],
   VERIFY_PW3: [0x00, 0x83],
   PUT_DATA_KEY_IMPORT: [0x3f, 0xff],
@@ -46,9 +48,6 @@ export const GET_DATA_P1 = 0x00;
 
 /** P1 of PUT DATA for a simple data object (P2 carries the tag). */
 export const PUT_DATA_P1 = 0x00;
-
-/** Control reference template for the signature key slot. */
-export const SIGNATURE_KEY_CRT = Buffer.from([0xb6, 0x00]);
 
 /** BER-TLV tags in the OpenPGP public key response. */
 export const PUBLIC_KEY_TAG = {
@@ -88,12 +87,14 @@ export const SECP256K1_ATTRIBUTES = Buffer.from('132B8104000A', 'hex');
 /** Size in bytes of a secp256k1 private key. */
 export const SECP256K1_KEY_BYTES = 32;
 
+/** Start of the extended header list of a key import (card spec 3.4 §4.4.3.12): the `4D` tag and its length. */
+export const KEY_IMPORT_HEADER_START = Buffer.from([0x4d, 0x2a]);
+
 /**
- * Extended header list that precedes the private key in PUT DATA (card spec 3.4 §4.4.3.12): `4D` template for the
- * signature slot (`B6 00`), `7F48` private key template with one 32-byte entry (`92 20`), then `5F48 20`, the tag and
- * length of the key bytes.
+ * End of the extended header list of a key import, after the slot's CRT: `7F48` private key template with one 32-byte
+ * entry (`92 20`), then `5F48 20`, the tag and length of the key bytes.
  */
-export const KEY_IMPORT_HEADER = Buffer.from([0x4d, 0x2a, 0xb6, 0x00, 0x7f, 0x48, 0x02, 0x92, 0x20, 0x5f, 0x48, 0x20]);
+export const KEY_IMPORT_HEADER_END = Buffer.from([0x7f, 0x48, 0x02, 0x92, 0x20, 0x5f, 0x48, 0x20]);
 
 /** Version byte of an OpenPGP v4 public key packet. */
 export const PGP_V4_VERSION = 0x04;
@@ -138,7 +139,35 @@ export const DATA_OBJECT_TAG = {
   SIGNATURE_FINGERPRINT: 0xc7,
   /** Generation time of the signature key. */
   SIGNATURE_GENERATION_TIME: 0xce,
+  /** User interaction flag (touch policy) of the authentication key. */
+  UIF_AUTHENTICATION: 0xd8,
+  /** Algorithm attributes of the authentication key. */
+  AUTHENTICATION_ATTRIBUTES: 0xc3,
+  /** Fingerprint of the authentication key. */
+  AUTHENTICATION_FINGERPRINT: 0xc9,
+  /** Generation time of the authentication key. */
+  AUTHENTICATION_GENERATION_TIME: 0xd0,
 } as const;
+
+/** The key slots ykwallet uses: the signature slot holds the Ethereum key, the authentication slot the Bitcoin key. */
+export const KEY_SLOT: Readonly<Record<KeySlot, KeySlotTags>> = {
+  signature: {
+    crt: Buffer.from([0xb6, 0x00]),
+    attributes: DATA_OBJECT_TAG.SIGNATURE_ATTRIBUTES,
+    fingerprint: DATA_OBJECT_TAG.SIGNATURE_FINGERPRINT,
+    generationTime: DATA_OBJECT_TAG.SIGNATURE_GENERATION_TIME,
+    uif: DATA_OBJECT_TAG.UIF_SIGNATURE,
+    fingerprintOffset: 0,
+  },
+  authentication: {
+    crt: Buffer.from([0xa4, 0x00]),
+    attributes: DATA_OBJECT_TAG.AUTHENTICATION_ATTRIBUTES,
+    fingerprint: DATA_OBJECT_TAG.AUTHENTICATION_FINGERPRINT,
+    generationTime: DATA_OBJECT_TAG.AUTHENTICATION_GENERATION_TIME,
+    uif: DATA_OBJECT_TAG.UIF_AUTHENTICATION,
+    fingerprintOffset: 40,
+  },
+};
 
 /** Length in bytes of the full OpenPGP card AID. */
 export const AID_LENGTH = 16;

@@ -20,7 +20,7 @@ and `yarn address` are short for `yarn ykwallet safe sign`, `yarn ykwallet setup
 
 | Command          | What it does                                                                                                                                                                            |
 | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `yarn test`      | Unit tests with Vitest. No hardware needed.                                                                                                                                             |
+| `yarn test`      | Unit tests with Vitest. No hardware needed; zsh and bash are.                                                                                                                           |
 | `yarn run check` | A deduplicated lockfile, the Yarn constraints, Biome (every rule, nursery included; warnings are errors), strict `tsc`, and the tests with coverage (thresholds in `vitest.config.ts`). |
 | `yarn run fix`   | Applies Biome's safe fixes.                                                                                                                                                             |
 | `yarn run audit` | Fails on a known vulnerability of any severity in a dependency.                                                                                                                         |
@@ -30,9 +30,11 @@ and `yarn address` are short for `yarn ykwallet safe sign`, `yarn ykwallet setup
   holds its settings.
 - **The published package.** Node does not strip types inside `node_modules`, so the package ships JavaScript.
   `yarn build` ([vite.build.config.ts](../vite.build.config.ts)) bundles `src/main.ts` and the PC/SC worker into
-  `dist/`, unminified, with source maps, and every dependency left as an import. The build is reproducible: two builds
-  give the same bytes. `yarn pack` builds first.
-- **Entry point.** [src/main.ts](../src/main.ts) only reads the real process (streams, signals, `package.json`, the
+  `dist/`, unminified, with source maps, and every dependency left as an import. It also writes
+  the `ykwallet` command, `dist/bin/ykwallet.js`, which only loads the bundle, and the zsh and bash completion scripts,
+  under `dist/share/`. bash-completion finds its script through that `bin` folder, so keep the two side by side. The build is reproducible: two builds give the same bytes. `yarn pack` builds first.
+- **Entry point.** [src/main.ts](../src/main.ts) reads the language setting first, then only
+  reads the real process (streams, signals, `package.json`, the
   Node.js version, randomness, the clock, the environment, the file system and `fetch`) and hands it to
   `createAppModule` ([app.module.ts](../src/app.module.ts)), which builds the PC/SC, config and YubiKey modules, gives
   each command module what it needs, and returns the router of the CLI module
@@ -105,4 +107,5 @@ every real version, `0.1.0` included, comes from the workflow with provenance an
 3. Push a tag named after the version: `git tag v<version> && git push origin v<version>`.
 4. Approve the `publish` job in the workflow run.
 5. Once it is out, follow [verify.md](verify.md) against the published version, all four ways, and check on npmjs.com
-   that the README's links lead to the repository.
+   that the README's links lead to the repository. From the second release on, run section 10 of the hardware
+   checklist too.

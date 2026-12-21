@@ -60,6 +60,10 @@ export const SETUP_WRITE_HEADER = {
   PUT_GENERATION_TIME: '00DA00CE',
   PUT_UIF: '00DA00D6',
   PUT_PW_STATUS: '00DA00C4',
+  PUT_AUTH_ATTRIBUTES: '00DA00C3',
+  PUT_AUTH_FINGERPRINT: '00DA00C9',
+  PUT_AUTH_GENERATION_TIME: '00DA00D0',
+  PUT_AUTH_UIF: '00DA00D8',
 } as const;
 
 /** A numbered line of the seed grid, e.g. `1. legal`. */
@@ -103,6 +107,7 @@ export const LAYER_RANK: ReadonlyMap<string, number> = new Map([
   ['core/apdu', 1],
   ['core/crypto', 1],
   ['core/pcsc', 1],
+  ['core/npm', 1],
   ['core/terminal', 1],
   ['core/config', 1],
   ['core/router', 1],
@@ -111,32 +116,44 @@ export const LAYER_RANK: ReadonlyMap<string, number> = new Map([
   ['core/yubikey', 4],
   ['modules/safe/tx', 5],
   ['modules/safe/api', 6],
+  ['modules/btc/tx', 5],
+  ['modules/btc/api', 6],
+  ['modules/btc/address', 7],
+  ['modules/btc/balance', 7],
+  ['modules/btc/send', 7],
   ['modules/setup', 7],
   ['modules/address', 7],
   ['modules/mode', 7],
   ['modules/config', 7],
   ['modules/help', 7],
   ['modules/version', 7],
+  ['modules/update', 7],
+  ['modules/completion', 7],
   ['modules/safe/fetch', 7],
   ['modules/safe/sign', 7],
   ['modules/safe/push', 7],
   ['modules/safe', 8],
+  ['modules/btc', 8],
   ['cli', 9],
   ['app', 10],
-  ['testing', 11],
+  ['completion', 11],
+  ['testing', 12],
 ]);
 
 /**
  * The folders whose subfolders are layers of their own (`core/yubikey`, `modules/setup`, `modules/safe/sign`). A file
  * directly inside a group folder below `src/` belongs to that folder's own layer (`modules/safe/safe.module.ts`).
  */
-export const GROUP_FOLDERS: ReadonlySet<string> = new Set(['core', 'modules', 'modules/safe']);
+export const GROUP_FOLDERS: ReadonlySet<string> = new Set(['core', 'modules', 'modules/safe', 'modules/btc']);
+
+/** The folder that holds a module's text, one file per language: part of the module, never a layer of its own. */
+export const LOCALES_FOLDER = 'locales';
 
 /**
  * The group folders that are modules of their own: from outside, only the public face of their own files may be
  * imported, never a file of one of their subfolders (`modules/safe/tx/` is reached only from inside `modules/safe/`).
  */
-export const PRIVATE_GROUPS: ReadonlySet<string> = new Set(['modules/safe']);
+export const PRIVATE_GROUPS: ReadonlySet<string> = new Set(['modules/safe', 'modules/btc']);
 
 /**
  * The libraries: layers of stateless functions that take their dependencies as parameters, so any higher layer may
@@ -151,6 +168,8 @@ export const OPEN_LAYERS: ReadonlySet<string> = new Set([
   'core/router',
   'modules/safe/api',
   'modules/safe/tx',
+  'modules/btc/api',
+  'modules/btc/tx',
   'core/openpgp',
   'core/card',
   'testing',
@@ -164,6 +183,9 @@ export const PUBLIC_FILE_PATTERN = /\.(?:module|route|types|constants|schemas|me
 
 /** The path after `#src/` in an import of a project module (the match itself, without the quotes). */
 export const SOURCE_IMPORT_PATTERN = /(?<=from '#src\/)[^']+(?=')/gu;
+
+/** {@link SOURCE_IMPORT_PATTERN}, for the static imports that load the module: not `import type`, nor `import()`. */
+export const LOADED_IMPORT_PATTERN = /(?<=^import (?!type )[^;]*from '#src\/)[^']+(?=')/gmu;
 
 /** Test ABI for building calldata independently of the code under test. */
 export const testAbi = parseAbi([
@@ -190,3 +212,16 @@ export const SYMBOL_ADDRESSES: ReadonlyMap<string, bigint> = new Map([
 
 /** The NUL that ends a C string. */
 export const TRAILING_NUL = /\0$/u;
+
+/** APDU headers a key discovery sends to one card, in order: SELECT, the card info, the fingerprints, the public key. */
+export const DISCOVERY_HEADERS: readonly string[] = [
+  '00A40400',
+  '00CA004F',
+  '00F10000',
+  '00CA00D6',
+  '00CA00D8',
+  '00CA00C4',
+  '00CA00F9',
+  '00CA006E',
+  '00478100',
+];

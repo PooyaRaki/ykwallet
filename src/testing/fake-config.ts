@@ -1,11 +1,12 @@
 import { join } from 'node:path';
 import { faker } from '@faker-js/faker';
 import { randomBytes } from 'node:crypto';
+import type { RunFakes } from '#src/testing/run-fakes.types.ts';
 import { createConfigModule } from '#src/core/config/config.module.ts';
 import type { PromptContext } from '#src/core/terminal/terminal.types.ts';
 import { FakeConfigKeyStore } from '#src/testing/fake-config-key-store.ts';
-import type { ConfigFiles, ConfigModule, ConfigSources } from '#src/core/config/config.types.ts';
 import type { FakeConfig, FakeConfigOptions, FakeEncryptedConfig } from '#src/testing/fake-services.types.ts';
+import type { ConfigFiles, ConfigModule, ConfigSources, ConfigKeyStore } from '#src/core/config/config.types.ts';
 
 /**
  * An error as `node:fs` rejects with for a missing file.
@@ -19,14 +20,14 @@ function fileNotFound(path: string): Error {
 }
 
 /**
- * A file system in memory, holding at most the configuration file.
+ * A file system in memory.
  *
  * @param {Map<string, string>} contents - The files, by path; written files land here.
- * @param {{ renames: number }} failures - How many coming renames fail; each failure counts it down.
+ * @param {{ renames: number }} [failures] - How many coming renames fail; each failure counts it down.
  *
  * @returns {ConfigFiles} Reads and writes the files; folders always exist.
  */
-function fakeConfigFiles(contents: Map<string, string>, failures: { renames: number }): ConfigFiles {
+export function fakeConfigFiles(contents: Map<string, string>, failures = { renames: 0 }): ConfigFiles {
   return {
     readText: (path: string): Promise<string> => {
       const text = contents.get(path);
@@ -94,6 +95,21 @@ export function fakeConfig(options: FakeConfigOptions = {}): FakeConfig {
  */
 export function fakeConfigModule(sources: ConfigSources): ConfigModule<PromptContext> {
   return createConfigModule(sources, new FakeConfigKeyStore<PromptContext>(), randomBytes);
+}
+
+/**
+ * The configuration module of one faked command run: over the run's own sources read through the cards, as the app
+ * does, or else over a plain configuration.
+ *
+ * @param {RunFakes} fakes - The run's configuration, or its sources.
+ * @param {ConfigKeyStore<PromptContext>} store - The key store over the run's cards.
+ *
+ * @returns {ConfigModule<PromptContext>} The module.
+ */
+export function runConfigModule(fakes: RunFakes, store: ConfigKeyStore<PromptContext>): ConfigModule<PromptContext> {
+  return fakes.configSources === undefined
+    ? fakeConfigModule(fakeConfig(fakes.config).sources)
+    : createConfigModule(fakes.configSources, store, randomBytes);
 }
 
 /**

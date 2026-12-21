@@ -113,11 +113,14 @@ describe('the config key store, without the card it needs', () => {
 });
 
 describe('the config key store, once the card is found', () => {
-  it('reports the tries left after a wrong PIN, without asking again', async () => {
-    const card = fakeCard({ verifyResponse: '63 C2' });
-    const { settled } = await openWith([card], card.serial, [`${fakePin()}\r`], (slot) => slot.read());
-    expect(() => settledValue(settled)).toThrow('2 tries left');
-    expect(card.headers.filter((header) => header === VERIFY_82)).toHaveLength(1);
+  it('asks again after a wrong PIN, as signing does', async () => {
+    const record = fakeConfigKeyRecord();
+    const card = fakeCard({ configKeyDo: record, wrongPins: 1 });
+    const typed = [`${fakePin()}\r`, `${fakePin()}\r`];
+    const { settled, screen } = await openWith([card], card.serial, typed, (slot) => slot.read());
+    expect(settledValue(settled)).toStrictEqual(record);
+    expect(screen).toContain(YUBIKEY_MESSAGES.wrongPin);
+    expect(card.headers.filter((header) => header === VERIFY_82)).toHaveLength(2);
   });
 
   it('lets the person pick the card when no serial is given', async () => {

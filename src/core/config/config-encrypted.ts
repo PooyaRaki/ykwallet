@@ -1,10 +1,11 @@
 import { dirname } from 'node:path';
 import { parseWith } from '#src/shared/validation/validation.ts';
 import { CONFIG_MESSAGES } from '#src/core/config/config.messages.ts';
+import { readOptionalText } from '#src/shared/files/read-optional-text.ts';
 import { encryptedConfigFileSchema } from '#src/core/config/config.schemas.ts';
+import { configText, parseConfigJson } from '#src/core/config/config-loader.ts';
 import { openConfig, sealConfig, configDigest } from '#src/core/config/config-envelope.ts';
 import { CONFIG_KEY_BYTES, CONFIG_TEMP_SUFFIX } from '#src/core/config/config.constants.ts';
-import { configText, readConfigText, parseConfigJson } from '#src/core/config/config-loader.ts';
 import { decodeConfigKeyRecord, encodeConfigKeyRecord } from '#src/core/config/config-key-record.ts';
 import type {
   ConfigKeySlot,
@@ -43,7 +44,7 @@ async function latestText(io: EncryptedConfigIo, text: string, digest: Buffer): 
     return text;
   }
   const tmp = `${io.path}${CONFIG_TEMP_SUFFIX}`;
-  const pending = await readConfigText(io.files, tmp);
+  const pending = await readOptionalText(io.files.readText, tmp);
   if (pending === undefined) {
     throw new Error(CONFIG_MESSAGES.configNotLatest);
   }
@@ -122,7 +123,12 @@ export async function sealProtected(
   const key = io.random(CONFIG_KEY_BYTES);
   const json = Buffer.from(JSON.stringify(settings), 'utf8');
   try {
-    await writeSealed(io, slot, configText(sealConfig(json, key, slot.serial, io.random)), key);
+    await writeSealed(
+      io,
+      slot,
+      configText(sealConfig(json, key, { card: slot.serial, language: settings.language }, io.random)),
+      key,
+    );
     return json;
   } catch (error) {
     json.fill(0);

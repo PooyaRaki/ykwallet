@@ -2,7 +2,7 @@ import { writeLine } from '#src/core/terminal/painter.ts';
 import { readCardInfo } from '#src/core/card/card-info.ts';
 import type { Transmit } from '#src/core/apdu/apdu.types.ts';
 import { isPinRefusal } from '#src/core/apdu/apdu-response.ts';
-import { retryEntry } from '#src/modules/setup/entry-retry.ts';
+import { retryEntry } from '#src/core/terminal/entry-retry.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
 import { readMaskedInput } from '#src/core/terminal/tty-input.ts';
 import type { PromptIo } from '#src/core/terminal/terminal.types.ts';

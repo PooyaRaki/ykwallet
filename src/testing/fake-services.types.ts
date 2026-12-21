@@ -1,5 +1,5 @@
-import type { ConfigSources } from '#src/core/config/config.types.ts';
 import type { HttpRequestInit } from '#src/shared/http/http.types.ts';
+import type { ConfigFile, ConfigSources } from '#src/core/config/config.types.ts';
 
 /** What the fake HTTP answers one request with: a status and a body, or a failure to connect. */
 export type FakeHttpAnswer =
@@ -11,7 +11,9 @@ export type FakeHttpAnswer =
       /** Thrown once the body has arrived, as a connection that drops would. */
       readonly bodyError?: Error;
     }
-  | { readonly error: Error };
+  | { readonly error: Error }
+  /** Answers from the request itself, as a server that echoes what it was sent would. */
+  | { readonly respond: (init: HttpRequestInit) => { readonly status: number; readonly body: string } };
 
 /** One request the fake HTTP received. */
 export interface RecordedRequest {
@@ -26,6 +28,12 @@ export interface FakeConfigOptions {
   /** The process environment (default empty). */
   readonly environment?: Readonly<Record<string, string | undefined>>;
 }
+
+/** A configuration with every setting filled in, online. */
+export type FakeConfigSettings = Omit<ConfigFile, 'encryptionPrompt' | 'mode' | 'queueService'> & {
+  readonly mode: 'online';
+  readonly queueService: string;
+};
 
 /** Fake configuration sources, and where the configuration file is. */
 export interface FakeConfig {

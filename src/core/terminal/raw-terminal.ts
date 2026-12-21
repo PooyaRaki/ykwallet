@@ -116,8 +116,8 @@ export class RawTerminal {
   private async settleTypeAhead(shouldKeep: boolean): Promise<void> {
     if (!shouldKeep) {
       this.dropPending();
-      await new Promise((wake) => {
-        setTimeout(wake, this.options.drainMs ?? TYPE_AHEAD_DRAIN_MS);
+      await new Promise((resolve) => {
+        setTimeout(resolve, this.options.drainMs ?? TYPE_AHEAD_DRAIN_MS);
       });
     }
     if (this.isClosed()) {

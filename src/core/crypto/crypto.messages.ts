@@ -1,24 +1,6 @@
+import { DE } from '#src/core/crypto/locales/de.ts';
+import { EN } from '#src/core/crypto/locales/en.ts';
 import { localize } from '#src/shared/i18n/localize.ts';
-import { SCALAR_BYTES } from '#src/core/crypto/crypto.constants.ts';
-
-/** The English text of the crypto helpers: the reference every other locale follows. */
-const EN = {
-  /** Message of every refused mnemonic; it never names a word. */
-  invalidMnemonic: 'The mnemonic is not a valid English BIP-39 mnemonic.',
-  /** Refusal for a passphrase with a byte outside printable ASCII. */
-  passphraseNotAscii:
-    'The passphrase must be printable ASCII (letters, digits, symbols and spaces) so every wallet derives the same key',
-  /** Shown when a BIP-32 step lands on an invalid key, which happens with a probability below 2^-127. */
-  invalidDerivedKey: 'The derived key is not a valid secp256k1 key; run setup again',
-  /** A hash that is not 32 bytes of hex. */
-  hashFormat: `must be a 0x-prefixed ${SCALAR_BYTES}-byte hex string`,
-  /** A signature with a scalar out of range. */
-  scalarRange: 'r and s must be in [1, n-1]',
-  /** A raw signature of the wrong length; the length follows. */
-  signatureLength: (length: number): string => `Unexpected signature length ${length}`,
-  /** A signature that recovers to another address. */
-  wrongSigner: 'Signature does not recover to the YubiKey address',
-};
 
 /** The text of the crypto helpers, in the locale of the environment. */
-export const CRYPTO_MESSAGES: typeof EN = localize<typeof EN>({ en: EN });
+export const CRYPTO_MESSAGES = localize({ en: EN, de: DE });

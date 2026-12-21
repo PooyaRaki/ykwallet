@@ -2,13 +2,15 @@ import { hexBytes } from '#src/testing/hex-bytes.ts';
 import { expect, describe, test as it } from 'vitest';
 import { answering } from '#src/testing/fake-transmits.ts';
 import { fakePin, fakeBytes } from '#src/testing/faker.ts';
+import { resultOrError } from '#src/testing/result-or-error.ts';
 import type { KdfParameters } from '#src/core/openpgp/openpgp.types.ts';
 import {
   getData,
+  readPublicKey,
   selectOpenPgp,
   verifyUserPin,
   verifySigningPin,
-  readSignaturePublicKey,
+  internalAuthenticate,
   computeDigitalSignature,
 } from '#src/core/openpgp/openpgp-commands.ts';
 
@@ -34,16 +36,22 @@ describe('selectOpenPgp', () => {
   });
 });
 
-describe('readSignaturePublicKey', () => {
+describe('readPublicKey', () => {
   it('reads and validates the signature key point', async () => {
     const { transmit, copies } = answering(`7F 49 43 86 41 ${point} 90 00`);
-    expect(await readSignaturePublicKey(transmit)).toStrictEqual(hexBytes(point));
+    expect(await readPublicKey(transmit, 'signature')).toStrictEqual(hexBytes(point));
     expect(copies[0]).toStrictEqual(hexBytes('00 47 81 00 02 B6 00 00'));
+  });
+
+  it('reads the authentication key with CRT A4 00', async () => {
+    const { transmit, copies } = answering(`7F 49 43 86 41 ${point} 90 00`);
+    expect(await readPublicKey(transmit, 'authentication')).toStrictEqual(hexBytes(point));
+    expect(copies[0]).toStrictEqual(hexBytes('00 47 81 00 02 A4 00 00'));
   });
 
   it('rejects a point that is not on secp256k1', async () => {
     const { transmit } = answering(`86 41 04 ${'00'.repeat(64)} 90 00`);
-    await expect(readSignaturePublicKey(transmit)).rejects.toThrow('not on secp256k1');
+    await expect(readPublicKey(transmit, 'signature')).rejects.toThrow('not on secp256k1');
   });
 });
 
@@ -89,22 +97,8 @@ describe('verifySigningPin', () => {
 
   it('never puts the PIN in the error message', async () => {
     const { transmit } = answering('63 C0');
-    const error = await verifySigningPin(transmit, pin, { kind: 'none' }).catch((error_: unknown) => error_);
+    const error = await resultOrError(verifySigningPin(transmit, pin, { kind: 'none' }));
     expect(String(error)).not.toContain(pin.toString('utf8'));
-  });
-});
-
-describe('verifyUserPin', () => {
-  it('sends VERIFY PW1 in mode 82 and zeroes the APDU afterwards', async () => {
-    const { transmit, live, copies } = answering('90 00');
-    await verifyUserPin(transmit, pin, { kind: 'none' });
-    expect(copies[0]).toStrictEqual(Buffer.concat([hexBytes('00 20 00 82'), Buffer.from([pin.length]), pin]));
-    expect(live[0]?.every((byte) => byte === 0)).toBe(true);
-  });
-
-  it('reports the tries left when the PIN is wrong', async () => {
-    const { transmit } = answering('63 C1');
-    await expect(verifyUserPin(transmit, pin, { kind: 'none' })).rejects.toThrow('1 tries left');
   });
 });
 
@@ -121,5 +115,47 @@ describe('computeDigitalSignature', () => {
   it('rejects a digest that is not 32 bytes', async () => {
     const { transmit } = answering(`${signature} 90 00`);
     await expect(computeDigitalSignature(transmit, Buffer.alloc(31))).rejects.toThrow('Invalid digest');
+  });
+});
+
+describe('verifyUserPin', () => {
+  it('verifies PW1 in mode 82 and zeroes the APDU', async () => {
+    const { transmit, live, copies } = answering('90 00');
+    await verifyUserPin(transmit, pin, { kind: 'none' });
+    expect(copies[0]).toStrictEqual(Buffer.concat([hexBytes('00 20 00 82'), Buffer.from([pin.length]), pin]));
+    expect(live[0]?.every((byte) => byte === 0)).toBe(true);
+  });
+
+  it('reports the tries left when the PIN is wrong', async () => {
+    const { transmit } = answering('63 C1');
+    await expect(verifyUserPin(transmit, pin, { kind: 'none' })).rejects.toThrow('1 tries left');
+  });
+
+  it('checks the PIN length before transmitting', async () => {
+    const { transmit, live } = answering('90 00');
+    await expect(verifyUserPin(transmit, Buffer.from(fakePin().slice(0, 5)), s2k)).rejects.toThrow('Invalid PIN');
+    expect(live).toHaveLength(0);
+  });
+});
+
+describe('internalAuthenticate', () => {
+  const signature = fakeBytes(64).toString('hex');
+
+  it('sends INTERNAL AUTHENTICATE with the digest and returns r‖s', async () => {
+    const { transmit, copies } = answering(`${signature} 90 00`);
+    const digest = fakeBytes(32);
+    expect(await internalAuthenticate(transmit, digest)).toStrictEqual(hexBytes(signature));
+    expect(copies[0]).toStrictEqual(Buffer.concat([hexBytes('00 88 00 00 20'), digest, hexBytes('00')]));
+  });
+
+  it('refuses a digest that is not 32 bytes', async () => {
+    const { transmit, copies } = answering(`${signature} 90 00`);
+    await expect(internalAuthenticate(transmit, fakeBytes(31))).rejects.toThrow('Invalid digest');
+    expect(copies).toHaveLength(0);
+  });
+
+  it('refuses a signature that is not 64 bytes', async () => {
+    const { transmit } = answering(`${fakeBytes(63).toString('hex')} 90 00`);
+    await expect(internalAuthenticate(transmit, fakeBytes(32))).rejects.toThrow();
   });
 });

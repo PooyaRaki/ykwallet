@@ -3,15 +3,22 @@ import { faker } from '@faker-js/faker';
 import { randomBytes } from 'node:crypto';
 import { expect, describe, test as it } from 'vitest';
 import { fakeConfig } from '#src/testing/fake-config.ts';
+import { LOCALES } from '#src/shared/i18n/i18n.constants.ts';
 import { CONFIG_MESSAGES } from '#src/core/config/config.messages.ts';
 import { createConfigModule } from '#src/core/config/config.module.ts';
 import { FakeConfigKeyStore } from '#src/testing/fake-config-key-store.ts';
-import { fakeApiKey, fakeChainId, fakeServiceUrl } from '#src/testing/faker.ts';
+import { DEFAULT_ESPLORA, DEFAULT_CONFIG_FILE } from '#src/core/config/config.constants.ts';
 import type { AppConfig, ConfigFile, ConfigSources } from '#src/core/config/config.types.ts';
+import { fakeApiKey, fakeChainId, fakeServiceUrl, fakeUnsupportedLanguage } from '#src/testing/faker.ts';
 
 /** How the configuration refuses a key of `txServices` that is no chain id. */
 const INVALID_CHAIN_KEY = /^Invalid configuration: .*txServices/su;
 
+/** How the configuration refuses an unknown key inside `bitcoin`. */
+const INVALID_BITCOIN_KEY = /^Invalid configuration: .*bitcoin/su;
+
+/** How the configuration refuses an unknown key inside `bitcoin.esplora`. */
+const INVALID_ESPLORA_KEY = /^Invalid configuration: .*esplora/su;
 /**
  * Loads the configuration as a run would, with a card that is never asked for (the file is plain).
  *
@@ -44,9 +51,11 @@ describe('loadConfig', () => {
     const config = { txServices: { [chainId]: `${txService}/` }, queueService: `${queueService}//` };
     const { sources, configPath } = fakeConfig({ config, environment: { YKWALLET_API_KEY: apiKey } });
     expect(await loadConfig(sources)).toStrictEqual({
+      language: undefined,
       mode: 'offline',
       txServices: { [chainId]: txService },
       queueService,
+      bitcoin: { network: 'mainnet', esplora: DEFAULT_ESPLORA },
       encryptionPrompt: undefined,
       apiKey,
       path: configPath,
@@ -56,10 +65,7 @@ describe('loadConfig', () => {
   it('accepts an empty configuration, offline and without an API key', async () => {
     const { sources, configPath } = fakeConfig({ config: {} });
     expect(await loadConfig(sources)).toStrictEqual({
-      mode: 'offline',
-      txServices: {},
-      queueService: undefined,
-      encryptionPrompt: undefined,
+      ...DEFAULT_CONFIG_FILE,
       apiKey: undefined,
       path: configPath,
     });
@@ -96,6 +102,20 @@ describe('loadConfig', () => {
   });
 });
 
+describe('loadConfig language', () => {
+  it.each(LOCALES)('reads the language %s, and keeps it when something else changes', async (language) => {
+    const { sources } = fakeConfig({ config: { language } });
+    expect((await loadConfig(sources)).language).toBe(language);
+    await updateConfig(sources, (file) => ({ ...file, mode: 'online' }));
+    expect((await loadConfig(sources)).language).toBe(language);
+  });
+
+  it.each([fakeUnsupportedLanguage(), '', true])('refuses the language %j', async (language) => {
+    const { sources } = fakeConfig({ config: { language } });
+    await expect(loadConfig(sources)).rejects.toThrow(CONFIG_MESSAGES.languageFormat(LOCALES.join(', ')));
+  });
+});
+
 describe('loadConfig refusals', () => {
   it('refuses an API key in the file, whatever its value, and points to YKWALLET_API_KEY', async () => {
     const apiKey = faker.helpers.arrayElement([fakeApiKey(), '', null, faker.number.int()]);
@@ -124,9 +144,11 @@ describe('loadConfig file', () => {
   it('is offline without services when there is no file', async () => {
     const { sources, configPath } = fakeConfig();
     expect(await loadConfig(sources)).toStrictEqual({
+      language: undefined,
       mode: 'offline',
       txServices: {},
       queueService: undefined,
+      bitcoin: { network: 'mainnet', esplora: DEFAULT_ESPLORA },
       encryptionPrompt: undefined,
       apiKey: undefined,
       path: configPath,
@@ -179,15 +201,18 @@ describe('updateConfig', () => {
     const { sources, configPath, text } = fakeConfig();
     const queueService = fakeServiceUrl();
     const config = await updateConfig(sources, (file) => ({ ...file, mode: 'online', queueService }));
+    const bitcoin = { network: 'mainnet', esplora: DEFAULT_ESPLORA };
     expect(config).toStrictEqual({
+      language: undefined,
       mode: 'online',
       txServices: {},
       queueService,
+      bitcoin,
       encryptionPrompt: undefined,
       apiKey: undefined,
       path: configPath,
     });
-    expect(text()).toBe(`${JSON.stringify({ mode: 'online', txServices: {}, queueService }, null, 2)}\n`);
+    expect(text()).toBe(`${JSON.stringify({ mode: 'online', txServices: {}, queueService, bitcoin }, null, 2)}\n`);
   });
 
   it('keeps what the change leaves alone', async () => {
@@ -212,5 +237,50 @@ describe('updateConfig', () => {
   it('refuses to change a file that is already invalid', async () => {
     const { sources } = fakeConfig({ config: { apiKey: fakeApiKey() } });
     await expect(updateConfig(sources, (file) => file)).rejects.toThrow(CONFIG_MESSAGES.apiKeyInFile);
+  });
+});
+
+describe('loadConfig bitcoin', () => {
+  it('defaults bitcoin to mainnet and mempool.space', async () => {
+    const { sources } = fakeConfig({ config: {} });
+    expect((await loadConfig(sources)).bitcoin).toStrictEqual({
+      network: 'mainnet',
+      esplora: { mainnet: 'https://mempool.space/api', signet: 'https://mempool.space/signet/api' },
+    });
+  });
+
+  it('fills the esplora defaults when only the network is given', async () => {
+    const { sources } = fakeConfig({ config: { bitcoin: { network: 'signet' } } });
+    expect((await loadConfig(sources)).bitcoin).toStrictEqual({ network: 'signet', esplora: DEFAULT_ESPLORA });
+  });
+
+  it('reads a signet network and a custom esplora URL', async () => {
+    const signet = fakeServiceUrl();
+    const { sources } = fakeConfig({ config: { bitcoin: { network: 'signet', esplora: { signet: `${signet}/` } } } });
+    expect((await loadConfig(sources)).bitcoin).toStrictEqual({
+      network: 'signet',
+      esplora: { mainnet: DEFAULT_ESPLORA.mainnet, signet },
+    });
+  });
+
+  it.each(['testnet', 'Mainnet', ''])('refuses the bitcoin network %j', async (network) => {
+    const { sources } = fakeConfig({ config: { bitcoin: { network } } });
+    await expect(loadConfig(sources)).rejects.toThrow(CONFIG_MESSAGES.bitcoinNetworkFormat);
+  });
+
+  it('refuses an unknown key inside bitcoin', async () => {
+    const { sources } = fakeConfig({ config: { bitcoin: { [faker.lorem.word()]: faker.lorem.word() } } });
+    await expect(loadConfig(sources)).rejects.toThrow(INVALID_BITCOIN_KEY);
+  });
+
+  it('refuses an unknown network inside esplora', async () => {
+    const { sources } = fakeConfig({ config: { bitcoin: { esplora: { testnet: fakeServiceUrl() } } } });
+    await expect(loadConfig(sources)).rejects.toThrow(INVALID_ESPLORA_KEY);
+  });
+
+  it('refuses an http esplora URL that is not loopback', async () => {
+    const url = `http://${faker.internet.domainName()}/api`;
+    const { sources } = fakeConfig({ config: { bitcoin: { esplora: { mainnet: url } } } });
+    await expect(loadConfig(sources)).rejects.toThrow(CONFIG_MESSAGES.serviceUrl);
   });
 });

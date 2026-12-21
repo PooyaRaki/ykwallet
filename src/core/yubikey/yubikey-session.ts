@@ -1,20 +1,38 @@
 import { isAddressEqual } from 'viem';
 import type { Transmit } from '#src/core/apdu/apdu.types.ts';
-import type { KeyIdentity } from '#src/core/card/card.types.ts';
-import { readKeyIdentity } from '#src/core/card/card-identity.ts';
 import { waitForReaders } from '#src/core/yubikey/reader-wait.ts';
 import { createTransmit } from '#src/core/yubikey/card-channel.ts';
 import { YUBIKEY_MESSAGES } from '#src/core/yubikey/yubikey.messages.ts';
 import type { PcscReader, PcscContext } from '#src/core/pcsc/pcsc.types.ts';
+import type { KeyIdentity, BitcoinKeyIdentity } from '#src/core/card/card.types.ts';
+import { readKeyIdentity, readBitcoinIdentity } from '#src/core/card/card-identity.ts';
 import type {
   SessionWork,
   SessionAccess,
+  BitcoinYubiKey,
   AvailableYubiKey,
-  SelectableYubiKey,
+  ChoosableYubiKey,
   YubiKeyConnection,
   VerifiedSessionWork,
   YubiKeyModuleDependencies,
+  VerifiedBitcoinSessionWork,
 } from '#src/core/yubikey/yubikey.types.ts';
+
+/**
+ * Disconnects from the card, then releases the PC/SC context, also when disconnecting fails.
+ *
+ * @param {PcscReader} reader - The reader holding the card.
+ * @param {PcscContext} pcsc - The PC/SC context to release.
+ *
+ * @throws {Error} If disconnecting fails.
+ */
+async function disconnect(reader: PcscReader, pcsc: PcscContext): Promise<void> {
+  try {
+    await reader.disconnect();
+  } finally {
+    pcsc.close();
+  }
+}
 
 /**
  * Connects to the card in a reader found with a card.
@@ -36,7 +54,7 @@ async function openConnection(
   return {
     transmit: createTransmit(reader, allowlist),
     close: (): Promise<void> => {
-      closing ??= reader.disconnect().finally(() => pcsc.close());
+      closing ??= disconnect(reader, pcsc);
       return closing;
     },
   };
@@ -57,7 +75,11 @@ async function runThenClose<T>(connection: YubiKeyConnection, work: SessionWork<
   try {
     result = await work(connection.transmit);
   } catch (error) {
-    await connection.close().catch(() => undefined);
+    try {
+      await connection.close();
+    } catch {
+      // The error of `work` is the one to report; a failed close after it adds nothing.
+    }
     throw error;
   }
   await connection.close();
@@ -104,7 +126,7 @@ async function connect(
  * thrown.
  *
  * @param {YubiKeyModuleDependencies} deps - The PC/SC factory and reader timing.
- * @param {SelectableYubiKey} key - The key chosen during discovery; its reader is opened.
+ * @param {ChoosableYubiKey} key - The key chosen during discovery; its reader is opened.
  * @param {SessionAccess} access - The commands the session may send, and its signal guard.
  * @param {SessionWork<T>} work - What to do with the open card.
  *
@@ -113,7 +135,7 @@ async function connect(
  */
 export async function withKeySession<T>(
   deps: YubiKeyModuleDependencies,
-  key: SelectableYubiKey,
+  key: ChoosableYubiKey,
   access: SessionAccess,
   work: SessionWork<T>,
 ): Promise<T> {
@@ -147,6 +169,33 @@ export async function withVerifiedKeySession<T>(
   return await withKeySession(deps, key, access, async (transmit: Transmit): Promise<T> => {
     const identity: KeyIdentity = await readKeyIdentity(transmit);
     if (identity.info.serial !== key.serial || !isAddressEqual(identity.address, key.address)) {
+      throw new Error(YUBIKEY_MESSAGES.keyChanged(key.readerName));
+    }
+    return await work(transmit, identity);
+  });
+}
+
+/**
+ * As {@link withKeySession}, once the card in the session is checked to hold the selected Bitcoin key: same serial and
+ * same authentication public key as discovery listed. A card can be swapped in between discovery and the session.
+ *
+ * @param {YubiKeyModuleDependencies} deps - The PC/SC factory and reader timing.
+ * @param {BitcoinYubiKey} key - The key chosen during discovery.
+ * @param {SessionAccess} access - The commands the session may send, and its signal guard.
+ * @param {VerifiedBitcoinSessionWork<T>} work - What to do with the verified card and what it reports.
+ *
+ * @returns {Promise<T>} Whatever `work` returns.
+ * @throws {Error} If the card's serial or Bitcoin key changed, or opening, `work` or closing fails.
+ */
+export async function withVerifiedBitcoinKeySession<T>(
+  deps: YubiKeyModuleDependencies,
+  key: BitcoinYubiKey,
+  access: SessionAccess,
+  work: VerifiedBitcoinSessionWork<T>,
+): Promise<T> {
+  return await withKeySession(deps, key, access, async (transmit: Transmit): Promise<T> => {
+    const identity: BitcoinKeyIdentity = await readBitcoinIdentity(transmit);
+    if (identity.info.serial !== key.serial || !identity.publicKey.equals(key.publicKey)) {
       throw new Error(YUBIKEY_MESSAGES.keyChanged(key.readerName));
     }
     return await work(transmit, identity);

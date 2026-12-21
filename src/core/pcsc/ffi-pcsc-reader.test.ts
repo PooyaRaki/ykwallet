@@ -1,9 +1,12 @@
 import { faker } from '@faker-js/faker';
+import { asError } from '#src/testing/as-error.ts';
 import { vi, expect, describe, test as it } from 'vitest';
 import { PCSC_MESSAGES } from '#src/core/pcsc/pcsc.messages.ts';
+import { resultOrError } from '#src/testing/result-or-error.ts';
 import { FakeWorkerPort } from '#src/testing/fake-worker-port.ts';
 import { FfiPcscReader } from '#src/core/pcsc/ffi-pcsc-reader.ts';
 import { fakeBytes, fakeReaderName } from '#src/testing/faker.ts';
+import { isStillPending } from '#src/testing/is-still-pending.ts';
 import { FfiPcscContext } from '#src/core/pcsc/ffi-pcsc-context.ts';
 import {
   SCARD_RESET_CARD,
@@ -102,28 +105,24 @@ describe('FfiPcscReader disconnect and failures', () => {
 
   it('treats a reply of the wrong kind as an error', async () => {
     const { port, reader } = announcedReader();
-    const replies = [reader.connect(), reader.transmit(fakeBytes(5)), reader.disconnect()].map((pending) =>
-      pending.then(
-        () => 'resolved',
-        (error: Error) => error.message,
-      ),
-    );
+    const replies = [reader.connect(), reader.transmit(fakeBytes(5)), reader.disconnect()].map(resultOrError);
     for (const { request } of port.posts) {
       const id = 'id' in request ? request.id : 0;
       port.deliver(
         request.type === 'disconnect' ? { type: 'connected', id, protocol: 0 } : { type: 'disconnected', id },
       );
     }
-    expect(await Promise.all(replies)).toStrictEqual(replies.map(() => PCSC_MESSAGES.unexpectedReply));
+    const outcomes = await Promise.all(replies);
+    expect(outcomes.map((outcome) => asError(outcome).message)).toStrictEqual(
+      replies.map(() => PCSC_MESSAGES.unexpectedReply),
+    );
   });
 
   it('ignores a reply to an unknown id', async () => {
     const { port, reader } = announcedReader();
-    const settled = vi.fn();
-    reader.connect().then(settled, settled);
+    const connecting = reader.connect();
     port.deliver({ type: 'connected', id: lastId(port) + 1, protocol: SCARD_PROTOCOL_T1 });
-    await Promise.resolve();
-    expect(settled).not.toHaveBeenCalled();
+    expect(await isStillPending(connecting)).toBe(true);
   });
 });
 

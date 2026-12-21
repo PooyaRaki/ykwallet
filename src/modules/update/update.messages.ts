@@ -1,0 +1,6 @@
+import { DE } from '#src/modules/update/locales/de.ts';
+import { EN } from '#src/modules/update/locales/en.ts';
+import { localize } from '#src/shared/i18n/localize.ts';
+
+/** The text of `ykwallet update`, in the locale of the environment. */
+export const UPDATE_MESSAGES = localize({ en: EN, de: DE });

@@ -3,35 +3,41 @@
 `ykwallet` starts in **offline mode**: it never contacts anything over the network. You give `ykwallet safe sign` the
 transaction yourself, as JSON or by building it in the terminal, and carry the signature to Safe{Wallet} yourself.
 
-In **online mode** it can also talk to the Safe services:
+In **online mode** it can also talk to the Safe services, to an Esplora server for Bitcoin, and to npm for updates:
 
 - The **Transaction Service**: `ykwallet safe fetch`, and `ykwallet safe sign <safeTxHash>`, get a pending transaction from it, so you
   do not have to copy its fields by hand.
 - The **Queue Service**: `ykwallet safe push`, and the question `ykwallet safe sign` asks after it prints a signature, add your
   signature to the pending transaction, so it shows in Safe{Wallet} as a confirmation.
+- An **Esplora server** (mempool.space by default): `ykwallet btc balance` and `ykwallet btc send` read the address's
+  unspent outputs and the fee estimates from it, and `btc send` broadcasts through it. See [Bitcoin](btc.md).
+- The **npm registry**: `ykwallet update` looks up the latest release there, and has npm install it.
 
 ```sh
 ykwallet mode            # shows the mode
-ykwallet mode online     # allows the Safe services
+ykwallet mode online     # allows the Safe services, Esplora and npm
 ykwallet mode offline    # back to no network at all
 ```
 
 Some commands run in one mode only, and are refused in the other with an error that names the command that switches:
 
-| Command               | Runs in                                                                     |
-| --------------------- | --------------------------------------------------------------------------- |
-| `ykwallet setup`      | Offline mode only: the seed phrase never meets a machine set to go online   |
-| `ykwallet safe fetch` | Online mode only                                                            |
-| `ykwallet safe push`  | Online mode only                                                            |
-| everything else       | Both modes; `ykwallet safe sign` needs online mode only to use the services |
+| Command                | Runs in                                                                     |
+| ---------------------- | --------------------------------------------------------------------------- |
+| `ykwallet setup`       | Offline mode only: the seed phrase never meets a machine set to go online   |
+| `ykwallet safe fetch`  | Online mode only                                                            |
+| `ykwallet safe push`   | Online mode only                                                            |
+| `ykwallet update`      | Online mode only                                                            |
+| `ykwallet btc balance` | Online mode only                                                            |
+| `ykwallet btc send`    | Online mode only                                                            |
+| everything else        | Both modes; `ykwallet safe sign` needs online mode only to use the services |
 
 The check is the mode in the configuration file, made once by the CLI before any of these commands runs; it does not
 probe the network. `--help` works in either mode.
 
 ## The configuration file
 
-The mode and the services live in `ykwallet/config.json` in `$XDG_CONFIG_HOME` (when it is an absolute path), or in
-`~/.config`. There is no need to write it by hand:
+The mode, the services and the language live in `ykwallet/config.json` in `$XDG_CONFIG_HOME` (when it is an absolute
+path), or in `~/.config`. Add `language` yourself if you want one. There is no need to write the rest by hand:
 
 - `ykwallet mode` writes the mode. Without a file, `ykwallet` is offline.
 - In online mode, a service that is not set yet is asked for **the first time a command needs it**, and saved. For the
@@ -41,20 +47,27 @@ A file with everything set looks like this:
 
 ```json
 {
+  "language": "de",
   "mode": "online",
   "txServices": {
     "1": "https://api.safe.global/tx-service/eth",
     "11155111": "https://api.safe.global/tx-service/sep"
   },
-  "queueService": "https://api.safe.global/queue"
+  "queueService": "https://api.safe.global/queue",
+  "bitcoin": {
+    "network": "mainnet",
+    "esplora": { "mainnet": "https://mempool.space/api", "signet": "https://mempool.space/signet/api" }
+  }
 }
 ```
 
 | Key            | Meaning                                                                                                                                                                              |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `language`     | `en` or `de`. Without it, `ykwallet` follows the language of your system. `YKWALLET_LANGUAGE` overrides it for one command.                                                          |
 | `mode`         | `offline` (the default) or `online`.                                                                                                                                                 |
 | `txServices`   | The Transaction Service of each chain, keyed by chain id. Safe's hosted one is `https://api.safe.global/tx-service/<chain>`, with the chain's EIP-3770 short name (`eth`, `sep`, …). |
 | `queueService` | The Queue Service. Safe's hosted one serves every chain.                                                                                                                             |
+| `bitcoin`      | The Bitcoin network (`mainnet`, the default, or `signet`) and the Esplora server of each. Written with its defaults; see [Bitcoin](btc.md).                                          |
 
 A self-hosted service works the same way: give its URL instead. URLs must be `https`; plain `http` is allowed only for
 `localhost`, `127.0.0.1` and `[::1]`. The file is validated whenever it is read or written: unknown keys are refused,
@@ -73,14 +86,14 @@ for example from a password manager, so it is never stored in plain text on the 
 export YKWALLET_API_KEY=…
 ```
 
-It is sent to both services as `Authorization: Bearer <key>`, and must be visible ASCII without spaces. Safe's hosted
+It is sent to both Safe services (never to Esplora) as `Authorization: Bearer <key>`, and must be visible ASCII without spaces. Safe's hosted
 services need one from Safe's developer portal; a self-hosted service may need none. The key only grants access to the
 services' API: it cannot sign or move funds. `YKWALLET_API_KEY`, when set, wins over a stored key.
 
 ## The encrypted configuration
 
 Anyone who can write the configuration file, such as malware, a restored backup or another account on the machine,
-can point a service at a server they control. Encrypting the file stops that:
+can point a service at a server they control. An encrypted file cannot be read or edited without your card:
 
 | Command                   | Does                                                                                 |
 | ------------------------- | ------------------------------------------------------------------------------------ |
@@ -92,19 +105,22 @@ How it works:
 
 - The card keeps a random 256-bit key and the SHA-256 of the encrypted file in a private data object (`0103`) of its
   OpenPGP application, readable and writable only after the user PIN. The file holds only the encrypted settings
-  (AES-256-GCM), the version and the card's serial, so `ykwallet` knows which card to ask for.
+  (AES-256-GCM), the version, the card's serial, so `ykwallet` knows which card to ask for, and the language, so it can
+  speak it before the card is unlocked. Changing any of them is refused too.
 - Every read checks the file against the hash on the card before decrypting it, so a changed file, or an older copy
   put back, is refused. Every save writes a new key and hash to the card.
-- The PIN is typed once per run, when a command first needs the configuration, and zeroed right after the card checks
+- The configuration is unlocked once per run, when a command first needs it. A wrong PIN is asked again, as for
+  signing. The PIN is zeroed right after the card checks
   it. The decrypted settings are kept sealed in memory until the command ends.
-- `ykwallet safe sign` with an encrypted configuration asks for the PIN twice: first to unlock the configuration, then,
-  after you review the transaction and type `sign`, to sign. It signs only with the card that holds the configuration's
-  key.
+- `ykwallet safe sign` and `ykwallet btc send` ask for the PIN twice: first to unlock the configuration, then, after
+  you review and confirm the transaction, to sign. They sign only with the card that holds the configuration's key.
 - A save writes `config.json.tmp` first, then the card, then moves the file into place. If the move fails, the next run
   finishes it once the temporary file matches the card.
 - After `ykwallet` writes a plain configuration in a terminal, it offers to encrypt it: `yes`, `no` (ask again next
   time), or `never`, which adds `"encryptionPrompt": false` to the file.
-- `ykwallet setup` warns before it wipes the card that holds the configuration's key.
+- `ykwallet setup` never unlocks the configuration, so it prints the mainnet Bitcoin address; `ykwallet btc address`
+  prints the one of your network. It warns before it wipes the card that holds the configuration's key.
+- To edit the file by hand, run `ykwallet config decrypt`, change it, and run `ykwallet config encrypt`.
 
 Its limits:
 
@@ -114,6 +130,9 @@ Its limits:
   `ykwallet config decrypt` before switching cards.
 - **Not against code running as you.** Such code can read the PIN as you type it, read the settings from memory during
   a run, or replace `ykwallet` itself.
+- **A plain file still works.** `ykwallet` reads whichever file is there, so a plain file put in place of the encrypted
+  one is used as it is. The sign is that `ykwallet` no longer asks for the PIN to unlock the configuration: then stop
+  and check the file.
 - `--help`, `--version` and commands that do not read the configuration never ask for the card.
 
 ## Signing a pending transaction

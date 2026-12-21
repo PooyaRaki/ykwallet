@@ -5,9 +5,11 @@ import { expect, describe, test as it } from 'vitest';
 import { FakeReader } from '#src/testing/fake-reader.ts';
 import { runAddress } from '#src/testing/address-run.ts';
 import { derivePinVerifier } from '#src/core/openpgp/kdf.ts';
+import { CARD_MESSAGES } from '#src/core/card/card.messages.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
 import { areAllResetAndReleased } from '#src/testing/sign-run.ts';
 import type { Run, FakeCard } from '#src/testing/testing.types.ts';
+import { DISCOVERY_HEADERS } from '#src/testing/testing.constants.ts';
 import { ROUTER_MESSAGES } from '#src/core/router/router.messages.ts';
 import { cancelledAtTouch } from '#src/testing/cancelled-at-touch.ts';
 import { ADDRESS_PATH } from '#src/modules/address/address.constants.ts';
@@ -18,16 +20,6 @@ import { fakePin, fakeFlag, fakeBytes, fakeReaderName } from '#src/testing/faker
 
 const readerName = fakeReaderName();
 const pin = fakePin();
-const discoveryHeaders = [
-  '00A40400',
-  '00CA004F',
-  '00F10000',
-  '00CA00D6',
-  '00CA00C4',
-  '00CA00F9',
-  '00CA006E',
-  '00478100',
-];
 
 /**
  * Runs the address command to the end over one fake card, recording each length the random source is asked for.
@@ -61,7 +53,7 @@ describe('runAddressCommand', () => {
     expect(run.stdout).toBe(`${card.address}\n`);
     expect(lengths).toStrictEqual([32]);
     expect(card.verifiedPins).toStrictEqual([derivePinVerifier(Buffer.from(pin), card.kdf)]);
-    expect(card.headers).toStrictEqual([...discoveryHeaders, ...discoveryHeaders, '00200081', '002A9E9A']);
+    expect(card.headers).toStrictEqual([...DISCOVERY_HEADERS, ...DISCOVERY_HEADERS, '00200081', '002A9E9A']);
   });
 
   it('asks to use the key, explains the proof, asks for the PIN and the touch, and never shows the PIN', async () => {
@@ -114,12 +106,16 @@ describe('runAddressCommand refusals', () => {
   });
 
   it('prints no address and does not sign when the card refuses the PIN', async () => {
-    const card = fakeCard({ verifyResponse: '63 C2' });
+    const card = fakeCard({ wrongPins: 3 });
     const reader = new FakeReader(readerName, { card });
-    const { exitCode, stdout, stderr } = await runAddress([], [[reader]], ['y\r', `${pin}\r`]);
+    const { exitCode, stdout, stderr } = await runAddress(
+      [],
+      [[reader]],
+      ['y\r', `${pin}\r`, `${pin}\r`, 'yes\r', `${pin}\r`],
+    );
     expect(exitCode).toBe(1);
     expect(stdout).toBe('');
-    expect(stderr).toContain('2 tries left');
+    expect(stderr).toContain(CARD_MESSAGES.pinBlocked);
     expect(card.headers).not.toContain('002A9E9A');
   });
 });

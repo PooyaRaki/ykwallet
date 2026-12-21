@@ -30,28 +30,26 @@ right after the write it checks that PIN, hashed with the new KDF. Nothing has c
 
 Record the result here before going on: the admin PIN is the factory default after the KDF write: yes / no.
 
-## 2. An empty card, PIN once off
+## 2. An empty card
 
-1. Reset the card. Run `ykwallet setup`, choose option `1`, answer `N` to the PIN once setting and type a passphrase.
-   Setup says the KDF will be turned on and the touch policy set to fixed, without asking. Choose new PINs when asked (both are
-   required).
-2. Expected: the card is listed as `empty signature slot`, no overwrite question appears, and the address goes to
-   stdout. Setup reminds you of the policy items that are still off (the PIN once, not the touch policy), and
-   `ykman openpgp info` shows the signature touch policy as `Fixed`.
-3. `gpg --card-status` shows a signature key fingerprint (not all zeros) and the key attributes `secp256k1`.
-4. Reset the card first, then run it again from an empty card, this time with `y` to PIN once. Then
-   `gpg --card-status` shows `Signature PIN ....: forced`, `KDF setting ......: on`, and `ykman openpgp info` shows the
-   signature touch policy as `Fixed`.
-5. `ykwallet safe sign` with a test transaction signs, and the signature recovers to the address setup printed. Compare the
-   address with `ykwallet safe sign`'s key list.
+1. Reset the card. Run `ykwallet setup`, choose option `1` and type a passphrase. Setup says the KDF will be turned
+   on, the PIN made valid for one signature only and the touch policy set to fixed, without asking. Choose new PINs
+   when asked (both are required).
+2. Expected: the card is listed as `empty signature slot`, no overwrite question appears, and the Ethereum and
+   Bitcoin addresses each appear once, in a box. No policy reminder is printed.
+3. `gpg --card-status` shows a signature key fingerprint (not all zeros), the key attributes `secp256k1`,
+   `Signature PIN ....: forced` and `KDF setting ......: on`, and `ykman openpgp info` shows the signature touch
+   policy as `Fixed`.
+4. `ykwallet safe sign` with a test transaction signs, and the signature recovers to the address setup printed. Compare
+   the address with `ykwallet safe sign`'s key list.
 
 ## 3. A card that already holds a key, touch `fixed`
 
-1. Put a key on the card with touch `fixed` (item 2, step 4, leaves the card in this state).
-2. Run `ykwallet setup`. Expected: the card is listed with its address, setup shows the overwrite warning with that
-   address, and any answer other than `overwrite` aborts with exit code `1` and nothing
-   written (check with `gpg --card-status`). An empty line or a prefix of `overwrite` gives `Setup aborted by user`;
-   other text gives an invalid-answer error.
+1. Put a key on the card with touch `fixed` (item 2 leaves the card in this state).
+2. Run `ykwallet setup`. Expected: the card is listed as `key on the card` (no address), setup shows the
+   overwrite warning, which names the slot but not the address, and any answer other than `overwrite` aborts with
+   exit code `1` and nothing written (check with `gpg --card-status`). An empty line or a prefix of `overwrite`
+   gives `Setup aborted by user`; other text gives an invalid-answer error.
 3. Run it again and type `overwrite`. Expected: either the new key is imported and the address printed, or the
    import fails with an `Error:` line that names the step. Which one is the finding: the code does not yet know whether
    a `fixed` policy blocks a key import. Record the outcome and, if the import fails, whether setup said so clearly
@@ -65,8 +63,8 @@ Record the result here before going on: the admin PIN is the factory default aft
    the address setup printed.
 3. Restore from the 24 words **without** the passphrase: the address must differ.
 4. Wipe the card (or take a second spare YubiKey), run `ykwallet setup`, choose option `3` and type the same 24 words and
-   passphrase. Expected: nothing you type is shown, and the printed address equals the one from step 1. `ykwallet safe sign`
-   with a test transaction signs, and the signature recovers to that address.
+   passphrase. Expected: each letter of a word shows as `*`, the passphrase shows nothing, and the printed address equals
+   the one from step 1. `ykwallet safe sign` with a test transaction signs, and the signature recovers to that address.
 5. Run option `3` again with one word swapped for another word of the list. Expected: setup stops with
    `These 24 words are not a valid seed phrase …` before asking for the passphrase, and nothing is written.
 
@@ -84,11 +82,11 @@ Record the result here before going on: the admin PIN is the factory default aft
 1. Reset the card. Run `ykwallet setup`, answer `2` at "Where should the key be created?", `N` to every setting asked, and `y`
    to "Generate the key on the YubiKey? It cannot be backed up.". Choose new PINs when asked.
 2. Expected: no passphrase question and no seed screen. The progress shows `Generating the key on the YubiKey…`, the
-   address goes to stdout, and the exit code is `0`.
+   Ethereum and Bitcoin addresses each appear once, in a box, and the exit code is `0`.
 3. `gpg --card-status` shows the key attributes `secp256k1` for the signature key and a signature key fingerprint
    (not all zeros). The encryption and authentication slots are as they were.
 4. `ykwallet safe sign` with a test transaction signs, and the signature recovers to the address setup printed.
-5. Put a key on the card with touch `fixed` (item 2, step 4), then run `ykwallet setup` again, type `overwrite`, and answer
+5. Put a key on the card with touch `fixed` (item 2), then run `ykwallet setup` again, type `overwrite`, and answer
    `2`. Record whether the card accepts GENERATE under touch `fixed`, or whether setup fails with an `Error:` line that
    names the key generation (and, if so, whether the old key is still on the card).
 6. Reset the card. Run `ykwallet setup` with option `2` and, as soon as `Generating the key on the YubiKey…` appears,
@@ -140,6 +138,16 @@ It does not write to the card.
 5. Linux only: stop the service (`sudo systemctl stop pcscd.socket pcscd`) and run it. Expected: one `Error:` line that
    says how to start pcscd. Start the service again.
 
+## 10. An update, on each operating system
+
+From the second release on. It needs no YubiKey.
+
+1. Install the previous release with `npm install --global ykwallet@<previous version>`, and run `ykwallet mode online`.
+2. Run `ykwallet update` and press Enter. Expected: nothing is installed, and the exit code is `1`.
+3. Run it again and answer `y`. Expected: npm's output, then `Updated ykwallet from … to …`, and `ykwallet --version`
+   prints the new version.
+4. Run it once more. Expected: it says ykwallet is up to date, without a question.
+
 ## Result
 
 | Item                                   | Passed | Notes |
@@ -155,5 +163,8 @@ It does not write to the card.
 | 9. PC/SC transport: Linux              |        |       |
 | 9. PC/SC transport: macOS              |        |       |
 | 9. PC/SC transport: Windows            |        |       |
+| 10. Update: Linux                      |        |       |
+| 10. Update: macOS                      |        |       |
+| 10. Update: Windows                    |        |       |
 
 Only when every item has passed, use `ykwallet setup` for a real key.

@@ -2,6 +2,7 @@ import { asError } from '#src/testing/as-error.ts';
 import { expect, describe, test as it } from 'vitest';
 import { heading } from '#src/testing/screen-text.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
+import { resultOrError } from '#src/testing/result-or-error.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
 import { RawTerminal } from '#src/core/terminal/raw-terminal.ts';
 import { transactionJson } from '#src/testing/safe-tx-fixture.ts';
@@ -41,10 +42,7 @@ async function confirm(answer: string, typeAhead?: string): Promise<{ outcome: u
   if (typeAhead !== undefined) {
     terminal.type(typeAhead);
   }
-  const outcome = await pending.then(
-    () => 'confirmed',
-    (error: unknown) => error,
-  );
+  const outcome = (await resultOrError(pending)) ?? 'confirmed';
   raw.close();
   return { outcome, screen: terminal.screen.text };
 }

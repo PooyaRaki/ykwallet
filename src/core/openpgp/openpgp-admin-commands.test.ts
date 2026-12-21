@@ -5,19 +5,21 @@ import { vi, expect, describe, test as it } from 'vitest';
 import { answering } from '#src/testing/fake-transmits.ts';
 import { derivePinVerifier } from '#src/core/openpgp/kdf.ts';
 import { fakeSetupCard } from '#src/testing/fake-setup-card.ts';
+import { resultOrError } from '#src/testing/result-or-error.ts';
 import { ApduStatusError } from '#src/core/apdu/apdu-response.ts';
 import { SealedSecret } from '#src/shared/secrets/sealed-secret.ts';
 import type { KdfParameters } from '#src/core/openpgp/openpgp.types.ts';
 import { areAllZeroed, withAllocations } from '#src/testing/prompt-run.ts';
-import { DATA_OBJECT_TAG, KEY_IMPORT_HEADER, SECP256K1_ATTRIBUTES } from '#src/core/openpgp/openpgp.constants.ts';
+import { DATA_OBJECT_TAG, SECP256K1_ATTRIBUTES } from '#src/core/openpgp/openpgp.constants.ts';
 import {
   putData,
+  importKey,
+  generateKey,
   resetUserPin,
   changeAdminPin,
   verifyAdminPin,
+  keyImportHeader,
   buildKeyImportData,
-  importSignatureKey,
-  generateSignatureKey,
 } from '#src/core/openpgp/openpgp-admin-commands.ts';
 
 const none: KdfParameters = { kind: 'none' };
@@ -65,7 +67,7 @@ describe('verifyAdminPin', () => {
   it('reports the tries left and never the PIN', async () => {
     const { transmit } = answering('63 C2');
     const pin = fakeBytes(8);
-    const error = await verifyAdminPin(transmit, pin, none).catch((error_: unknown) => error_);
+    const error = await resultOrError(verifyAdminPin(transmit, pin, none));
     expect(String(error)).toContain('2 tries');
     expect(String(error)).not.toContain(pin.toString('hex'));
   });
@@ -80,11 +82,11 @@ describe('putData', () => {
   });
 });
 
-describe('importSignatureKey', () => {
+describe('importKey', () => {
   it('sends DB 3F FF with the key import data and zeroes the APDU', async () => {
     const { transmit, live, copies } = answering('90 00');
     const keyBytes = fakeBytes(32);
-    await importSignatureKey(transmit, SealedSecret.seal(Buffer.from(keyBytes), fakeBytes));
+    await importKey(transmit, 'signature', SealedSecret.seal(Buffer.from(keyBytes), fakeBytes));
     expect(copies[0]?.subarray(0, 5)).toStrictEqual(hexBytes('00 DB 3F FF 2C'));
     expect(copies[0]?.subarray(-32)).toStrictEqual(keyBytes);
     expect(live[0]?.every((byte) => byte === 0)).toBe(true);
@@ -92,8 +94,8 @@ describe('importSignatureKey', () => {
 
   it('zeroes the plaintext import data it built', async () => {
     const key = SealedSecret.seal(fakeBytes(32), fakeBytes);
-    const importDataLength = KEY_IMPORT_HEADER.length + key.length;
-    const { buffers } = await withAllocations(() => importSignatureKey(answering('90 00').transmit, key));
+    const importDataLength = keyImportHeader('signature').length + key.length;
+    const { buffers } = await withAllocations(() => importKey(answering('90 00').transmit, 'signature', key));
     const built = buffers.filter((buffer) => buffer.length === importDataLength);
     expect(built).toHaveLength(1);
     expect(areAllZeroed(built)).toBe(true);
@@ -152,12 +154,12 @@ describe('changeAdminPin', () => {
   });
 });
 
-describe('generateSignatureKey', () => {
+describe('generateKey', () => {
   it('returns the key the card generated', async () => {
     const card = fakeSetupCard();
     await verifyAdminPin(card.transmit, card.adminPin, none);
     await putData(card.transmit, DATA_OBJECT_TAG.SIGNATURE_ATTRIBUTES, SECP256K1_ATTRIBUTES, 'key attributes');
-    const publicKey = await generateSignatureKey(card.transmit);
+    const publicKey = await generateKey(card.transmit, 'signature');
     expect(publicKey).toStrictEqual(card.state.publicKey ?? Buffer.alloc(0));
     expect(publicKey).toHaveLength(65);
     expect(publicKey.at(0)).toBe(0x04);
@@ -165,7 +167,7 @@ describe('generateSignatureKey', () => {
 
   it('is refused before the admin PIN is verified', async () => {
     const card = fakeSetupCard();
-    const error = await generateSignatureKey(card.transmit).catch((error_: unknown) => error_);
+    const error = await resultOrError(generateKey(card.transmit, 'signature'));
     expect(error).toBeInstanceOf(ApduStatusError);
     expect(error).toHaveProperty('statusWord', 0x69_82);
   });
@@ -176,23 +178,33 @@ describe('buildKeyImportData', () => {
     const keyBytes = fakeBytes(32);
     const expectedKey = Buffer.from(keyBytes);
 
-    const data = buildKeyImportData(SealedSecret.seal(keyBytes, fakeBytes));
+    const data = buildKeyImportData('signature', SealedSecret.seal(keyBytes, fakeBytes));
 
     expect(data).toHaveLength(44);
     expect(data.subarray(0, 12)).toStrictEqual(hexBytes('4D 2A B6 00 7F 48 02 92 20 5F 48 20'));
     expect(data.subarray(12)).toStrictEqual(expectedKey);
   });
 
+  it('builds the authentication import header with CRT A4 00', () => {
+    const keyBytes = fakeBytes(32);
+    const expectedKey = Buffer.from(keyBytes);
+
+    const data = buildKeyImportData('authentication', SealedSecret.seal(keyBytes, fakeBytes));
+
+    expect(data.subarray(0, 12)).toStrictEqual(hexBytes('4D 2A A4 00 7F 48 02 92 20 5F 48 20'));
+    expect(data.subarray(12)).toStrictEqual(expectedKey);
+  });
+
   it.each([0, 31, 33, faker.number.int({ min: 34, max: 64 })])('refuses a %d-byte key', (length) => {
     const key = SealedSecret.seal(fakeBytes(length), fakeBytes);
 
-    expect(() => buildKeyImportData(key)).toThrow('Private key must be 32 bytes');
+    expect(() => buildKeyImportData('signature', key)).toThrow('Private key must be 32 bytes');
   });
 
   it('writes no plaintext and rethrows when the key was destroyed', () => {
     const key = SealedSecret.seal(fakeBytes(32), fakeBytes);
     key.destroy();
 
-    expect(() => buildKeyImportData(key)).toThrow('Secret destroyed');
+    expect(() => buildKeyImportData('signature', key)).toThrow('Secret destroyed');
   });
 });

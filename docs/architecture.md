@@ -12,10 +12,14 @@ src/
   app.module.ts      builds every module and wires them; no logic of its own (Nest's AppModule)
   app.route.ts       registers each feature module's route at the top level (Nest's RouterModule)
   cli/               the router: an old Node.js refused, the words walked down the route tree, the mode guard
+  completion/        generates the zsh and bash completion scripts from the route tree; only the build uses it, and it
+                     writes them into dist/share/
   modules/           the commands; they never import each other
     setup/           ykwallet setup: prompts, seed phrase entry and display, card writer, card reset, the check after
     mode/            ykwallet mode: shows or switches between offline and online mode
     config/          ykwallet config: encrypt, decrypt and api-key, the encrypted configuration's commands
+    update/          ykwallet update: looks up the latest release on npm, asks, and has npm install it
+    completion/      ykwallet completion install: adds the line that loads Tab completion to the shell's startup file
     address/         ykwallet address: proves the key with a signed random challenge, then prints its address
     help/            ykwallet --help at every level: the overview of a level, or one command's help
     version/         ykwallet --version
@@ -26,19 +30,28 @@ src/
       push/          ykwallet safe push: a signature added to a pending transaction on the Queue Service
       tx/            library: the Safe transaction (schema, types, EIP-712 hash), shared by fetch and sign
       api/           library: the Safe services, refused offline, asking for a service the first time it is needed
+    btc/             ykwallet btc: a module grouping the Bitcoin commands; nothing outside it imports its folders
+      address/       ykwallet btc address: proves the Bitcoin key with a signed random challenge, prints its address
+      balance/       ykwallet btc balance: the address's balance and unspent outputs, from the Esplora server
+      send/          ykwallet btc send: plan, confirm, sign each input on the card, broadcast
+      tx/            library: amounts, destinations, the spend plan, fee warnings, the transaction and its signing
+                     digests; no terminal, no network
+      api/           library: the Esplora client (unspent outputs, fee estimates, broadcast)
   core/              what the commands are built on
     yubikey/         module: discovery with the card policy, key choice, card sessions, PIN prompts and signing
     card/            library: what a YubiKey's OpenPGP card says (info, identity, policy, firmware), signing on it
     openpgp/         library: OpenPGP card commands, data objects, KDF, fingerprints and key import
     router/          library: routes, the walk down the route tree, strict reading of a command's arguments
     apdu/            library: APDU framing, chained responses, status words, the command allowlist and BER-TLV
-    crypto/          library: secp256k1 (ECDSA, recovery, scalars, public keys), BIP-32 and BIP-39
+    crypto/          library: secp256k1 (ECDSA, recovery, scalars, public keys), BIP-32, BIP-39, Bitcoin addresses
     pcsc/            module: the system PC/SC library through node:ffi, run by a worker thread behind an adapter
+    npm/             module: this package's global npm install
     terminal/        library: raw mode, prompts and forms, styling, signals, failure reporting, the command runner
-    config/          module: the configuration file (~/.config/ykwallet/config.json): the mode and the services,
-                     plain or encrypted with a key held by the card through the ConfigKeyStore port
-  shared/            plain helpers: async, connectivity mode, encoding, HTTP types, i18n, printable text, validation,
-                     sealed secrets, versions
+    config/          module: the configuration file (~/.config/ykwallet/config.json): the mode, the services and
+                     the Bitcoin network, plain or encrypted with a key held by the card through the ConfigKeyStore port
+  shared/            plain helpers: async, Bitcoin network names, connectivity mode, encoding, files, HTTP (one bounded
+                     request, shared by the Safe services and Esplora), i18n, printable and shell-quoted text, running a
+                     program, validation, sealed secrets, versions
   testing/           fakes and fixtures for the tests; production code never imports it
 ```
 
@@ -47,13 +60,15 @@ src/
 A **module** binds dependencies. Its `<name>.module.ts` exports one factory, `create<Name>Module(deps)`, which takes
 what the module needs and returns plain functions typed by an interface in `<name>.types.ts`, like a Nest module and
 its `exports`. From outside, only the factory, the module's route and its `.types`, `.constants`, `.schemas` and
-`.messages` files may be imported. The modules are `core/pcsc`, `core/config`, `core/yubikey`, each feature in
-`modules/` and `modules/safe/`, `modules/safe` itself, and `cli`.
+`.messages` files may be imported. The modules are `core/pcsc`, `core/npm`, `core/config`, `core/yubikey`, each feature in
+`modules/`, `modules/safe/` and `modules/btc/`, `modules/safe` and `modules/btc` themselves, and `cli`.
 
 A **library** is stateless functions that take their dependencies as parameters (a `transmit` function, a terminal, a
 stream). Nest keeps such helpers in plain files, and so do we: any of their files may be imported. The libraries are
 `shared`, `core/apdu`, `core/crypto`, `core/openpgp`, `core/card`, `core/terminal`, `core/router`, and the Safe
-module's private `modules/safe/tx` and `modules/safe/api`, which only the folders inside `modules/safe/` may import.
+module's private `modules/safe/tx` and `modules/safe/api`, which only the folders inside `modules/safe/` may import, and
+likewise the Bitcoin module's private `modules/btc/tx` and `modules/btc/api`. The Bitcoin logic lives in those two
+libraries, away from any terminal, so another front end could reuse it.
 
 `app.module.ts` is the only place that wires: it builds the PC/SC and config modules, gives the PC/SC context factory
 and the reader timing to the YubiKey module, gives the YubiKey module, the config module, the network, the streams,
@@ -63,7 +78,8 @@ signals, randomness and the clock to each feature module that needs them, regist
 `core/config` sits below `core/yubikey`, yet an encrypted configuration needs the card. It declares a port,
 `ConfigKeyStore<Context>` in `config.types.ts`: open the card that holds the key (or let the person pick one), read and
 write its key record, and ask whether to encrypt a plain file. `core/yubikey` implements it (`config-key-store.ts`),
-and `app.module.ts` gives the YubiKey module's store to the config module. `Context` is the `PromptContext` of a
+and `app.module.ts` gives the YubiKey module's store to the config module. The language is also kept readable in the encrypted file, since
+`main.ts` needs it before any card is asked for. `Context` is the `PromptContext` of a
 command already in a raw terminal phase (`core/terminal`), so the PIN prompt reuses that phase instead of opening a
 second one; without it the store opens its own. The CLI destroys the configuration's sealed copy when the command ends. `main.ts` is the only file that reads `process`, the file
 system and the network.
@@ -78,7 +94,8 @@ modules/safe/sign/
   sign.command.ts    the controller: parse the arguments, run the service in the raw terminal, print the result
   sign.service.ts    the flow, step by step, with the confirmation prompt; no arguments, no stdout
   sign.types.ts      SignModuleDependencies, SignModule, CliArguments
-  sign.messages.ts   the command's text, its summary and help included
+  sign.messages.ts   picks the command's text, its summary and help included, in the user's language
+  locales/           that text, one file per language
   safe/              what only this command needs: decoding, display and the DELEGATECALL policy
 ```
 
@@ -92,7 +109,8 @@ choice, a session checked to be the chosen key, signing behind the PIN prompt) i
 Each module registers itself in its `<name>.route.ts`, as Nest's `RouterModule` does: `create<Name>Route(module)`
 returns a route naming the words that reach it (`['sign']`, or a flag's spellings, `['-V', '--version']`), its
 one-line summary, its help, and the module's `check` and `run`. A group route holds the routes of its sub-modules:
-`safe` holds `fetch`, `sign` and `push`, so they are typed `ykwallet safe sign`. `app.route.ts` lists the top-level
+`safe` holds `fetch`, `sign` and `push`, so they are typed `ykwallet safe sign`, `btc` holds `address`, `balance` and `send`, and
+`completion`, a single module, holds its one command, `install`. `app.route.ts` lists the top-level
 routes in the order the overview shows them.
 
 The CLI walks the words down the tree ([`core/router`](../src/core/router/)): a group alone shows its overview, a
@@ -102,8 +120,11 @@ reported as itself. An unknown word names itself and the `--help` of the level i
 its arguments with `readArguments`, which refuses repeated flags, `--`, grouped short flags and a flag missing its
 value, and validates them with one zod schema in its `<name>.schemas.ts`: nothing typed is ignored.
 
+A route also names its command's `options` and the fixed `words` of its positionals (`offline` and `online` for `mode`).
+Only [`src/completion/`](../src/completion/) reads them, to generate the scripts Tab completion runs.
+
 A command that runs in one mode only says so on its route (`mode: MODE.OFFLINE` on `setup`, `MODE.ONLINE` on
-`safe fetch` and `safe push`). Before running it, the CLI checks its arguments, reads the mode from the configuration
+`safe fetch`, `safe push`, `btc balance` and `btc send`). Before running it, the CLI checks its arguments, reads the mode from the configuration
 and refuses it in the other mode, naming `ykwallet mode` with the mode it needs
 ([`cli/mode-guard.ts`](../src/cli/mode-guard.ts), a Nest guard reading route metadata). No command checks the mode
 itself; `safe sign` runs in both, and the Safe services library still refuses itself offline.
@@ -114,18 +135,22 @@ A file may import from its own layer or from a lower one, never from a higher on
 import each other, so the feature modules cannot see one another.
 
 ```text
+ completion     used by the build only
+  │
  app            main.ts, app.module.ts, app.route.ts
   │
  cli
   │
- modules/safe
+ modules/safe  modules/btc
   │
- modules/setup  modules/mode  modules/config  modules/address  modules/help  modules/version
+ modules/setup  modules/mode  modules/config  modules/update  modules/completion  modules/address  modules/help
+ modules/version
  modules/safe/fetch  modules/safe/sign  modules/safe/push
+ modules/btc/address  modules/btc/balance  modules/btc/send
   │
- modules/safe/api
+ modules/safe/api  modules/btc/api
   │
- modules/safe/tx
+ modules/safe/tx  modules/btc/tx
   │
  core/yubikey
   │
@@ -133,7 +158,7 @@ import each other, so the feature modules cannot see one another.
   │
  core/openpgp
   │
- core/apdu  core/crypto  core/pcsc  core/terminal  core/config  core/router
+ core/apdu  core/crypto  core/pcsc  core/npm  core/terminal  core/config  core/router
   │
  shared
 ```
@@ -145,7 +170,7 @@ module's public face. The ranks and the list of libraries live in
 ## Inside a folder
 
 Each folder keeps everything it owns next to its code; there is no central `types/` folder. The kind files are named
-after the folder: `core/crypto/` keeps its types in `crypto.types.ts` and its text in `crypto.messages.ts`.
+after the folder: `core/crypto/` keeps its types in `crypto.types.ts` and gets its text from `crypto.messages.ts`.
 
 | File                    | Holds                                                                |
 | ----------------------- | -------------------------------------------------------------------- |
@@ -158,24 +183,35 @@ after the folder: `core/crypto/` keeps its types in `crypto.types.ts` and its te
 | `<module>.types.ts`     | Types and interfaces.                                                |
 | `<module>.constants.ts` | Constants and fixed tables.                                          |
 | `<module>.schemas.ts`   | Zod schemas for untrusted input.                                     |
-| `<module>.messages.ts`  | The text a person reads, in every language (see below).              |
+| `<module>.messages.ts`  | Picks the text a person reads, in the user's language (see below).   |
+| `locales/<language>.ts` | That text in one language: `locales/en.ts` and `locales/de.ts`.      |
 
 A type, constant or function used by several folders lives in the lowest of them. [AGENTS.md](../AGENTS.md) has the
 full rules.
 
 ## Text and languages
 
-Each folder keeps the text it shows in its own `<module>.messages.ts`, next to its code, as an object per language.
-[`src/shared/i18n/`](../src/shared/i18n/) picks the language once, from the first of `LC_ALL`, `LC_MESSAGES` and
-`LANG` that is set (`de_DE.UTF-8` → `de`); a language without text, `C` and `POSIX` fall back to English.
+Each folder keeps the text it shows in its own `locales/` folder, one file per language, and its `<module>.messages.ts`
+exports the one to show. The rest of the code imports only that file.
+[`src/shared/i18n/`](../src/shared/i18n/) picks the language once, from the first of `YKWALLET_LANGUAGE`,
+`LC_ALL`, `LC_MESSAGES` and `LANG` that is set (`de_DE.UTF-8` → `de`); a language without text, `C` and `POSIX` fall back
+to English.
 
-To add a language, say German:
+Text is picked while its file loads. So `main.ts` first reads `language` from the configuration file, puts it in
+`YKWALLET_LANGUAGE` unless that is already set, and only then imports the app. Nothing `main.ts` imports statically may
+reach a messages file; [`startup.test.ts`](../src/startup.test.ts) checks that.
 
-1. Add `'de'` to `Locale` in [`i18n.types.ts`](../src/shared/i18n/i18n.types.ts) and to `LOCALES` in
-   [`i18n.constants.ts`](../src/shared/i18n/i18n.constants.ts).
-2. `tsc` now fails on every messages file without German text. In each, add `const DE: typeof EN = { ... }` and pass
-   it as `localize<typeof EN>({ en: EN, de: DE })`. The type makes the German text cover every key with the same
-   placeholders.
-3. Keep the answers a person types (`sign`, `overwrite`, `done`, `yes`, `y`/`n`) printable ASCII, and keep each prompt
-   naming its answer: the terminal echoes only ASCII. Zod's own messages (the part after `Invalid <thing>:`) stay
+The tool has English, the reference, and German. To add another language, say French:
+
+1. Add `'fr'` to `LOCALES` in [`i18n.constants.ts`](../src/shared/i18n/i18n.constants.ts), the one list of supported
+   locales.
+2. `tsc` now fails on every messages file without French text. For each, add `locales/fr.ts` with
+   `export const FR = { ... }` and pass it to `localize` next to the others. `localize` accepts it only when it covers
+   every key of the English text, and [`translations.test.ts`](../src/translations.test.ts) checks that each module has
+   one file per supported locale, that no key is missing in any of them, and that each text shows the same values.
+3. Keep the answers a person types (`sign`, `overwrite`, `done`, `yes`, `y`/`n`) as they are in English, and keep each
+   prompt naming its answer: the guides quote them. Zod's own messages (the part that explains a refused value) stay
    English unless a zod locale is loaded.
+
+`yarn build` runs in the `C` locale and clears `YKWALLET_LANGUAGE`, so the Tab completion scripts are in English and a
+release builds to the same bytes on every machine.

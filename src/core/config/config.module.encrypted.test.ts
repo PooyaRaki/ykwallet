@@ -55,6 +55,7 @@ describe('config.encrypt and config.load', () => {
     expect(Object.keys(JSON.parse(text))).toStrictEqual(['encrypted']);
     expect(text).not.toContain(settings.queueService);
     expect(text).not.toContain(settings.mode);
+    expect(text).not.toContain(settings.bitcoin.esplora.signet);
   });
 
   it('reports the card it used', async () => {
