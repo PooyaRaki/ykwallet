@@ -4,6 +4,7 @@ import { mnemonicRuns } from '#src/testing/setup-run.ts';
 import { wordIndices } from '#src/testing/mnemonic-words.ts';
 import { readSeedPhrase } from '#src/modules/setup/seed-entry.ts';
 import { SETUP_MESSAGES } from '#src/modules/setup/setup.messages.ts';
+import { ERASE_CHARACTER } from '#src/core/terminal/terminal.constants.ts';
 import { TERMINAL_MESSAGES } from '#src/core/terminal/terminal.messages.ts';
 import { InputCancelledError } from '#src/core/terminal/input-cancelled-error.ts';
 import { fakeSeedWord, fakeSeedPhrase, fakeInvalidSeedPhrase } from '#src/testing/faker.ts';
@@ -46,6 +47,18 @@ describe('readSeedPhrase', () => {
     expect(mnemonicRuns(result.screen, phrase, 2)).toStrictEqual([]);
   });
 
+  it('shows one * per letter typed, and lets a letter be corrected', async () => {
+    const phrase = fakeSeedPhrase();
+    const [first = '', ...rest] = typedWords(phrase);
+    const typo = faker.string.alpha({ casing: 'lower' });
+    const result = await runPrompt([`${typo}\u007f${first}`, ...rest], (io) => readSeedPhrase(io));
+
+    expect(successOf(result)).toStrictEqual(wordIndices(phrase));
+    expect(result.screen).toContain(
+      `${SETUP_MESSAGES.seedWordPrompt(1, 24)}*${ERASE_CHARACTER}${'*'.repeat(first.length - 1)}\n`,
+    );
+  });
+
   it('asks the same word again after a word in upper case, without showing it', async () => {
     const phrase = fakeSeedPhrase();
     const position = faker.number.int({ min: 1, max: 24 });
@@ -58,12 +71,14 @@ describe('readSeedPhrase', () => {
     expect(result.screen).not.toContain(wrong);
   });
 
-  it('refuses a word longer than 8 bytes while it is typed', async () => {
+  it('asks again after a word longer than 8 letters, with the general error', async () => {
     const phrase = fakeSeedPhrase();
     const long = faker.string.alpha({ casing: 'lower', length: 9 });
     const result = await runPrompt(typedWithRefusals(phrase, 1, [long]), (io) => readSeedPhrase(io));
 
     expect(successOf(result)).toStrictEqual(wordIndices(phrase));
+    expect(result.screen).toContain(SETUP_MESSAGES.seedWordUnknown);
+    expect(result.screen).not.toContain(TERMINAL_MESSAGES.tooLong(SETUP_MESSAGES.seedWordLabel, 8));
   });
 
   it('refuses a prefix of a word instead of completing it', async () => {

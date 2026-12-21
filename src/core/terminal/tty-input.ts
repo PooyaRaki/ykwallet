@@ -10,8 +10,8 @@ import {
   UTF8,
   ARROW,
   EMOJI,
+  MASK_ECHO,
   ECHO_ELLIPSIS,
-  OVERFLOW_ECHO,
   SEQUENCE_FINAL,
   ERASE_CHARACTER,
 } from '#src/core/terminal/terminal.constants.ts';
@@ -148,7 +148,7 @@ function appendVisible(
     output.write(character);
   } else {
     state.overflow += 1;
-    output.write(OVERFLOW_ECHO);
+    output.write(MASK_ECHO);
   }
 }
 
@@ -225,6 +225,60 @@ function appendSecretByte(working: Buffer, length: number, byte: number, label: 
 }
 
 /**
+ * Applies one keystroke to secret input: backspace removes the last character, any other byte is appended. Once the
+ * buffer is full, a prompt that shows the length ignores the byte, as the user sees that no `*` was added.
+ *
+ * @param {Buffer} working - The fixed buffer the input is typed into.
+ * @param {number} length - How many bytes it holds so far.
+ * @param {number} byte - The byte typed.
+ * @param {MaskedInputRequest} request - What is being entered, and whether its length is shown.
+ *
+ * @returns {number} The new length.
+ * @throws {EntryRefusedError} If the byte is a control key, or the buffer of a prompt that shows nothing is full.
+ */
+function editSecret(working: Buffer, length: number, byte: number, request: MaskedInputRequest): number {
+  if (isBackspace(byte)) {
+    return removeLastCharacter(working, length);
+  }
+  assertNotControlKey(byte, request.label);
+  if (request.showsLength === true && length === working.length) {
+    return length;
+  }
+  return appendSecretByte(working, length, byte, request.label);
+}
+
+/**
+ * Counts the characters of secret input without decoding it: every byte that does not continue a UTF-8 character.
+ *
+ * @param {Buffer} working - The buffer the input is typed into.
+ * @param {number} length - How many bytes it holds.
+ *
+ * @returns {number} The number of characters.
+ */
+function countCharacters(working: Buffer, length: number): number {
+  let count = 0;
+  for (let index = 0; index < length; index += 1) {
+    count += ((working[index] ?? 0) & UTF8.TOP_BITS_MASK) === UTF8.CONTINUATION ? 0 : 1;
+  }
+  return count;
+}
+
+/**
+ * Updates the echo of a masked entry after one keystroke, which adds or removes at most one character.
+ *
+ * @param {TextOutput} output - Where the echo is written.
+ * @param {number} before - The number of characters before the keystroke.
+ * @param {number} after - The number of characters after it.
+ */
+function echoMask(output: TextOutput, before: number, after: number): void {
+  if (after > before) {
+    output.write(MASK_ECHO);
+  } else if (after < before) {
+    output.write(ERASE_CHARACTER);
+  }
+}
+
+/**
  * Applies one keystroke to a line of free text and echoes the change: backspace removes the last character, printable
  * ASCII is appended, and anything else is ignored.
  *
@@ -251,17 +305,17 @@ function editTextLine(line: string, byte: number, request: TextInputRequest, out
 }
 
 /**
- * Reads secret input (the PIN) from the raw terminal into a fixed buffer, echoing nothing. Keystrokes typed before
- * the prompt is written are discarded. The input is never turned into a string, nor trimmed. The working buffer is
- * zeroed on every path.
+ * Reads secret input (the PIN) from the raw terminal into a fixed buffer, echoing nothing, or one `*` per character
+ * when the request says `showsLength`. Keystrokes typed before the prompt is written are discarded. The input is never
+ * turned into a string, nor trimmed. The working buffer is zeroed on every path.
  *
  * @param {RawTerminal} terminal - The terminal in raw mode.
  * @param {TextOutput} output - Where the prompt is written.
- * @param {MaskedInputRequest} request - The prompt, its label and the maximum input length in bytes.
+ * @param {MaskedInputRequest} request - The prompt, its label, the maximum input length in bytes and the echo.
  *
  * @returns {Promise<Buffer>} A right-sized copy of the bytes typed; the caller must zero it.
  * @throws {InputCancelledError} On Ctrl+C or Ctrl+D.
- * @throws {EntryRefusedError} If the input exceeds `maxBytes`.
+ * @throws {EntryRefusedError} On a control key, or if the input exceeds `maxBytes` and its length is not shown.
  */
 export async function readMaskedInput(
   terminal: RawTerminal,
@@ -277,12 +331,11 @@ export async function readMaskedInput(
       if (isEnter(byte)) {
         return true;
       }
-      if (isBackspace(byte)) {
-        length = removeLastCharacter(working, length);
-        return false;
+      const before = countCharacters(working, length);
+      length = editSecret(working, length, byte, request);
+      if (request.showsLength === true) {
+        echoMask(output, before, countCharacters(working, length));
       }
-      assertNotControlKey(byte, label);
-      length = appendSecretByte(working, length, byte, label);
       return false;
     });
     const result = Buffer.alloc(length);

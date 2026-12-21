@@ -75,11 +75,11 @@ step 6 changes only the card's counter: each wrong PIN uses up one of its tries.
    - Option 1: write the 24 words on paper, in order, then type `done`. Never type them into a computer (except into
      `ykwallet setup` option 3, to restore the key) or photograph them. The screen and scrollback are then cleared.
    - Option 2: answer `y` to `Generate the key on the YubiKey? It cannot be backed up.`; anything else aborts.
-   - Option 3: type the 24 words in order, one per prompt (`Word 3 of 24:`). Nothing you type is shown. A word that is
-     not in the BIP-39 English list (it must match exactly, in lower case) is asked again, up to 3 attempts. Once all
-     24 are in, setup checks the phrase: if its checksum is wrong, setup stops before writing anything. Then type the
-     passphrase you used when the key was made, twice. A different passphrase gives a different address, without an
-     error.
+   - Option 3: type the 24 words in order, one per prompt (`Word 3 of 24:`). Each letter you type shows as `*`, and
+     backspace removes the last one. A word that is not in the BIP-39 English list (it must match exactly, in lower
+     case) is asked again, up to 3 attempts. Once all 24 are in, setup checks the phrase: if its checksum is wrong,
+     setup stops before writing anything. Then type the passphrase you used when the key was made, twice; nothing
+     you type there is shown. A different passphrase gives a different address, without an error.
 9. **Write the card.** Setup imports or generates the Ethereum key, then the Bitcoin key, trying again by itself if a
    write fails (up to 3 attempts), then reads both public keys back and checks them. If every import attempt fails before the Ethereum key is in, no key was
    written: with option 1, destroy the paper; with option 3, keep it, since it is still your backup. If the Ethereum

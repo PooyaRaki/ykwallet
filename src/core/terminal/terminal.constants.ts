@@ -59,8 +59,11 @@ export const UTF8 = {
 /** A key number as typed: decimal digits without a leading zero. */
 export const KEY_CHOICE_PATTERN = /^[1-9]\d*$/u;
 
-/** Echoed, on a visible prompt, for each character that does not keep the text a prefix of an accepted answer. */
-export const OVERFLOW_ECHO = '*';
+/**
+ * Echoed in place of a character: on a visible prompt when it does not keep the text a prefix of an accepted answer,
+ * and on a masked prompt that shows the length of the entry.
+ */
+export const MASK_ECHO = '*';
 
 /** How long input is discarded before each prompt is written, so type-ahead never becomes an answer. */
 export const TYPE_AHEAD_DRAIN_MS = 25;

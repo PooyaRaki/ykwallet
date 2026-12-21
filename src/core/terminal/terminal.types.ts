@@ -139,8 +139,13 @@ export interface VisibleInputRequest extends InputRequest {
 
 /** A masked input request. */
 export interface MaskedInputRequest extends InputRequest {
-  /** Size of the fixed working buffer; longer input is an error. */
+  /** Size of the fixed working buffer; longer input is an error, unless `showsLength` is set. */
   readonly maxBytes: number;
+  /**
+   * Shows one `*` per character typed, which tells anyone who sees the screen its length. Input past `maxBytes` is
+   * then ignored, as the missing `*` shows. Default: shows nothing.
+   */
+  readonly showsLength?: boolean;
 }
 
 /** A free-text input request (a URL, an address, hex data). */

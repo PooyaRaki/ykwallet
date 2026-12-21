@@ -359,7 +359,7 @@ async function setUpInSession(transmit: Transmit, context: SetupSessionContext):
  * 6. Read the admin PIN, then offer a new admin PIN and a new user PIN (each required, not asked, where needed).
  * 7. For a new seed: read the required passphrase, make the 24-word mnemonic, derive the Ethereum and Bitcoin keys
  *    (sealed in memory), and show the words until the user types `done`, then clear the screen and the scrollback.
- *    For a restore: read the 24 words (hidden, checksum checked) and then the passphrase, and derive both keys. For the
+ *    For a restore: read the 24 words (masked, checksum checked) and then the passphrase, and derive both keys. For the
  *    YubiKey: confirm once more that the keys have no backup.
  * 8. Write the card: PINs and KDF, both keys as one step (imported, or generated on the card; signals held back, up
  *    to 3 tries), their fingerprints and times, settings.

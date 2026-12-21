@@ -325,10 +325,11 @@ exchange is a backup: if the YubiKey is lost, the owner key can be restored.
     dumps (`ulimit -c 0`) on the setup machine.
   - The import APDU carries the plaintext key over USB, because YubiKey OpenPGP has no secure messaging. `pcscd`, a
     USB sniffer or anything on the bus could read it.
-  - With option 3 the words are typed on this machine. Each word is read into a fixed buffer with no echo, matched to
-    its index in the wordlist byte by byte, and the buffer is zeroed at once; the words never become a string, and no
-    error names a word. A keylogger, or anything that reads keystrokes, still sees them: type the words only into
-    `ykwallet setup`, on a clean, offline machine, and never into anything else.
+  - With option 3 the words are typed on this machine. Each word is read into a fixed buffer, matched to its
+    index in the wordlist byte by byte, and the buffer is zeroed at once; the words never become a string, and no
+    error names a word. The screen shows one `*` per letter, so anyone who sees it learns the length of each word, not
+    its letters; PINs and the passphrase show nothing. A keylogger, or anything that reads keystrokes, still
+    sees them: type the words only into `ykwallet setup`, on a clean, offline machine, and never into anything else.
   - The seed screen is cleared (`ESC[2J ESC[3J ESC[H`) after you type `done`, but a terminal, multiplexer or screen
     recorder may keep what it displayed: tmux and screen keep their own scrollback, which this does not clear.
   - `ykwallet setup` refuses to start when stderr is not a terminal (redirected to a file or pipe), because the seed would
