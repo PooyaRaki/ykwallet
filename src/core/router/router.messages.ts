@@ -17,6 +17,8 @@ const EN = {
   /** A flag typed twice; the flag, then the command's path. */
   repeatedOption: (flag: string, path: readonly string[]): string =>
     `Option "${flag}" is given more than once. Run ${['ykwallet', ...path].join(' ')} --help.`,
+  /** An option of a route has no summary, a wiring mistake; the flag. */
+  noOptionSummary: (flag: string): string => `Option "${flag}" has no summary.`,
   /** A help flag with other arguments, or not last; the flag, then the path typed before it. */
   helpAlone: (flag: string, path: readonly string[]): string =>
     `Option "${flag}" takes no other arguments. Run ${['ykwallet', ...path].join(' ')} --help.`,

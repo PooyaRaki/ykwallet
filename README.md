@@ -101,6 +101,43 @@ ykwallet update        # shows the latest release, and installs it after you ans
 It updates only a copy installed with `npm install --global`, and tells you what to run for any other. ykwallet never
 looks for updates on its own. npm does not check who built a release: [Verify a release](docs/verify.md) does.
 
+## Tab completion
+
+ykwallet comes with completion scripts for zsh and bash. Link the one for your shell once; `ykwallet update` then keeps
+it up to date. Your shell reads it on the first Tab after `ykwallet`, and it never starts ykwallet.
+
+For zsh:
+
+```sh
+mkdir -p ~/.zfunc
+ln -sf "$(npm root --global)/ykwallet/dist/_ykwallet" ~/.zfunc/_ykwallet
+```
+
+Then add this line to `~/.zshrc`, before the line that runs `compinit` (add `autoload -Uz compinit && compinit` after it
+if there is none), and open a new terminal:
+
+```sh
+fpath=(~/.zfunc $fpath)
+```
+
+For bash 4.2 or later, with version 2 of the `bash-completion` package (`bash-completion@2` in Homebrew):
+
+```sh
+mkdir -p ~/.local/share/bash-completion/completions
+ln -sf "$(npm root --global)/ykwallet/dist/ykwallet.bash" ~/.local/share/bash-completion/completions/ykwallet
+```
+
+For the bash that macOS ships, or without that package, load the script in every terminal instead, which still
+never starts ykwallet:
+
+```sh
+ln -sf "$(npm root --global)/ykwallet/dist/ykwallet.bash" ~/.ykwallet.bash
+echo 'source ~/.ykwallet.bash' >> ~/.bash_profile  # ~/.bashrc on Linux
+```
+
+If you switch to another Node.js with a version manager, its global packages live elsewhere: link again. Completion
+never suggests an address, a hash, an amount or a chain id.
+
 ## Quick start
 
 Set up the key once per YubiKey, then check its address any time:

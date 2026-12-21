@@ -1,9 +1,11 @@
 // Vite builds the published package: src/main.ts and the PC/SC worker become plain ES modules in dist/, flat,
 // unminified and with source maps, so the code users run reads like the reviewed source. Every runtime dependency and
-// every Node builtin stays an import, installed from npm as a normal dependency, never inlined.
+// every Node builtin stays an import, installed from npm as a normal dependency, never inlined. The build also writes
+// the Tab completion scripts, generated from the commands.
 import { dirname, resolve } from 'node:path';
 import packageJson from './package.json' with { type: 'json' };
-import { type Plugin, defineConfig, type UserConfig } from 'vite';
+import { completionFiles } from '#src/completion/completion-files.ts';
+import { type Plugin, defineConfig, type Rolldown, type UserConfig } from 'vite';
 
 /** The runtime dependencies, which the bundle imports instead of inlining. */
 const DEPENDENCIES: readonly string[] = Object.keys(packageJson.dependencies);
@@ -36,6 +38,22 @@ function packageVersionOnly(): Plugin {
 }
 
 /**
+ * Writes the zsh and bash completion scripts next to the bundle.
+ *
+ * @returns {Plugin} The Vite plugin.
+ */
+function shellCompletion(): Plugin {
+  return {
+    name: 'ykwallet-shell-completion',
+    generateBundle(this: Rolldown.PluginContext): void {
+      for (const { name, source } of completionFiles()) {
+        this.emitFile({ type: 'asset', fileName: name, source });
+      }
+    },
+  };
+}
+
+/**
  * Tells whether an import stays an import in the bundle: a Node builtin, a runtime dependency or one of its subpaths.
  *
  * @param {string} id - The import specifier, as written in the source.
@@ -58,7 +76,7 @@ function bannerFor(chunk: { readonly name: string }): string {
 }
 
 const config: UserConfig = defineConfig({
-  plugins: [packageVersionOnly()],
+  plugins: [packageVersionOnly(), shellCompletion()],
   build: {
     ssr: true,
     outDir: 'dist',

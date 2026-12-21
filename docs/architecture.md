@@ -12,6 +12,8 @@ src/
   app.module.ts      builds every module and wires them; no logic of its own (Nest's AppModule)
   app.route.ts       registers each feature module's route at the top level (Nest's RouterModule)
   cli/               the router: an old Node.js refused, the words walked down the route tree, the mode guard
+  completion/        generates the zsh and bash completion scripts from the route tree; only the build uses it, and it
+                     writes them into dist/
   modules/           the commands; they never import each other
     setup/           ykwallet setup: prompts, seed phrase entry and display, card writer, card reset, the check after
     mode/            ykwallet mode: shows or switches between offline and online mode
@@ -107,6 +109,9 @@ reported as itself. An unknown word names itself and the `--help` of the level i
 its arguments with `readArguments`, which refuses repeated flags, `--`, grouped short flags and a flag missing its
 value, and validates them with one zod schema in its `<name>.schemas.ts`: nothing typed is ignored.
 
+A route also names its command's `options` and the fixed `words` of its positionals (`offline` and `online` for `mode`).
+Only [`completion/`](../src/completion/) reads them, to generate the scripts Tab completion runs.
+
 A command that runs in one mode only says so on its route (`mode: MODE.OFFLINE` on `setup`, `MODE.ONLINE` on
 `safe fetch`, `safe push`, `btc balance` and `btc send`). Before running it, the CLI checks its arguments, reads the mode from the configuration
 and refuses it in the other mode, naming `ykwallet mode` with the mode it needs
@@ -119,6 +124,8 @@ A file may import from its own layer or from a lower one, never from a higher on
 import each other, so the feature modules cannot see one another.
 
 ```text
+ completion     used by the build only
+  │
  app            main.ts, app.module.ts, app.route.ts
   │
  cli

@@ -38,6 +38,10 @@ const EN = {
   confirmQuestion: 'Sign and send this payment?',
   /** The user did not answer yes. */
   aborted: 'Nothing was signed or sent',
+  /** One line on each option, for Tab completion. */
+  options: {
+    'fee-rate': "Fee rate in sat/vB, at least 1 (default: the server's 3-block estimate)",
+  },
   /** One line on `ykwallet btc send`, for the overview. */
   summary: 'Send bitcoin from a YubiKey (online)',
 };
