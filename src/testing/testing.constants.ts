@@ -107,6 +107,7 @@ export const LAYER_RANK: ReadonlyMap<string, number> = new Map([
   ['core/apdu', 1],
   ['core/crypto', 1],
   ['core/pcsc', 1],
+  ['core/npm', 1],
   ['core/terminal', 1],
   ['core/config', 1],
   ['core/router', 1],
