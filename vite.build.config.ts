@@ -1,7 +1,7 @@
 // Vite builds the published package: src/main.ts and the PC/SC worker become plain ES modules in dist/, flat,
 // unminified and with source maps, so the code users run reads like the reviewed source. Every runtime dependency and
 // every Node builtin stays an import, installed from npm as a normal dependency, never inlined. The build also writes
-// the Tab completion scripts, generated from the commands.
+// the `ykwallet` command, which loads the bundle, and the Tab completion scripts, generated from the commands.
 import { dirname, resolve } from 'node:path';
 import packageJson from './package.json' with { type: 'json' };
 import { completionFiles } from '#src/completion/completion-files.ts';
@@ -38,7 +38,24 @@ function packageVersionOnly(): Plugin {
 }
 
 /**
- * Writes the zsh and bash completion scripts next to the bundle.
+ * Writes the `ykwallet` command: a file that only loads the bundle, in a folder named `bin`. bash-completion looks for
+ * a command's completion in `share/bash-completion/completions` next to the `bin` folder the command really sits in,
+ * so this path is what makes Tab work in bash without any setup.
+ *
+ * @returns {Plugin} The Vite plugin.
+ */
+function commandFile(): Plugin {
+  return {
+    name: 'ykwallet-command-file',
+    generateBundle(this: Rolldown.PluginContext): void {
+      const source = "#!/usr/bin/env node\nimport '../ykwallet.js';\n";
+      this.emitFile({ type: 'asset', fileName: 'bin/ykwallet.js', source });
+    },
+  };
+}
+
+/**
+ * Writes the zsh and bash completion scripts under `share/`, where each shell's own tools look for them.
  *
  * @returns {Plugin} The Vite plugin.
  */
@@ -64,19 +81,8 @@ function isExternal(id: string): boolean {
   return id.startsWith('node:') || DEPENDENCIES.some((name) => id === name || id.startsWith(`${name}/`));
 }
 
-/**
- * The first line of a bundled file: the shebang for the `ykwallet` command, nothing for the other files.
- *
- * @param {{ readonly name: string }} chunk - The chunk being written.
- *
- * @returns {string} `#!/usr/bin/env node` for the `ykwallet` entry, otherwise an empty string.
- */
-function bannerFor(chunk: { readonly name: string }): string {
-  return chunk.name === 'ykwallet' ? '#!/usr/bin/env node' : '';
-}
-
 const config: UserConfig = defineConfig({
-  plugins: [packageVersionOnly(), shellCompletion()],
+  plugins: [packageVersionOnly(), commandFile(), shellCompletion()],
   build: {
     ssr: true,
     outDir: 'dist',
@@ -89,10 +95,9 @@ const config: UserConfig = defineConfig({
       external: isExternal,
       output: {
         format: 'es',
-        // Every file sits flat in dist/, so pcscWorkerUrl(import.meta.url) finds the worker from any chunk.
+        // Every bundled file sits flat in dist/, so pcscWorkerUrl(import.meta.url) finds the worker from any chunk.
         entryFileNames: '[name].js',
         chunkFileNames: '[name]-[hash].js',
-        banner: bannerFor,
       },
     },
   },

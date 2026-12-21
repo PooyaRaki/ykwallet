@@ -40,9 +40,6 @@ export const DEFAULT_CONFIG_FILE: ConfigFile = {
 /** Spaces per indentation level of the configuration file the tool writes. */
 export const CONFIG_JSON_INDENT = 2;
 
-/** The error code of a missing file. */
-export const FILE_NOT_FOUND = 'ENOENT';
-
 /** The only hosts a service may be reached at over plain `http`: this machine. */
 export const LOOPBACK_HOSTS: ReadonlySet<string> = new Set(['localhost', '127.0.0.1', '[::1]']);
 

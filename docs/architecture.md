@@ -13,11 +13,12 @@ src/
   app.route.ts       registers each feature module's route at the top level (Nest's RouterModule)
   cli/               the router: an old Node.js refused, the words walked down the route tree, the mode guard
   completion/        generates the zsh and bash completion scripts from the route tree; only the build uses it, and it
-                     writes them into dist/
+                     writes them into dist/share/
   modules/           the commands; they never import each other
     setup/           ykwallet setup: prompts, seed phrase entry and display, card writer, card reset, the check after
     mode/            ykwallet mode: shows or switches between offline and online mode
     update/          ykwallet update: looks up the latest release on npm, asks, and has npm install it
+    completion/      ykwallet completion install: adds the line that loads Tab completion to the shell's startup file
     address/         ykwallet address: proves the key with a signed random challenge, then prints its address
     help/            ykwallet --help at every level: the overview of a level, or one command's help
     version/         ykwallet --version
@@ -47,9 +48,9 @@ src/
     terminal/        library: raw mode, prompts and forms, styling, signals, failure reporting, the command runner
     config/          module: the configuration file (~/.config/ykwallet/config.json): the mode, the services and
                      the Bitcoin network
-  shared/            plain helpers: async, Bitcoin network names, connectivity mode, encoding, HTTP (one bounded
-                     request, shared by the Safe services and Esplora), i18n, printable text, running a program, validation,
-                     sealed secrets, versions
+  shared/            plain helpers: async, Bitcoin network names, connectivity mode, encoding, files, HTTP (one bounded
+                     request, shared by the Safe services and Esplora), i18n, printable and shell-quoted text, running a
+                     program, validation, sealed secrets, versions
   testing/           fakes and fixtures for the tests; production code never imports it
 ```
 
@@ -99,8 +100,8 @@ choice, a session checked to be the chosen key, signing behind the PIN prompt) i
 Each module registers itself in its `<name>.route.ts`, as Nest's `RouterModule` does: `create<Name>Route(module)`
 returns a route naming the words that reach it (`['sign']`, or a flag's spellings, `['-V', '--version']`), its
 one-line summary, its help, and the module's `check` and `run`. A group route holds the routes of its sub-modules:
-`safe` holds `fetch`, `sign` and `push`, so they are typed `ykwallet safe sign`, and `btc` holds `address`, `balance`
-and `send`. `app.route.ts` lists the top-level
+`safe` holds `fetch`, `sign` and `push`, so they are typed `ykwallet safe sign`, `btc` holds `address`, `balance` and `send`, and
+`completion`, a single module, holds its one command, `install`. `app.route.ts` lists the top-level
 routes in the order the overview shows them.
 
 The CLI walks the words down the tree ([`core/router`](../src/core/router/)): a group alone shows its overview, a
@@ -111,7 +112,7 @@ its arguments with `readArguments`, which refuses repeated flags, `--`, grouped 
 value, and validates them with one zod schema in its `<name>.schemas.ts`: nothing typed is ignored.
 
 A route also names its command's `options` and the fixed `words` of its positionals (`offline` and `online` for `mode`).
-Only [`completion/`](../src/completion/) reads them, to generate the scripts Tab completion runs.
+Only [`src/completion/`](../src/completion/) reads them, to generate the scripts Tab completion runs.
 
 A command that runs in one mode only says so on its route (`mode: MODE.OFFLINE` on `setup`, `MODE.ONLINE` on
 `safe fetch`, `safe push`, `btc balance` and `btc send`). Before running it, the CLI checks its arguments, reads the mode from the configuration
@@ -133,7 +134,7 @@ import each other, so the feature modules cannot see one another.
   │
  modules/safe  modules/btc
   │
- modules/setup  modules/mode  modules/address  modules/help  modules/version
+ modules/setup  modules/mode  modules/update  modules/completion  modules/address  modules/help  modules/version
  modules/safe/fetch  modules/safe/sign  modules/safe/push
  modules/btc/address  modules/btc/balance  modules/btc/send
   │

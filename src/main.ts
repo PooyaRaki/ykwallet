@@ -7,8 +7,8 @@ import { randomBytes } from 'node:crypto';
 import { createAppModule } from '#src/app.module.ts';
 import packageJson from '../package.json' with { type: 'json' };
 import { spawnProgram } from '#src/shared/process/spawn-program.ts';
-import { mkdir, readFile, realpath, writeFile } from 'node:fs/promises';
 import { createProcessSignals } from '#src/core/terminal/process-signals.ts';
+import { mkdir, readFile, realpath, writeFile, appendFile } from 'node:fs/promises';
 
 const app = createAppModule({
   packageJson,
@@ -35,6 +35,7 @@ const app = createAppModule({
   // This file runs from src/ in a clone and from dist/ in an install: either way package.json is one folder up.
   packageFolder: dirname(import.meta.dirname),
   runProgram: spawnProgram,
+  appendText: (path: string, text: string): Promise<void> => appendFile(path, text, 'utf8'),
   realPath: (path: string): Promise<string> => realpath(path),
 });
 

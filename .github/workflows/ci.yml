@@ -41,8 +41,9 @@ jobs:
           # Builds the bundle twice and fails if any byte differs, then checks that it starts and resolves its imports.
           - name: build
             command: >-
-              yarn build && sha256sum dist/* > "$RUNNER_TEMP/dist.sha256" && yarn build &&
-              sha256sum -c "$RUNNER_TEMP/dist.sha256" && node dist/ykwallet.js --version && node dist/ykwallet.js --help
+              yarn build && find dist -type f -exec sha256sum {} + > "$RUNNER_TEMP/dist.sha256" && yarn build &&
+              sha256sum -c "$RUNNER_TEMP/dist.sha256" && node dist/bin/ykwallet.js --version &&
+              node dist/bin/ykwallet.js --help
 
     steps:
       # Every job refuses network access to any host not listed: a dependency that calls home fails the build.

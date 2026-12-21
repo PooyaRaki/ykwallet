@@ -4,7 +4,7 @@ import { faker } from '@faker-js/faker';
 import { glob } from 'node:fs/promises';
 import { expect, describe, test as it } from 'vitest';
 import { suggestions } from '#src/testing/shell-completion.ts';
-import { SHELL } from '#src/completion/completion.constants.ts';
+import { SHELL } from '#src/modules/completion/completion.constants.ts';
 import { completionScript } from '#src/completion/completion-script.ts';
 import { fakeWord, fakeGroupRoute, fakeCommandRoute } from '#src/testing/faker.ts';
 

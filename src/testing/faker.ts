@@ -1,5 +1,5 @@
-import { resolve } from 'node:path';
 import { faker } from '@faker-js/faker';
+import { join, resolve } from 'node:path';
 import { validateMnemonic } from '@scure/bip39';
 import { secp256k1 } from '@noble/curves/secp256k1.js';
 import type { CardInfo } from '#src/core/card/card.types.ts';
@@ -460,5 +460,14 @@ export function fakeGroupRoute(children: readonly Route[], names?: readonly stri
  * @returns {string} The path of a `node_modules` folder.
  */
 export function fakeGlobalRoot(): string {
-  return resolve(faker.system.directoryPath(), faker.string.uuid(), 'node_modules');
+  return join(fakeAbsoluteFolder(), 'node_modules');
+}
+
+/**
+ * A random folder, as an absolute path of this system.
+ *
+ * @returns {string} The path, different on every call.
+ */
+export function fakeAbsoluteFolder(): string {
+  return resolve(faker.system.directoryPath(), faker.string.uuid());
 }

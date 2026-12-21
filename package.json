@@ -22,7 +22,7 @@
     "url": "https://github.com/PooyaRaki/ykwallet/issues"
   },
   "type": "module",
-  "bin": "dist/ykwallet.js",
+  "bin": "dist/bin/ykwallet.js",
   "files": [
     "dist",
     "README.md",

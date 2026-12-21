@@ -1,9 +1,3 @@
-/** The shells with a completion script. */
-export const SHELL = { ZSH: 'zsh', BASH: 'bash' } as const;
-
-/** The name of each shell's file in `dist/`: zsh finds a completion only by the name `_<command>`. */
-export const COMPLETION_FILE_NAME = { zsh: '_ykwallet', bash: 'ykwallet.bash' } as const;
-
 /**
  * Decides what to suggest, in the syntax zsh and bash 3.2 share. `_ykwallet_suggest` takes the word under the cursor,
  * then the words before it without `ykwallet`, and fills `suggestions` with `word:summary` entries; it fails when there
