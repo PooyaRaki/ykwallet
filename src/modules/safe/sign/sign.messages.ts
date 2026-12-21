@@ -55,6 +55,12 @@ const EN = {
   /** Shown in a danger box when `--i-accept-old-firmware` lets a card with EUCLEAK-vulnerable firmware sign. */
   oldFirmwareWarning:
     '--i-accept-old-firmware given: signing with firmware whose key can be extracted with physical access',
+  /** One line on each option, for Tab completion. */
+  options: {
+    signer: 'Sign only with the YubiKey whose key has this address',
+    'chain-id': 'The chain of the Safe (online flow only)',
+    'i-accept-old-firmware': 'Sign even with firmware whose key can be extracted (EUCLEAK)',
+  },
   /** One line on `ykwallet safe sign`, for the overview. */
   summary: 'Sign a Safe transaction with a YubiKey',
 };

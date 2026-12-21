@@ -22,6 +22,10 @@ const EN = {
   oneHash: (usage: string): string => `Expected exactly one safeTxHash argument. ${usage}`,
   /** `--chain-id` is missing; the usage line follows. */
   noChainId: (usage: string): string => `--chain-id is required. ${usage}`,
+  /** One line on each option, for Tab completion. */
+  options: {
+    'chain-id': 'The chain of the Safe, e.g. 1 for Ethereum',
+  },
   /** One line on `ykwallet safe fetch`, for the overview. */
   summary: 'Fetch a pending Safe transaction as JSON for ykwallet safe sign',
 };

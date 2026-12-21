@@ -7,6 +7,16 @@ export type CommandHandler = (args: readonly string[]) => Promise<number>;
 /** Validates a command's arguments without running it: returns when they are valid, throws the command's error otherwise. */
 export type ArgumentsCheck = (args: readonly string[]) => void;
 
+/** An option of a command, as Tab completion suggests it. */
+export interface RouteOption {
+  /** The flag with its dashes, `--chain-id`. */
+  readonly flag: string;
+  /** Whether the next word is its value. */
+  readonly doesTakeValue: boolean;
+  /** What it does, in one line. */
+  readonly summary: string;
+}
+
 /** A route that runs a command. */
 export interface CommandRoute {
   /** Discriminates a command from a group. */
@@ -17,6 +27,13 @@ export interface CommandRoute {
   readonly summary: string;
   /** The full help, for `<path> --help`; left out only by the help route itself. */
   readonly help?: string;
+  /** The options the command takes, for Tab completion; left out when it takes none. */
+  readonly options?: readonly RouteOption[];
+  /**
+   * The fixed words of each positional, in order, for Tab completion: `[[], ['max']]` for a free value, then `max`.
+   * Left out when it has none.
+   */
+  readonly words?: readonly (readonly string[])[];
   /**
    * The only mode the command runs in; left out when it runs in both. The CLI refuses it in the other mode before it
    * runs, naming the command that switches, so no command checks the mode itself.
