@@ -1,8 +1,7 @@
-import type { Messages } from '#src/modules/help/locales/messages.types.ts';
 import type { OptionSummary, CommandSummary } from '#src/modules/help/help.types.ts';
 
 /** The German text of the help. */
-export const DE: Messages = {
+export const DE = {
   summary: 'Diese Hilfe anzeigen',
   overview: (
     path: readonly string[],

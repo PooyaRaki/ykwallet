@@ -1,7 +1,5 @@
-import type { Messages } from '#src/modules/update/locales/messages.types.ts';
-
 /** The German text of `ykwallet update`. */
-export const DE: Messages = {
+export const DE = {
   usage: 'Aufruf: ykwallet update',
   help:
     'Aufruf: ykwallet update\n' +

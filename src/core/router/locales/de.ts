@@ -1,7 +1,5 @@
-import type { Messages } from '#src/core/router/locales/messages.types.ts';
-
 /** The German text of the router. */
-export const DE: Messages = {
+export const DE = {
   unknownCommand: (word: string, path: readonly string[]): string =>
     `Unbekannter Befehl „${word}“. Hilfe: ${['ykwallet', ...path].join(' ')} --help`,
   unknownOption: (word: string, path: readonly string[]): string =>

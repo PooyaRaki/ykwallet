@@ -1,7 +1,5 @@
-import type { Messages } from '#src/core/config/locales/messages.types.ts';
-
 /** The German text of the configuration. */
-export const DE: Messages = {
+export const DE = {
   configNotJson: (path: string): string => `${path} ist kein gültiges JSON`,
   configContext: 'Konfiguration',
   serviceUrl: 'muss eine https-URL sein (http nur für localhost)',

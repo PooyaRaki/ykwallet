@@ -1,7 +1,5 @@
-import type { Messages } from '#src/modules/btc/send/locales/messages.types.ts';
-
 /** The German text of `ykwallet btc send`. */
-export const DE: Messages = {
+export const DE = {
   usage: 'Aufruf: ykwallet btc send <Adresse> <Betrag|max> [--fee-rate <sat/vB>]',
   help:
     'Aufruf: ykwallet btc send <Adresse> <Betrag|max> [--fee-rate <sat/vB>]\n' +

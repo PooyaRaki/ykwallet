@@ -1,4 +1,3 @@
-import type { Messages } from '#src/core/apdu/locales/messages.types.ts';
 import {
   STATUS_WORD_LENGTH,
   MAX_CHAINED_RESPONSES,
@@ -8,7 +7,7 @@ import {
 } from '#src/core/apdu/apdu.constants.ts';
 
 /** The German text of the APDU layer. */
-export const DE: Messages = {
+export const DE = {
   notAllowed: (header: string): string => `APDU nicht erlaubt: ${header}`,
   dataNotAllowed: (header: string): string => `APDU nicht erlaubt: ${header} (Befehlsdaten nicht erlaubt)`,
   commandFailed: (description: string, statusWord: string, retryNote: string): string =>

@@ -1,4 +1,3 @@
-import type { Messages } from '#src/core/openpgp/locales/messages.types.ts';
 import {
   OPENPGP_AID,
   PW1_MAX_LENGTH,
@@ -12,7 +11,7 @@ import {
 } from '#src/core/openpgp/openpgp.constants.ts';
 
 /** The German text of the OpenPGP card commands. */
-export const DE: Messages = {
+export const DE = {
   command: {
     adminPin: 'Admin-PIN',
     newPin: 'Neue PIN',

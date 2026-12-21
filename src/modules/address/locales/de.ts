@@ -1,7 +1,5 @@
-import type { Messages } from '#src/modules/address/locales/messages.types.ts';
-
 /** The German text of `ykwallet address`. */
-export const DE: Messages = {
+export const DE = {
   usage: 'Aufruf: ykwallet address',
   help:
     'Aufruf: ykwallet address\n' +

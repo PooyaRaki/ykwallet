@@ -1,7 +1,5 @@
-import type { Messages } from '#src/modules/safe/push/locales/messages.types.ts';
-
 /** The German text of `ykwallet safe push`. */
-export const DE: Messages = {
+export const DE = {
   usage: 'Aufruf: ykwallet safe push <safeTxHash> <Signatur>',
   help:
     'Aufruf: ykwallet safe push <safeTxHash> <Signatur>\n' +

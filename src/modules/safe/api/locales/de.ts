@@ -1,7 +1,5 @@
-import type { Messages } from '#src/modules/safe/api/locales/messages.types.ts';
-
 /** The German text of the Safe services. */
-export const DE: Messages = {
+export const DE = {
   refused: (url: string, status: number, detail: string): string => {
     const reason = detail === '' ? '' : `: ${detail}`;
     return `${url} hat mit HTTP ${status} geantwortet${reason}`;

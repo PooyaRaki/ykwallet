@@ -1,7 +1,5 @@
-import type { Messages } from '#src/modules/btc/balance/locales/messages.types.ts';
-
 /** The German text of `ykwallet btc balance`. */
-export const DE: Messages = {
+export const DE = {
   usage: 'Aufruf: ykwallet btc balance',
   help:
     'Aufruf: ykwallet btc balance\n' +

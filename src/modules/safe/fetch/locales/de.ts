@@ -1,7 +1,5 @@
-import type { Messages } from '#src/modules/safe/fetch/locales/messages.types.ts';
-
 /** The German text of `ykwallet safe fetch`. */
-export const DE: Messages = {
+export const DE = {
   usage: 'Aufruf: ykwallet safe fetch <safeTxHash> --chain-id <ID>',
   help:
     'Aufruf: ykwallet safe fetch <safeTxHash> --chain-id <ID>\n' +

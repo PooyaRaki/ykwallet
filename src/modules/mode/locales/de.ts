@@ -1,7 +1,5 @@
-import type { Messages } from '#src/modules/mode/locales/messages.types.ts';
-
 /** The German text of `ykwallet mode`. */
-export const DE: Messages = {
+export const DE = {
   usage: 'Aufruf: ykwallet mode [offline | online]',
   help:
     'Aufruf: ykwallet mode [offline | online]\n' +

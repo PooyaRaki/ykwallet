@@ -1,8 +1,7 @@
 import type { PcscPlatform } from '#src/core/pcsc/pcsc.types.ts';
-import type { Messages } from '#src/core/pcsc/locales/messages.types.ts';
 
 /** The German text of the PC/SC transport. */
-export const DE: Messages = {
+export const DE = {
   unsupportedPlatform: (platform: string, arch: string): string =>
     `Smartcards werden auf ${platform} ${arch} nicht unterstützt: nur auf Linux, macOS und Windows, auf x64 oder arm64`,
   libraryMissing: (platform: PcscPlatform): string =>

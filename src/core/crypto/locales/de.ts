@@ -1,8 +1,7 @@
 import { SCALAR_BYTES } from '#src/core/crypto/crypto.constants.ts';
-import type { Messages } from '#src/core/crypto/locales/messages.types.ts';
 
 /** The German text of the crypto helpers. */
-export const DE: Messages = {
+export const DE = {
   invalidMnemonic: 'Die Seed-Phrase ist keine gültige englische BIP-39-Phrase.',
   passphraseNotAscii:
     'Die Passphrase muss aus druckbaren ASCII-Zeichen bestehen (Buchstaben ohne Umlaute und ß, Ziffern, Symbole und ' +

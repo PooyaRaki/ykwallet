@@ -1,8 +1,7 @@
-import type { Messages } from '#src/core/terminal/locales/messages.types.ts';
 import { MAX_ENTRY_ATTEMPTS } from '#src/core/terminal/terminal.constants.ts';
 
 /** The German text of the terminal layer. */
-export const DE: Messages = {
+export const DE = {
   cancelled: (label: string): string => `Eingabe abgebrochen: ${label}`,
   controlKey: (label: string): string =>
     `${label} enthält eine Steuertaste (Tab, Esc, eine Pfeiltaste oder eine Strg-Taste); bitte erneut eingeben`,

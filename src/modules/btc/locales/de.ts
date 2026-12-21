@@ -1,6 +1,4 @@
-import type { Messages } from '#src/modules/btc/locales/messages.types.ts';
-
 /** The German text of `ykwallet btc`. */
-export const DE: Messages = {
+export const DE = {
   summary: 'Bitcoin mit einem YubiKey empfangen und senden',
 };

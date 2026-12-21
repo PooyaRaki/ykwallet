@@ -1,7 +1,5 @@
-import type { Messages } from '#src/modules/safe/sign/builder/locales/messages.types.ts';
-
 /** The German text of the transaction builder of `ykwallet safe sign`. */
-export const DE: Messages = {
+export const DE = {
   methodTitle: 'Wie möchten Sie die Transaktion angeben?',
   methods: [
     'Per safeTxHash vom Transaction Service abrufen (Online-Modus)',

@@ -1,4 +1,0 @@
-import type { EN } from '#src/modules/btc/tx/locales/en.ts';
-
-/** The text of Bitcoin transactions, as every language has it: the keys and values of the English reference. */
-export type Messages = typeof EN;

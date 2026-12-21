@@ -1,7 +1,5 @@
-import type { Messages } from '#src/core/card/locales/messages.types.ts';
-
 /** The German text of a YubiKey's OpenPGP card. */
-export const DE: Messages = {
+export const DE = {
   emptySlot: 'Der Signatur-Slot ist leer (führen Sie zuerst ykwallet setup aus)',
   emptyBitcoinSlot:
     'Dieser YubiKey hat keinen Bitcoin-Schlüssel. Führen Sie ykwallet setup erneut mit Ihrer Seed-Phrase aus, um ihn ' +

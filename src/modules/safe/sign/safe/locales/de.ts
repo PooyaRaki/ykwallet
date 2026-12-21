@@ -1,8 +1,7 @@
-import type { Messages } from '#src/modules/safe/sign/safe/locales/messages.types.ts';
 import { MAX_MULTISEND_TRANSACTIONS, MAX_TRANSACTION_JSON_BYTES } from '#src/modules/safe/sign/safe/safe.constants.ts';
 
 /** The German text of the Safe transaction. */
-export const DE: Messages = {
+export const DE = {
   transactionTitle: 'Zu signierende Safe-Transaktion (prüfen Sie jede Zeile)',
   field: {
     chain: 'Chain',

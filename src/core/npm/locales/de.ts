@@ -1,7 +1,5 @@
-import type { Messages } from '#src/core/npm/locales/messages.types.ts';
-
 /** The German text of running npm. */
-export const DE: Messages = {
+export const DE = {
   noGlobalFolder:
     'npm hat nicht angegeben, wo es globale Pakete installiert. Prüfen Sie, ob npm installiert ist und funktioniert, ' +
     'und versuchen Sie es dann erneut.',

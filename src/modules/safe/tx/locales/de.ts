@@ -1,8 +1,7 @@
-import type { Messages } from '#src/modules/safe/tx/locales/messages.types.ts';
 import { SUPPORTED_SAFE_VERSIONS } from '#src/modules/safe/tx/tx.constants.ts';
 
 /** The German text of the Safe transaction schema. */
-export const DE: Messages = {
+export const DE = {
   transactionContext: 'Transaktion',
   uint256Range: 'darf höchstens 2^256 - 1 sein',
   uint256Format: 'muss eine Dezimalzahl aus Ziffern ohne führende Null sein',

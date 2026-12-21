@@ -1,4 +1,3 @@
-import type { Messages } from '#src/modules/setup/locales/messages.types.ts';
 import { PASSPHRASE_MAX_LENGTH } from '#src/modules/setup/setup.constants.ts';
 import {
   PW3_MAX_LENGTH,
@@ -8,7 +7,7 @@ import {
 } from '#src/core/openpgp/openpgp.constants.ts';
 
 /** The German text of `ykwallet setup`. */
-export const DE: Messages = {
+export const DE = {
   usage: 'Aufruf: ykwallet setup',
   help:
     'Aufruf: ykwallet setup\n' +

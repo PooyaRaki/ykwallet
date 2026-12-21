@@ -1,7 +1,5 @@
-import type { Messages } from '#src/modules/btc/address/locales/messages.types.ts';
-
 /** The German text of `ykwallet btc address`. */
-export const DE: Messages = {
+export const DE = {
   usage: 'Aufruf: ykwallet btc address',
   help:
     'Aufruf: ykwallet btc address\n' +

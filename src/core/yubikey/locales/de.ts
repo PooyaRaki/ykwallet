@@ -1,7 +1,5 @@
-import type { Messages } from '#src/core/yubikey/locales/messages.types.ts';
-
 /** The German text of the YubiKey device layer. */
-export const DE: Messages = {
+export const DE = {
   notFound: 'Kein YubiKey gefunden. Führen Sie aus: gpgconf --kill scdaemon',
   noUsable: 'Kein verwendbarer YubiKey gefunden. Falls gpg läuft, führen Sie aus: gpgconf --kill scdaemon',
   gone: (readerName: string): string => `Der YubiKey im Leser „${readerName}“ ist nicht mehr verbunden`,

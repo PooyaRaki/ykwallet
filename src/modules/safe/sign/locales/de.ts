@@ -1,7 +1,5 @@
-import type { Messages } from '#src/modules/safe/sign/locales/messages.types.ts';
-
 /** The German text of `ykwallet safe sign`. */
-export const DE: Messages = {
+export const DE = {
   usage: "Aufruf: ykwallet safe sign ['<Safe-Tx-JSON>' | <safeTxHash> --chain-id <ID>] [Optionen]",
   help:
     "Aufruf: ykwallet safe sign ['<Safe-Tx-JSON>' | <safeTxHash> --chain-id <ID>] [Optionen]\n" +
