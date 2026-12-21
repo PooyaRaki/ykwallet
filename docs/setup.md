@@ -55,9 +55,10 @@ step 6 changes only the card's counter: each wrong PIN uses up one of its tries.
    you keep that key's seed phrase), or another key in the authentication slot, such as an SSH key. Type `overwrite`
    to go on; anything else aborts.
 4. **Choose where the key comes from:** `1`, `2` or `3` from the table above. There is no default.
-5. **Choose the card settings.** It asks `y/N` for a PIN valid for one signature, unless it is already on. Two
-   settings are not asked: setup always turns on PIN hashing (KDF), and always sets touch `fixed` on both keys, so
-   every signature needs a touch (it cannot be turned off without deleting the key).
+5. **See the card settings.** Nothing is asked: setup always turns on PIN hashing (KDF), always makes the PIN valid
+   for one signature only, so every signature asks for the PIN, and always sets touch `fixed` on both keys, so every
+   signature needs a touch (it cannot be turned off without deleting the key). A setting the card already has is
+   listed as already on.
 6. **Enter the PINs.** Type the admin PIN. The card checks it at once: a wrong PIN is asked again, with the tries the
    card reports. The count is kept by the card, so closing setup does not give you new tries; only a correct PIN
    restores them. Before the last try a red box warns that a wrong PIN wipes the card, and the prompt follows with no

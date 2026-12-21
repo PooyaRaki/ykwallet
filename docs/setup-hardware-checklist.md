@@ -30,28 +30,26 @@ right after the write it checks that PIN, hashed with the new KDF. Nothing has c
 
 Record the result here before going on: the admin PIN is the factory default after the KDF write: yes / no.
 
-## 2. An empty card, PIN once off
+## 2. An empty card
 
-1. Reset the card. Run `ykwallet setup`, choose option `1`, answer `N` to the PIN once setting and type a passphrase.
-   Setup says the KDF will be turned on and the touch policy set to fixed, without asking. Choose new PINs when asked (both are
-   required).
+1. Reset the card. Run `ykwallet setup`, choose option `1` and type a passphrase. Setup says the KDF will be turned
+   on, the PIN made valid for one signature only and the touch policy set to fixed, without asking. Choose new PINs
+   when asked (both are required).
 2. Expected: the card is listed as `empty signature slot`, no overwrite question appears, and the address goes to
-   stdout. Setup reminds you of the policy items that are still off (the PIN once, not the touch policy), and
-   `ykman openpgp info` shows the signature touch policy as `Fixed`.
-3. `gpg --card-status` shows a signature key fingerprint (not all zeros) and the key attributes `secp256k1`.
-4. Reset the card first, then run it again from an empty card, this time with `y` to PIN once. Then
-   `gpg --card-status` shows `Signature PIN ....: forced`, `KDF setting ......: on`, and `ykman openpgp info` shows the
-   signature touch policy as `Fixed`.
-5. `ykwallet safe sign` with a test transaction signs, and the signature recovers to the address setup printed. Compare the
-   address with `ykwallet safe sign`'s key list.
+   stdout. No policy reminder is printed.
+3. `gpg --card-status` shows a signature key fingerprint (not all zeros), the key attributes `secp256k1`,
+   `Signature PIN ....: forced` and `KDF setting ......: on`, and `ykman openpgp info` shows the signature touch
+   policy as `Fixed`.
+4. `ykwallet safe sign` with a test transaction signs, and the signature recovers to the address setup printed. Compare
+   the address with `ykwallet safe sign`'s key list.
 
 ## 3. A card that already holds a key, touch `fixed`
 
-1. Put a key on the card with touch `fixed` (item 2, step 4, leaves the card in this state).
+1. Put a key on the card with touch `fixed` (item 2 leaves the card in this state).
 2. Run `ykwallet setup`. Expected: the card is listed as `key on the card` (no address), setup shows the
-   overwrite warning, which names the slot but not the address, and any answer other than `overwrite` aborts with exit code `1` and nothing
-   written (check with `gpg --card-status`). An empty line or a prefix of `overwrite` gives `Setup aborted by user`;
-   other text gives an invalid-answer error.
+   overwrite warning, which names the slot but not the address, and any answer other than `overwrite` aborts with
+   exit code `1` and nothing written (check with `gpg --card-status`). An empty line or a prefix of `overwrite`
+   gives `Setup aborted by user`; other text gives an invalid-answer error.
 3. Run it again and type `overwrite`. Expected: either the new key is imported and the address printed, or the
    import fails with an `Error:` line that names the step. Which one is the finding: the code does not yet know whether
    a `fixed` policy blocks a key import. Record the outcome and, if the import fails, whether setup said so clearly
@@ -88,7 +86,7 @@ Record the result here before going on: the admin PIN is the factory default aft
 3. `gpg --card-status` shows the key attributes `secp256k1` for the signature key and a signature key fingerprint
    (not all zeros). The encryption and authentication slots are as they were.
 4. `ykwallet safe sign` with a test transaction signs, and the signature recovers to the address setup printed.
-5. Put a key on the card with touch `fixed` (item 2, step 4), then run `ykwallet setup` again, type `overwrite`, and answer
+5. Put a key on the card with touch `fixed` (item 2), then run `ykwallet setup` again, type `overwrite`, and answer
    `2`. Record whether the card accepts GENERATE under touch `fixed`, or whether setup fails with an `Error:` line that
    names the key generation (and, if so, whether the old key is still on the card).
 6. Reset the card. Run `ykwallet setup` with option `2` and, as soon as `Generating the key on the YubiKey…` appears,

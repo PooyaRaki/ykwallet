@@ -13,7 +13,7 @@ import { writeSetup } from '#src/modules/setup/card-writer.ts';
 import { keysOnCard } from '#src/modules/setup/keys-on-card.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
 import { SETUP_COMMANDS } from '#src/core/apdu/apdu.constants.ts';
-import { askSettings } from '#src/modules/setup/setup-choices.ts';
+import { planSettings } from '#src/modules/setup/setup-choices.ts';
 import { firmwareViolation } from '#src/core/card/card-policy.ts';
 import { readSeedPhrase } from '#src/modules/setup/seed-entry.ts';
 import type { DerivedKeys } from '#src/core/crypto/crypto.types.ts';
@@ -339,7 +339,7 @@ async function setUpInSession(transmit: Transmit, context: SetupSessionContext):
   }
   await confirmKeysOnCard(transmit, slot, context);
   const origin = await askKeyOrigin(io);
-  const settings = await askSettings(slot.info, io);
+  const settings = planSettings(slot.info, io.stderr);
   return await createAndWriteKey(transmit, context, slot, { origin, settings });
 }
 

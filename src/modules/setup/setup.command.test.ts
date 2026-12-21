@@ -40,6 +40,7 @@ const {
   PUT_ATTRIBUTES,
   PUT_FINGERPRINT,
   PUT_AUTH_UIF,
+  PUT_PW_STATUS,
   PUT_GENERATION_TIME,
   PUT_AUTH_ATTRIBUTES,
   PUT_AUTH_FINGERPRINT,
@@ -62,7 +63,7 @@ async function setUpEmptyCard(): Promise<{
   const { card, reader } = cardInReader();
   const [newAdminPin, newUserPin] = [fakeNewPin('admin'), fakeNewPin('user')];
   const passphrase = fakePassphrase(faker.number.int({ min: 12, max: 64 }));
-  const answers = ['y', '1', 'y', 'y', card.adminPin, newAdminPin, newAdminPin, newUserPin, newUserPin];
+  const answers = ['y', '1', card.adminPin, newAdminPin, newAdminPin, newUserPin, newUserPin];
   const typed = [...answers, passphrase, passphrase, 'done'].map((answer) => `${answer}\r`);
   const run = await runSetup([], [[reader]], typed);
   return { run, card, reader, passphrase, secrets: [card.adminPin.toString(), newAdminPin, newUserPin, passphrase] };
@@ -107,7 +108,7 @@ describe('runSetupCommand on a card with the KDF on', () => {
     const { card, reader } = cardInReader({ kdfDo: createKdfDo(fakeBytes).encoded });
     const newAdminPin = fakeNewPin('admin');
     const passphrase = fakePassphrase();
-    const typed = ['y', '1', 'n', card.adminPin, newAdminPin, newAdminPin, 'n', passphrase, passphrase, 'done'];
+    const typed = ['y', '1', card.adminPin, newAdminPin, newAdminPin, 'n', passphrase, passphrase, 'done'];
     const { exitCode, stdout, stderr } = await runSetup(
       [],
       [[reader]],
@@ -123,7 +124,7 @@ describe('runSetupCommand on a card with the KDF on', () => {
     const adminPin = Buffer.from(fakeNewPin('admin'));
     const { card, reader } = cardInReader({ kdfDo: createKdfDo(fakeBytes).encoded, adminPin });
     const passphrase = fakePassphrase();
-    const typed = ['y\r', '1\r', 'n\r', `${adminPin}\r`, 'n\r', 'n\r', `${passphrase}\r`, `${passphrase}\r`, 'done\r'];
+    const typed = ['y\r', '1\r', `${adminPin}\r`, 'n\r', 'n\r', `${passphrase}\r`, `${passphrase}\r`, 'done\r'];
     const { exitCode, stdout, stderr } = await runSetup([], [[reader]], typed);
     expect({ exitCode, stdout }).toStrictEqual({ exitCode: 0, stdout: setupOutput(card) });
     expect(stderr).toContain(SETUP_MESSAGES.kdfAlreadyOn);
@@ -169,7 +170,7 @@ describe('runSetupCommand refusals before any write', () => {
 
   it('asks again at once after a wrong admin PIN, before the seed, and sets the card up', async () => {
     const { card, reader } = cardInReader();
-    const typed = plainSetupAnswers(card.adminPin).toSpliced(3, 0, `${fakeNewPin('admin')}\r`);
+    const typed = plainSetupAnswers(card.adminPin).toSpliced(2, 0, `${fakeNewPin('admin')}\r`);
     const { exitCode, stdout, stderr } = await runSetup([], [[reader]], typed);
     expect(exitCode).toBe(0);
     expect(stdout).toBe(setupOutput(card));
@@ -218,14 +219,17 @@ describe('runSetupCommand seed display', () => {
   });
 });
 
-describe('runSetupCommand with a setting left off', () => {
-  it('reminds of the sign policy item left off, and writes the key and the touch policy', async () => {
+describe('runSetupCommand without being asked about settings', () => {
+  it('writes the key, the touch policy and the PIN once, and reminds of nothing', async () => {
     const { card, reader } = cardInReader();
     const { exitCode, stdout, stderr } = await runSetup([], [[reader]], plainSetupAnswers(card.adminPin));
     expect(exitCode).toBe(0);
     expect(stdout).toBe(setupOutput(card));
-    expect(stderr.split(SETUP_MESSAGES.policyReminder(''))).toHaveLength(2);
+    expect(stderr).not.toContain('(y/N)');
+    expect(stderr).not.toContain(SETUP_MESSAGES.policyReminder(''));
     expect(card.state.uif).toStrictEqual(Buffer.from([0x02, 0x20]));
+    expect(card.state.pinValidity).toBe(0);
+    expect(card.state.adminPinTries).toBe(3);
     expect(writeHeaders(card.headers)).toStrictEqual([
       VERIFY_PW3,
       VERIFY_PW3,
@@ -244,6 +248,7 @@ describe('runSetupCommand with a setting left off', () => {
       PUT_AUTH_GENERATION_TIME,
       PUT_UIF,
       PUT_AUTH_UIF,
+      PUT_PW_STATUS,
     ]);
   });
 });

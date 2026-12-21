@@ -192,11 +192,10 @@ const EN = {
   settingsTitle: 'Card settings (nothing is written until the end)',
   /** Heading shown before the card is written. */
   writeTitle: 'Writing to the YubiKey',
-  /** The PIN-once setting: the question that offers it, and the line shown when the card already has it. */
-  pinOnceSetting: {
-    question: 'Make the PIN valid for one signature only?',
-    alreadyOn: 'PIN valid for one signature: already on',
-  },
+  /** Shown in the settings when the PIN stays valid for several signatures: setup always changes it, without asking. */
+  pinOnceWillBeOn: 'PIN valid for one signature only: will be turned on, so every signature asks for the PIN',
+  /** Shown in the settings when the PIN is already valid for one signature only. */
+  pinOnceAlreadyOn: 'PIN valid for one signature only: already on',
   /** Shown in the settings when the card has no KDF yet: setup always turns it on, without asking. */
   kdfWillBeOn: 'PIN hashing (KDF): will be turned on, so both PINs must be set again',
   /** Shown in the settings when the card already has the KDF. */

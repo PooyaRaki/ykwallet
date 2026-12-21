@@ -77,8 +77,8 @@ export async function runSetup(
 }
 
 /**
- * The answers of a run on a card without the KDF that makes the key from a seed, declines the PIN once setting, sets
- * random new PINs, types a random passphrase twice and confirms the seed.
+ * The answers of a run on a card without the KDF that makes the key from a seed, sets random new PINs, types a random
+ * passphrase twice and confirms the seed.
  *
  * @param {Buffer} adminPin - The admin PIN to type.
  *
@@ -86,24 +86,24 @@ export async function runSetup(
  */
 export function plainSetupAnswers(adminPin: Buffer): string[] {
   const passphrase = fakePassphrase();
-  return ['y\r', '1\r', 'n\r', ...requiredPinAnswers(adminPin), `${passphrase}\r`, `${passphrase}\r`, 'done\r'];
+  return ['y\r', '1\r', ...requiredPinAnswers(adminPin), `${passphrase}\r`, `${passphrase}\r`, 'done\r'];
 }
 
 /**
- * The answers of a run on a card without the KDF that generates the key on the card, declines the PIN once setting,
- * sets random new PINs and accepts that the key has no backup.
+ * The answers of a run on a card without the KDF that generates the key on the card, sets random new PINs and accepts
+ * that the key has no backup.
  *
  * @param {Buffer} adminPin - The admin PIN to type.
  *
  * @returns {string[]} One entry per prompt.
  */
 export function cardSetupAnswers(adminPin: Buffer): string[] {
-  return ['y\r', '2\r', 'n\r', ...requiredPinAnswers(adminPin), 'y\r'];
+  return ['y\r', '2\r', ...requiredPinAnswers(adminPin), 'y\r'];
 }
 
 /**
- * The answers of a run on a card without the KDF that restores the key from a seed phrase, declines the PIN once
- * setting, sets random new PINs, types the 24 words and then the passphrase twice.
+ * The answers of a run on a card without the KDF that restores the key from a seed phrase, sets random new PINs, types
+ * the 24 words and then the passphrase twice.
  *
  * @param {Buffer} adminPin - The admin PIN to type.
  * @param {string} phrase - The words, separated by single spaces.
@@ -113,7 +113,7 @@ export function cardSetupAnswers(adminPin: Buffer): string[] {
  */
 export function restoreSetupAnswers(adminPin: Buffer, phrase: string, passphrase: string): string[] {
   const words = phrase.split(' ').map((word) => `${word}\r`);
-  return ['y\r', '3\r', 'n\r', ...requiredPinAnswers(adminPin), ...words, `${passphrase}\r`, `${passphrase}\r`];
+  return ['y\r', '3\r', ...requiredPinAnswers(adminPin), ...words, `${passphrase}\r`, `${passphrase}\r`];
 }
 
 /**
