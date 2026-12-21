@@ -1,5 +1,5 @@
 import { localize } from '#src/shared/i18n/localize.ts';
-import { MAX_ENTRY_ATTEMPTS, PASSPHRASE_MAX_LENGTH } from '#src/modules/setup/setup.constants.ts';
+import { PASSPHRASE_MAX_LENGTH } from '#src/modules/setup/setup.constants.ts';
 import {
   PW3_MAX_LENGTH,
   PW3_MIN_LENGTH,
@@ -136,8 +136,6 @@ const EN = {
   adminPinLabel: 'Admin PIN',
   /** Refusal for a typed admin PIN of the wrong length; it never shows what was typed. */
   adminPinLength: `The admin PIN must be ${PW3_MIN_LENGTH} to ${PW3_MAX_LENGTH} bytes`,
-  /** The error once the last attempt of an entry is refused; the reason follows. */
-  tooManyAttempts: (reason: string): string => `Gave up after ${MAX_ENTRY_ATTEMPTS} failed attempts: ${reason}`,
   /** The name of each PIN, in prompts and errors. */
   pinName: { user: 'user PIN', admin: 'admin PIN' },
   /** Asks whether to set a new PIN; its name follows. */

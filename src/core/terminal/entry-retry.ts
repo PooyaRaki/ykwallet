@@ -1,9 +1,8 @@
 import { writeLine } from '#src/core/terminal/painter.ts';
-import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
 import type { PromptIo } from '#src/core/terminal/terminal.types.ts';
-import { SETUP_MESSAGES } from '#src/modules/setup/setup.messages.ts';
-import { MAX_ENTRY_ATTEMPTS } from '#src/modules/setup/setup.constants.ts';
+import { TERMINAL_MESSAGES } from '#src/core/terminal/terminal.messages.ts';
 import { EntryRefusedError } from '#src/core/terminal/entry-refused-error.ts';
+import { EMOJI, MAX_ENTRY_ATTEMPTS } from '#src/core/terminal/terminal.constants.ts';
 
 /**
  * Reads an entry, and reads it again each time it is refused (the reason is shown first), up to 3 attempts in all.
@@ -25,7 +24,7 @@ export async function retryEntry<T>(read: () => Promise<T>, io: PromptIo): Promi
         throw error;
       }
       if (attempt >= MAX_ENTRY_ATTEMPTS) {
-        throw new Error(SETUP_MESSAGES.tooManyAttempts(error.message), { cause: error });
+        throw new Error(TERMINAL_MESSAGES.tooManyAttempts(error.message), { cause: error });
       }
       writeLine(io.stderr, `${EMOJI.unavailable} ${error.message}`, 'warning');
     }

@@ -1,4 +1,5 @@
 import { localize } from '#src/shared/i18n/localize.ts';
+import { MAX_ENTRY_ATTEMPTS } from '#src/core/terminal/terminal.constants.ts';
 
 /** The English text of the terminal layer: the reference every other locale follows. */
 const EN = {
@@ -9,6 +10,8 @@ const EN = {
     `${label} contains a control key (Tab, Esc, an arrow or a Ctrl key); type it again`,
   /** A masked entry longer than its limit: the prompt's name, then the limit in bytes. */
   tooLong: (label: string, maxBytes: number): string => `${label} is longer than ${maxBytes} bytes`,
+  /** The error once the last attempt of an entry is refused; the reason follows. */
+  tooManyAttempts: (reason: string): string => `Gave up after ${MAX_ENTRY_ATTEMPTS} failed attempts: ${reason}`,
   /** A text entry longer than its limit: the prompt's name, then the limit in characters. */
   tooManyCharacters: (label: string, maxLength: number): string => `${label} is longer than ${maxLength} characters`,
   /** A visible answer that is not accepted; the prompt's name follows. */

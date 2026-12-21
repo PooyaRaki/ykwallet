@@ -68,6 +68,9 @@ export const TYPE_AHEAD_DRAIN_MS = 25;
 /** Terminal sequence that erases the last echoed character. */
 export const ERASE_CHARACTER = '\b \b';
 
+/** How many times a refused PIN or passphrase entry may be typed in all before the command stops. */
+export const MAX_ENTRY_ATTEMPTS = 3;
+
 /** Process exit codes. */
 export const EXIT_CODE = {
   SUCCESS: 0,
