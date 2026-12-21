@@ -35,7 +35,7 @@ export function createAppModule(runtime: AppRuntime): CliModule {
   // Help describes the tree it belongs to, so it reads the routes when it runs, once they exist.
   const help = createHelpModule({ stdout, stderr, routes: (): readonly Route[] => routes });
   const routes = createAppRoutes({
-    setup: createSetupModule({ ...io, yubiKey, random, now }),
+    setup: createSetupModule({ ...io, yubiKey, random, now, config }),
     mode: createModeModule({ stdout, stderr, config }),
     config: createConfigCommandsModule({ ...io, config }),
     address: createAddressModule({ ...io, yubiKey, random }),

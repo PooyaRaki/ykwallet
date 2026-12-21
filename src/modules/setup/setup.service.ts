@@ -1,9 +1,9 @@
 // The flow of `ykwallet setup`, from the key choice to the checked card. It knows nothing of arguments or stdout.
-import type { Hex } from 'viem';
 import { publicKeyToAddress } from 'viem/accounts';
 import { bufferToHex } from '#src/shared/encoding/hex.ts';
 import { painterFor } from '#src/core/terminal/painter.ts';
 import { deriveSigningKey } from '#src/core/crypto/seed.ts';
+import type { CardInfo } from '#src/core/card/card.types.ts';
 import type { Transmit } from '#src/core/apdu/apdu.types.ts';
 import { createMnemonic } from '#src/core/crypto/mnemonic.ts';
 import { sectionHeading } from '#src/core/terminal/layout.ts';
@@ -19,7 +19,6 @@ import type { DerivedKey } from '#src/core/crypto/crypto.types.ts';
 import { readSlotIdentity } from '#src/core/card/card-identity.ts';
 import { resetOpenPgpCard } from '#src/modules/setup/card-reset.ts';
 import { SETUP_MESSAGES } from '#src/modules/setup/setup.messages.ts';
-import type { CardInfo, SlotIdentity } from '#src/core/card/card.types.ts';
 import type { SelectableYubiKey } from '#src/core/yubikey/yubikey.types.ts';
 import { readCheckedAdminPin } from '#src/modules/setup/admin-pin-entry.ts';
 import type { InteractivePhase } from '#src/core/terminal/terminal.types.ts';
@@ -32,6 +31,7 @@ import type {
   KeyOrigin,
   KeySource,
   SetupPlan,
+  SetupSlot,
   SeedOrigin,
   WriteHooks,
   SetupResult,
@@ -60,6 +60,21 @@ function assertCardCanBeSetUp(yubiKey: SelectableYubiKey, info: CardInfo): void 
 }
 
 /**
+ * Tells whether the selected card holds the key of the encrypted configuration, so a wipe warns that the configuration
+ * goes with it. It reads only the file's readable marker: no card, no PIN.
+ *
+ * @param {SelectableYubiKey} yubiKey - The card selected for setup.
+ * @param {SetupModuleDependencies} deps - The configuration.
+ *
+ * @returns {Promise<boolean>} `true` when the configuration is encrypted with this card's key.
+ * @throws {Error} If the configuration file cannot be read or is malformed.
+ */
+async function isConfigCard(yubiKey: SelectableYubiKey, deps: SetupModuleDependencies): Promise<boolean> {
+  const state = await deps.config.state();
+  return state.kind === 'encrypted' && state.card === yubiKey.serial;
+}
+
+/**
  * Wipes the card's OpenPGP app, with signals held back so it cannot stop half way, then ends the run: setup stops and
  * the user runs it again on the blank card.
  *
@@ -79,15 +94,16 @@ async function wipeCard(transmit: Transmit, context: SetupSessionContext): Promi
  * Shows the blocked-PIN warning and wipes the card only if the user answers `y`.
  *
  * @param {Transmit} transmit - Sends one raw APDU to the card in the session.
- * @param {Hex | undefined} address - Address of the key in the signature slot, or `undefined` for an empty slot.
+ * @param {SetupSlot} slot - The address of the key in the signature slot, and whether the card holds the
+ * configuration's key, for the warning.
  * @param {SetupSessionContext} context - Random source, terminal and signal deferral.
  *
  * @returns {Promise<never>} Never: it always throws.
  * @throws {Error} `SETUP_MESSAGES.aborted` on any answer but `y`, else as {@link wipeCard}.
  * @throws {InputCancelledError} On Ctrl+C or Ctrl+D.
  */
-async function offerWipe(transmit: Transmit, address: Hex | undefined, context: SetupSessionContext): Promise<never> {
-  showWipeWarning('blocked', address, context.io);
+async function offerWipe(transmit: Transmit, slot: SetupSlot, context: SetupSessionContext): Promise<never> {
+  showWipeWarning('blocked', slot, context.io);
   if (!(await isWipeConfirmed(context.io))) {
     throw new Error(SETUP_MESSAGES.aborted);
   }
@@ -255,7 +271,8 @@ function releaseSecrets(pins: PinPlan, keySource: KeySource | undefined): void {
  *
  * @param {Transmit} transmit - Sends one raw APDU to the card in the session.
  * @param {SetupSessionContext} context - Random source, clock, terminal and signal handlers.
- * @param {SlotIdentity} slot - What the card reported at the start of the session, and the key in its slot.
+ * @param {SetupSlot} slot - What the card reported at the start of the session, the key in its slot, and whether it
+ * holds the configuration's key.
  * @param {SetupChoices} choices - Where to make the key, and the settings to switch on.
  *
  * @returns {Promise<SetupResult>} The new key's address, the step that failed after the key or the chosen setting
@@ -266,12 +283,12 @@ function releaseSecrets(pins: PinPlan, keySource: KeySource | undefined): void {
 async function createAndWriteKey(
   transmit: Transmit,
   context: SetupSessionContext,
-  slot: SlotIdentity,
+  slot: SetupSlot,
   choices: SetupChoices,
 ): Promise<SetupResult> {
-  const entry = await readCheckedAdminPin(transmit, slot.info, slot.address, context.io);
+  const entry = await readCheckedAdminPin(transmit, slot, context.io);
   if (entry.kind === 'blocked') {
-    return entry.warned ? await wipeCard(transmit, context) : await offerWipe(transmit, slot.address, context);
+    return entry.warned ? await wipeCard(transmit, context) : await offerWipe(transmit, slot, context);
   }
   const pins = await readPinPlan(entry.adminPin, choices.settings, context.io);
   let keySource: KeySource | undefined;
@@ -302,10 +319,10 @@ async function createAndWriteKey(
  */
 async function setUpInSession(transmit: Transmit, context: SetupSessionContext): Promise<SetupResult> {
   const { io } = context;
-  const slot = await readSlotIdentity(transmit);
+  const slot = { ...(await readSlotIdentity(transmit)), holdsConfigKey: context.holdsConfigKey };
   assertCardCanBeSetUp(context.yubiKey, slot.info);
   if (slot.info.adminPinTriesLeft === 0) {
-    return await offerWipe(transmit, slot.address, context);
+    return await offerWipe(transmit, slot, context);
   }
   if (slot.address !== undefined) {
     await confirmOverwrite(slot.address, io);
@@ -353,7 +370,9 @@ export async function setUpYubiKey(phase: InteractivePhase, deps: SetupModuleDep
   const keys = await deps.yubiKey.discoverSetupCandidates();
   const yubiKey = await deps.yubiKey.select(keys, undefined, io);
 
+  const holdsConfigKey = await isConfigCard(yubiKey, deps);
   const access = { allowlist: SETUP_COMMANDS, guard: signalHandlers.guardSession };
-  const context = { random: deps.random, now: deps.now, io, yubiKey, deferWhile: signalHandlers.deferWhile };
+  const { random, now } = deps;
+  const context = { random, now, io, yubiKey, holdsConfigKey, deferWhile: signalHandlers.deferWhile };
   return await deps.yubiKey.withSession(yubiKey, access, (transmit) => setUpInSession(transmit, context));
 }

@@ -1,4 +1,4 @@
-import type { Hex, Address } from 'viem';
+import type { Address } from 'viem';
 import { painterFor } from '#src/core/terminal/painter.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
 import { readVisibleLine } from '#src/core/terminal/tty-input.ts';
@@ -6,8 +6,8 @@ import { drawBox, emojiTitle } from '#src/core/terminal/layout.ts';
 import { isAnsweredYes } from '#src/core/terminal/yes-no-prompt.ts';
 import type { PromptIo } from '#src/core/terminal/terminal.types.ts';
 import { SETUP_MESSAGES } from '#src/modules/setup/setup.messages.ts';
-import type { WipeWarningKind } from '#src/modules/setup/setup.types.ts';
 import { InvalidAnswerError } from '#src/core/terminal/invalid-answer-error.ts';
+import type { SetupSlot, WipeWarningKind } from '#src/modules/setup/setup.types.ts';
 
 /**
  * Warns that the key in the slot will be destroyed for good, and requires the user to type `overwrite`.
@@ -59,14 +59,18 @@ export async function isWipeConfirmed(io: PromptIo): Promise<boolean> {
  * factory values.
  *
  * @param {WipeWarningKind} kind - `lastTry` before the final admin PIN try, `blocked` on a card already blocked.
- * @param {Hex | undefined} address - Address of the key in the signature slot, or `undefined` for an empty slot.
+ * @param {SetupSlot} slot - The address of the key in the signature slot (`undefined` for an empty slot), and whether
+ * the card holds the configuration's key.
  * @param {PromptIo} io - Provides the stream to print to.
  */
-export function showWipeWarning(kind: WipeWarningKind, address: Hex | undefined, io: PromptIo): void {
+export function showWipeWarning(kind: WipeWarningKind, slot: SetupSlot, io: PromptIo): void {
   const paint = painterFor(io.stderr);
   const lines = [SETUP_MESSAGES.wipeWarningHead[kind], ...SETUP_MESSAGES.wipeWarningBody];
-  if (address !== undefined) {
-    lines.push(`${SETUP_MESSAGES.wipeWarningKey}${paint(address, 'value')}`);
+  if (slot.address !== undefined) {
+    lines.push(`${SETUP_MESSAGES.wipeWarningKey}${paint(slot.address, 'value')}`);
+  }
+  if (slot.holdsConfigKey) {
+    lines.push(SETUP_MESSAGES.resetWipesConfigKey);
   }
   io.stderr.write(
     `\n${drawBox(lines, { title: emojiTitle(EMOJI.alert, SETUP_MESSAGES.wipeWarningTitle[kind]), role: 'danger' }, paint)}`,

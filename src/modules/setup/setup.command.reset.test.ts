@@ -1,10 +1,11 @@
 import { faker } from '@faker-js/faker';
 import { expect, describe, test as it } from 'vitest';
 import { FakeReader } from '#src/testing/fake-reader.ts';
+import { fakeEncryptedConfig } from '#src/testing/fake-config.ts';
 import { SETUP_MESSAGES } from '#src/modules/setup/setup.messages.ts';
 import { blockingOnWrongAdminPin } from '#src/testing/fake-transmits.ts';
 import { runSetup, errorLines, cardInReader } from '#src/testing/setup-run.ts';
-import { fakeNewPin, fakePublicKey, fakeReaderName } from '#src/testing/faker.ts';
+import { fakeNewPin, fakeSerial, fakePublicKey, fakeReaderName } from '#src/testing/faker.ts';
 
 const TERMINATE = '00E60000';
 
@@ -119,5 +120,29 @@ describe('runSetupCommand admin PIN blocked at the start', () => {
     expect(errorLines(stderr)).toStrictEqual([`Error: ${SETUP_MESSAGES.aborted}`]);
     expect(card.headers).not.toContain(TERMINATE);
     expect(card.state.publicKey).toStrictEqual(publicKey);
+  });
+});
+
+describe('runSetupCommand reset of the configuration card', () => {
+  it.each([
+    ['the configuration card, and warns that its key is wiped', true],
+    ['another card, and does not warn about the configuration', false],
+  ])('wipes %s', async (_name, holdsConfigKey) => {
+    const { card, reader } = cardInReader({ adminPinTries: 0, publicKey: fakePublicKey() });
+    const config = await fakeEncryptedConfig(holdsConfigKey ? card.serial : fakeSerial());
+    const { exitCode, stderr } = await runSetup([], [[reader]], ['y\r', 'y\r'], { configSources: config.sources });
+    expect(exitCode).toBe(1);
+    expect(stderr.includes(SETUP_MESSAGES.resetWipesConfigKey)).toBe(holdsConfigKey);
+  });
+
+  it('warns before the final admin PIN try of the configuration card', async () => {
+    const { card, reader } = cardInReader({ adminPinTries: 1, publicKey: fakePublicKey() });
+    const config = await fakeEncryptedConfig(card.serial);
+    const typed = ['y\r', 'overwrite\r', '1\r', 'n\r', '\u0003'];
+    const { stderr } = await runSetup([], [[reader]], typed, { configSources: config.sources });
+    expect(stderr.indexOf(SETUP_MESSAGES.resetWipesConfigKey)).toBeGreaterThanOrEqual(0);
+    expect(stderr.indexOf(SETUP_MESSAGES.resetWipesConfigKey)).toBeLessThan(
+      stderr.indexOf(SETUP_MESSAGES.adminPinPrompt),
+    );
   });
 });

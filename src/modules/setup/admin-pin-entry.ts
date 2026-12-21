@@ -1,4 +1,3 @@
-import type { Hex } from 'viem';
 import { writeLine } from '#src/core/terminal/painter.ts';
 import { readCardInfo } from '#src/core/card/card-info.ts';
 import type { Transmit } from '#src/core/apdu/apdu.types.ts';
@@ -9,13 +8,12 @@ import { readMaskedInput } from '#src/core/terminal/tty-input.ts';
 import type { PromptIo } from '#src/core/terminal/terminal.types.ts';
 import { SETUP_MESSAGES } from '#src/modules/setup/setup.messages.ts';
 import { showWipeWarning } from '#src/modules/setup/setup-confirm.ts';
-import type { AdminPinEntry } from '#src/modules/setup/setup.types.ts';
 import type { KdfParameters } from '#src/core/openpgp/openpgp.types.ts';
 import { PW3_MAX_LENGTH } from '#src/core/openpgp/openpgp.constants.ts';
-import type { CardInfo, SlotIdentity } from '#src/core/card/card.types.ts';
 import { verifyAdminPin } from '#src/core/openpgp/openpgp-admin-commands.ts';
 import { EntryRefusedError } from '#src/core/terminal/entry-refused-error.ts';
 import { isValidAdminPinLength } from '#src/core/openpgp/openpgp-validators.ts';
+import type { SetupSlot, AdminPinEntry } from '#src/modules/setup/setup.types.ts';
 
 /**
  * Reads the admin PIN already on the card once and checks its length (nothing is sent to the card).
@@ -44,12 +42,12 @@ async function readAdminPin(io: PromptIo): Promise<Buffer> {
  * wipes the card.
  *
  * @param {number} triesLeft - Admin PIN tries the card reports (at least 1).
- * @param {Hex | undefined} address - Address of the key in the signature slot, or `undefined` for an empty slot.
+ * @param {SetupSlot} slot - The card, as the wipe warning names it.
  * @param {PromptIo} io - Provides the stream to print to.
  */
-function showTriesLeft(triesLeft: number, address: Hex | undefined, io: PromptIo): void {
+function showTriesLeft(triesLeft: number, slot: SetupSlot, io: PromptIo): void {
   if (triesLeft === 1) {
-    showWipeWarning('lastTry', address, io);
+    showWipeWarning('lastTry', slot, io);
     return;
   }
   io.stderr.write(`${EMOJI.tries} ${SETUP_MESSAGES.adminTriesLabel}: ${triesLeft}\n`);
@@ -82,7 +80,8 @@ async function doesCardAccept(transmit: Transmit, adminPin: Buffer, kdf: KdfPara
  * Asks for the admin PIN with a known number of tries left, and again after each wrong PIN while tries are left.
  *
  * @param {Transmit} transmit - Sends one raw APDU to the card.
- * @param {SlotIdentity} slot - The card info (KDF) and the address of the key in the signature slot.
+ * @param {SetupSlot} slot - The card info (KDF), the address of the key in the signature slot, and whether the card
+ * holds the configuration's key.
  * @param {number} triesLeft - Admin PIN tries left, as the card reported them.
  * @param {PromptIo} io - The terminal to read from and the stream to print to.
  *
@@ -91,14 +90,14 @@ async function doesCardAccept(transmit: Transmit, adminPin: Buffer, kdf: KdfPara
  */
 async function askAdminPin(
   transmit: Transmit,
-  slot: SlotIdentity,
+  slot: SetupSlot,
   triesLeft: number,
   io: PromptIo,
 ): Promise<AdminPinEntry> {
   if (triesLeft <= 0) {
     return { kind: 'blocked', warned: false };
   }
-  showTriesLeft(triesLeft, slot.address, io);
+  showTriesLeft(triesLeft, slot, io);
   const adminPin = await retryEntry(() => readAdminPin(io), io);
   if (await doesCardAccept(transmit, adminPin, slot.info.kdf)) {
     return { kind: 'verified', adminPin };
@@ -110,7 +109,8 @@ async function askAdminPin(
  * Reports a wrong admin PIN, then asks again with the tries the card reports now, unless that was the final try.
  *
  * @param {Transmit} transmit - Sends one raw APDU to the card.
- * @param {SlotIdentity} slot - The card info (KDF) and the address of the key in the signature slot.
+ * @param {SetupSlot} slot - The card info (KDF), the address of the key in the signature slot, and whether the card
+ * holds the configuration's key.
  * @param {number} triesLeft - Admin PIN tries left before the wrong PIN.
  * @param {PromptIo} io - The terminal to read from and the stream to print to.
  *
@@ -119,7 +119,7 @@ async function askAdminPin(
  */
 async function afterWrongAdminPin(
   transmit: Transmit,
-  slot: SlotIdentity,
+  slot: SetupSlot,
   triesLeft: number,
   io: PromptIo,
 ): Promise<AdminPinEntry> {
@@ -137,8 +137,8 @@ async function afterWrongAdminPin(
  * wipes the card; no confirmation is asked. An entry of the wrong length is refused without spending a try.
  *
  * @param {Transmit} transmit - Sends one raw APDU to the card (an open setup session).
- * @param {CardInfo} info - What the card reported (admin PIN tries left, KDF).
- * @param {Hex | undefined} address - Address of the key in the signature slot, or `undefined` for an empty slot.
+ * @param {SetupSlot} slot - What the card reported (admin PIN tries left, KDF), the address of the key in the
+ * signature slot (`undefined` for an empty slot), and whether the card holds the configuration's key.
  * @param {PromptIo} io - The terminal to read from and the stream to print to.
  *
  * @returns {Promise<AdminPinEntry>} The accepted PIN (the caller zeroes it), or `blocked`: `warned` after a wrong final
@@ -146,11 +146,6 @@ async function afterWrongAdminPin(
  * @throws {Error} A card failure other than a wrong PIN, or an entry refused 3 times for its length.
  * @throws {InputCancelledError} On Ctrl+C or Ctrl+D.
  */
-export async function readCheckedAdminPin(
-  transmit: Transmit,
-  info: CardInfo,
-  address: Hex | undefined,
-  io: PromptIo,
-): Promise<AdminPinEntry> {
-  return await askAdminPin(transmit, { info, address }, info.adminPinTriesLeft, io);
+export async function readCheckedAdminPin(transmit: Transmit, slot: SetupSlot, io: PromptIo): Promise<AdminPinEntry> {
+  return await askAdminPin(transmit, slot, slot.info.adminPinTriesLeft, io);
 }

@@ -10,6 +10,7 @@ import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
 import { CLEAR_SCREEN } from '#src/modules/setup/setup.constants.ts';
 import { createSetupModule } from '#src/modules/setup/setup.module.ts';
 import { createYubiKeyModule } from '#src/core/yubikey/yubikey.module.ts';
+import { fakeConfig, fakeConfigModule } from '#src/testing/fake-config.ts';
 import { timing, SETUP_READ_HEADERS } from '#src/testing/testing.constants.ts';
 import { fakeBytes, fakeNewPin, fakePassphrase, fakeReaderName } from '#src/testing/faker.ts';
 import type {
@@ -65,6 +66,7 @@ export async function runSetup(
     random,
     now: () => now,
     yubiKey: createYubiKeyModule({ createPcscContext: factory, timing }),
+    config: fakeConfigModule(fakes.configSources ?? fakeConfig(fakes.config).sources),
   }).run(args);
   return { exitCode, stdout: stdout.text, stderr: terminal.screen.text, terminal, contexts, signals };
 }

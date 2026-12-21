@@ -236,6 +236,9 @@ const EN = {
     'every OpenPGP key on it is deleted (signature, encryption and authentication),',
     'and both PINs go back to the factory values.',
   ],
+  /** Ends the wipe warning on the card that holds the key of the encrypted configuration. */
+  resetWipesConfigKey:
+    'This card also holds the key of your encrypted configuration: once wiped, the configuration cannot be read.',
   /** Starts the wipe warning line naming the key in the signature slot; its address follows. */
   wipeWarningKey: 'The signature slot holds the key of ',
   /** Asked after the wipe warning on a card whose admin PIN is already blocked. */
