@@ -191,7 +191,7 @@ Text is picked while its file loads. So `main.ts` first reads `language` from th
 `YKWALLET_LANGUAGE` unless that is already set, and only then imports the app. Nothing `main.ts` imports statically may
 reach a messages file; [`startup.test.ts`](../src/startup.test.ts) checks that.
 
-The tool has English, the reference, German and French. To add another language, say Italian:
+The tool has English, the reference, German, Spanish and French. To add another language, say Italian:
 
 1. Add `'it'` to `LOCALES` in [`i18n.constants.ts`](../src/shared/i18n/i18n.constants.ts), the one list of supported
    locales.
