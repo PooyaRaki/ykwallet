@@ -22,6 +22,7 @@ const {
   PUT_GENERATION_TIME,
   PUT_UIF,
   PUT_AUTH_UIF,
+  PUT_PW_STATUS,
   PUT_AUTH_ATTRIBUTES,
   PUT_AUTH_FINGERPRINT,
   PUT_AUTH_GENERATION_TIME,
@@ -52,6 +53,7 @@ describe('runSetupCommand with a key generated on the card', () => {
       PUT_AUTH_GENERATION_TIME,
       PUT_UIF,
       PUT_AUTH_UIF,
+      PUT_PW_STATUS,
     ]);
     expect(stderr).not.toContain(SETUP_MESSAGES.passphraseTitle);
     expect(stderr).not.toContain(SETUP_MESSAGES.seedNote);
@@ -91,7 +93,7 @@ describe('runSetupCommand with a key generated on the card, stopped or retried',
 
   it.each([
     ['the origin question', 1, []],
-    ['the no-backup question', 7, [VERIFY_PW3]],
+    ['the no-backup question', 6, [VERIFY_PW3]],
   ])('exits 130 with nothing written on Ctrl+C at %s', async (_name, index, checks) => {
     const { card, reader } = cardInReader();
     const typed = cardSetupAnswers(card.adminPin).with(index, '\u0003');
