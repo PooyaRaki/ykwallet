@@ -56,7 +56,7 @@
     "fetch": "node src/main.ts safe fetch",
     "push": "node src/main.ts safe push",
     "mode": "node src/main.ts mode",
-    "build": "vite build --config vite.build.config.ts",
+    "build": "LC_ALL=C vite build --config vite.build.config.ts",
     "prepack": "yarn build",
     "typecheck": "tsc --noEmit",
     "lint": "biome lint --error-on-warnings .",
