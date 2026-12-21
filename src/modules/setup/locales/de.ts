@@ -137,7 +137,7 @@ export const DE = {
   passphraseTitle: 'Passphrase',
   passphraseExplanation: {
     seed:
-      'Eine Passphrase ist erforderlich. Sie wird nie gespeichert, auch nicht auf der Karte: Ohne sie sind die 24 Wörter allein nutzlos, und wenn Sie sie vergessen, ist das Backup wertlos.\n' +
+      'Eine Passphrase ist erforderlich. Sie wird nie gespeichert, auch nicht auf der Karte: Wer nur das Papier mit den 24 Wörtern findet, kann damit nichts anfangen. Wenn Sie die Passphrase vergessen, ist das Backup wertlos.\n' +
       'Bewahren Sie sie getrennt von dem Papier mit den Wörtern auf.\n',
     restore:
       'Geben Sie die Passphrase ein, die Sie beim Erzeugen dieses Schlüssels verwendet haben. Eine andere Passphrase ergibt eine andere Adresse.\n' +

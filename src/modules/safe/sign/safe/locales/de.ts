@@ -2,7 +2,7 @@ import { MAX_MULTISEND_TRANSACTIONS, MAX_TRANSACTION_JSON_BYTES } from '#src/mod
 
 /** The German text of the Safe transaction. */
 export const DE = {
-  transactionTitle: 'Zu signierende Safe-Transaktion (prüfen Sie jede Zeile)',
+  transactionTitle: 'Zu signierende Safe-Transaktion (prüfen Sie jede Zeile; Beträge mit Dezimalpunkt)',
   field: {
     chain: 'Chain',
     safe: 'Safe',
@@ -31,7 +31,8 @@ export const DE = {
   calldataTooShort: 'die Calldata ist kürzer als ein Funktionsselektor',
   unknownSelector: 'unbekannter Funktionsselektor',
   nonCanonicalArguments: 'die Argumente sind keine kanonische ABI-Kodierung für diesen Selektor',
-  multiSendNotRun: 'multiSend läuft nur durch einen DELEGATECALL an einen kanonischen MultiSend als der Safe',
+  multiSendNotRun:
+    'multiSend läuft nur durch einen DELEGATECALL an einen kanonischen MultiSend mit den Rechten des Safe',
   noWarnings: 'Warnungen: keine',
   warningPrefix: 'WARNUNG: ',
   configChange: new Map([
@@ -64,11 +65,11 @@ export const DE = {
     `refundReceiver ist nicht null (${receiver}): Die Gas-Erstattung geht an diese Adresse statt an den Ausführenden`,
   delegateCallTarget: (to: string): string =>
     `DELEGATECALL an ${to} abgelehnt: Nur die kanonischen Safe-Verträge MultiSend und MultiSendCallOnly dürfen per ` +
-    'DELEGATECALL aufgerufen werden, weil der Code des Ziels als der Safe läuft und ihn übernehmen kann',
+    'DELEGATECALL aufgerufen werden, weil der Code des Ziels mit den Rechten des Safe läuft und ihn übernehmen kann',
   delegateCallData: (to: string): string =>
     `DELEGATECALL an ${to} abgelehnt: Seine Calldata ist kein kanonischer multiSend-Aufruf`,
   innerDelegateCall: (number: number, to: string): string =>
-    `MultiSend #${number} ist ein DELEGATECALL an ${to}; abgelehnt, weil dessen Code als der Safe laufen würde`,
+    `MultiSend #${number} ist ein DELEGATECALL an ${to}; abgelehnt, weil dessen Code mit den Rechten des Safe laufen würde`,
   malformedMultiSend: 'Fehlerhafte MultiSend-Nutzdaten',
   tooManyTransactions: `Die MultiSend-Nutzdaten enthalten mehr als ${MAX_MULTISEND_TRANSACTIONS} Transaktionen`,
   jsonTooLarge: `Das Transaktions-JSON ist größer als ${MAX_TRANSACTION_JSON_BYTES} Bytes`,

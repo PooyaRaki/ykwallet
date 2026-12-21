@@ -26,5 +26,5 @@ export const DE = {
   answerLabel: 'Antwort',
   yes: 'y',
   yesNoAnswers: ['y', 'Y', 'n', 'N'],
-  yesNoHint: (isDefaultYes: boolean): string => (isDefaultYes ? 'Y = ja / n = nein' : 'y = ja / N = nein'),
+  yesNoHint: (isDefaultYes: boolean): string => `y = ja, n = nein, Enter = ${isDefaultYes ? 'ja' : 'nein'}`,
 };
