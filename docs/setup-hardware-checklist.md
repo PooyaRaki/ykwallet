@@ -63,8 +63,8 @@ Record the result here before going on: the admin PIN is the factory default aft
    the address setup printed.
 3. Restore from the 24 words **without** the passphrase: the address must differ.
 4. Wipe the card (or take a second spare YubiKey), run `ykwallet setup`, choose option `3` and type the same 24 words and
-   passphrase. Expected: nothing you type is shown, and the printed address equals the one from step 1. `ykwallet safe sign`
-   with a test transaction signs, and the signature recovers to that address.
+   passphrase. Expected: each letter of a word shows as `*`, the passphrase shows nothing, and the printed address equals
+   the one from step 1. `ykwallet safe sign` with a test transaction signs, and the signature recovers to that address.
 5. Run option `3` again with one word swapped for another word of the list. Expected: setup stops with
    `These 24 words are not a valid seed phrase …` before asking for the passphrase, and nothing is written.
 

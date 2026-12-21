@@ -12,6 +12,7 @@ import { InputCancelledError } from '#src/core/terminal/input-cancelled-error.ts
 import { readMaskedInput, readVisibleLine } from '#src/core/terminal/tty-input.ts';
 
 const masked = { prompt: 'PIN: ', label: 'PIN', maxBytes: 8 } as const;
+const lengthShown = { ...masked, showsLength: true } as const;
 const visible = { prompt: 'Pick: ', label: 'Choice', validAnswers: ['12', 'ab', 'c', 'y', 'ok', 'sign'] } as const;
 const signOnly = { prompt: 'Pick: ', label: 'Choice', validAnswers: ['sign'] } as const;
 
@@ -99,6 +100,43 @@ describe('readMaskedInput', () => {
   it('removes a stray continuation byte without eating the character before it', async () => {
     const { result } = typeMasked(Buffer.from([0x61, 0x80, 0x7f, 0x0d]));
     expect(await result).toStrictEqual(Buffer.from('a'));
+  });
+});
+
+describe('readMaskedInput with showsLength', () => {
+  it('shows one * per character, and never the characters', async () => {
+    const word = faker.string.alpha({ casing: 'lower', length: { min: 3, max: masked.maxBytes } });
+    const { terminal, raw } = openTerminal(word, '\r');
+    expect(await readMaskedInput(raw, terminal.screen, lengthShown)).toStrictEqual(Buffer.from(word));
+    expect(terminal.screen.text).toBe(`${maskedPrompt(masked.prompt)}${'*'.repeat(word.length)}\n`);
+  });
+
+  it('erases one * per backspace, and none on an empty entry', async () => {
+    const kept = faker.string.alpha();
+    const { terminal, raw } = openTerminal(DEL, `${faker.string.alpha(2)}${DEL}`, `${BS}${BS}`, `${kept}\r`);
+    expect(await readMaskedInput(raw, terminal.screen, lengthShown)).toStrictEqual(Buffer.from(kept));
+    expect(terminal.screen.text).toBe(`${maskedPrompt(masked.prompt)}**\b \b\b \b*\n`);
+  });
+
+  it('counts a multi-byte character as one *, and a stray continuation byte as none', async () => {
+    const { terminal, raw } = openTerminal(`é€${DEL}`, Buffer.from([0x80]), `${DEL}${faker.string.alpha()}\r`);
+    await readMaskedInput(raw, terminal.screen, lengthShown);
+    expect(terminal.screen.text).toBe(`${maskedPrompt(masked.prompt)}**\b \b\b \b*\n`);
+  });
+
+  it('ignores characters past the limit, so backspace removes the last one shown', async () => {
+    const word = faker.string.alpha(masked.maxBytes);
+    const { terminal, raw } = openTerminal(`${word}${faker.string.alpha(3)}${DEL}\r`);
+    expect(await readMaskedInput(raw, terminal.screen, lengthShown)).toStrictEqual(Buffer.from(word.slice(0, -1)));
+    expect(terminal.screen.text).toBe(`${maskedPrompt(masked.prompt)}${'*'.repeat(word.length)}\b \b\n`);
+  });
+
+  it('shows no * for a control key, which refuses the entry', async () => {
+    const length = faker.number.int({ min: 1, max: masked.maxBytes });
+    const { terminal, raw } = openTerminal(`${faker.string.alpha(length)}\t`);
+    const error = await resultOrError(readMaskedInput(raw, terminal.screen, lengthShown));
+    expect(error).toBeInstanceOf(EntryRefusedError);
+    expect(terminal.screen.text).toBe(`${maskedPrompt(masked.prompt)}${'*'.repeat(length)}\n`);
   });
 });
 

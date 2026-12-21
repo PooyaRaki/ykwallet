@@ -154,7 +154,7 @@ const EN = {
   /** Heading of the section where the words of a seed phrase are typed in. */
   seedEntryTitle: 'Your seed phrase',
   /** Explanation shown before the words are typed in. */
-  seedEntryExplanation: 'Type the 24 words in order, one per prompt. Nothing you type is shown.\n',
+  seedEntryExplanation: 'Type the 24 words in order, one per prompt. Each letter shows as *.\n',
   /** Prompt for one word of the seed phrase. */
   seedWordPrompt: (position: number, count: number): string => `Word ${position} of ${count}: `,
   /** Names a seed phrase word in input refusals. */
@@ -162,8 +162,8 @@ const EN = {
   /** Refusal of 24 typed words whose checksum is wrong; it never names a word. */
   invalidSeedPhrase:
     'These 24 words are not a valid seed phrase. Check the paper and run setup again; nothing was written.',
-  /** Refusal for a typed word that is not in the list; it never repeats the word. */
-  seedWordUnknown: 'That is not a word of the BIP-39 English list',
+  /** Refusal for a typed word that is not in the list; it says no more than that, and never repeats the word. */
+  seedWordUnknown: 'That word is wrong',
   /** Heading of the passphrase section. */
   passphraseTitle: 'Passphrase',
   /** The lines shown before the passphrase prompts, by where the seed comes from. */
@@ -171,7 +171,9 @@ const EN = {
     seed:
       'A passphrase is required. It is never stored, not even on the card: with it the 24 words alone are useless, and if you forget it the backup is worthless.\n' +
       'Keep it apart from the paper with the words.\n',
-    restore: 'Type the passphrase you used when this key was made. A different passphrase gives a different address.\n',
+    restore:
+      'Type the passphrase you used when this key was made. A different passphrase gives a different address.\n' +
+      'Nothing you type here is shown.\n',
   },
   /** Prompts for the passphrase, entered twice. */
   passphraseRequest: { prompt: 'Passphrase: ', repeatPrompt: 'Repeat the passphrase: ', label: 'Passphrase' },

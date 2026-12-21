@@ -11,13 +11,13 @@ import { wordIndexOf, assertValidMnemonic } from '#src/core/crypto/mnemonic.ts';
 import { RESTORED_WORD_COUNT, SEED_WORD_MAX_BYTES } from '#src/core/crypto/crypto.constants.ts';
 
 /**
- * Reads one word, hidden, and gives its wordlist index. The typed bytes are zeroed on every path.
+ * Reads one word, shown as one `*` per letter, and gives its wordlist index. The typed bytes are zeroed on every path.
  *
  * @param {number} position - 1-based position of the word in the phrase, for the prompt.
  * @param {PromptIo} io - The terminal to read from and the stream to print to.
  *
  * @returns {Promise<number>} The index into the English wordlist.
- * @throws {EntryRefusedError} If the entry is not a word of the list, or longer than the longest word.
+ * @throws {EntryRefusedError} If the entry is not a word of the list, or has a control key.
  * @throws {InputCancelledError} On Ctrl+C or Ctrl+D.
  */
 async function readWord(position: number, io: PromptIo): Promise<number> {
@@ -25,6 +25,7 @@ async function readWord(position: number, io: PromptIo): Promise<number> {
     prompt: SETUP_MESSAGES.seedWordPrompt(position, RESTORED_WORD_COUNT),
     label: SETUP_MESSAGES.seedWordLabel,
     maxBytes: SEED_WORD_MAX_BYTES,
+    showsLength: true,
   });
   try {
     const index = wordIndexOf(entry);
@@ -38,7 +39,7 @@ async function readWord(position: number, io: PromptIo): Promise<number> {
 }
 
 /**
- * Reads the 24 words of a seed phrase, one hidden prompt each, without checking the phrase.
+ * Reads the 24 words of a seed phrase, one masked prompt each, without checking the phrase.
  *
  * @param {PromptIo} io - The terminal to read from and the stream to print to.
  *
@@ -60,8 +61,8 @@ async function readWords(io: PromptIo): Promise<Uint16Array> {
 }
 
 /**
- * Reads the 24 words of a seed phrase, one hidden prompt each, and checks the phrase. A word not in the list is asked
- * again at once, up to 3 attempts. Nothing typed is shown, and no error names a word.
+ * Reads the 24 words of a seed phrase, one masked prompt each, and checks the phrase. A word not in the list is asked
+ * again at once, up to 3 attempts. Each letter typed shows as `*`, and no error names a word.
  *
  * @param {PromptIo} io - The terminal to read from and the stream to print to.
  *
