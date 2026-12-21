@@ -15,6 +15,7 @@ src/
   modules/           the commands; they never import each other
     setup/           ykwallet setup: prompts, seed phrase entry and display, card writer, card reset, the check after
     mode/            ykwallet mode: shows or switches between offline and online mode
+    update/          ykwallet update: looks up the latest release on npm, asks, and has npm install it
     address/         ykwallet address: proves the key with a signed random challenge, then prints its address
     help/            ykwallet --help at every level: the overview of a level, or one command's help
     version/         ykwallet --version
@@ -40,12 +41,13 @@ src/
     apdu/            library: APDU framing, chained responses, status words, the command allowlist and BER-TLV
     crypto/          library: secp256k1 (ECDSA, recovery, scalars, public keys), BIP-32, BIP-39, Bitcoin addresses
     pcsc/            module: the system PC/SC library through node:ffi, run by a worker thread behind an adapter
+    npm/             module: this package's global npm install
     terminal/        library: raw mode, prompts and forms, styling, signals, failure reporting, the command runner
     config/          module: the configuration file (~/.config/ykwallet/config.json): the mode, the services and
                      the Bitcoin network
   shared/            plain helpers: async, Bitcoin network names, connectivity mode, encoding, HTTP (one bounded
-                     request, shared by the Safe services and Esplora), i18n, printable text, validation, sealed
-                     secrets, versions
+                     request, shared by the Safe services and Esplora), i18n, printable text, running a program, validation,
+                     sealed secrets, versions
   testing/           fakes and fixtures for the tests; production code never imports it
 ```
 
@@ -54,7 +56,7 @@ src/
 A **module** binds dependencies. Its `<name>.module.ts` exports one factory, `create<Name>Module(deps)`, which takes
 what the module needs and returns plain functions typed by an interface in `<name>.types.ts`, like a Nest module and
 its `exports`. From outside, only the factory, the module's route and its `.types`, `.constants`, `.schemas` and
-`.messages` files may be imported. The modules are `core/pcsc`, `core/config`, `core/yubikey`, each feature in
+`.messages` files may be imported. The modules are `core/pcsc`, `core/npm`, `core/config`, `core/yubikey`, each feature in
 `modules/`, `modules/safe/` and `modules/btc/`, `modules/safe` and `modules/btc` themselves, and `cli`.
 
 A **library** is stateless functions that take their dependencies as parameters (a `transmit` function, a terminal, a
@@ -137,7 +139,7 @@ import each other, so the feature modules cannot see one another.
   │
  core/openpgp
   │
- core/apdu  core/crypto  core/pcsc  core/terminal  core/config  core/router
+ core/apdu  core/crypto  core/pcsc  core/npm  core/terminal  core/config  core/router
   │
  shared
 ```

@@ -22,6 +22,7 @@ transactions, and `ykwallet btc` to receive and send bitcoin.
 | `ykwallet setup`       | Creates or restores the key on a YubiKey and sets its PINs (offline mode)  |
 | `ykwallet address`     | Proves the key with the user PIN, then prints its signer address           |
 | `ykwallet mode`        | Shows or switches between offline (the default) and online mode            |
+| `ykwallet update`      | Installs the latest release, once you say yes (online mode)                |
 | `ykwallet safe sign`   | Signs a Safe transaction, given as JSON, built in the terminal, or fetched |
 | `ykwallet safe fetch`  | Fetches a pending Safe transaction as JSON (online mode)                   |
 | `ykwallet safe push`   | Adds a signature to a pending Safe transaction (online mode)               |
@@ -89,6 +90,16 @@ ykwallet --help
 Install the PC/SC service first, as [Requirements](#requirements) says. Each release is built from this repository by
 CI and published with npm provenance: [Verify a release](docs/verify.md) shows how to check yours. To run from a clone
 instead, see [Development](docs/development.md).
+
+## Update
+
+```sh
+ykwallet mode online   # once
+ykwallet update        # shows the latest release, and installs it after you answer y
+```
+
+It updates only a copy installed with `npm install --global`, and tells you what to run for any other. ykwallet never
+looks for updates on its own. npm does not check who built a release: [Verify a release](docs/verify.md) does.
 
 ## Quick start
 

@@ -3,7 +3,7 @@
 `ykwallet` starts in **offline mode**: it never contacts anything over the network. You give `ykwallet safe sign` the
 transaction yourself, as JSON or by building it in the terminal, and carry the signature to Safe{Wallet} yourself.
 
-In **online mode** it can also talk to the Safe services and, for Bitcoin, to an Esplora server:
+In **online mode** it can also talk to the Safe services, to an Esplora server for Bitcoin, and to npm for updates:
 
 - The **Transaction Service**: `ykwallet safe fetch`, and `ykwallet safe sign <safeTxHash>`, get a pending transaction from it, so you
   do not have to copy its fields by hand.
@@ -11,10 +11,11 @@ In **online mode** it can also talk to the Safe services and, for Bitcoin, to an
   signature to the pending transaction, so it shows in Safe{Wallet} as a confirmation.
 - An **Esplora server** (mempool.space by default): `ykwallet btc balance` and `ykwallet btc send` read the address's
   unspent outputs and the fee estimates from it, and `btc send` broadcasts through it. See [Bitcoin](btc.md).
+- The **npm registry**: `ykwallet update` looks up the latest release there, and has npm install it.
 
 ```sh
 ykwallet mode            # shows the mode
-ykwallet mode online     # allows the Safe services and Esplora
+ykwallet mode online     # allows the Safe services, Esplora and npm
 ykwallet mode offline    # back to no network at all
 ```
 
@@ -25,6 +26,7 @@ Some commands run in one mode only, and are refused in the other with an error t
 | `ykwallet setup`       | Offline mode only: the seed phrase never meets a machine set to go online   |
 | `ykwallet safe fetch`  | Online mode only                                                            |
 | `ykwallet safe push`   | Online mode only                                                            |
+| `ykwallet update`      | Online mode only                                                            |
 | `ykwallet btc balance` | Online mode only                                                            |
 | `ykwallet btc send`    | Online mode only                                                            |
 | everything else        | Both modes; `ykwallet safe sign` needs online mode only to use the services |

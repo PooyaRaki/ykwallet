@@ -105,4 +105,5 @@ every real version, `0.1.0` included, comes from the workflow with provenance an
 3. Push a tag named after the version: `git tag v<version> && git push origin v<version>`.
 4. Approve the `publish` job in the workflow run.
 5. Once it is out, follow [verify.md](verify.md) against the published version, all four ways, and check on npmjs.com
-   that the README's links lead to the repository.
+   that the README's links lead to the repository. From the second release on, run section 10 of the hardware
+   checklist too.

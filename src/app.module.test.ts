@@ -7,6 +7,7 @@ import { errorLine } from '#src/testing/screen-text.ts';
 import { FakeOutput } from '#src/testing/fake-output.ts';
 import { fakeConfig } from '#src/testing/fake-config.ts';
 import { FakeSignals } from '#src/testing/fake-signals.ts';
+import { FakePrograms } from '#src/testing/fake-programs.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import { formatVersion } from '#src/shared/version/version.ts';
 import { BTC_MESSAGES } from '#src/modules/btc/btc.messages.ts';
@@ -19,11 +20,13 @@ import { ROUTER_MESSAGES } from '#src/core/router/router.messages.ts';
 import { SETUP_MESSAGES } from '#src/modules/setup/setup.messages.ts';
 import { PUSH_MESSAGES } from '#src/modules/safe/push/push.messages.ts';
 import { SIGN_MESSAGES } from '#src/modules/safe/sign/sign.messages.ts';
+import { UPDATE_MESSAGES } from '#src/modules/update/update.messages.ts';
 import { SAFE_API_MESSAGES } from '#src/modules/safe/api/api.messages.ts';
 import { BTC_SEND_MESSAGES } from '#src/modules/btc/send/send.messages.ts';
 import { FETCH_MESSAGES } from '#src/modules/safe/fetch/fetch.messages.ts';
 import { ADDRESS_MESSAGES } from '#src/modules/address/address.messages.ts';
 import { VERSION_MESSAGES } from '#src/modules/version/version.messages.ts';
+import { fakeRelease, fakeRegistryAnswer } from '#src/testing/fake-release.ts';
 import { BTC_ADDRESS_MESSAGES } from '#src/modules/btc/address/address.messages.ts';
 import { BTC_BALANCE_MESSAGES } from '#src/modules/btc/balance/balance.messages.ts';
 import {
@@ -33,6 +36,7 @@ import {
   fakeChainId,
   fakeVersion,
   fakeTimestamp,
+  fakeGlobalRoot,
   fakePackageJson,
   fakeOwnerSignature,
 } from '#src/testing/faker.ts';
@@ -65,16 +69,21 @@ function fakeRuntime(): FakeRuntime {
     now: (): number => fakeTimestamp(),
     configSources: fakeConfig().sources,
     http: new FakeHttp([]).fetch,
+    platform: 'linux',
+    packageFolder: fakeGlobalRoot(),
+    runProgram: new FakePrograms().run,
+    realPath: (path: string): Promise<string> => Promise.resolve(path),
   };
 }
 
 describe('createAppModule', () => {
-  it('lists setup, mode, address and safe under Commands, and help and version under Options', async () => {
+  it('lists every command under Commands, and help and version under Options', async () => {
     const runtime = fakeRuntime();
     expect(await createAppModule(runtime).run(['--help'])).toBe(0);
     const commands = [
       { name: 'setup', summary: SETUP_MESSAGES.summary },
       { name: 'mode', summary: MODE_MESSAGES.summary },
+      { name: 'update', summary: UPDATE_MESSAGES.summary },
       { name: 'address', summary: ADDRESS_MESSAGES.summary },
       { name: 'safe', summary: SAFE_MESSAGES.summary },
       { name: 'btc', summary: BTC_MESSAGES.summary },
@@ -174,6 +183,31 @@ describe('createAppModule mode', () => {
     expect(await app.run(['safe', 'push', fakeHash(), fakeOwnerSignature()])).toBe(1);
     const lines = [SAFE_API_MESSAGES.noTxService(chainId), SAFE_API_MESSAGES.noQueueService];
     expect(runtime.stderr.text).toBe(lines.map(errorLine).join(''));
+  });
+
+  it('refuses update offline without a request or a program', async () => {
+    const http = new FakeHttp([]);
+    const programs = new FakePrograms();
+    const runtime = { ...fakeRuntime(), http: http.fetch, runProgram: programs.run };
+    expect(await createAppModule(runtime).run(['update'])).toBe(1);
+    expect(runtime.stderr.text).toBe(errorLine(CLI_MESSAGES.onlineOnly(['update'])));
+    expect([...http.requests, ...programs.requests]).toStrictEqual([]);
+  });
+
+  it('routes update online to its module, for the running copy and its folder', async () => {
+    const programs = new FakePrograms([{ exitCode: 0, stdout: fakeGlobalRoot() }]);
+    const latest = fakeRelease({ version: '10.0.0', minimumNode: { major: 0, minor: 0, patch: 0 } });
+    const runtime = {
+      ...fakeRuntime(),
+      configSources: fakeConfig({ config: { mode: 'online' } }).sources,
+      http: new FakeHttp([{ status: 200, body: fakeRegistryAnswer(latest) }]).fetch,
+      runProgram: programs.run,
+    };
+    expect(await createAppModule(runtime).run(['update'])).toBe(1);
+    expect(runtime.stderr.text).toContain('ykwallet@10.0.0');
+    expect(programs.requests).toMatchObject([
+      { args: ['root', '--global'], cwd: runtime.configSources.homeDirectory, output: 'capture' },
+    ]);
   });
 
   it('refuses setup online, and still shows its help', async () => {

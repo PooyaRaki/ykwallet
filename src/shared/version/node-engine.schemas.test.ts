@@ -1,7 +1,7 @@
 import { fakeVersion } from '#src/testing/faker.ts';
 import { expect, describe, test as it } from 'vitest';
-import { minimumNodeSchema } from '#src/cli/cli.schemas.ts';
 import { formatVersion } from '#src/shared/version/version.ts';
+import { minimumNodeSchema } from '#src/shared/version/node-engine.schemas.ts';
 
 describe('minimumNodeSchema', () => {
   it('reads the version after >= in engines.node', () => {

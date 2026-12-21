@@ -1,3 +1,4 @@
+import { resolve } from 'node:path';
 import { faker } from '@faker-js/faker';
 import { validateMnemonic } from '@scure/bip39';
 import { secp256k1 } from '@noble/curves/secp256k1.js';
@@ -450,4 +451,13 @@ export function fakeCommandRoute(overrides: Partial<CommandRoute> = {}): Command
  */
 export function fakeGroupRoute(children: readonly Route[], names?: readonly string[]): GroupRoute {
   return { kind: 'group', names: names ?? [fakeWord()], summary: faker.lorem.sentence(), children };
+}
+
+/**
+ * A random folder that npm could keep global packages in, as an absolute path of this system.
+ *
+ * @returns {string} The path of a `node_modules` folder.
+ */
+export function fakeGlobalRoot(): string {
+  return resolve(faker.system.directoryPath(), faker.string.uuid(), 'node_modules');
 }
