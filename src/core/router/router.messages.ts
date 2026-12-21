@@ -24,5 +24,22 @@ const EN = {
     `Option "${flag}" takes no other arguments. Run ${['ykwallet', ...path].join(' ')} --help.`,
 };
 
+/** The German text of the router. */
+const DE: typeof EN = {
+  unknownCommand: (word: string, path: readonly string[]): string =>
+    `Unbekannter Befehl „${word}“. Hilfe: ${['ykwallet', ...path].join(' ')} --help`,
+  unknownOption: (word: string, path: readonly string[]): string =>
+    `Unbekannte Option „${word}“. Hilfe: ${['ykwallet', ...path].join(' ')} --help`,
+  missingValue: (flag: string, path: readonly string[]): string =>
+    `Die Option „${flag}“ braucht einen Wert. Hilfe: ${['ykwallet', ...path].join(' ')} --help`,
+  unexpectedValue: (flag: string, path: readonly string[]): string =>
+    `Die Option „${flag}“ nimmt keinen Wert an. Hilfe: ${['ykwallet', ...path].join(' ')} --help`,
+  repeatedOption: (flag: string, path: readonly string[]): string =>
+    `Die Option „${flag}“ ist mehrfach angegeben. Hilfe: ${['ykwallet', ...path].join(' ')} --help`,
+  noOptionSummary: (flag: string): string => `Die Option „${flag}“ hat keine Kurzbeschreibung.`,
+  helpAlone: (flag: string, path: readonly string[]): string =>
+    `Die Option „${flag}“ nimmt keine weiteren Argumente an. Hilfe: ${['ykwallet', ...path].join(' ')} --help`,
+};
+
 /** The text of the router, in the locale of the environment. */
-export const ROUTER_MESSAGES: typeof EN = localize<typeof EN>({ en: EN });
+export const ROUTER_MESSAGES: typeof EN = localize<typeof EN>({ en: EN, de: DE });

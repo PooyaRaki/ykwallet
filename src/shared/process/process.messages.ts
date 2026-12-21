@@ -7,5 +7,11 @@ const EN = {
     `Could not start ${command}: ${reason}. Check that it is installed and on your PATH.`,
 };
 
+/** The German text of running a program. */
+const DE: typeof EN = {
+  notStarted: (command: string, reason: string): string =>
+    `${command} konnte nicht gestartet werden: ${reason}. Prüfen Sie, ob es installiert ist und in Ihrem PATH liegt.`,
+};
+
 /** The text of running a program, in the locale of the environment. */
-export const PROCESS_MESSAGES: typeof EN = localize<typeof EN>({ en: EN });
+export const PROCESS_MESSAGES: typeof EN = localize<typeof EN>({ en: EN, de: DE });

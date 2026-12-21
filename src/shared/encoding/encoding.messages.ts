@@ -12,5 +12,14 @@ const EN = {
   wrongLength: (length: number): string => `must be exactly ${length} bytes`,
 };
 
+/** The German text of the encoding helpers. */
+const DE: typeof EN = {
+  truncatedResponse: (index: number, length: number): string =>
+    `Abgeschnittene Kartenantwort (Byte ${index} von ${length})`,
+  invalidTag: (tag: number): string => `Ungültiges Datenobjekt-Tag ${tag}`,
+  notBuffer: 'muss ein Buffer sein',
+  wrongLength: (length: number): string => `muss genau ${length} Bytes lang sein`,
+};
+
 /** The text of the encoding helpers, in the locale of the environment. */
-export const ENCODING_MESSAGES: typeof EN = localize<typeof EN>({ en: EN });
+export const ENCODING_MESSAGES: typeof EN = localize<typeof EN>({ en: EN, de: DE });

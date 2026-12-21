@@ -1,5 +1,5 @@
 /** A language the tool has text for, as the language part of a POSIX locale (`en` of `en_US.UTF-8`). */
-export type Locale = 'en';
+export type Locale = 'en' | 'de';
 
 /** The environment variables a locale is read from: the process environment, or a fake one in tests. */
 export type LocaleEnvironment = Readonly<Record<string, string | undefined>>;

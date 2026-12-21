@@ -46,5 +46,37 @@ const EN = {
   summary: 'Send bitcoin from a YubiKey (online)',
 };
 
+/** The German text of `ykwallet btc send`. */
+const DE: typeof EN = {
+  usage: 'Aufruf: ykwallet btc send <Adresse> <Betrag|max> [--fee-rate <sat/vB>]',
+  help:
+    'Aufruf: ykwallet btc send <Adresse> <Betrag|max> [--fee-rate <sat/vB>]\n' +
+    '\n' +
+    'Sendet Bitcoin von der Adresse des YubiKeys. Der Betrag ist in BTC mit Dezimalpunkt anzugeben (etwa 0.015), oder\n' +
+    'max für alles Bestätigte abzüglich der Gebühr. Nur bestätigte Outputs werden ausgegeben, das Wechselgeld geht an\n' +
+    'dieselbe Adresse zurück, und die Transaktion signalisiert Replace-by-Fee. Die Zahlung wird angezeigt, bevor etwas\n' +
+    'signiert wird, und nur bei y gesendet. Einmal die Benutzer-PIN, dann eine Berührung pro Input. Nur im\n' +
+    'Online-Modus.\n' +
+    '\n' +
+    'Optionen:\n' +
+    '  --fee-rate <sat/vB>   Gebührenrate, mindestens 1 (Standard: die 3-Block-Schätzung des Servers)\n' +
+    '  -h, --help            Diese Hilfe anzeigen',
+  twoArguments: (usage: string): string => `ykwallet btc send erwartet eine Adresse und einen Betrag. ${usage}`,
+  feeRateFormat: '--fee-rate muss eine Zahl in sat/vB mit Dezimalpunkt sein, mindestens 1, etwa 4 oder 2.5',
+  confirmTitle: 'Zahlung',
+  toLine: (address: string): string => `An           ${address}`,
+  amountLine: (amount: string): string => `Betrag       ${amount} BTC`,
+  feeLine: (sats: string, rate: string): string => `Gebühr       ${sats} sat (${rate} sat/vB)`,
+  changeLine: (amount: string): string => `Wechselgeld  ${amount} BTC zurück an die Adresse dieses YubiKeys`,
+  noChangeLine: 'Wechselgeld  keines',
+  inputsLine: (count: number): string => `Inputs       ${count} (je eine Berührung)`,
+  confirmQuestion: 'Diese Zahlung signieren und senden?',
+  aborted: 'Es wurde nichts signiert oder gesendet',
+  options: {
+    'fee-rate': 'Gebührenrate in sat/vB, mindestens 1 (Standard: die 3-Block-Schätzung des Servers)',
+  },
+  summary: 'Bitcoin von einem YubiKey senden (online)',
+};
+
 /** The text of `ykwallet btc send`, in the locale of the environment. */
-export const BTC_SEND_MESSAGES: typeof EN = localize<typeof EN>({ en: EN });
+export const BTC_SEND_MESSAGES: typeof EN = localize<typeof EN>({ en: EN, de: DE });

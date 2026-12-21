@@ -10,5 +10,12 @@ const EN = {
   noArguments: 'ykwallet --version takes no arguments. Run ykwallet --help.',
 };
 
+/** The German text of `ykwallet --version`. */
+const DE: typeof EN = {
+  summary: 'Die Version anzeigen',
+  help: 'Aufruf: ykwallet --version\n\nGibt die Version von ykwallet aus.',
+  noArguments: 'ykwallet --version nimmt keine Argumente an. Hilfe: ykwallet --help',
+};
+
 /** The text of `ykwallet --version`, in the locale of the environment. */
-export const VERSION_MESSAGES: typeof EN = localize<typeof EN>({ en: EN });
+export const VERSION_MESSAGES: typeof EN = localize<typeof EN>({ en: EN, de: DE });

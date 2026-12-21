@@ -8,5 +8,11 @@ const EN = {
   responseTooLarge: (url: string): string => `${url} sent an answer larger than 2 MiB`,
 };
 
+/** The German text of HTTP requests. */
+const DE: typeof EN = {
+  unreachable: (url: string, reason: string): string => `${url} ist nicht erreichbar: ${reason}`,
+  responseTooLarge: (url: string): string => `${url} hat eine Antwort von mehr als 2 MiB gesendet`,
+};
+
 /** The text of HTTP requests, in the locale of the environment. */
-export const HTTP_MESSAGES: typeof EN = localize<typeof EN>({ en: EN });
+export const HTTP_MESSAGES: typeof EN = localize<typeof EN>({ en: EN, de: DE });

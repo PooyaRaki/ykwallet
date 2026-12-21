@@ -6,5 +6,10 @@ const EN = {
   summary: 'Receive and send bitcoin with a YubiKey',
 };
 
+/** The German text of `ykwallet btc`. */
+const DE: typeof EN = {
+  summary: 'Bitcoin mit einem YubiKey empfangen und senden',
+};
+
 /** The text of `ykwallet btc`, in the locale of the environment. */
-export const BTC_MESSAGES: typeof EN = localize<typeof EN>({ en: EN });
+export const BTC_MESSAGES: typeof EN = localize<typeof EN>({ en: EN, de: DE });

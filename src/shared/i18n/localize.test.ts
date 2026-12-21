@@ -27,6 +27,10 @@ describe('resolveLocale', () => {
     expect(resolveLocale({ LC_ALL: fakeLocaleName('EN') })).toBe('en');
   });
 
+  it('picks German from a German locale name', () => {
+    expect(resolveLocale({ LANG: fakeLocaleName('de') })).toBe('de');
+  });
+
   it.each(['C', 'POSIX', 'C.UTF-8'])('falls back to English for %s', (name) => {
     expect(resolveLocale({ LANG: name })).toBe('en');
   });
@@ -39,12 +43,13 @@ describe('resolveLocale', () => {
 
 describe('localize', () => {
   it('gives the text of the locale the environment names', () => {
-    const text = faker.lorem.sentence();
-    expect(localize({ en: text }, { LANG: fakeLocaleName('en') })).toBe(text);
+    const [en, de] = [faker.string.uuid(), faker.string.uuid()];
+    expect(localize({ en, de }, { LANG: fakeLocaleName('en') })).toBe(en);
+    expect(localize({ en, de }, { LANG: fakeLocaleName('de') })).toBe(de);
   });
 
   it('reads the process environment when none is given', () => {
-    const text = faker.lorem.sentence();
-    expect(localize({ en: text })).toBe(text);
+    const [en, de] = [faker.string.uuid(), faker.string.uuid()];
+    expect(localize({ en, de })).toBe(en);
   });
 });

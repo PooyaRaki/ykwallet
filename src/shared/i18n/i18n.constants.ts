@@ -1,7 +1,7 @@
 import type { Locale } from '#src/shared/i18n/i18n.types.ts';
 
 /** The locales the tool has text for; never empty, so the locale schema can list them. */
-export const LOCALES: readonly [Locale, ...Locale[]] = ['en'];
+export const LOCALES: readonly [Locale, ...Locale[]] = ['en', 'de'];
 
 /** The locale used when the environment names none, or one the tool has no text for (including `C` and `POSIX`). */
 export const DEFAULT_LOCALE: Locale = 'en';

@@ -8,5 +8,11 @@ const EN = {
   targetTooSmall: 'Target too small for the secret',
 };
 
+/** The German text of the sealed secret. */
+const DE: typeof EN = {
+  destroyed: 'Das Geheimnis wurde vernichtet',
+  targetTooSmall: 'Das Ziel ist zu klein für das Geheimnis',
+};
+
 /** The text of the sealed secret, in the locale of the environment. */
-export const SECRETS_MESSAGES: typeof EN = localize<typeof EN>({ en: EN });
+export const SECRETS_MESSAGES: typeof EN = localize<typeof EN>({ en: EN, de: DE });

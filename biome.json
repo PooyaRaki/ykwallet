@@ -190,7 +190,8 @@
         "src/modules/setup/setup-confirm.test.ts",
         "src/modules/setup/setup.command.reset.test.ts",
         "src/modules/setup/setup.constants.ts",
-        "src/testing/testing.constants.ts"
+        "src/testing/testing.constants.ts",
+        "src/translations.test.ts"
       ],
       "linter": {
         "rules": {

@@ -6,5 +6,10 @@ const EN = {
   summary: 'Fetch, sign and push Safe multisig transactions',
 };
 
+/** The German text of `ykwallet safe`. */
+const DE: typeof EN = {
+  summary: 'Safe-Multisig-Transaktionen abrufen, signieren und übermitteln',
+};
+
 /** The text of `ykwallet safe`, in the locale of the environment. */
-export const SAFE_MESSAGES: typeof EN = localize<typeof EN>({ en: EN });
+export const SAFE_MESSAGES: typeof EN = localize<typeof EN>({ en: EN, de: DE });
