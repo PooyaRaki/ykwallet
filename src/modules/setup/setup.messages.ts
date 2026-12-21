@@ -215,17 +215,17 @@ const EN = {
   keyOriginPrompt: 'Choose 1, 2 or 3: ',
   /** Asked once more before the key is generated on the card. */
   noBackupQuestion: 'Generate the key on the YubiKey? It cannot be backed up.',
-  /** Title of the box around the new address. */
-  addressTitle: 'Your Safe owner address',
+  /** Title of the box around the new Ethereum address. */
+  addressTitle: 'Your Ethereum address',
   /** Title of the box around the new Bitcoin address. */
   bitcoinAddressTitle: 'Your Bitcoin address',
-  /** Shown on stderr under the address box, by where the key came from. */
+  /** Shown on stderr under the address boxes, by where the key came from. */
   safeOwnerNote: {
-    seed: 'Add this address as a Safe owner.',
-    card: 'Add this address as a Safe owner.',
+    seed: 'Add your Ethereum address as a Safe owner.',
+    card: 'Add your Ethereum address as a Safe owner.',
     restore:
-      'Check that this is the owner address your Safe already has. If it is not, a word or the passphrase differs: ' +
-      'do not use this card.',
+      'Check that your Ethereum address is the owner address your Safe already has. If it is not, a word or the ' +
+      'passphrase differs: do not use this card.',
   },
   /** Reminds of a signing policy item still off on the card; the item follows. */
   policyReminder: (gap: string): string =>

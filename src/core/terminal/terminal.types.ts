@@ -212,7 +212,7 @@ export interface CommandIo {
   /** Prompts, progress, warnings and errors. */
   readonly stderr: TerminalOutput;
   /** Only the command's result (the signature, the address). */
-  readonly stdout: TextOutput;
+  readonly stdout: TerminalOutput;
   /** Signal handling, so a signal during the card session still resets the card. */
   readonly signals: ProcessSignals;
 }

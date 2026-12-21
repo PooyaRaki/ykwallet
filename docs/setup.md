@@ -92,7 +92,8 @@ With option 1 or 3, keep the paper (and the passphrase, apart from it) safe: any
 without the YubiKey. If you declined a setting `ykwallet safe sign` requires, setup says so, and `ykwallet safe sign` refuses the card
 until you turn it on.
 
-Only the two addresses go to stdout, Ethereum then Bitcoin, one per line, so `ykwallet setup > addresses.txt` works. Exit codes are the same as for
+In a terminal, each address is shown once, in its box. When stdout is redirected, only the two addresses go to it,
+Ethereum then Bitcoin, one per line, so `ykwallet setup > addresses.txt` works. Exit codes are the same as for
 [`ykwallet safe sign`](sign.md#exit-codes).
 
 ## When something goes wrong
