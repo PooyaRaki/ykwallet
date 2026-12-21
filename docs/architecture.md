@@ -190,9 +190,9 @@ The tool has English, the reference, and German. To add another language, say Fr
 1. Add `'fr'` to `Locale` in [`i18n.types.ts`](../src/shared/i18n/i18n.types.ts) and to `LOCALES` in
    [`i18n.constants.ts`](../src/shared/i18n/i18n.constants.ts).
 2. `tsc` now fails on every messages file without French text. For each, add `locales/fr.ts` with
-   `export const FR: Messages = { ... }` and pass it to `localize` next to the others. `Messages` is the shape of the
-   English text, so the French one must cover every key, and [`translations.test.ts`](../src/translations.test.ts)
-   checks that each text shows the same values.
+   `export const FR = { ... }` and pass it to `localize` next to the others. `localize` accepts it only when it covers
+   every key of the English text, and [`translations.test.ts`](../src/translations.test.ts) checks that each text shows
+   the same values.
 3. Keep the answers a person types (`sign`, `overwrite`, `done`, `yes`, `y`/`n`) as they are in English, and keep each
    prompt naming its answer: the guides quote them. Zod's own messages (the part that explains a refused value) stay
    English unless a zod locale is loaded.
