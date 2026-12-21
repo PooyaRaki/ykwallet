@@ -1,33 +1,33 @@
 import { painterFor } from '#src/core/terminal/painter.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
 import { readVisibleLine } from '#src/core/terminal/tty-input.ts';
-import { drawBox, emojiTitle } from '#src/core/terminal/layout.ts';
 import { isAnsweredYes } from '#src/core/terminal/yes-no-prompt.ts';
 import type { PromptIo } from '#src/core/terminal/terminal.types.ts';
 import { SETUP_MESSAGES } from '#src/modules/setup/setup.messages.ts';
+import { drawBox, emojiTitle, bulletLines } from '#src/core/terminal/layout.ts';
 import { InvalidAnswerError } from '#src/core/terminal/invalid-answer-error.ts';
 import type { KeysOnCard, WipeWarningKind } from '#src/modules/setup/setup.types.ts';
 
 /**
- * Lists the overwrite warning's lines: each key on the card and what is lost with it, then that all are destroyed.
- * Keys are named by slot only, never by address or public key, so the screen does not reveal them.
+ * Lists the overwrite warning's lines: a bullet per key on the card with what is lost with it, then that it cannot be
+ * undone. Keys are named by kind only, never by address or public key, so the screen does not reveal them.
  *
  * @param {KeysOnCard} keys - The keys the card holds (at least one).
  *
  * @returns {string[]} The lines, without newlines.
  */
 function overwriteLines(keys: KeysOnCard): string[] {
-  const lines: string[] = [];
+  const items: (readonly string[])[] = [];
   if (keys.hasEthereumKey) {
-    lines.push(SETUP_MESSAGES.overwriteEthereumKey, SETUP_MESSAGES.overwriteSafeLoss);
+    items.push(SETUP_MESSAGES.overwriteItem.ethereum);
   }
   if (keys.hasBitcoinKey) {
-    lines.push(SETUP_MESSAGES.overwriteBitcoinKey, SETUP_MESSAGES.overwriteBitcoinLoss);
+    items.push(SETUP_MESSAGES.overwriteItem.bitcoin);
   }
   if (keys.hasOtherAuthenticationKey) {
-    lines.push(SETUP_MESSAGES.overwriteOtherAuthKey);
+    items.push(SETUP_MESSAGES.overwriteItem.otherAuthentication);
   }
-  return [...lines, SETUP_MESSAGES.overwriteDestroyed];
+  return [SETUP_MESSAGES.overwriteListHead, ...items.flatMap(bulletLines), SETUP_MESSAGES.cannotBeUndone];
 }
 
 /**
@@ -76,6 +76,23 @@ export async function isWipeConfirmed(io: PromptIo): Promise<boolean> {
 }
 
 /**
+ * Lists the wipe warning's lines: a bullet per thing the wipe does, then that it cannot be undone.
+ *
+ * @param {boolean} hasSignatureKey - Whether the signature slot holds a key, named in its own bullet.
+ *
+ * @returns {string[]} The lines, without newlines.
+ */
+function wipeLines(hasSignatureKey: boolean): string[] {
+  const item = SETUP_MESSAGES.wipeWarningItem;
+  const keys = hasSignatureKey ? [item.ethereumKey, item.otherKeys] : [item.allKeys];
+  return [
+    SETUP_MESSAGES.wipeWarningListHead,
+    ...[...keys, item.pins].flatMap(bulletLines),
+    SETUP_MESSAGES.cannotBeUndone,
+  ];
+}
+
+/**
  * Shows the red box that warns the card is about to be wiped: every OpenPGP key deleted and both PINs back to the
  * factory values. It names the key in the signature slot without its address, so the screen does not reveal it.
  *
@@ -85,10 +102,7 @@ export async function isWipeConfirmed(io: PromptIo): Promise<boolean> {
  */
 export function showWipeWarning(kind: WipeWarningKind, hasSignatureKey: boolean, io: PromptIo): void {
   const paint = painterFor(io.stderr);
-  const lines = [SETUP_MESSAGES.wipeWarningHead[kind], ...SETUP_MESSAGES.wipeWarningBody];
-  if (hasSignatureKey) {
-    lines.push(SETUP_MESSAGES.wipeWarningKey);
-  }
+  const lines = wipeLines(hasSignatureKey);
   io.stderr.write(
     `\n${drawBox(lines, { title: emojiTitle(EMOJI.alert, SETUP_MESSAGES.wipeWarningTitle[kind]), role: 'danger' }, paint)}`,
   );

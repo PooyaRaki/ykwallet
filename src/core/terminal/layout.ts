@@ -1,6 +1,6 @@
 import { stripVTControlCharacters } from 'node:util';
 import type { Paint, BoxOptions } from '#src/core/terminal/terminal.types.ts';
-import { BOX, HEADING_WIDTH, WIDE_CODE_POINT } from '#src/core/terminal/terminal.constants.ts';
+import { BOX, BULLET, HEADING_WIDTH, WIDE_CODE_POINT } from '#src/core/terminal/terminal.constants.ts';
 
 /**
  * Measures how many terminal columns text takes: escape codes take none, an emoji two, any other code point one.
@@ -42,6 +42,19 @@ export function sectionHeading(title: string, paint: Paint): string {
   const rule = BOX.horizontal.repeat(Math.max(2, HEADING_WIDTH - displayWidth(head)));
   const line = `${head}${rule}`;
   return `\n${paint(line, 'heading')}\n`;
+}
+
+/**
+ * Lays out one bulleted item: a bullet before its first line, and its other lines indented to sit under the text.
+ *
+ * @param {readonly string[]} item - The item's text, already broken into lines (at least one).
+ *
+ * @returns {string[]} The indented lines, without newlines.
+ */
+export function bulletLines(item: readonly string[]): string[] {
+  return item.map((line, index) =>
+    index === 0 ? `${BULLET.indent}${BULLET.mark} ${line}` : `${BULLET.indent}${BULLET.indent}${line}`,
+  );
 }
 
 /**

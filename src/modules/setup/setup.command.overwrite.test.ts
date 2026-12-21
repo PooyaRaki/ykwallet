@@ -11,7 +11,7 @@ describe('runSetupCommand with a key in the slot', () => {
     const { exitCode, stdout, stderr } = await runSetup([], [[reader]], ['y\r', 'n\r']);
     expect(exitCode).toBe(1);
     expect(stdout).toBe('');
-    expect(stderr).toContain(SETUP_MESSAGES.overwriteEthereumKey);
+    expect(stderr).toContain(SETUP_MESSAGES.overwriteItem.ethereum[0]);
     expect(writeHeaders(card.headers)).toStrictEqual([]);
   });
 
@@ -21,7 +21,7 @@ describe('runSetupCommand with a key in the slot', () => {
     const { exitCode, stderr } = await runSetup([], [[reader]], ['y\r', 'n\r']);
     expect(exitCode).toBe(1);
     expect(stderr).toContain(SETUP_MESSAGES.overwritePrompt);
-    expect(stderr).toContain(SETUP_MESSAGES.overwriteEthereumKey);
+    expect(stderr).toContain(SETUP_MESSAGES.overwriteItem.ethereum[0]);
     expect(writeHeaders(card.headers)).toStrictEqual([]);
   });
 
@@ -30,10 +30,9 @@ describe('runSetupCommand with a key in the slot', () => {
     const { card, reader } = cardInReader({ authPublicKey });
     const { exitCode, stderr } = await runSetup([], [[reader]], ['y\r', 'n\r']);
     expect(exitCode).toBe(1);
-    expect(stderr).toContain(SETUP_MESSAGES.overwriteBitcoinKey);
-    expect(stderr).toContain(SETUP_MESSAGES.overwriteBitcoinLoss);
+    expect(stderr).toContain(SETUP_MESSAGES.overwriteItem.bitcoin[0]);
     expect(stderr).not.toContain(p2wpkhAddress(authPublicKey, 'mainnet'));
-    expect(stderr).not.toContain(SETUP_MESSAGES.overwriteEthereumKey);
+    expect(stderr).not.toContain(SETUP_MESSAGES.overwriteItem.ethereum[0]);
     expect(writeHeaders(card.headers)).toStrictEqual([]);
   });
 
@@ -42,7 +41,7 @@ describe('runSetupCommand with a key in the slot', () => {
     const { card, reader } = cardInReader({ authPublicKey });
     const { exitCode, stderr } = await runSetup([], [[reader]], ['y\r', 'n\r']);
     expect(exitCode).toBe(1);
-    expect(stderr).toContain(SETUP_MESSAGES.overwriteOtherAuthKey);
+    expect(stderr).toContain(SETUP_MESSAGES.overwriteItem.otherAuthentication[0]);
     expect(writeHeaders(card.headers)).toStrictEqual([]);
   });
 

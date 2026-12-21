@@ -111,20 +111,21 @@ const EN = {
   overwriteAnswer: 'overwrite',
   /** Prompt for the overwrite answer; it names {@link EN.overwriteAnswer}. */
   overwritePrompt: 'Type "overwrite" to destroy these keys and continue (anything else aborts): ',
-  /** Title of the overwrite warning box. */
-  overwriteTitle: 'Key already on the card',
-  /** The overwrite warning's Ethereum line; it names no address, to keep the key private. */
-  overwriteEthereumKey: 'The signature slot already holds an Ethereum key.',
-  /** Follows the Ethereum line in the overwrite warning. */
-  overwriteSafeLoss: 'A Safe that has its address as an owner loses this YubiKey as a signer.',
-  /** The overwrite warning's Bitcoin line; it names no address, to keep the key private. */
-  overwriteBitcoinKey: 'The authentication slot holds a Bitcoin key.',
-  /** Follows the Bitcoin line in the overwrite warning. */
-  overwriteBitcoinLoss: 'Bitcoin at its address is lost unless you keep the seed phrase of this key.',
-  /** The authentication slot holds a key that is not a Bitcoin key. */
-  overwriteOtherAuthKey: 'The authentication slot holds another key (such as an SSH or GPG key).',
-  /** Last line of the overwrite warning. */
-  overwriteDestroyed: 'Setup destroys every key listed here for good.',
+  /** Title of the overwrite warning box: what happens. */
+  overwriteTitle: 'Setup will destroy the keys on this card',
+  /** Leads the overwrite warning's list of keys. */
+  overwriteListHead: 'On the card now:',
+  /**
+   * The overwrite warning's items, one per key, each broken into lines (the box does not wrap). They name no address,
+   * to keep the keys private.
+   */
+  overwriteItem: {
+    ethereum: ['Ethereum key: a Safe that lists its address as an owner', 'loses this YubiKey as a signer.'],
+    bitcoin: ['Bitcoin key: its funds are lost unless you keep its', 'seed phrase.'],
+    otherAuthentication: ['Another key in the authentication slot,', 'such as an SSH or GPG key.'],
+  },
+  /** Last line of the overwrite and wipe warnings. */
+  cannotBeUndone: 'This cannot be undone.',
   /** The answer that says the seed is on paper; printable ASCII. */
   seedDoneAnswer: 'done',
   /** Prompt for the seed backup answer; it names {@link EN.seedDoneAnswer}. */
@@ -254,20 +255,23 @@ const EN = {
     pinOnce: 'set it with gpg --card-edit, then admin and forcesig',
   },
   // The card reset, offered once the admin PIN is blocked.
-  /** Title of the danger box that warns the card is about to be wiped, by why. */
-  wipeWarningTitle: { lastTry: 'Final admin PIN try', blocked: 'Admin PIN blocked' },
-  /** First line of the wipe warning, by why. */
-  wipeWarningHead: {
-    lastTry: 'This is the last admin PIN try. A wrong PIN wipes the OpenPGP app of this YubiKey:',
-    blocked: 'The admin PIN is blocked. The card can only be used again once its OpenPGP app is wiped:',
+  /** Title of the danger box that warns the card is about to be wiped: what happens, by why. */
+  wipeWarningTitle: {
+    lastTry: 'Last admin PIN try: a wrong PIN wipes this card',
+    blocked: 'Admin PIN blocked: the card must be wiped to be used again',
   },
-  /** Rest of the wipe warning, one entry per line. */
-  wipeWarningBody: [
-    'every OpenPGP key on it is deleted (signature, encryption and authentication),',
-    'and both PINs go back to the factory values.',
-  ],
-  /** The wipe warning's line for a key in the signature slot; it names no address, to keep the key private. */
-  wipeWarningKey: 'This includes the Ethereum key in the signature slot.',
+  /** Leads the wipe warning's list of what the wipe does. */
+  wipeWarningListHead: 'Wiping the card:',
+  /**
+   * The wipe warning's items, each broken into lines (the box does not wrap). `ethereumKey` and `otherKeys` replace
+   * `allKeys` when the signature slot holds a key; none names an address, to keep the key private.
+   */
+  wipeWarningItem: {
+    ethereumKey: ['deletes the Ethereum key in the signature slot'],
+    otherKeys: ['deletes every other OpenPGP key (encryption and authentication)'],
+    allKeys: ['deletes every OpenPGP key (signature, encryption and authentication)'],
+    pins: ['resets both PINs to the factory values'],
+  },
   /** Asked after the wipe warning on a card whose admin PIN is already blocked. */
   wipeQuestion: 'Wipe the card now?',
   /** Shown after the card refuses an admin PIN. */

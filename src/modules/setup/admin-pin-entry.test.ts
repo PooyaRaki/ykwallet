@@ -60,7 +60,7 @@ describe('readCheckedAdminPin', () => {
     expect(result.screen.indexOf(SETUP_MESSAGES.wipeWarningTitle.lastTry)).toBeLessThan(
       result.screen.indexOf(SETUP_MESSAGES.adminPinPrompt),
     );
-    expect(result.screen).toContain(SETUP_MESSAGES.wipeWarningKey);
+    expect(result.screen).toContain(SETUP_MESSAGES.wipeWarningItem.ethereumKey[0]);
     expect(result.screen).not.toContain(address);
     expect(result.screen).not.toContain('"yes"');
   });
