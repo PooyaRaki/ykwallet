@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { isAbsolute } from 'node:path';
+import { LOCALES } from '#src/shared/i18n/i18n.constants.ts';
 import { CONFIG_MESSAGES } from '#src/core/config/config.messages.ts';
 import { BITCOIN_NETWORK } from '#src/shared/bitcoin/bitcoin.constants.ts';
 import type { ConnectivityMode } from '#src/shared/connectivity/connectivity.types.ts';
@@ -13,7 +13,6 @@ import {
   API_KEY_VARIABLE,
   CHAIN_ID_PATTERN,
   TRAILING_SLASHES,
-  CONFIG_HOME_VARIABLE,
 } from '#src/core/config/config.constants.ts';
 
 /** An API key from the environment: it goes into an HTTP header as it is. */
@@ -74,6 +73,7 @@ export const bitcoinConfigSchema: z.ZodType<BitcoinConfig, unknown> = z.strictOb
  */
 export const configFileSchema: z.ZodType<ConfigFile, unknown> = z
   .strictObject({
+    language: z.enum(LOCALES, { message: CONFIG_MESSAGES.languageFormat(LOCALES.join(', ')) }).optional(),
     mode: modeSchema.default(MODE.OFFLINE),
     txServices: z.record(z.string().regex(CHAIN_ID_PATTERN), serviceUrlSchema).default({}),
     queueService: serviceUrlSchema.optional(),
@@ -81,6 +81,7 @@ export const configFileSchema: z.ZodType<ConfigFile, unknown> = z
     apiKey: z.never({ message: CONFIG_MESSAGES.apiKeyInFile }).optional(),
   })
   .transform((config) => ({
+    language: config.language,
     mode: config.mode,
     txServices: config.txServices,
     queueService: config.queueService,
@@ -90,13 +91,6 @@ export const configFileSchema: z.ZodType<ConfigFile, unknown> = z
 /** The environment variables the configuration reads; the others are ignored. */
 export const configEnvironmentSchema: z.ZodType<ConfigEnvironment, unknown> = z
   .object({
-    [CONFIG_HOME_VARIABLE]: optionalVariableSchema,
     [API_KEY_VARIABLE]: optionalVariableSchema.pipe(apiKeySchema.optional()),
   })
-  .transform((environment) => {
-    const configHome = environment[CONFIG_HOME_VARIABLE];
-    return {
-      configHome: configHome !== undefined && isAbsolute(configHome) ? configHome : undefined,
-      apiKey: environment[API_KEY_VARIABLE],
-    };
-  });
+  .transform((environment) => ({ apiKey: environment[API_KEY_VARIABLE] }));

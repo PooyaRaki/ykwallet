@@ -183,6 +183,9 @@ export const PUBLIC_FILE_PATTERN = /\.(?:module|route|types|constants|schemas|me
 /** The path after `#src/` in an import of a project module (the match itself, without the quotes). */
 export const SOURCE_IMPORT_PATTERN = /(?<=from '#src\/)[^']+(?=')/gu;
 
+/** {@link SOURCE_IMPORT_PATTERN}, for the static imports that load the module: not `import type`, nor `import()`. */
+export const LOADED_IMPORT_PATTERN = /(?<=^import (?!type )[^;]*from '#src\/)[^']+(?=')/gmu;
+
 /** Test ABI for building calldata independently of the code under test. */
 export const testAbi = parseAbi([
   'function transfer(address to, uint256 amount)',

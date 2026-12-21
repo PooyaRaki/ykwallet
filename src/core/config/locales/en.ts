@@ -12,6 +12,8 @@ export const EN = {
   apiKeyFormat: 'must be visible ASCII characters without spaces',
   /** Name of the environment variables, in errors about them. */
   environmentContext: 'environment',
+  /** A language the tool has no text for; the supported ones follow. */
+  languageFormat: (languages: string): string => `must be one of: ${languages}`,
   /** A mode that is neither `offline` nor `online`. */
   modeFormat: 'must be offline or online',
   /** A Bitcoin network that is neither `mainnet` nor `signet`. */

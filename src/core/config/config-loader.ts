@@ -1,27 +1,11 @@
-import { join, dirname } from 'node:path';
+import { dirname } from 'node:path';
+import { configPath } from '#src/core/config/config-path.ts';
 import { parseWith } from '#src/shared/validation/validation.ts';
 import { CONFIG_MESSAGES } from '#src/core/config/config.messages.ts';
 import { readOptionalText } from '#src/shared/files/read-optional-text.ts';
+import { CONFIG_JSON_INDENT, DEFAULT_CONFIG_FILE } from '#src/core/config/config.constants.ts';
 import { configFileSchema, configEnvironmentSchema } from '#src/core/config/config.schemas.ts';
 import type { AppConfig, ConfigFile, ConfigSources, ConfigEnvironment } from '#src/core/config/config.types.ts';
-import {
-  CONFIG_FILE,
-  CONFIG_JSON_INDENT,
-  DEFAULT_CONFIG_FILE,
-  DEFAULT_CONFIG_HOME,
-} from '#src/core/config/config.constants.ts';
-
-/**
- * Finds the configuration file: `ykwallet/config.json` in `$XDG_CONFIG_HOME`, or in `~/.config` when that is unset.
- *
- * @param {ConfigEnvironment} environment - The validated environment.
- * @param {string} homeDirectory - The user's home directory.
- *
- * @returns {string} The path of the configuration file, which may not exist.
- */
-function configPath(environment: ConfigEnvironment, homeDirectory: string): string {
-  return join(environment.configHome ?? join(homeDirectory, DEFAULT_CONFIG_HOME), ...CONFIG_FILE);
-}
 
 /**
  * Parses the configuration file's text.
@@ -53,7 +37,7 @@ async function readConfig(
   sources: ConfigSources,
 ): Promise<{ environment: ConfigEnvironment; path: string; file: ConfigFile }> {
   const environment = parseWith(configEnvironmentSchema, sources.environment, CONFIG_MESSAGES.environmentContext);
-  const path = configPath(environment, sources.homeDirectory);
+  const path = configPath(sources);
   const text = await readOptionalText(sources.files.readText, path);
   const file =
     text === undefined
