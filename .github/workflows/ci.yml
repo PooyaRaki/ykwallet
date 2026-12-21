@@ -244,6 +244,6 @@ jobs:
         with:
           fail-on-severity: low
           fail-on-scopes: runtime, development, unknown
-          allow-licenses: MIT, ISC, 0BSD, BSD-2-Clause, BSD-3-Clause, Apache-2.0, MPL-2.0
+          allow-licenses: MIT, ISC, 0BSD, BSD-2-Clause, BSD-3-Clause, Apache-2.0, MPL-2.0, BlueOak-1.0.0
           comment-summary-in-pr: never
           show-openssf-scorecard: true
