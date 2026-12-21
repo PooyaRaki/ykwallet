@@ -3,7 +3,7 @@
 Every release of `ykwallet` is built and published by the [release workflow](../.github/workflows/release.yml) from a
 `v<version>` tag of this repository. The bundle is not minified and ships with its source map, so what you run reads
 like the source. There are four ways to check that the copy you installed is that build. Each one is independent of
-the others.
+the others. Check again after `ykwallet update`: npm installs a release without checking who built it.
 
 ## 1. npm provenance
 

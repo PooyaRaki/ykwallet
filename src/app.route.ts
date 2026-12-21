@@ -6,6 +6,7 @@ import { createHelpRoute } from '#src/modules/help/help.route.ts';
 import { createModeRoute } from '#src/modules/mode/mode.route.ts';
 import { createSafeRoute } from '#src/modules/safe/safe.route.ts';
 import { createSetupRoute } from '#src/modules/setup/setup.route.ts';
+import { createUpdateRoute } from '#src/modules/update/update.route.ts';
 import { createAddressRoute } from '#src/modules/address/address.route.ts';
 import { createVersionRoute } from '#src/modules/version/version.route.ts';
 
@@ -14,12 +15,13 @@ import { createVersionRoute } from '#src/modules/version/version.route.ts';
  *
  * @param {AppModules} modules - The feature modules.
  *
- * @returns {readonly Route[]} The commands setup, mode, address, safe and btc, then the help and version flags.
+ * @returns {readonly Route[]} The commands setup, mode, update, address, safe and btc, then the help and version flags.
  */
 export function createAppRoutes(modules: AppModules): readonly Route[] {
   return [
     createSetupRoute(modules.setup),
     createModeRoute(modules.mode),
+    createUpdateRoute(modules.update),
     createAddressRoute(modules.address),
     createSafeRoute(modules.safe),
     createBtcRoute(modules.btc),

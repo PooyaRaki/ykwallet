@@ -68,13 +68,19 @@ What the tool does about each:
   and a prefix of `yes` for the last-PIN-try confirmation. Every other character is echoed as `*`, and the answer is
   rejected. So a PIN typed at the `sign` or `yes` prompt shows only `*`.
 - **Network.** `ykwallet` is offline until `ykwallet mode online` is run: until then no command opens a network
-  connection, and `ykwallet setup` and `ykwallet address` never do. Online, only the Safe services in the configuration
-  file are contacted, and never while a card session is open: `ykwallet safe sign` fetches a transaction before it looks for
-  a card, and pushes a signature only after the session is closed and you answered yes. A fetched transaction is
-  validated as given JSON is and refused unless its fields hash to the `safeTxHash` you asked for, so a service cannot
-  change a field unnoticed. Redirects are refused, so the API key goes only to the configured host. The API key comes
-  only from `YKWALLET_API_KEY`: a configuration file holding one is refused, so it is never stored in plain text. See
-  [offline and online mode](docs/services.md).
+  connection, and `ykwallet setup` and `ykwallet address` never do. Online, only the services in the configuration
+  file are contacted, and the public npm registry, by `ykwallet update` alone. None is contacted while a card session
+  is open: `ykwallet safe sign` fetches a transaction before it looks for a card, and pushes a signature only after
+  the session is closed and you answered yes. A fetched transaction is validated as given JSON is and refused unless
+  its fields hash to the `safeTxHash` you asked for, so a service cannot change a field unnoticed. Redirects are
+  refused, so the API key goes only to the configured host. The API key comes only from `YKWALLET_API_KEY`: a
+  configuration file holding one is refused, so it is never stored in plain text. See [offline and online
+  mode](docs/services.md).
+- **Updates.** `ykwallet update` is the only command that starts another program: npm, run in your home directory. It
+  installs only after you answer `y`, and exactly the version shown, never a tag, from the public registry, with
+  install scripts off. ykwallet accepts only a plain `major.minor.patch` from the registry, never offers an older
+  release, and warns about one less than 7 days old. It asks for no admin rights and does not use the YubiKey. An
+  update trusts npm as the first install did: [verify the release](docs/verify.md) before you sign with it.
 
 ## The PIN
 

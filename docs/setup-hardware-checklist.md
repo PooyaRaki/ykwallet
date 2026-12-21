@@ -138,6 +138,16 @@ It does not write to the card.
 5. Linux only: stop the service (`sudo systemctl stop pcscd.socket pcscd`) and run it. Expected: one `Error:` line that
    says how to start pcscd. Start the service again.
 
+## 10. An update, on each operating system
+
+From the second release on. It needs no YubiKey.
+
+1. Install the previous release with `npm install --global ykwallet@<previous version>`, and run `ykwallet mode online`.
+2. Run `ykwallet update` and press Enter. Expected: nothing is installed, and the exit code is `1`.
+3. Run it again and answer `y`. Expected: npm's output, then `Updated ykwallet from … to …`, and `ykwallet --version`
+   prints the new version.
+4. Run it once more. Expected: it says ykwallet is up to date, without a question.
+
 ## Result
 
 | Item                                   | Passed | Notes |
@@ -153,5 +163,8 @@ It does not write to the card.
 | 9. PC/SC transport: Linux              |        |       |
 | 9. PC/SC transport: macOS              |        |       |
 | 9. PC/SC transport: Windows            |        |       |
+| 10. Update: Linux                      |        |       |
+| 10. Update: macOS                      |        |       |
+| 10. Update: Windows                    |        |       |
 
 Only when every item has passed, use `ykwallet setup` for a real key.
