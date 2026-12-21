@@ -15,6 +15,7 @@ src/
   modules/           the commands; they never import each other
     setup/           ykwallet setup: prompts, seed phrase entry and display, card writer, card reset, the check after
     mode/            ykwallet mode: shows or switches between offline and online mode
+    config/          ykwallet config: encrypt, decrypt and api-key, the encrypted configuration's commands
     address/         ykwallet address: proves the key with a signed random challenge, then prints its address
     help/            ykwallet --help at every level: the overview of a level, or one command's help
     version/         ykwallet --version
@@ -34,7 +35,8 @@ src/
     crypto/          library: secp256k1 (ECDSA, recovery, scalars, public keys), BIP-32 and BIP-39
     pcsc/            module: the system PC/SC library through node:ffi, run by a worker thread behind an adapter
     terminal/        library: raw mode, prompts and forms, styling, signals, failure reporting, the command runner
-    config/          module: the configuration file (~/.config/ykwallet/config.json): the mode and the services
+    config/          module: the configuration file (~/.config/ykwallet/config.json): the mode and the services,
+                     plain or encrypted with a key held by the card through the ConfigKeyStore port
   shared/            plain helpers: async, connectivity mode, encoding, HTTP types, i18n, printable text, validation,
                      sealed secrets, versions
   testing/           fakes and fixtures for the tests; production code never imports it
@@ -56,7 +58,14 @@ module's private `modules/safe/tx` and `modules/safe/api`, which only the folder
 `app.module.ts` is the only place that wires: it builds the PC/SC and config modules, gives the PC/SC context factory
 and the reader timing to the YubiKey module, gives the YubiKey module, the config module, the network, the streams,
 signals, randomness and the clock to each feature module that needs them, registers their routes through
-`app.route.ts`, and hands the routes to the CLI module. `main.ts` is the only file that reads `process`, the file
+`app.route.ts`, and hands the routes to the CLI module.
+
+`core/config` sits below `core/yubikey`, yet an encrypted configuration needs the card. It declares a port,
+`ConfigKeyStore<Context>` in `config.types.ts`: open the card that holds the key (or let the person pick one), read and
+write its key record, and ask whether to encrypt a plain file. `core/yubikey` implements it (`config-key-store.ts`),
+and `app.module.ts` gives the YubiKey module's store to the config module. `Context` is the `PromptContext` of a
+command already in a raw terminal phase (`core/terminal`), so the PIN prompt reuses that phase instead of opening a
+second one; without it the store opens its own. The CLI destroys the configuration's sealed copy when the command ends. `main.ts` is the only file that reads `process`, the file
 system and the network.
 
 ## Inside a feature module
@@ -111,7 +120,7 @@ import each other, so the feature modules cannot see one another.
   │
  modules/safe
   │
- modules/setup  modules/mode  modules/address  modules/help  modules/version
+ modules/setup  modules/mode  modules/config  modules/address  modules/help  modules/version
  modules/safe/fetch  modules/safe/sign  modules/safe/push
   │
  modules/safe/api

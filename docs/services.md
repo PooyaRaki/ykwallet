@@ -65,8 +65,9 @@ first in a terminal, or in the file.
 
 ### The API key
 
-The API key never goes in the file: a file with an `apiKey` is refused. Set it in the environment instead, for example
-from a password manager, so it is never stored in plain text on the disk:
+The API key never goes in a plain file: a plain file with an `apiKey` is refused. Store it in an
+[encrypted configuration](#the-encrypted-configuration) with `ykwallet config api-key`, or set it in the environment,
+for example from a password manager, so it is never stored in plain text on the disk:
 
 ```sh
 export YKWALLET_API_KEY=…
@@ -74,7 +75,46 @@ export YKWALLET_API_KEY=…
 
 It is sent to both services as `Authorization: Bearer <key>`, and must be visible ASCII without spaces. Safe's hosted
 services need one from Safe's developer portal; a self-hosted service may need none. The key only grants access to the
-services' API: it cannot sign or move funds.
+services' API: it cannot sign or move funds. `YKWALLET_API_KEY`, when set, wins over a stored key.
+
+## The encrypted configuration
+
+Anyone who can write the configuration file, such as malware, a restored backup or another account on the machine,
+can point a service at a server they control. Encrypting the file stops that:
+
+| Command                   | Does                                                                                 |
+| ------------------------- | ------------------------------------------------------------------------------------ |
+| `ykwallet config encrypt` | Encrypts the file with a new key stored on the YubiKey you pick, behind its user PIN |
+| `ykwallet config decrypt` | Writes the file back as plain JSON and clears the key on the card                    |
+| `ykwallet config api-key` | Asks for the API key without showing it and stores it in the encrypted file          |
+
+How it works:
+
+- The card keeps a random 256-bit key and the SHA-256 of the encrypted file in a private data object (`0103`) of its
+  OpenPGP application, readable and writable only after the user PIN. The file holds only the encrypted settings
+  (AES-256-GCM), the version and the card's serial, so `ykwallet` knows which card to ask for.
+- Every read checks the file against the hash on the card before decrypting it, so a changed file, or an older copy
+  put back, is refused. Every save writes a new key and hash to the card.
+- The PIN is typed once per run, when a command first needs the configuration, and zeroed right after the card checks
+  it. The decrypted settings are kept sealed in memory until the command ends.
+- `ykwallet safe sign` with an encrypted configuration asks for the PIN twice: first to unlock the configuration, then,
+  after you review the transaction and type `sign`, to sign. It signs only with the card that holds the configuration's
+  key.
+- A save writes `config.json.tmp` first, then the card, then moves the file into place. If the move fails, the next run
+  finishes it once the temporary file matches the card.
+- After `ykwallet` writes a plain configuration in a terminal, it offers to encrypt it: `yes`, `no` (ask again next
+  time), or `never`, which adds `"encryptionPrompt": false` to the file.
+- `ykwallet setup` warns before it wipes the card that holds the configuration's key.
+
+Its limits:
+
+- **No backup.** A lost card, or one wiped by `ykwallet setup` or `ykman openpgp reset`, loses the configuration:
+  set the services and the API key again.
+- **One card.** The key lives on one YubiKey, and only that card can sign while the configuration is encrypted. Run
+  `ykwallet config decrypt` before switching cards.
+- **Not against code running as you.** Such code can read the PIN as you type it, read the settings from memory during
+  a run, or replace `ykwallet` itself.
+- `--help`, `--version` and commands that do not read the configuration never ask for the card.
 
 ## Signing a pending transaction
 

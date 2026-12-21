@@ -73,8 +73,12 @@ What the tool does about each:
   a card, and pushes a signature only after the session is closed and you answered yes. A fetched transaction is
   validated as given JSON is and refused unless its fields hash to the `safeTxHash` you asked for, so a service cannot
   change a field unnoticed. Redirects are refused, so the API key goes only to the configured host. The API key comes
-  only from `YKWALLET_API_KEY`: a configuration file holding one is refused, so it is never stored in plain text. See
-  [offline and online mode](docs/services.md).
+  from `YKWALLET_API_KEY`, or from an encrypted configuration: a plain configuration file holding one is refused, so it
+  is never stored in plain text. See [offline and online mode](docs/services.md).
+- **The configuration file.** It can be encrypted with a key kept on the YubiKey behind the user PIN, which also keeps
+  the file's hash, so the service URLs cannot be read or changed, and an older copy cannot be put back, without the
+  card. It does not protect against code running as you, which can read the PIN as you type it. See
+  [the encrypted configuration](docs/services.md#the-encrypted-configuration).
 
 ## The PIN
 

@@ -17,14 +17,15 @@ Signing is organized by what you sign, one command group each. The first group i
 
 ## Commands
 
-| Command               | Does                                                                       |
-| --------------------- | -------------------------------------------------------------------------- |
-| `ykwallet setup`      | Creates or restores the key on a YubiKey and sets its PINs (offline mode)  |
-| `ykwallet address`    | Proves the key with the user PIN, then prints its signer address           |
-| `ykwallet mode`       | Shows or switches between offline (the default) and online mode            |
-| `ykwallet safe sign`  | Signs a Safe transaction, given as JSON, built in the terminal, or fetched |
-| `ykwallet safe fetch` | Fetches a pending Safe transaction as JSON (online mode)                   |
-| `ykwallet safe push`  | Adds a signature to a pending Safe transaction (online mode)               |
+| Command               | Does                                                                               |
+| --------------------- | ---------------------------------------------------------------------------------- |
+| `ykwallet setup`      | Creates or restores the key on a YubiKey and sets its PINs (offline mode)          |
+| `ykwallet address`    | Proves the key with the user PIN, then prints its signer address                   |
+| `ykwallet mode`       | Shows or switches between offline (the default) and online mode                    |
+| `ykwallet config`     | Encrypts the configuration with a key on your YubiKey, or stores the API key in it |
+| `ykwallet safe sign`  | Signs a Safe transaction, given as JSON, built in the terminal, or fetched         |
+| `ykwallet safe fetch` | Fetches a pending Safe transaction as JSON (online mode)                           |
+| `ykwallet safe push`  | Adds a signature to a pending Safe transaction (online mode)                       |
 
 `-h`/`--help` works at every level (`ykwallet --help`, `ykwallet safe --help`, `ykwallet safe sign --help`), and
 `ykwallet --version` prints the version.
@@ -40,6 +41,10 @@ The key and the card, for every command:
 - 🪪 **Proven addresses.** `ykwallet address` prints a key's signer address only after the card signs a random challenge
   with the user PIN that recovers to it, so a device cannot report an address whose key it does not hold.
 - 🔌 **Offline by default.** Nothing touches the network until you run `ykwallet mode online`.
+- 🔐 **An encrypted configuration, if you want one.** `ykwallet config encrypt` locks the configuration file with a
+  key kept on your YubiKey behind its user PIN, so the service URLs cannot be read or changed without the card, and the
+  API key can be stored there. Off by default; a lost or wiped card loses the configuration. See
+  [the encrypted configuration](docs/services.md#the-encrypted-configuration).
 
 Safe transactions, with `ykwallet safe`:
 
@@ -124,12 +129,12 @@ Read these in order the first time:
 
 Reference:
 
-| Guide                                        | Covers                                                     |
-| -------------------------------------------- | ---------------------------------------------------------- |
-| [Transaction JSON](docs/transaction-json.md) | The fields, where to copy them from, and what gets decoded |
-| [Offline and online mode](docs/services.md)  | `ykwallet mode`, the Safe services and their configuration |
-| [Setup FAQ](docs/setup-faq.md)               | The errors `ykwallet setup` can stop with, and their fixes |
-| [Security](SECURITY.md)                      | Threat model, card policy, supply chain, reporting a flaw  |
+| Guide                                        | Covers                                                                     |
+| -------------------------------------------- | -------------------------------------------------------------------------- |
+| [Transaction JSON](docs/transaction-json.md) | The fields, where to copy them from, and what gets decoded                 |
+| [Offline and online mode](docs/services.md)  | `ykwallet mode`, the Safe services, their configuration and its encryption |
+| [Setup FAQ](docs/setup-faq.md)               | The errors `ykwallet setup` can stop with, and their fixes                 |
+| [Security](SECURITY.md)                      | Threat model, card policy, supply chain, reporting a flaw                  |
 
 ## Development
 
