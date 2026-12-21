@@ -17,6 +17,37 @@ import {
 } from '#src/core/openpgp/openpgp.constants.ts';
 
 /**
+ * Sends VERIFY PW1 in one mode. The PIN length (6–127 bytes) is checked on the raw PIN; the derived verifier and the
+ * encoded APDU are zeroed after transmit.
+ *
+ * @param {Transmit} transmit - Sends one raw APDU to the card.
+ * @param {Buffer} pin - The raw user PIN bytes (not modified).
+ * @param {KdfParameters} kdf - The card's KDF parameters.
+ * @param {readonly [number, number]} params - P1 and P2: `00 81` for signing, `00 82` for everything else.
+ *
+ * @throws {Error} If the PIN is malformed or wrong (the message includes the remaining tries, never the PIN).
+ */
+async function verifyPw1(
+  transmit: Transmit,
+  pin: Buffer,
+  kdf: KdfParameters,
+  params: readonly [number, number],
+): Promise<void> {
+  const verifier = derivePinVerifier(parseWith(pinBytesSchema, pin, OPENPGP_MESSAGES.command.pin), kdf);
+  try {
+    await sendCommand(transmit, {
+      ins: OPENPGP_INS.VERIFY,
+      params,
+      data: verifier,
+      description: OPENPGP_MESSAGES.command.pin,
+      sensitive: true,
+    });
+  } finally {
+    verifier.fill(0);
+  }
+}
+
+/**
  * Selects the OpenPGP application on the card.
  *
  * @param {Transmit} transmit - Sends one raw APDU to the card.
@@ -82,18 +113,21 @@ export async function getData(transmit: Transmit, tag: number): Promise<Buffer> 
  * @throws {Error} If the PIN is malformed or wrong (the message includes the remaining tries, never the PIN).
  */
 export async function verifySigningPin(transmit: Transmit, pin: Buffer, kdf: KdfParameters): Promise<void> {
-  const verifier = derivePinVerifier(parseWith(pinBytesSchema, pin, OPENPGP_MESSAGES.command.pin), kdf);
-  try {
-    await sendCommand(transmit, {
-      ins: OPENPGP_INS.VERIFY,
-      params: OPENPGP_PARAMS.VERIFY_PW1_SIGN,
-      data: verifier,
-      description: OPENPGP_MESSAGES.command.pin,
-      sensitive: true,
-    });
-  } finally {
-    verifier.fill(0);
-  }
+  await verifyPw1(transmit, pin, kdf, OPENPGP_PARAMS.VERIFY_PW1_SIGN);
+}
+
+/**
+ * Verifies the user PIN (PW1) in mode 82, which unlocks private-use DO 0103 (the configuration key) until the session
+ * ends with a card reset. Applies the card's KDF first; the caller owns `pin` and must zero it.
+ *
+ * @param {Transmit} transmit - Sends one raw APDU to the card.
+ * @param {Buffer} pin - The raw user PIN bytes (not modified).
+ * @param {KdfParameters} kdf - The card's KDF parameters.
+ *
+ * @throws {Error} If the PIN is malformed or wrong (the message includes the remaining tries, never the PIN).
+ */
+export async function verifyUserPin(transmit: Transmit, pin: Buffer, kdf: KdfParameters): Promise<void> {
+  await verifyPw1(transmit, pin, kdf, OPENPGP_PARAMS.VERIFY_PW1_OTHER);
 }
 
 /**

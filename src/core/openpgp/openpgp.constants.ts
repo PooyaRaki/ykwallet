@@ -4,6 +4,9 @@ import type { TouchPolicy, KdfParameters } from '#src/core/openpgp/openpgp.types
 /** OpenPGP card application identifier. */
 export const OPENPGP_AID = Buffer.from('D27600012401', 'hex');
 
+/** Private-use data object 0103 (read and written after VERIFY PW1 mode 82): the configuration key record. */
+export const CONFIG_KEY_DO_TAG = 0x01_03;
+
 /** APDU instruction bytes used with the OpenPGP application. */
 export const OPENPGP_INS = {
   SELECT: 0xa4,
@@ -25,6 +28,8 @@ export const OPENPGP_PARAMS = {
   READ_PUBLIC_KEY: [0x81, 0x00],
   GENERATE_KEY: [0x80, 0x00],
   VERIFY_PW1_SIGN: [0x00, 0x81],
+  VERIFY_PW1_OTHER: [0x00, 0x82],
+  CONFIG_KEY_DO: [0x01, 0x03],
   COMPUTE_DIGITAL_SIGNATURE: [0x9e, 0x9a],
   VERIFY_PW3: [0x00, 0x83],
   PUT_DATA_KEY_IMPORT: [0x3f, 0xff],

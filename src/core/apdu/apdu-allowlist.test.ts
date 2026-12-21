@@ -4,7 +4,7 @@ import { hexBytes } from '#src/testing/hex-bytes.ts';
 import { expect, describe, test as it } from 'vitest';
 import type { AllowedCommand } from '#src/core/apdu/apdu.types.ts';
 import { assertAllowedApdu } from '#src/core/apdu/apdu-allowlist.ts';
-import { READ_COMMANDS, SIGN_COMMANDS, SETUP_COMMANDS } from '#src/core/apdu/apdu.constants.ts';
+import { READ_COMMANDS, SIGN_COMMANDS, SETUP_COMMANDS, CONFIG_KEY_COMMANDS } from '#src/core/apdu/apdu.constants.ts';
 
 describe('assertAllowedApdu', () => {
   it('accepts an allowed header with any body', () => {
@@ -118,5 +118,33 @@ describe('per-session allowlists', () => {
 
   it('sign refuses GENERATE', () => {
     expect(() => assertAllowedApdu(hexBytes('00 47 80 00 02 B6 00 00'), SIGN_COMMANDS)).toThrow('APDU not allowed');
+  });
+});
+
+describe('config key allowlist', () => {
+  it.each([
+    ['VERIFY PW1 in mode 82', '00 20 00 82'],
+    ['GET DATA of DO 0103', '00 CA 01 03 00'],
+    ['PUT DATA of DO 0103', '00 DA 01 03'],
+  ])('the config key session allows %s', (_name, header) => {
+    expect(() => assertAllowedApdu(hexBytes(header), CONFIG_KEY_COMMANDS)).not.toThrow();
+  });
+
+  it.each([
+    ['PSO:CDS', '00 2A 9E 9A'],
+    ['VERIFY PW1 for signing', '00 20 00 81'],
+    ['PUT DATA of DO 0101', '00 DA 01 01'],
+    ['PUT DATA of DO 0104', '00 DA 01 04'],
+    ['VERIFY PW3', '00 20 00 83'],
+  ])('the config key session refuses %s', (_name, header) => {
+    expect(() => assertAllowedApdu(hexBytes(header), CONFIG_KEY_COMMANDS)).toThrow('APDU not allowed');
+  });
+
+  it.each([
+    ['sign', SIGN_COMMANDS],
+    ['setup', SETUP_COMMANDS],
+  ])('%s cannot touch DO 0103', (_name, allowlist) => {
+    expect(() => assertAllowedApdu(hexBytes('00 CA 01 03 00'), allowlist)).toThrow('APDU not allowed');
+    expect(() => assertAllowedApdu(hexBytes('00 DA 01 03'), allowlist)).toThrow('APDU not allowed');
   });
 });

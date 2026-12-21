@@ -38,3 +38,12 @@ export const URL_SCHEME = { HTTPS: 'https:', HTTP: 'http:' } as const;
 
 /** Slashes at the end of a base URL, dropped so paths can be appended. */
 export const TRAILING_SLASHES = /\/+$/u;
+
+/** Bytes of the AES-256-GCM key that encrypts the configuration file. */
+export const CONFIG_KEY_BYTES = 32;
+
+/** Bytes of the SHA-256 digest of the encrypted configuration file. */
+export const CONFIG_DIGEST_BYTES = 32;
+
+/** Bytes of the record the card holds: the key, then the digest of the file it last encrypted. */
+export const CONFIG_KEY_RECORD_LENGTH: number = CONFIG_KEY_BYTES + CONFIG_DIGEST_BYTES;

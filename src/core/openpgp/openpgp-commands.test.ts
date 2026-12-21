@@ -6,6 +6,7 @@ import type { KdfParameters } from '#src/core/openpgp/openpgp.types.ts';
 import {
   getData,
   selectOpenPgp,
+  verifyUserPin,
   verifySigningPin,
   readSignaturePublicKey,
   computeDigitalSignature,
@@ -90,6 +91,20 @@ describe('verifySigningPin', () => {
     const { transmit } = answering('63 C0');
     const error = await verifySigningPin(transmit, pin, { kind: 'none' }).catch((error_: unknown) => error_);
     expect(String(error)).not.toContain(pin.toString('utf8'));
+  });
+});
+
+describe('verifyUserPin', () => {
+  it('sends VERIFY PW1 in mode 82 and zeroes the APDU afterwards', async () => {
+    const { transmit, live, copies } = answering('90 00');
+    await verifyUserPin(transmit, pin, { kind: 'none' });
+    expect(copies[0]).toStrictEqual(Buffer.concat([hexBytes('00 20 00 82'), Buffer.from([pin.length]), pin]));
+    expect(live[0]?.every((byte) => byte === 0)).toBe(true);
+  });
+
+  it('reports the tries left when the PIN is wrong', async () => {
+    const { transmit } = answering('63 C1');
+    await expect(verifyUserPin(transmit, pin, { kind: 'none' })).rejects.toThrow('1 tries left');
   });
 });
 
