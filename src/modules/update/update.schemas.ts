@@ -3,8 +3,8 @@ import type { Release } from '#src/modules/update/update.types.ts';
 import { optionsSchema } from '#src/core/router/options-schema.ts';
 import { UPDATE_MESSAGES } from '#src/modules/update/update.messages.ts';
 import { minimumNodeSchema } from '#src/shared/version/node-engine.schemas.ts';
-import { UPDATE_PATH, UPDATE_OPTIONS } from '#src/modules/update/update.constants.ts';
 import { RELEASE_PATTERN, VERSION_PATTERN } from '#src/shared/version/version.constants.ts';
+import { UPDATE_PATH, UPDATE_OPTIONS, PLACEHOLDER_VERSION } from '#src/modules/update/update.constants.ts';
 
 /** Reads when a version was published: an ISO 8601 time, as milliseconds since the Unix epoch. */
 const publishedAtSchema: z.ZodType<number, unknown> = z.iso.datetime().transform((text) => Date.parse(text));
@@ -14,6 +14,11 @@ const packageSchema = z.object({
   'dist-tags': z.object({ latest: z.string().regex(RELEASE_PATTERN) }),
   time: z.record(z.string(), z.unknown()),
   versions: z.record(z.string(), z.unknown()),
+});
+
+/** Matches the npm registry's description of the package while only the placeholder is published. */
+export const placeholderSchema: z.ZodType<unknown> = z.object({
+  'dist-tags': z.object({ latest: z.literal(PLACEHOLDER_VERSION) }),
 });
 
 /** Reads the release tagged `latest` from the npm registry's description of the package. */

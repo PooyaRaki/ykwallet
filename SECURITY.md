@@ -74,13 +74,14 @@ What the tool does about each:
   the session is closed and you answered yes. A fetched transaction is validated as given JSON is and refused unless
   its fields hash to the `safeTxHash` you asked for, so a service cannot change a field unnoticed. Redirects are
   refused, so the API key goes only to the configured host. The API key comes only from `YKWALLET_API_KEY`: a
-  configuration file holding one is refused, so it is never stored in plain text. See [offline and online
-  mode](docs/services.md).
+  configuration file holding one is refused, so it is never stored in plain text. See
+  [offline and online mode](docs/services.md).
 - **Updates.** `ykwallet update` is the only command that starts another program: npm, run in your home directory. It
   installs only after you answer `y`, and exactly the version shown, never a tag, from the public registry, with
-  install scripts off. ykwallet accepts only a plain `major.minor.patch` from the registry, never offers an older
-  release, and warns about one less than 7 days old. It asks for no admin rights and does not use the YubiKey. An
-  update trusts npm as the first install did: [verify the release](docs/verify.md) before you sign with it.
+  install scripts off (your own npm settings can still name another registry for a dependency's scope). ykwallet
+  accepts only a plain `major.minor.patch` from the registry, never offers an older release, and warns about one less
+  than 7 days old. It asks for no admin rights and does not use the YubiKey. An update trusts npm as the first install
+  did: [verify the release](docs/verify.md) before you sign with it.
 
 ## The PIN
 

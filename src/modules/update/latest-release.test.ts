@@ -45,6 +45,11 @@ describe('fetchLatestRelease', () => {
     await expect(lookUp('{"error":"Not found"}', 404)).rejects.toThrow(UPDATE_MESSAGES.notPublished);
   });
 
+  it('says ykwallet is not published while only the placeholder is', async () => {
+    const body = answerWith({ 'dist-tags': { latest: '0.0.0' }, versions: { '0.0.0': {} } });
+    await expect(lookUp(body)).rejects.toThrow(UPDATE_MESSAGES.notPublished);
+  });
+
   it('refuses another error status and an answer that is not JSON', async () => {
     const status = faker.internet.httpStatusCode({ types: ['serverError'] });
     await expect(lookUp('', status)).rejects.toThrow(UPDATE_MESSAGES.refused(status));

@@ -12,7 +12,6 @@ import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import { formatVersion } from '#src/shared/version/version.ts';
 import { BTC_MESSAGES } from '#src/modules/btc/btc.messages.ts';
 import { fakeP2wpkhAddress } from '#src/testing/faker-bitcoin.ts';
-import { fakeRegistryAnswer } from '#src/testing/fake-release.ts';
 import { HELP_MESSAGES } from '#src/modules/help/help.messages.ts';
 import { MODE_MESSAGES } from '#src/modules/mode/mode.messages.ts';
 import { SAFE_MESSAGES } from '#src/modules/safe/safe.messages.ts';
@@ -27,6 +26,7 @@ import { BTC_SEND_MESSAGES } from '#src/modules/btc/send/send.messages.ts';
 import { FETCH_MESSAGES } from '#src/modules/safe/fetch/fetch.messages.ts';
 import { ADDRESS_MESSAGES } from '#src/modules/address/address.messages.ts';
 import { VERSION_MESSAGES } from '#src/modules/version/version.messages.ts';
+import { fakeRelease, fakeRegistryAnswer } from '#src/testing/fake-release.ts';
 import { BTC_ADDRESS_MESSAGES } from '#src/modules/btc/address/address.messages.ts';
 import { BTC_BALANCE_MESSAGES } from '#src/modules/btc/balance/balance.messages.ts';
 import {
@@ -195,8 +195,8 @@ describe('createAppModule mode', () => {
   });
 
   it('routes update online to its module, for the running copy and its folder', async () => {
-    const programs = new FakePrograms([{ exitCode: 0, stdout: '' }]);
-    const latest = { version: '10.0.0', publishedAt: fakeTimestamp(), minimumNode: fakeVersion() };
+    const programs = new FakePrograms([{ exitCode: 0, stdout: fakeGlobalRoot() }]);
+    const latest = fakeRelease({ version: '10.0.0', minimumNode: { major: 0, minor: 0, patch: 0 } });
     const runtime = {
       ...fakeRuntime(),
       configSources: fakeConfig({ config: { mode: 'online' } }).sources,

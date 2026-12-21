@@ -12,14 +12,14 @@ import { npmRequest, npmCommandLine, installArguments } from '#src/core/npm/npm-
  * @param {string} packageFolder - The folder of the running copy, with its links resolved.
  * @param {NpmModuleDependencies} deps - Runs npm and resolves links.
  *
- * @returns {Promise<boolean>} `false` also when npm names no folder, or one that does not exist.
- * @throws {Error} If npm cannot be started.
+ * @returns {Promise<boolean>} `false` also when npm names a folder that does not exist.
+ * @throws {Error} If npm cannot be started, fails, or names no folder.
  */
 async function isGlobalInstall(packageFolder: string, deps: NpmModuleDependencies): Promise<boolean> {
   const { exitCode, stdout } = await deps.runProgram(npmRequest(GLOBAL_ROOT_ARGUMENTS, 'capture', deps));
   const root = stdout.trim();
   if (exitCode !== 0 || root === '') {
-    return false;
+    throw new Error(NPM_MESSAGES.noGlobalFolder);
   }
   try {
     // `relative` compares as the system does: without regard to case on Windows.

@@ -126,11 +126,17 @@ describe('isGlobalInstall', () => {
     expect(await npm.isGlobalInstall(join(fakeGlobalRoot(), 'ykwallet'))).toBe(false);
   });
 
-  it('refuses when npm fails, names no folder, or names one that does not exist', async () => {
+  it('says npm does not work when it fails or names no folder', async () => {
     const root = fakeGlobalRoot();
     const folder = join(root, 'ykwallet');
-    expect(await npmRun({ exitCode: 1, stdout: root }).npm.isGlobalInstall(folder)).toBe(false);
-    expect(await npmRun({ stdout: '\n' }).npm.isGlobalInstall(folder)).toBe(false);
+    for (const result of [{ exitCode: 1, stdout: root }, { stdout: '\n' }]) {
+      await expect(npmRun(result).npm.isGlobalInstall(folder)).rejects.toThrow(NPM_MESSAGES.noGlobalFolder);
+    }
+  });
+
+  it('refuses when the global folder does not exist', async () => {
+    const root = fakeGlobalRoot();
+    const folder = join(root, 'ykwallet');
     const missing = npmRun({ stdout: root }, 'linux', () => Promise.reject(new Error(faker.lorem.sentence())));
     expect(await missing.npm.isGlobalInstall(folder)).toBe(false);
   });

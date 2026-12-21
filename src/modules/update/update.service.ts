@@ -21,21 +21,21 @@ import {
 } from '#src/modules/update/update.constants.ts';
 
 /**
- * Refuses an update this copy cannot take: one npm does not manage, or a release that needs a newer Node.js, which npm
- * would install all the same.
+ * Refuses an update this copy cannot take: a release that needs a newer Node.js, which npm would install all the same,
+ * or a copy npm does not manage. Node.js comes first, so nobody is told to install a release that cannot run.
  *
  * @param {Release} release - The latest release.
  * @param {UpdateModuleDependencies} deps - npm, this copy's folder and the running Node.js.
  *
- * @throws {Error} `notGlobal` or `needsNewerNode`, or if npm cannot be started.
+ * @throws {Error} `needsNewerNode` or `notGlobal`, or if npm does not work.
  */
 async function assertUpdatable(release: Release, deps: UpdateModuleDependencies): Promise<void> {
-  if (!(await deps.npm.isGlobalInstall(deps.packageFolder))) {
-    throw new Error(UPDATE_MESSAGES.notGlobal(deps.npm.installCommand(release.version)));
-  }
   if (isVersionOlderThan(versionSchema.parse(deps.nodeVersion), release.minimumNode)) {
     const minimum = formatVersion(release.minimumNode);
     throw new Error(UPDATE_MESSAGES.needsNewerNode(release.version, minimum, deps.nodeVersion));
+  }
+  if (!(await deps.npm.isGlobalInstall(deps.packageFolder))) {
+    throw new Error(UPDATE_MESSAGES.notGlobal(deps.npm.installCommand(release.version)));
   }
 }
 
@@ -116,7 +116,7 @@ async function installRelease(version: string, deps: UpdateModuleDependencies): 
  * Updates the global install of ykwallet. The flow:
  *
  * 1. Look up the latest release on the npm registry, and stop when it is not newer.
- * 2. Refuse a copy npm does not manage, and a release that needs a newer Node.js.
+ * 2. Refuse a release that needs a newer Node.js, and a copy npm does not manage.
  * 3. Show the release and ask to install it.
  * 4. Have npm install exactly that version, then check it is there.
  *

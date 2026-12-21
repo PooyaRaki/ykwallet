@@ -5,7 +5,7 @@ import { sendHttpRequest } from '#src/shared/http/http-request.ts';
 import { isVersionOlderThan } from '#src/shared/version/version.ts';
 import { versionSchema } from '#src/shared/version/version.schemas.ts';
 import { UPDATE_MESSAGES } from '#src/modules/update/update.messages.ts';
-import { latestReleaseSchema } from '#src/modules/update/update.schemas.ts';
+import { placeholderSchema, latestReleaseSchema } from '#src/modules/update/update.schemas.ts';
 import { PACKAGE_URL, NOT_FOUND_STATUS, REGISTRY_HEADERS } from '#src/modules/update/update.constants.ts';
 
 /**
@@ -30,7 +30,7 @@ function parseAnswer(text: string): unknown {
  * @param {HttpFetch} http - Sends the request.
  *
  * @returns {Promise<Release>} The release.
- * @throws {Error} If the registry cannot be reached, does not know the package, answers with an error, or describes a
+ * @throws {Error} If the registry cannot be reached, has no release of the package, answers with an error, or describes a
  * release without a plain version, a date or a Node.js version.
  */
 export async function fetchLatestRelease(http: HttpFetch): Promise<Release> {
@@ -41,7 +41,11 @@ export async function fetchLatestRelease(http: HttpFetch): Promise<Release> {
   if (!response.ok) {
     throw new Error(UPDATE_MESSAGES.refused(response.status));
   }
-  return parseWith(latestReleaseSchema, parseAnswer(response.text), UPDATE_MESSAGES.releaseContext);
+  const answer = parseAnswer(response.text);
+  if (placeholderSchema.safeParse(answer).success) {
+    throw new Error(UPDATE_MESSAGES.notPublished);
+  }
+  return parseWith(latestReleaseSchema, answer, UPDATE_MESSAGES.releaseContext);
 }
 
 /**

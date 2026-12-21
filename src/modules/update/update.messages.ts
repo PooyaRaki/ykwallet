@@ -44,9 +44,9 @@ const EN = {
   updated: (before: string, after: string): string => `Updated ykwallet from ${before} to ${after}`,
   /** Where to read how to verify the installed release; the guide's page follows. */
   verifyHint: (url: string): string => `npm does not check who built a release. To verify it: ${url}`,
-  /** npm does not manage this copy; the command that installs the release globally follows. */
+  /** This copy is not one the npm on the PATH manages; the command that installs the release globally follows. */
   notGlobal: (command: string): string =>
-    `This copy of ykwallet was not installed with npm install --global, so it cannot update itself. Update it the way you installed it (git pull for a clone), or run: ${command}`,
+    `This copy of ykwallet is not in the global folder of the npm on your PATH, so it cannot update itself. Update it the way you installed it (git pull for a clone), or install the release with that npm: ${command}`,
   /** The release does not run on this Node.js: the version, the Node.js it needs, and the running one. */
   needsNewerNode: (version: string, minimum: string, current: string): string =>
     `ykwallet ${version} needs Node.js ${minimum} or later, and this is Node.js ${current}. Install a newer Node.js, then update.`,

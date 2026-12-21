@@ -224,12 +224,12 @@ describe('update command warnings and refusals', () => {
     expect(npmCommands(run)).toStrictEqual(['root']);
   });
 
-  it('refuses a release that needs a newer Node.js, before the question', async () => {
-    const run = await runUpdate({ nodeVersion: OLDER });
+  it('refuses a release that needs a newer Node.js, before anything else, also for a copy npm does not manage', async () => {
+    const run = await runUpdate({ nodeVersion: OLDER, isGlobal: false });
     const { version, minimumNode } = run.release;
     const message = UPDATE_MESSAGES.needsNewerNode(version, formatVersion(minimumNode), OLDER);
     expect(run).toMatchObject({ exitCode: 1, stdout: '', stderr: errorLine(message) });
-    expect(npmCommands(run)).toStrictEqual(['root']);
+    expect(npmCommands(run)).toStrictEqual([]);
   });
 
   it('installs nothing when stdin is not a terminal', async () => {

@@ -7,6 +7,9 @@ export const PACKAGE_URL: string = `${NPM_REGISTRY_URL}/${PACKAGE_NAME}`;
 /** The headers of the request to the registry. */
 export const REGISTRY_HEADERS: Readonly<Record<string, string>> = { accept: 'application/json' };
 
+/** The version that only reserves the package's name on npm, before the first release. */
+export const PLACEHOLDER_VERSION = '0.0.0';
+
 /** The HTTP status of a package the registry does not know. */
 export const NOT_FOUND_STATUS = 404;
 
