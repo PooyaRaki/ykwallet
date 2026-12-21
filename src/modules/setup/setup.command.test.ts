@@ -93,6 +93,13 @@ describe('runSetupCommand', () => {
     expect(secrets.filter((secret) => run.stderr.includes(secret))).toStrictEqual([]);
   });
 
+  it('calls the address an Ethereum address, in the title of its box and in the Safe owner note', () => {
+    expect(SETUP_MESSAGES.addressTitle).toBe('Your Ethereum address');
+    for (const note of Object.values(SETUP_MESSAGES.safeOwnerNote)) {
+      expect(note).toContain('your Ethereum address');
+    }
+  });
+
   it('turns on touch and the PIN policy, restores the terminal, and resets and releases the card', async () => {
     const { run, card, reader } = await setUpEmptyCard();
     expect(card.state.uif).toStrictEqual(Buffer.from([0x02, 0x20]));
