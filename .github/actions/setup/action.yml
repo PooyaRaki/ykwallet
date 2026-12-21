@@ -1,7 +1,7 @@
 name: Set up ykwallet
 description: >-
   Installs the Node.js of .node-version, Yarn through Corepack at the version and SHA-512 `packageManager` pins, the
-  system PC/SC library on Linux, and the locked dependencies. Run it after checkout.
+  system PC/SC library and zsh on Linux, and the locked dependencies. Run it after checkout.
 
 inputs:
   cache:
@@ -29,11 +29,12 @@ runs:
         npm install --global --ignore-scripts corepack@0.36.0
         corepack enable
 
-    # The Linux PC/SC tests load the system libpcsclite through node:ffi; macOS and Windows ship their own.
-    - name: Install PC/SC library
+    # The Linux PC/SC tests load the system libpcsclite through node:ffi; macOS and Windows ship their own. The completion
+    # tests run zsh.
+    - name: Install PC/SC library and zsh
       if: runner.os == 'Linux'
       shell: bash
-      run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends libpcsclite1
+      run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends libpcsclite1 zsh
 
     - name: Find the Yarn cache
       id: yarn-cache
