@@ -1,68 +1,69 @@
 import { faker } from '@faker-js/faker';
 import { expect, describe, test as it } from 'vitest';
+import { FakeOutput } from '#src/testing/fake-output.ts';
 import { fakeKdfOn, fakeCardInfo } from '#src/testing/faker.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
-import { askSettings } from '#src/modules/setup/setup-choices.ts';
 import type { TouchPolicy } from '#src/core/openpgp/openpgp.types.ts';
+import { planSettings } from '#src/modules/setup/setup-choices.ts';
 import { SETUP_MESSAGES } from '#src/modules/setup/setup.messages.ts';
-import { failureOf, runPrompt, successOf } from '#src/testing/prompt-run.ts';
-import { InputCancelledError } from '#src/core/terminal/input-cancelled-error.ts';
 
-describe('askSettings', () => {
-  it('asks only the PIN once on a fresh card, and turns on the KDF and the touch policy without asking', async () => {
-    const result = await runPrompt(['\r'], (io) => askSettings(fakeCardInfo(), io));
-    expect(successOf(result)).toStrictEqual({ enableKdf: true, setTouchFixed: true, setPinOnce: false });
-    expect(result.screen).toContain(`${EMOJI.success} ${SETUP_MESSAGES.kdfWillBeOn}\n`);
-    expect(result.screen).toContain(`${EMOJI.success} ${SETUP_MESSAGES.touchWillBeFixed}\n`);
-    expect(result.screen.match(/\(y\/N\)/gu)).toHaveLength(1);
-    expect(result.screen).not.toContain('already on');
+describe('planSettings', () => {
+  it('turns on the KDF, the touch policy and the PIN once on a fresh card, without asking', () => {
+    const stderr = new FakeOutput();
+    const plan = planSettings(fakeCardInfo({ pinValidForMultipleSignatures: true }), stderr);
+    expect(plan).toStrictEqual({ enableKdf: true, setTouchFixed: true, setPinOnce: true });
+    expect(stderr.text).toContain(`${EMOJI.success} ${SETUP_MESSAGES.kdfWillBeOn}\n`);
+    expect(stderr.text).toContain(`${EMOJI.success} ${SETUP_MESSAGES.touchWillBeFixed}\n`);
+    expect(stderr.text).toContain(`${EMOJI.success} ${SETUP_MESSAGES.pinOnceWillBeOn}\n`);
+    expect(stderr.text).not.toContain('(y/N)');
+    expect(stderr.text).not.toContain('already on');
   });
 
-  it('explains each setting', async () => {
-    const result = await runPrompt(['\r'], (io) => askSettings(fakeCardInfo(), io));
-    expect(result.screen).toContain('both PINs must be set again');
-    expect(result.screen).toContain('cannot be turned off again without deleting the key');
-    expect(result.screen).toContain('one signature only');
+  it('explains each setting', () => {
+    const stderr = new FakeOutput();
+    planSettings(fakeCardInfo({ pinValidForMultipleSignatures: true }), stderr);
+    expect(stderr.text).toContain('both PINs must be set again');
+    expect(stderr.text).toContain('cannot be turned off again without deleting the key');
+    expect(stderr.text).toContain('every signature asks for the PIN');
   });
 
-  it('asks nothing on a configured card and says each setting is already on', async () => {
+  it('changes nothing on a configured card and says each setting is already on', () => {
     const info = fakeCardInfo({
       kdf: fakeKdfOn(),
       signatureTouchPolicy: 'fixed',
       authenticationTouchPolicy: 'fixed',
       pinValidForMultipleSignatures: false,
     });
-    const result = await runPrompt([], (io) => askSettings(info, io));
-    expect(successOf(result)).toStrictEqual({ enableKdf: false, setTouchFixed: false, setPinOnce: false });
-    expect(result.screen.match(/already on/gu)).toHaveLength(2);
-    expect(result.screen).toContain(`${EMOJI.success} ${SETUP_MESSAGES.touchAlreadyFixed}\n`);
-    expect(result.screen).not.toContain('(y/N)');
+    const stderr = new FakeOutput();
+    expect(planSettings(info, stderr)).toStrictEqual({ enableKdf: false, setTouchFixed: false, setPinOnce: false });
+    expect(stderr.text).toContain(`${EMOJI.success} ${SETUP_MESSAGES.kdfAlreadyOn}\n`);
+    expect(stderr.text).toContain(`${EMOJI.success} ${SETUP_MESSAGES.touchAlreadyFixed}\n`);
+    expect(stderr.text).toContain(`${EMOJI.success} ${SETUP_MESSAGES.pinOnceAlreadyOn}\n`);
   });
 
-  it('asks nothing about the KDF when it is already on', async () => {
-    const info = fakeCardInfo({ kdf: fakeKdfOn() });
-    const result = await runPrompt(['y\r'], (io) => askSettings(info, io));
-    expect(successOf(result)).toStrictEqual({ enableKdf: false, setTouchFixed: true, setPinOnce: true });
-    expect(result.screen).toContain(`${EMOJI.success} ${SETUP_MESSAGES.kdfAlreadyOn}\n`);
+  it('leaves the KDF alone when it is already on', () => {
+    const stderr = new FakeOutput();
+    expect(planSettings(fakeCardInfo({ kdf: fakeKdfOn() }), stderr).enableKdf).toBe(false);
+    expect(stderr.text).toContain(`${EMOJI.success} ${SETUP_MESSAGES.kdfAlreadyOn}\n`);
   });
 
-  it('sets the touch policy to fixed whenever the card does not have fixed', async () => {
+  it('sets the touch policy to fixed whenever the card does not have fixed', () => {
     const touch = faker.helpers.arrayElement<TouchPolicy>(['off', 'on', 'cached', 'cached-fixed', 'unknown']);
     const info = fakeCardInfo({ signatureTouchPolicy: touch });
-    const result = await runPrompt(['n\r'], (io) => askSettings(info, io));
-    expect(successOf(result).setTouchFixed).toBe(true);
+    expect(planSettings(info, new FakeOutput()).setTouchFixed).toBe(true);
   });
 
-  it('sets touch fixed when only the auth slot is not fixed', async () => {
+  it('sets touch fixed when only the auth slot is not fixed', () => {
     const touch = faker.helpers.arrayElement<TouchPolicy>(['off', 'on', 'cached', 'cached-fixed', 'unknown']);
     const info = fakeCardInfo({ signatureTouchPolicy: 'fixed', authenticationTouchPolicy: touch });
-    const result = await runPrompt(['n\r'], (io) => askSettings(info, io));
-    expect(successOf(result).setTouchFixed).toBe(true);
-    expect(result.screen).toContain(`${EMOJI.success} ${SETUP_MESSAGES.touchWillBeFixed}\n`);
+    const stderr = new FakeOutput();
+    expect(planSettings(info, stderr).setTouchFixed).toBe(true);
+    expect(stderr.text).toContain(`${EMOJI.success} ${SETUP_MESSAGES.touchWillBeFixed}\n`);
   });
 
-  it('cancels on Ctrl+C', async () => {
-    const result = await runPrompt(['\u0003'], (io) => askSettings(fakeCardInfo(), io));
-    expect(failureOf(result)).toBeInstanceOf(InputCancelledError);
+  it('makes the PIN valid for one signature only when it is valid for several', () => {
+    const isValidForSeveral = faker.datatype.boolean();
+    const info = fakeCardInfo({ pinValidForMultipleSignatures: isValidForSeveral });
+    expect(planSettings(info, new FakeOutput()).setPinOnce).toBe(isValidForSeveral);
   });
 });

@@ -73,14 +73,6 @@ export interface ConfirmedEntryRequest {
   readonly maxBytes: number;
 }
 
-/** The wording of one optional card setting. */
-export interface SettingCopy {
-  /** The question that offers the setting. */
-  readonly question: string;
-  /** The line shown instead when the card already has it. */
-  readonly alreadyOn: string;
-}
-
 /** What a PIN on the card is during the write: as before the run, reset to its factory default, or the new one. */
 export type PinState = 'unchanged' | 'factory' | 'new';
 

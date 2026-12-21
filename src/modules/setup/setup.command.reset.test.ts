@@ -8,8 +8,8 @@ import { fakeNewPin, fakePublicKey, fakeReaderName } from '#src/testing/faker.ts
 
 const TERMINATE = '00E60000';
 
-/** The answers up to the admin PIN on an empty card: confirm the only key, seed origin, PIN once declined. */
-const UNTIL_ADMIN_PIN: readonly string[] = ['y\r', '1\r', 'n\r'];
+/** The answers up to the admin PIN on an empty card: confirm the only key, then the seed origin. */
+const UNTIL_ADMIN_PIN: readonly string[] = ['y\r', '1\r'];
 
 /**
  * A random admin PIN of a valid length that is not the card's.
@@ -26,7 +26,7 @@ function wrongAdminPin(adminPin: Buffer): string {
 describe('runSetupCommand final admin PIN try', () => {
   it('starts with the warning when the card has 1 admin try left, and wipes it on a wrong PIN', async () => {
     const { card, reader } = cardInReader({ adminPinTries: 1, publicKey: fakePublicKey() });
-    const typed = ['y\r', 'overwrite\r', '1\r', 'n\r', wrongAdminPin(card.adminPin)];
+    const typed = ['y\r', 'overwrite\r', '1\r', wrongAdminPin(card.adminPin)];
     const { exitCode, stdout, stderr } = await runSetup([], [[reader]], typed);
     expect(exitCode).toBe(1);
     expect(stdout).toBe('');
@@ -42,7 +42,7 @@ describe('runSetupCommand final admin PIN try', () => {
   it('keeps the card when Ctrl+C is pressed at the final try', async () => {
     const publicKey = fakePublicKey();
     const { card, reader } = cardInReader({ adminPinTries: 1, publicKey });
-    const { exitCode } = await runSetup([], [[reader]], ['y\r', 'overwrite\r', '1\r', 'n\r', '\u0003']);
+    const { exitCode } = await runSetup([], [[reader]], ['y\r', 'overwrite\r', '1\r', '\u0003']);
     expect(exitCode).toBe(130);
     expect(card.headers).not.toContain(TERMINATE);
     expect(card.state).toMatchObject({ publicKey, adminPinTries: 1 });
@@ -67,7 +67,7 @@ describe('runSetupCommand admin PIN blocked without the warning', () => {
     const publicKey = fakePublicKey();
     const { card } = cardInReader({ publicKey });
     const reader = new FakeReader(fakeReaderName(), { card: { transmit: blockingOnWrongAdminPin(card) } });
-    const typed = ['y\r', 'overwrite\r', '1\r', 'n\r', wrongAdminPin(card.adminPin), 'n\r'];
+    const typed = ['y\r', 'overwrite\r', '1\r', wrongAdminPin(card.adminPin), 'n\r'];
     const { exitCode, stderr } = await runSetup([], [[reader]], typed);
     expect(exitCode).toBe(1);
     expect(stderr).toContain(SETUP_MESSAGES.wipeWarningTitle.blocked);
@@ -79,7 +79,7 @@ describe('runSetupCommand admin PIN blocked without the warning', () => {
   it('wipes on y after the question', async () => {
     const { card } = cardInReader({ publicKey: fakePublicKey() });
     const reader = new FakeReader(fakeReaderName(), { card: { transmit: blockingOnWrongAdminPin(card) } });
-    const typed = ['y\r', 'overwrite\r', '1\r', 'n\r', wrongAdminPin(card.adminPin), 'y\r'];
+    const typed = ['y\r', 'overwrite\r', '1\r', wrongAdminPin(card.adminPin), 'y\r'];
     const { exitCode, stderr } = await runSetup([], [[reader]], typed);
     expect(exitCode).toBe(1);
     expect(errorLines(stderr)).toStrictEqual([`Error: ${SETUP_MESSAGES.cardReset}`]);
