@@ -124,7 +124,7 @@ function initialState(options: FakeSetupCardOptions, adminPin: Buffer): FakeSetu
 }
 
 /**
- * Answers VERIFY PW3, counting a wrong PIN against the tries.
+ * Answers VERIFY PW3, counting a wrong PIN against the tries. Like a real YubiKey, it answers a wrong PIN with 6982.
  *
  * @param {FakeSetupCardState} state - The card state; updated in place.
  * @param {Buffer} verifier - The command data.
@@ -138,7 +138,7 @@ function verify(state: FakeSetupCardState, verifier: Buffer): Buffer {
   if (!verifier.equals(state.adminVerifier)) {
     state.adminPinTries -= 1;
     state.adminVerified = false;
-    return Buffer.from([0x63, 0xc0 | state.adminPinTries]);
+    return SECURITY_NOT_SATISFIED;
   }
   state.adminPinTries = FAKE_PIN_TRIES;
   state.adminVerified = true;
@@ -146,7 +146,7 @@ function verify(state: FakeSetupCardState, verifier: Buffer): Buffer {
 }
 
 /**
- * Answers VERIFY PW1, counting a wrong PIN against the user PIN tries.
+ * Answers VERIFY PW1, counting a wrong PIN against the user PIN tries, with the same 6982 as {@link verify}.
  *
  * @param {FakeSetupCardState} state - The card state; updated in place.
  * @param {Buffer} verifier - The command data.
@@ -159,7 +159,7 @@ function verifyUser(state: FakeSetupCardState, verifier: Buffer): Buffer {
   }
   if (!verifier.equals(state.userVerifier)) {
     state.userPinTries -= 1;
-    return Buffer.from([0x63, 0xc0 | state.userPinTries]);
+    return SECURITY_NOT_SATISFIED;
   }
   state.userPinTries = FAKE_PIN_TRIES;
   return OK;

@@ -3,7 +3,12 @@ import { toPaddedHex } from '#src/shared/encoding/hex.ts';
 import { APDU_MESSAGES } from '#src/core/apdu/apdu.messages.ts';
 import { BYTE_MAX, BITS_PER_BYTE } from '#src/shared/encoding/encoding.constants.ts';
 import type { ApduResponse, ApduStatusErrorOptions } from '#src/core/apdu/apdu.types.ts';
-import { SW, STATUS_WORD_LENGTH, PIN_BLOCKED_STATUS_WORD } from '#src/core/apdu/apdu.constants.ts';
+import {
+  SW,
+  STATUS_WORD_LENGTH,
+  PIN_BLOCKED_STATUS_WORD,
+  SECURITY_STATUS_NOT_SATISFIED,
+} from '#src/core/apdu/apdu.constants.ts';
 
 /**
  * Combines SW1 and SW2 into a 16-bit status word.
@@ -123,17 +128,22 @@ export function createStatusError(description: string, response: ApduResponse): 
 }
 
 /**
- * Tells a refused PIN apart from every other failure: the card answered `63Cx` (wrong PIN, x tries left) or `6983`
- * (the PIN is blocked).
+ * Tells a refused PIN apart from every other failure of a VERIFY: the card answered `6982` (wrong PIN, on a YubiKey),
+ * `63Cx` (wrong PIN, x tries left, on other cards) or `6983` (the PIN is blocked). Only for a VERIFY: any other command
+ * answers `6982` when a PIN was not verified first.
  *
  * @param {unknown} error - What a VERIFY threw.
  *
- * @returns {boolean} `true` only for an {@link ApduStatusError} carrying one of those two status words.
+ * @returns {boolean} `true` only for an {@link ApduStatusError} carrying one of those status words.
  */
 export function isPinRefusal(error: unknown): boolean {
   if (!(error instanceof ApduStatusError)) {
     return false;
   }
   const { statusWord } = error;
-  return isWrongPin(statusWord >> BITS_PER_BYTE, statusWord & BYTE_MAX) || statusWord === PIN_BLOCKED_STATUS_WORD;
+  return (
+    isWrongPin(statusWord >> BITS_PER_BYTE, statusWord & BYTE_MAX) ||
+    statusWord === SECURITY_STATUS_NOT_SATISFIED ||
+    statusWord === PIN_BLOCKED_STATUS_WORD
+  );
 }
