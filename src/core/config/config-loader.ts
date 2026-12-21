@@ -1,17 +1,11 @@
 import { join, dirname } from 'node:path';
 import { parseWith } from '#src/shared/validation/validation.ts';
 import { CONFIG_MESSAGES } from '#src/core/config/config.messages.ts';
+import { readOptionalText } from '#src/shared/files/read-optional-text.ts';
 import { configFileSchema, configEnvironmentSchema } from '#src/core/config/config.schemas.ts';
-import type {
-  AppConfig,
-  ConfigFile,
-  ConfigFiles,
-  ConfigSources,
-  ConfigEnvironment,
-} from '#src/core/config/config.types.ts';
+import type { AppConfig, ConfigFile, ConfigSources, ConfigEnvironment } from '#src/core/config/config.types.ts';
 import {
   CONFIG_FILE,
-  FILE_NOT_FOUND,
   CONFIG_JSON_INDENT,
   DEFAULT_CONFIG_FILE,
   DEFAULT_CONFIG_HOME,
@@ -27,26 +21,6 @@ import {
  */
 function configPath(environment: ConfigEnvironment, homeDirectory: string): string {
   return join(environment.configHome ?? join(homeDirectory, DEFAULT_CONFIG_HOME), ...CONFIG_FILE);
-}
-
-/**
- * Reads the configuration file.
- *
- * @param {ConfigFiles} files - Reads the file system.
- * @param {string} path - The configuration file.
- *
- * @returns {Promise<string | undefined>} The file's content, or `undefined` when there is no file.
- * @throws {Error} If the file exists but cannot be read.
- */
-async function readConfigText(files: ConfigFiles, path: string): Promise<string | undefined> {
-  try {
-    return await files.readText(path);
-  } catch (error) {
-    if (error instanceof Error && 'code' in error && error.code === FILE_NOT_FOUND) {
-      return undefined;
-    }
-    throw error;
-  }
 }
 
 /**
@@ -80,7 +54,7 @@ async function readConfig(
 ): Promise<{ environment: ConfigEnvironment; path: string; file: ConfigFile }> {
   const environment = parseWith(configEnvironmentSchema, sources.environment, CONFIG_MESSAGES.environmentContext);
   const path = configPath(environment, sources.homeDirectory);
-  const text = await readConfigText(sources.files, path);
+  const text = await readOptionalText(sources.files.readText, path);
   const file =
     text === undefined
       ? DEFAULT_CONFIG_FILE
