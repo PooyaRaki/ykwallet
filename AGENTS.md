@@ -14,7 +14,7 @@ Rules for any agent (or human) changing this repository. They are mandatory.
 ## Text
 
 - Every string a person reads (prompts, headings, warnings, errors, the answers they type) lives in the `<module>.messages.ts` of the folder that owns it, never inline. Protocol names (`GET DATA`, `PUT DATA`), command lines (`gpg --card-edit`), CLI flags and Safe field names are not text: they stay as they are.
-- A messages file holds one `EN` object, the English reference, and exports `<MODULE>_MESSAGES: typeof EN = localize<typeof EN>({ en: EN })`. A message with values is a function (`(count: number): string => ...`), so a translation can reorder them.
+- A messages file holds an `EN` object, the English reference, and one object per other language (`DE: typeof EN`), and exports `<MODULE>_MESSAGES: typeof EN = localize<typeof EN>({ en: EN, de: DE })`. A new or changed text changes in every language. A message with values is a function (`(count: number): string => ...`), so a translation can reorder them.
 - Tests run in English (`LC_ALL` is pinned in [vitest.config.ts](vitest.config.ts)), so a test may compare against the catalog (`SETUP_MESSAGES.aborted`) or the English text.
 
 ## Type safety

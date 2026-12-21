@@ -182,13 +182,16 @@ Each folder keeps the text it shows in its own `<module>.messages.ts`, next to i
 [`src/shared/i18n/`](../src/shared/i18n/) picks the language once, from the first of `LC_ALL`, `LC_MESSAGES` and
 `LANG` that is set (`de_DE.UTF-8` → `de`); a language without text, `C` and `POSIX` fall back to English.
 
-To add a language, say German:
+The tool has English, the reference, and German. To add another language, say French:
 
-1. Add `'de'` to `Locale` in [`i18n.types.ts`](../src/shared/i18n/i18n.types.ts) and to `LOCALES` in
+1. Add `'fr'` to `Locale` in [`i18n.types.ts`](../src/shared/i18n/i18n.types.ts) and to `LOCALES` in
    [`i18n.constants.ts`](../src/shared/i18n/i18n.constants.ts).
-2. `tsc` now fails on every messages file without German text. In each, add `const DE: typeof EN = { ... }` and pass
-   it as `localize<typeof EN>({ en: EN, de: DE })`. The type makes the German text cover every key with the same
-   placeholders.
-3. Keep the answers a person types (`sign`, `overwrite`, `done`, `yes`, `y`/`n`) printable ASCII, and keep each prompt
-   naming its answer: the terminal echoes only ASCII. Zod's own messages (the part after `Invalid <thing>:`) stay
+2. `tsc` now fails on every messages file without French text. In each, add `const FR: typeof EN = { ... }` and pass
+   it to `localize` next to the others. The type makes the French text cover every key, and
+   [`translations.test.ts`](../src/translations.test.ts) checks that each text shows the same values.
+3. Keep the answers a person types (`sign`, `overwrite`, `done`, `yes`, `y`/`n`) as they are in English, and keep each
+   prompt naming its answer: the guides quote them. Zod's own messages (the part that explains a refused value) stay
    English unless a zod locale is loaded.
+
+`yarn build` runs in the `C` locale, so the Tab completion scripts are in English and a release builds to the same bytes
+on every machine.

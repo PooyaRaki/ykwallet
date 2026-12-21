@@ -63,6 +63,12 @@ Safe transactions, with `ykwallet safe`:
   terminal, field by field or in a form. Online, `ykwallet safe sign <safeTxHash>` fetches the pending transaction
   from the Safe Transaction Service, and the signature can go straight to the Safe Queue Service.
 
+## Language
+
+ykwallet speaks English and German, and follows the language of your system: the first of `LC_ALL`, `LC_MESSAGES` and
+`LANG` that is set. To choose it for one command: `LC_ALL=de_DE.UTF-8 ykwallet --help`. The words you type to confirm
+(`sign`, `overwrite`, `done`, `yes`, `y`/`n`) are the same in both. The guides and Tab completion are in English.
+
 ## Requirements
 
 - Node.js at the version `engines.node` in [package.json](package.json) names, or later. The tool reaches the card
