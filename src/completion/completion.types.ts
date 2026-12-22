@@ -17,7 +17,7 @@ export interface CompletionLevel {
   readonly commands: readonly Suggestion[];
   /** The options a command takes; empty for a group. */
   readonly options: readonly RouteOption[];
-  /** The flags that work only straight after the path: help, and at the top the version. */
+  /** The flags suggested only straight after the path: help, and at the top the version. */
   readonly alone: readonly Suggestion[];
   /** The fixed words of each positional, in order; an empty list for a free value. */
   readonly words: readonly (readonly string[])[];

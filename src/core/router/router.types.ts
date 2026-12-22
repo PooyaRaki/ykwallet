@@ -23,6 +23,8 @@ export interface CommandRoute {
   readonly kind: 'command';
   /** The words that reach it: `['sign']`, or a flag's spellings, `['-V', '--version']`. */
   readonly names: readonly string[];
+  /** Other spellings of the help route, accepted but never listed in a help text or suggested by Tab completion. */
+  readonly aliases?: readonly string[];
   /** One line for the overview of its level. */
   readonly summary: string;
   /** The full help, for `<path> --help`; left out only by the help route itself. */
@@ -40,8 +42,8 @@ export interface CommandRoute {
    */
   readonly mode?: ConnectivityMode;
   /**
-   * Validates the arguments after the path without running the command. The CLI never checks the help route: help
-   * runs only as the last word, so its check is only a guard that refuses any word.
+   * Validates the arguments after the path without running the command. The CLI never checks the help route: it
+   * refuses any word after a help flag itself, so that route's check is only a guard that refuses any word.
    */
   readonly check: ArgumentsCheck;
   /**

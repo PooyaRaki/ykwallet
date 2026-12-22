@@ -105,11 +105,12 @@ one-line summary, its help, and the module's `check` and `run`. A group route ho
 routes in the order the overview shows them.
 
 The CLI walks the words down the tree ([`core/router`](../src/core/router/)): a group alone shows its overview, a
-command runs with the words after its path. Help is the `-h`/`--help` flag at every level, never a command word, and
-runs only as the last word, straight after a valid path; anything typed before it is checked first, so a wrong word is
-reported as itself. An unknown word names itself and the `--help` of the level it was typed at. Every command reads
-its arguments with `readArguments`, which refuses repeated flags, `--`, grouped short flags and a flag missing its
-value, and validates them with one zod schema in its `<name>.schemas.ts`: nothing typed is ignored.
+command runs with the words after its path. Help is the `-h`/`--help` flag at every level, never a command word. It ends
+the line: it shows the help of the command typed before it, whatever arguments that command was given and without
+checking them, and any word after it is refused. An unknown word names itself and the `--help` of the level it was
+typed at. Every command reads its arguments with `readArguments`, which refuses repeated flags, `--`, grouped short
+flags and a flag missing its value, and validates them with one zod schema in its `<name>.schemas.ts`: without a help
+flag, nothing typed is ignored.
 
 A route also names its command's `options` and the fixed `words` of its positionals (`offline` and `online` for `mode`).
 Only [`src/completion/`](../src/completion/) reads them, to generate the scripts Tab completion runs.
