@@ -58,7 +58,7 @@ describe('runSetupCommand with a key generated on the card', () => {
     expect(stderr).not.toContain(SETUP_MESSAGES.passphraseTitle);
     expect(stderr).not.toContain(SETUP_MESSAGES.seedNote);
     expect(stderr).not.toMatch(SEED_GRID_LINE);
-    expect(stderr).toContain(SETUP_MESSAGES.safeOwnerNote.card);
+    expect(stderr).toContain(SETUP_MESSAGES.addressNote.card);
   });
 
   it('replaces the key in the slot once the user types "overwrite"', async () => {

@@ -27,13 +27,13 @@ Run it with no arguments, in an interactive terminal, on a clean, offline machin
 
 ## Where the key is created
 
-| Option                  | Backup                                                                      | Trade-off                                                     |
-| ----------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| **1. On this computer** | A 24-word seed phrase on paper. It restores the key if the YubiKey is lost. | Anyone who gets the words can sign without the YubiKey.       |
-| **2. On the YubiKey**   | None. The keys never leave the card.                                        | Lose the YubiKey and its funds and Safe ownership go with it. |
-| **3. Restore**          | The 24 words and passphrase you already have, from an earlier option 1.     | The same as option 1: the words and passphrase can sign.      |
+| Option                  | Backup                                                                      | Trade-off                                                    |
+| ----------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| **1. On this computer** | A 24-word seed phrase on paper. It restores the key if the YubiKey is lost. | Anyone who gets the words can sign without the YubiKey.      |
+| **2. On the YubiKey**   | None. The keys never leave the card.                                        | Lose the YubiKey and every account of its keys goes with it. |
+| **3. Restore**          | The 24 words and passphrase you already have, from an earlier option 1.     | The same as option 1: the words and passphrase can sign.     |
 
-Option 3 is for getting the same Safe owner back on a card, for example after a blocked PIN wiped the YubiKey, or on a
+Option 3 is for getting the same keys back on a card, for example after a blocked PIN wiped the YubiKey, or on a
 new YubiKey after the old one was lost. It prints the same address as before only if the words and the passphrase are
 the ones used when the key was made.
 
@@ -51,9 +51,9 @@ step 6 changes only the card's counter: each wrong PIN uses up one of its tries.
    changed. A wipe also turns PIN hashing (KDF) off; the next setup run turns it back on. After a wipe setup stops:
    run it again to set up the blank card.
 3. **Confirm an overwrite.** If either slot holds a key, setup names each and warns that they are destroyed for good:
-   the Ethereum address (any Safe with that owner loses this signer), the Bitcoin address (its bitcoin is lost unless
-   you keep that key's seed phrase), or another key in the authentication slot, such as an SSH key. Type `overwrite`
-   to go on; anything else aborts.
+   the Ethereum key (accounts that depend on it are lost, on every EVM chain) and the Bitcoin key (its bitcoin is
+   lost), both unless you keep the seed phrase, or another key in the authentication slot, such as an SSH key. Type
+   `overwrite` to go on; anything else aborts.
 4. **Choose where the key comes from:** `1`, `2` or `3` from the table above. There is no default.
 5. **See the card settings.** Nothing is asked: setup always turns on PIN hashing (KDF), always makes the PIN valid
    for one signature only, so every signature asks for the PIN, and always sets touch `fixed` on both keys, so every
@@ -84,9 +84,9 @@ step 6 changes only the card's counter: each wrong PIN uses up one of its tries.
    write fails (up to 3 attempts), then reads both public keys back and checks them. If every import attempt fails before the Ethereum key is in, no key was
    written: with option 1, destroy the paper; with option 3, keep it, since it is still your backup. If the Ethereum
    key went in but the Bitcoin key did not, keep the paper either way and run setup again with option 3. If every generation attempt fails, the card may hold no key or a new one: run setup again before using it.
-10. **Get the addresses.** ✅ Setup prints the Ethereum address, then the Bitcoin address. Options 1 and 2: add the
-    Ethereum address as an owner of your Safe. Option 3: check that they are the addresses you already have; if they
-    are not, a word or the passphrase differs, so do not use the card.
+10. **Get the addresses.** ✅ Setup prints the Ethereum address, then the Bitcoin address. The Ethereum key is
+    multichain: its address is the same on every EVM-compatible chain. Option 3: check that they are the addresses you
+    already have; if they are not, a word or the passphrase differs, so do not use the card.
 
 With option 1 or 3, keep the paper (and the passphrase, apart from it) safe: anyone who has both can sign as this owner
 without the YubiKey. If you declined a setting `ykwallet safe sign` requires, setup says so, and `ykwallet safe sign` refuses the card

@@ -56,9 +56,9 @@ describe('runSetupCommand restoring a seed phrase', () => {
     expect(stdout).toBe(await restoredOutput(phrase, passphrase));
     expect(stdout).toBe(setupOutput(card));
     expect(mnemonicRuns(`${stdout}${stderr}`, phrase, 2)).toStrictEqual([]);
-    expect(stderr).toContain(SETUP_MESSAGES.safeOwnerNote.restore);
+    expect(stderr).toContain(SETUP_MESSAGES.addressNote.restore);
     expect(
-      [passphrase, CLEAR_SCREEN, SETUP_MESSAGES.seedDonePrompt, SETUP_MESSAGES.safeOwnerNote.seed].filter((text) =>
+      [passphrase, CLEAR_SCREEN, SETUP_MESSAGES.seedDonePrompt, SETUP_MESSAGES.addressNote.seed].filter((text) =>
         stderr.includes(text),
       ),
     ).toStrictEqual([]);
