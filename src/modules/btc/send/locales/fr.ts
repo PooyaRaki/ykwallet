@@ -1,0 +1,31 @@
+/** The French text of `ykwallet btc send`. */
+export const FR = {
+  usage: 'Utilisation : ykwallet btc send <adresse> <montant|max> [--fee-rate <sat/vB>]',
+  help:
+    'Utilisation : ykwallet btc send <adresse> <montant|max> [--fee-rate <sat/vB>]\n' +
+    '\n' +
+    'Envoie des bitcoins depuis l’adresse de la YubiKey. Le montant est en BTC avec un point décimal (par exemple\n' +
+    '0.015), ou max pour tout ce qui est confirmé, moins les frais. Seules les sorties confirmées sont dépensées, la\n' +
+    'monnaie revient à la même adresse et la transaction signale replace-by-fee. Le paiement est affiché avant toute\n' +
+    'signature et n’est envoyé que si vous répondez y. Un seul code PIN utilisateur, puis un toucher par entrée. Mode\n' +
+    'en ligne uniquement.\n' +
+    '\n' +
+    'Options :\n' +
+    '  --fee-rate <sat/vB>   Taux de frais, au moins 1 (par défaut : l’estimation du serveur à 3 blocs)\n' +
+    '  -h, --help            Afficher cette aide',
+  twoArguments: (usage: string): string => `ykwallet btc send attend une adresse et un montant. ${usage}`,
+  feeRateFormat: '--fee-rate doit être un nombre en sat/vB avec un point décimal, au moins 1, par exemple 4 ou 2.5',
+  confirmTitle: 'Paiement',
+  toLine: (address: string): string => `À        ${address}`,
+  amountLine: (amount: string): string => `Montant  ${amount} BTC`,
+  feeLine: (sats: string, rate: string): string => `Frais    ${sats} sat (${rate} sat/vB)`,
+  changeLine: (amount: string): string => `Monnaie  ${amount} BTC renvoyés à l’adresse de cette YubiKey`,
+  noChangeLine: 'Monnaie  aucune',
+  inputsLine: (count: number): string => `Entrées  ${count} (un toucher pour chacune)`,
+  confirmQuestion: 'Signer et envoyer ce paiement ?',
+  aborted: 'Rien n’a été signé ni envoyé',
+  options: {
+    'fee-rate': 'Taux de frais en sat/vB, au moins 1 (par défaut : l’estimation du serveur à 3 blocs)',
+  },
+  summary: 'Envoyer des bitcoins depuis une YubiKey (en ligne)',
+};

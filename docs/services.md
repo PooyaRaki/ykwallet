@@ -63,7 +63,7 @@ A file with everything set looks like this:
 
 | Key            | Meaning                                                                                                                                                                              |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `language`     | `en`, `de` or `es`. Without it, `ykwallet` follows the language of your system. `YKWALLET_LANGUAGE` overrides it for one command.                                                    |
+| `language`     | `en`, `de`, `es` or `fr`. Without it, `ykwallet` follows the language of your system. `YKWALLET_LANGUAGE` overrides it for one command.                                              |
 | `mode`         | `offline` (the default) or `online`.                                                                                                                                                 |
 | `txServices`   | The Transaction Service of each chain, keyed by chain id. Safe's hosted one is `https://api.safe.global/tx-service/<chain>`, with the chain's EIP-3770 short name (`eth`, `sep`, …). |
 | `queueService` | The Queue Service. Safe's hosted one serves every chain.                                                                                                                             |
