@@ -119,7 +119,10 @@ export const EN = {
    * to keep the keys private.
    */
   overwriteItem: {
-    ethereum: ['Ethereum key: a Safe that lists its address as an owner', 'loses this YubiKey as a signer.'],
+    ethereum: [
+      'Ethereum key: accounts that depend on it are lost, on',
+      'every EVM chain, unless you keep its seed phrase.',
+    ],
     bitcoin: ['Bitcoin key: its funds are lost unless you keep its', 'seed phrase.'],
     otherAuthentication: ['Another key in the authentication slot,', 'such as an SSH or GPG key.'],
   },
@@ -209,8 +212,8 @@ export const EN = {
   /** Where the key can come from, shown once before the prompt; the answers are `1`, `2` and `3`. */
   keyOriginOptions:
     '  1) On this computer: you write down 24 words and can restore the key if the YubiKey is lost.\n' +
-    "  2) On the YubiKey: the key never leaves the card. It can't be backed up; if the YubiKey is lost, this Safe " +
-    'owner is gone.\n' +
+    "  2) On the YubiKey: the key never leaves the card. It can't be backed up; if the YubiKey is lost, its keys " +
+    'are gone.\n' +
     '  3) Restore from your seed phrase: put back a key you made with option 1, from its 24 words and passphrase.\n',
   /** Prompt for the key origin answer. */
   keyOriginPrompt: 'Choose 1, 2 or 3: ',
@@ -221,12 +224,12 @@ export const EN = {
   /** Title of the box around the new Bitcoin address. */
   bitcoinAddressTitle: 'Your Bitcoin address',
   /** Shown on stderr under the address boxes, by where the key came from. */
-  safeOwnerNote: {
-    seed: 'Add your Ethereum address as a Safe owner.',
-    card: 'Add your Ethereum address as a Safe owner.',
+  addressNote: {
+    seed: 'Your Ethereum key is multichain: your Ethereum address is the same on every EVM-compatible chain.',
+    card: 'Your Ethereum key is multichain: your Ethereum address is the same on every EVM-compatible chain.',
     restore:
-      'Check that your Ethereum address is the owner address your Safe already has. If it is not, a word or the ' +
-      'passphrase differs: do not use this card.',
+      'Check that your Ethereum address, the same on every EVM-compatible chain, is the one you had before. If it is ' +
+      'not, a word or the passphrase differs: do not use this card.',
   },
   /** Reminds of a signing policy item still off on the card; the item follows. */
   policyReminder: (gap: string): string =>
@@ -237,11 +240,11 @@ export const EN = {
   /** A chosen setting reads back off after the write; its step name follows. */
   settingNotOn: (setting: string): string =>
     `The key is on the card, but the ${setting} is not on after writing it; check the card with gpg --card-status ` +
-    'before using it with ykwallet safe sign',
+    'before signing with it',
   /** What to do after each write that follows the key import or generation fails. */
   failedStepAdvice: {
     fingerprint:
-      'gpg and ykman may show the slot as empty or with the old fingerprint, though ykwallet safe sign can use the key; ' +
+      'gpg and ykman may show the slot as empty or with the old fingerprint, though ykwallet can use the key; ' +
       'run setup again only if you accept a new key and address',
     generationTime: 'this is cosmetic',
     authFingerprint:

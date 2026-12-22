@@ -81,14 +81,14 @@ describe('runSetupCommand', () => {
     backup.bitcoin.key.destroy();
   });
 
-  it('shows the address and the Safe owner note once the screen is cleared, and never shows a secret', async () => {
+  it('shows the address and the address note once the screen is cleared, and never shows a secret', async () => {
     const { run, card, secrets } = await setUpEmptyCard();
     const shown = afterClear(run.stderr);
     expect(shown).toContain(`${EMOJI.party} ${SETUP_MESSAGES.addressTitle}`);
     expect(shown).toContain(`│   ${slotAddress(card)}   │`);
     expect(shown).toContain(`${EMOJI.party} ${SETUP_MESSAGES.bitcoinAddressTitle}`);
     expect(shown).toContain(setupOutput(card).split('\n')[1]);
-    expect(shown).toContain(`${EMOJI.safe} ${SETUP_MESSAGES.safeOwnerNote.seed}`);
+    expect(shown).toContain(`${EMOJI.safe} ${SETUP_MESSAGES.addressNote.seed}`);
     expect(run.stderr).not.toContain(SETUP_MESSAGES.policyReminder(''));
     expect(secrets.filter((secret) => run.stderr.includes(secret))).toStrictEqual([]);
   });
@@ -103,9 +103,9 @@ describe('runSetupCommand', () => {
     expect(stderr.split(bitcoin)).toHaveLength(2);
   });
 
-  it('calls the address an Ethereum address, in the title of its box and in the Safe owner note', () => {
+  it('calls the address an Ethereum address, in the title of its box and in the address note', () => {
     expect(SETUP_MESSAGES.addressTitle).toBe('Your Ethereum address');
-    for (const note of Object.values(SETUP_MESSAGES.safeOwnerNote)) {
+    for (const note of Object.values(SETUP_MESSAGES.addressNote)) {
       expect(note).toContain('your Ethereum address');
     }
   });
