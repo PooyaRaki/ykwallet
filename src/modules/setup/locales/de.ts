@@ -118,7 +118,6 @@ export const DE = {
   adminPinLabel: 'Admin-PIN',
   adminPinLength: `Die Admin-PIN muss ${PW3_MIN_LENGTH} bis ${PW3_MAX_LENGTH} Bytes lang sein`,
   pinName: { user: 'Benutzer-PIN', admin: 'Admin-PIN' },
-  newPinQuestion: (name: string): string => `Eine neue ${name} setzen?`,
   newPinPrompt: (name: string): string => `Neue ${name}: `,
   newPinRepeatPrompt: (name: string): string => `Neue ${name} wiederholen: `,
   newPinLabel: (name: string): string => `Neue ${name}`,
@@ -156,11 +155,11 @@ export const DE = {
   writeTitle: 'Schreiben auf den YubiKey',
   pinOnceWillBeOn: 'PIN nur für eine Signatur gültig: wird eingeschaltet, sodass jede Signatur nach der PIN fragt',
   pinOnceAlreadyOn: 'PIN nur für eine Signatur gültig: bereits eingeschaltet',
-  kdfWillBeOn: 'PIN-Hashing (KDF): wird eingeschaltet, daher müssen beide PINs neu gesetzt werden',
+  kdfWillBeOn: 'PIN-Hashing (KDF): wird eingeschaltet',
   kdfAlreadyOn: 'PIN-Hashing (KDF): bereits eingeschaltet',
   touchWillBeFixed:
     'Berührung für jede Signatur: wird auf fixed gesetzt (lässt sich nicht wieder ausschalten, ohne den Schlüssel zu löschen)',
-  touchAlreadyFixed: 'Berührung für jede Signatur: bereits fixed',
+  pinsWillBeSet: 'Admin-PIN und Benutzer-PIN: Sie setzen beide neu; die Werksvorgaben werden abgelehnt',
   keyOriginTitle: 'Wo soll der Schlüssel erzeugt werden?',
   keyOriginOptions:
     '  1) Auf diesem Computer: Sie schreiben 24 Wörter auf und können den Schlüssel wiederherstellen, wenn der YubiKey verloren geht.\n' +
@@ -178,13 +177,11 @@ export const DE = {
       'Prüfen Sie, ob Ihre Ethereum-Adresse, die auf jeder EVM-kompatiblen Chain dieselbe ist, Ihre bisherige ist. Wenn ' +
       'nicht, weicht ein Wort oder die Passphrase ab: Verwenden Sie diese Karte nicht.',
   },
-  policyReminder: (gap: string): string =>
-    `Noch ausgeschaltet; ykwallet signiert mit dieser Karte erst, wenn dies eingeschaltet ist: ${gap}`,
   stoppedAfterKey: (step: string, advice: string): string =>
     `Der Schlüssel ist auf der Karte, aber die Einrichtung ist bei „${step}“ stehen geblieben; ${advice}`,
   settingNotOn: (setting: string): string =>
-    `Der Schlüssel ist auf der Karte, aber „${setting}“ ist nach dem Schreiben nicht aktiv; prüfen Sie die Karte mit gpg ` +
-    '--card-status, bevor Sie damit signieren',
+    `Die Schlüssel sind vielleicht auf der Karte, aber „${setting}“ konnte nicht eingeschaltet werden; verwenden Sie ` +
+    'diese Karte nicht. Bewahren Sie Ihre Seed-Phrase auf, falls Sie eine haben, und führen Sie setup erneut aus',
   failedStepAdvice: {
     fingerprint:
       'gpg und ykman zeigen den Slot vielleicht als leer oder mit dem alten Fingerabdruck an, obwohl ykwallet ' +
@@ -196,9 +193,6 @@ export const DE = {
       'ykwallet btc den Schlüssel verwenden kann; führen Sie setup nur dann erneut aus, wenn Sie neue Schlüssel und ' +
       'Adressen akzeptieren',
     authGenerationTime: 'das ist nur kosmetisch',
-    touch: 'setzen Sie sie mit ykman openpgp keys set-touch sig fixed',
-    authTouch: 'setzen Sie sie mit ykman openpgp keys set-touch aut fixed',
-    pinOnce: 'stellen Sie dies mit gpg --card-edit, dann admin und forcesig ein',
   },
   wipeWarningTitle: {
     lastTry: 'Letzter Versuch für die Admin-PIN: Eine falsche PIN löscht diese Karte',

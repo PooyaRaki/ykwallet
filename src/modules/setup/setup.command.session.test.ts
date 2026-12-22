@@ -8,9 +8,10 @@ import { areAllResetAndReleased } from '#src/testing/sign-run.ts';
 import { isStillPending } from '#src/testing/is-still-pending.ts';
 import { SETUP_WRITE_HEADER } from '#src/testing/testing.constants.ts';
 import type { Run, FakeSetupCard } from '#src/testing/testing.types.ts';
+import { TOUCH_FIXED_UIF } from '#src/modules/setup/setup.constants.ts';
 import { runSetup, writeHeaders, plainSetupAnswers } from '#src/testing/setup-run.ts';
 
-const { PUT_ATTRIBUTES, IMPORT }: typeof SETUP_WRITE_HEADER = SETUP_WRITE_HEADER;
+const { PUT_ATTRIBUTES, PUT_AUTH_UIF }: typeof SETUP_WRITE_HEADER = SETUP_WRITE_HEADER;
 
 /**
  * Starts a setup whose user types Ctrl+C as the key write begins (at PUT DATA of the key attributes).
@@ -59,12 +60,14 @@ describe('runSetupCommand session', () => {
     expect(areAllResetAndReleased([discovery, session], contexts)).toBe(true);
   });
 
-  it('holds a Ctrl+C typed during the key write back until the import is done, then resets and exits 130', async () => {
+  it('holds a Ctrl+C typed during the key write back until both keys require a touch, then resets and exits 130', async () => {
     const { card, terminal, signals, reader, run } = interruptKeyWrite();
     expect(await signals.exited).toBe(130);
     expect(await isStillPending(run)).toBe(true);
     expect(signals.raised).toStrictEqual(['SIGINT']);
-    expect(card.headers.at(-1)).toBe(IMPORT);
+    expect(card.headers.at(-1)).toBe(PUT_AUTH_UIF);
+    expect(card.state.uif).toStrictEqual(TOUCH_FIXED_UIF);
+    expect(card.state.authUif).toStrictEqual(TOUCH_FIXED_UIF);
     expect(card.state.publicKey).toBeDefined();
     expect(reader.disconnectCount).toBe(2);
     expect(terminal.rawModes).toStrictEqual([true, false]);

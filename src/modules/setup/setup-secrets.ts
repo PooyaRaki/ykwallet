@@ -2,17 +2,15 @@ import { painterFor } from '#src/core/terminal/painter.ts';
 import { retryEntry } from '#src/core/terminal/entry-retry.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
 import { readMaskedInput } from '#src/core/terminal/tty-input.ts';
-import { isAnsweredYes } from '#src/core/terminal/yes-no-prompt.ts';
 import type { PromptIo } from '#src/core/terminal/terminal.types.ts';
 import { PRINTABLE_ASCII } from '#src/shared/text/text.constants.ts';
 import { CRYPTO_MESSAGES } from '#src/core/crypto/crypto.messages.ts';
 import { SETUP_MESSAGES } from '#src/modules/setup/setup.messages.ts';
 import type { PinReference } from '#src/core/openpgp/openpgp.types.ts';
 import { emojiTitle, sectionHeading } from '#src/core/terminal/layout.ts';
-import { DEFAULT_ADMIN_PIN } from '#src/core/openpgp/openpgp.constants.ts';
 import { EntryRefusedError } from '#src/core/terminal/entry-refused-error.ts';
 import { NEW_PIN_RULES, PASSPHRASE_MAX_LENGTH } from '#src/modules/setup/setup.constants.ts';
-import type { PinPlan, SeedOrigin, SettingsPlan, ConfirmedEntryRequest } from '#src/modules/setup/setup.types.ts';
+import type { PinPlan, SeedOrigin, ConfirmedEntryRequest } from '#src/modules/setup/setup.types.ts';
 
 /**
  * Reads a secret again and checks it against the first entry; the second entry is zeroed on every path.
@@ -88,27 +86,6 @@ function assertValidPassphrase(entry: Buffer): void {
 }
 
 /**
- * Asks whether to set a new PIN (default yes) and, if so, reads it, offering to type it again each time it is
- * refused (3 attempts in all). A required PIN is read without asking.
- *
- * @param {PinReference} reference - Which PIN is being changed.
- * @param {boolean} isRequired - Whether the new PIN must be set (KDF turned on, or the factory admin PIN typed).
- * @param {PromptIo} io - The terminal to read from and the stream to print to.
- *
- * @returns {Promise<Buffer | undefined>} The new PIN bytes (the caller must zero them), or `undefined` if declined.
- * @throws {Error} If the PIN is refused 3 times, or refused and the user declines to try again.
- * @throws {InputCancelledError} On Ctrl+C or Ctrl+D.
- */
-async function offerNewPin(reference: PinReference, isRequired: boolean, io: PromptIo): Promise<Buffer | undefined> {
-  const question = SETUP_MESSAGES.newPinQuestion(SETUP_MESSAGES.pinName[reference]);
-  const wanted = isRequired || (await isAnsweredYes(question, true, io));
-  if (!wanted) {
-    return undefined;
-  }
-  return await retryEntry(() => readNewPin(reference, io), io);
-}
-
-/**
  * Reads a new PIN twice and checks its length and that it is not the factory PIN.
  *
  * @param {PinReference} reference - Which PIN is being chosen.
@@ -142,24 +119,22 @@ export async function readNewPin(reference: PinReference, io: PromptIo): Promise
 }
 
 /**
- * Collects the new PINs, given the admin PIN the card has accepted. Each new PIN is asked for (default yes), or
- * required without asking when the KDF is turned on; a new admin PIN is also required when the factory admin PIN was
- * typed. A refused entry (wrong length, mismatch, factory default) can be typed again, 3 attempts in all.
+ * Collects the new admin PIN and the new user PIN, given the admin PIN the card has accepted. Both are always required,
+ * whatever PINs the card had. A refused entry (wrong length, mismatch, factory
+ * default) can be typed again, 3 attempts in all.
  *
  * @param {Buffer} adminPin - The admin PIN the card accepted; it becomes part of the plan, or is zeroed on a throw.
- * @param {SettingsPlan} settings - The chosen settings; turning on the KDF forces both new PINs.
  * @param {PromptIo} io - The terminal to read from and the stream to print to.
  *
  * @returns {Promise<PinPlan>} The PINs; the caller must zero every buffer in it. On a throw, all are zeroed already.
  * @throws {Error} If an entry is refused 3 times.
  * @throws {InputCancelledError} On Ctrl+C or Ctrl+D.
  */
-export async function readPinPlan(adminPin: Buffer, settings: SettingsPlan, io: PromptIo): Promise<PinPlan> {
+export async function readPinPlan(adminPin: Buffer, io: PromptIo): Promise<PinPlan> {
   let newAdminPin: Buffer | undefined;
   try {
-    const isFactoryAdminPin = adminPin.equals(Buffer.from(DEFAULT_ADMIN_PIN));
-    newAdminPin = await offerNewPin('admin', settings.enableKdf || isFactoryAdminPin, io);
-    const newUserPin = await offerNewPin('user', settings.enableKdf, io);
+    newAdminPin = await retryEntry(() => readNewPin('admin', io), io);
+    const newUserPin = await retryEntry(() => readNewPin('user', io), io);
     return { adminPin, newAdminPin, newUserPin };
   } catch (error) {
     adminPin.fill(0);

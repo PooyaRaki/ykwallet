@@ -3,9 +3,10 @@ import type { Transmit } from '#src/core/apdu/apdu.types.ts';
 import { errorMessage } from '#src/shared/text/error-message.ts';
 import type { DerivedKeys } from '#src/core/crypto/crypto.types.ts';
 import { SETUP_MESSAGES } from '#src/modules/setup/setup.messages.ts';
+import { fixTouchPolicies } from '#src/modules/setup/touch-protection.ts';
 import type { KeySlot, KdfParameters } from '#src/core/openpgp/openpgp.types.ts';
 import { computeFingerprint, encodeCreationTime } from '#src/core/openpgp/fingerprint.ts';
-import { PIN_ONCE_STATUS, TOUCH_FIXED_UIF, MAX_KEY_WRITE_ATTEMPTS } from '#src/modules/setup/setup.constants.ts';
+import { PIN_ONCE_STATUS, MAX_KEY_WRITE_ATTEMPTS } from '#src/modules/setup/setup.constants.ts';
 import {
   KEY_SLOT,
   DATA_OBJECT_TAG,
@@ -22,10 +23,12 @@ import {
 } from '#src/core/openpgp/openpgp-admin-commands.ts';
 import type {
   PinStep,
+  KeyOrigin,
   PinStates,
   SetupPlan,
   WriteStep,
   WriteHooks,
+  KeysWritten,
   WriteOutcome,
   KeySettingStep,
   KeySettingWrite,
@@ -34,14 +37,14 @@ import type {
 
 /**
  * Gives the admin PIN on the card once the KDF step (if any) is done: writing the KDF-DO resets it to the factory
- * default, so with the KDF chosen it is `12345678` (to be hashed with the new KDF).
+ * default, so on a card that had no KDF it is `12345678` (to be hashed with the new KDF).
  *
  * @param {SetupPlan} plan - The setup plan.
  *
  * @returns {Buffer} A new buffer with the PIN; the caller must zero it.
  */
 function currentAdminPin(plan: SetupPlan): Buffer {
-  return plan.settings.enableKdf ? Buffer.from(DEFAULT_ADMIN_PIN, 'utf8') : Buffer.from(plan.pins.adminPin);
+  return plan.kdf.kind === 'none' ? Buffer.from(DEFAULT_ADMIN_PIN, 'utf8') : Buffer.from(plan.pins.adminPin);
 }
 
 /**
@@ -114,7 +117,7 @@ async function turnOnKdf(transmit: Transmit, plan: SetupPlan, step: PinStep): Pr
 }
 
 /**
- * Changes the admin PIN to the new one, if one was chosen, and verifies the new one.
+ * Changes the admin PIN to the new one and verifies it.
  *
  * @param {Transmit} transmit - Sends one raw APDU to the card.
  * @param {SetupPlan} plan - The setup plan.
@@ -125,9 +128,6 @@ async function turnOnKdf(transmit: Transmit, plan: SetupPlan, step: PinStep): Pr
  */
 async function setNewAdminPin(transmit: Transmit, plan: SetupPlan, step: PinStep, kdf: KdfParameters): Promise<void> {
   const { newAdminPin } = plan.pins;
-  if (newAdminPin === undefined) {
-    return;
-  }
   const oldPin = currentAdminPin(plan);
   try {
     await step(SETUP_MESSAGES.writeStep.adminPin, () => changeAdminPin(transmit, oldPin, newAdminPin, kdf), {
@@ -140,7 +140,8 @@ async function setNewAdminPin(transmit: Transmit, plan: SetupPlan, step: PinStep
 }
 
 /**
- * Verifies the admin PIN, turns the KDF on if chosen, and sets the new PINs, leaving PW3 verified.
+ * Verifies the admin PIN, turns the KDF on unless it already is, sets both new PINs, and makes the user PIN valid for
+ * one signature only, leaving PW3 verified. All of it comes before the keys, so no key is written to a card without it.
  *
  * @param {Transmit} transmit - Sends one raw APDU to the card.
  * @param {SetupPlan} plan - The setup plan.
@@ -151,11 +152,11 @@ async function setNewAdminPin(transmit: Transmit, plan: SetupPlan, step: PinStep
 async function preparePins(transmit: Transmit, plan: SetupPlan, step: PinStep): Promise<void> {
   const { adminPin, newUserPin } = plan.pins;
   await step(SETUP_MESSAGES.writeStep.verifyAdminPin, () => verifyAdminPin(transmit, adminPin, plan.kdf));
-  const kdf = plan.settings.enableKdf ? await turnOnKdf(transmit, plan, step) : plan.kdf;
-  if (newUserPin !== undefined) {
-    await step(SETUP_MESSAGES.writeStep.userPin, () => resetUserPin(transmit, newUserPin, kdf), { user: 'new' });
-  }
+  const kdf = plan.kdf.kind === 'none' ? await turnOnKdf(transmit, plan, step) : plan.kdf;
+  await step(SETUP_MESSAGES.writeStep.userPin, () => resetUserPin(transmit, newUserPin, kdf), { user: 'new' });
   await setNewAdminPin(transmit, plan, step, kdf);
+  const { pinOnce } = SETUP_MESSAGES.writeStep;
+  await step(pinOnce, () => putData(transmit, DATA_OBJECT_TAG.PW_STATUS, PIN_ONCE_STATUS, pinOnce.name));
 }
 
 /**
@@ -207,18 +208,35 @@ async function writeKeys(
 }
 
 /**
- * Puts both keys on the card with signals held back, as one step. On a failure it shows why and, while attempts are
- * left, tries the whole step again at once.
+ * Picks the error for a key step that failed for good, by what it may have left on the card.
+ *
+ * @param {KeyOrigin} origin - Where the keys are made.
+ * @param {KeysWritten} written - The keys any attempt wrote.
+ *
+ * @returns {string} The message, with what to do about it.
+ */
+function keyStepFailure(origin: KeyOrigin, written: KeysWritten): string {
+  if (written === 'both') {
+    return SETUP_MESSAGES.settingNotOn(SETUP_MESSAGES.writeStep.touch.name);
+  }
+  return written === 'signature' && origin !== 'card'
+    ? SETUP_MESSAGES.keyPartlyWritten[origin]
+    : SETUP_MESSAGES.keyAbandoned[origin];
+}
+
+/**
+ * Puts both keys on the card and sets their touch policy to `fixed`, with signals held back, as one step: a signal
+ * never leaves a key without its touch policy. On a failure it shows why and, while attempts are left, tries the
+ * whole step again at once.
  *
  * @param {Transmit} transmit - Sends one raw APDU to the card.
  * @param {SetupPlan} plan - The setup plan.
  * @param {WriteHooks} hooks - Signal deferral and progress.
- * @param {KeyWriteAttempt} attempt - Attempts left, this one included (at least 1), and whether an earlier attempt
- * already imported the Ethereum key.
+ * @param {KeyWriteAttempt} attempt - Attempts left, this one included (at least 1), and the keys earlier attempts
+ * already wrote.
  *
  * @returns {Promise<Readonly<Record<KeySlot, Buffer>>>} The public keys now in both slots.
- * @throws {Error} `SETUP_MESSAGES.keyPartlyWritten[origin]` if an imported Ethereum key may be on the card, else
- * `SETUP_MESSAGES.keyAbandoned[origin]`, with the last failure as `cause`, if the last attempt fails.
+ * @throws {Error} The message of {@link keyStepFailure}, with the last failure as `cause`, if the last attempt fails.
  */
 async function attemptKeyWrite(
   transmit: Transmit,
@@ -230,29 +248,28 @@ async function attemptKeyWrite(
   hooks.progress(
     origin === 'card' ? SETUP_MESSAGES.writeStep.keyGeneration.progress : SETUP_MESSAGES.writeStep.keyImport.progress,
   );
-  let { isSignatureKeyWritten } = attempt;
+  let { written } = attempt;
   try {
-    return await hooks.deferWhile(() =>
-      writeKeys(transmit, plan, () => {
-        isSignatureKeyWritten = true;
-      }),
-    );
+    return await hooks.deferWhile(async () => {
+      const publicKeys = await writeKeys(transmit, plan, () => {
+        written = written === 'both' ? written : 'signature';
+      });
+      written = 'both';
+      await fixTouchPolicies(transmit, hooks.progress);
+      return publicKeys;
+    });
   } catch (error) {
     hooks.progress(errorMessage(error));
     if (attempt.left <= 1) {
-      const message =
-        isSignatureKeyWritten && origin !== 'card'
-          ? SETUP_MESSAGES.keyPartlyWritten[origin]
-          : SETUP_MESSAGES.keyAbandoned[origin];
-      throw new Error(message, { cause: error });
+      throw new Error(keyStepFailure(origin, written), { cause: error });
     }
-    return await attemptKeyWrite(transmit, plan, hooks, { left: attempt.left - 1, isSignatureKeyWritten });
+    return await attemptKeyWrite(transmit, plan, hooks, { left: attempt.left - 1, written });
   }
 }
 
 /**
  * Lists the PUT DATA writes that follow the keys: each slot's fingerprint and generation time (the same creation
- * time for both), then the chosen settings.
+ * time for both).
  *
  * @param {SetupPlan} plan - The setup plan.
  * @param {Readonly<Record<KeySlot, Buffer>>} publicKeys - The public keys now in both slots.
@@ -266,7 +283,7 @@ function keySettingWrites(
   generationTime: Buffer,
 ): KeySettingWrite[] {
   const { signature, authentication } = KEY_SLOT;
-  const writes: KeySettingWrite[] = [
+  return [
     {
       step: 'fingerprint',
       tag: signature.fingerprint,
@@ -280,14 +297,6 @@ function keySettingWrites(
     },
     { step: 'authGenerationTime', tag: authentication.generationTime, data: generationTime },
   ];
-  if (plan.settings.setTouchFixed) {
-    writes.push({ step: 'touch', tag: signature.uif, data: TOUCH_FIXED_UIF });
-    writes.push({ step: 'authTouch', tag: authentication.uif, data: TOUCH_FIXED_UIF });
-  }
-  if (plan.settings.setPinOnce) {
-    writes.push({ step: 'pinOnce', tag: DATA_OBJECT_TAG.PW_STATUS, data: PIN_ONCE_STATUS });
-  }
-  return writes;
 }
 
 /**
@@ -318,9 +327,9 @@ async function writeKeySettings(
 }
 
 /**
- * Writes the keys and settings to the card: VERIFY PW3, the KDF and the new PINs, both keys (imported or generated on
- * the card, with signals held back, tried up to 3 times as one step), then their fingerprints and generation times,
- * and the chosen touch and PIN policies.
+ * Writes the settings and keys to the card: VERIFY PW3, the KDF, the new PINs and the PIN policy, then both keys
+ * (imported or generated on the card) with their touch policy (signals held back, tried up to 3 times as one step),
+ * then their fingerprints and generation times.
  *
  * @param {Transmit} transmit - Sends one raw APDU to the card (an open setup session).
  * @param {SetupPlan} plan - What to write. The caller destroys the key and zeroes the PINs afterwards.
@@ -328,12 +337,12 @@ async function writeKeySettings(
  *
  * @returns {Promise<WriteOutcome>} The public keys now on the card, and the first later write that failed, if any.
  * @throws {Error} If the creation time does not fit in 32 bits (before anything is written), a step before the key
- * fails (naming it and what the PINs are now), or the key step failed 3 times (`SETUP_MESSAGES.keyAbandoned`).
+ * fails (naming it and what the PINs are now), or the key step failed 3 times.
  */
 export async function writeSetup(transmit: Transmit, plan: SetupPlan, hooks: WriteHooks): Promise<WriteOutcome> {
   const generationTime = encodeCreationTime(plan.createdAt);
   await preparePins(transmit, plan, pinStepRunner(hooks.progress));
-  const firstAttempt = { left: MAX_KEY_WRITE_ATTEMPTS, isSignatureKeyWritten: false };
+  const firstAttempt = { left: MAX_KEY_WRITE_ATTEMPTS, written: 'none' } as const;
   const publicKeys = await attemptKeyWrite(transmit, plan, hooks, firstAttempt);
   const writes = keySettingWrites(plan, publicKeys, generationTime);
   return { publicKeys, failedStep: await writeKeySettings(transmit, writes, hooks.progress) };

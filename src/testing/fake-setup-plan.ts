@@ -18,37 +18,22 @@ export function fakeDerivedKey(): DerivedKey {
 }
 
 /**
- * A setup plan for a card without KDF that switches nothing on and keeps both PINs.
+ * A setup plan for a card without KDF.
  *
  * @param {Buffer} adminPin - The admin PIN on the card.
  * @param {Partial<SetupPlan>} [overrides] - Fields to replace.
  *
- * @returns {SetupPlan} The plan, with a random key and creation time.
+ * @returns {SetupPlan} The plan, with random new PINs, keys and creation time.
  */
 export function fakeSetupPlan(adminPin: Buffer, overrides: Partial<SetupPlan> = {}): SetupPlan {
   return {
-    settings: { enableKdf: false, setTouchFixed: false, setPinOnce: false },
-    pins: { adminPin, newAdminPin: undefined, newUserPin: undefined },
+    pins: { adminPin, newAdminPin: Buffer.from(fakeNewPin('admin')), newUserPin: Buffer.from(fakeNewPin('user')) },
     kdf: KDF_NONE,
     keySource: { origin: 'seed', keys: { ethereum: fakeDerivedKey(), bitcoin: fakeDerivedKey() } },
     createdAt: fakeTimestamp(),
     random: fakeBytes,
     ...overrides,
   };
-}
-
-/**
- * A setup plan that turns every setting on and sets both new PINs.
- *
- * @param {Buffer} adminPin - The admin PIN on the card.
- *
- * @returns {SetupPlan} The plan, with random new PINs, key and creation time.
- */
-export function fullSetupPlan(adminPin: Buffer): SetupPlan {
-  return fakeSetupPlan(adminPin, {
-    settings: { enableKdf: true, setTouchFixed: true, setPinOnce: true },
-    pins: { adminPin, newAdminPin: Buffer.from(fakeNewPin('admin')), newUserPin: Buffer.from(fakeNewPin('user')) },
-  });
 }
 
 /**

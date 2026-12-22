@@ -5,6 +5,7 @@ import type { Transmit } from '#src/core/apdu/apdu.types.ts';
 import { derivePinVerifier } from '#src/core/openpgp/kdf.ts';
 import { SETUP_COMMANDS } from '#src/core/apdu/apdu.constants.ts';
 import { assertAllowedApdu } from '#src/core/apdu/apdu-allowlist.ts';
+import { TOUCH_FIXED_UIF } from '#src/modules/setup/setup.constants.ts';
 import { fakeBytes, fakeNewPin, fakeSerial } from '#src/testing/faker.ts';
 import { applicationRelatedData } from '#src/testing/application-related-data.ts';
 import { terminate, answerTerminated } from '#src/testing/fake-setup-card-reset.ts';
@@ -243,6 +244,19 @@ function adminWrites(state: FakeSetupCardState, data: Buffer): Record<string, ()
 }
 
 /**
+ * Tells whether a command writes a touch policy that is `fixed`, which a real card refuses until the key is replaced.
+ *
+ * @param {FakeSetupCardState} state - The card's state.
+ * @param {string} header - CLA INS P1 P2 as upper-case hex.
+ *
+ * @returns {boolean} `true` for a write the card must refuse.
+ */
+function isFixedTouchWrite(state: FakeSetupCardState, header: string): boolean {
+  const written: Record<string, Buffer> = { '00DA00D6': state.uif, '00DA00D8': state.authUif };
+  return written[header]?.equals(TOUCH_FIXED_UIF) === true;
+}
+
+/**
  * Applies a command that needs PW3 verified first.
  *
  * @param {FakeSetupCardModel} card - The card; its state is updated in place.
@@ -279,6 +293,9 @@ function adminWrite(card: FakeSetupCardModel, header: string, data: Buffer): Buf
 function answerAdminWrite(card: FakeSetupCardModel, header: string, data: Buffer): Buffer {
   if (!card.state.adminVerified) {
     return SECURITY_NOT_SATISFIED;
+  }
+  if (isFixedTouchWrite(card.state, header)) {
+    return CONDITIONS_NOT_SATISFIED;
   }
   const response = adminWrite(card, header, data);
   if (response === undefined) {

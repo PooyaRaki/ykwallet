@@ -1,12 +1,21 @@
 import { fakePublicKey } from '#src/testing/faker.ts';
 import { vi, expect, describe, test as it } from 'vitest';
+import { readCardInfo } from '#src/core/card/card-info.ts';
 import { SealedSecret } from '#src/shared/secrets/sealed-secret.ts';
 import { SETUP_MESSAGES } from '#src/modules/setup/setup.messages.ts';
 import { SETUP_WRITE_HEADER } from '#src/testing/testing.constants.ts';
+import { bitcoinSettingViolations } from '#src/core/card/card-policy.ts';
 import { runSetup, errorLines, setupOutput, cardInReader, plainSetupAnswers } from '#src/testing/setup-run.ts';
 
-const { PUT_ATTRIBUTES, IMPORT, PUT_FINGERPRINT, PUT_GENERATION_TIME, PUT_UIF }: typeof SETUP_WRITE_HEADER =
-  SETUP_WRITE_HEADER;
+const {
+  IMPORT,
+  PUT_UIF,
+  PUT_AUTH_UIF,
+  PUT_PW_STATUS,
+  PUT_ATTRIBUTES,
+  PUT_FINGERPRINT,
+  PUT_GENERATION_TIME,
+}: typeof SETUP_WRITE_HEADER = SETUP_WRITE_HEADER;
 
 describe('runSetupCommand when a write after the import fails', () => {
   it.each([
@@ -27,26 +36,24 @@ describe('runSetupCommand when a write after the import fails', () => {
     },
   );
 
-  it('after a failed fingerprint, reminds of both touch policies and the PIN once it never wrote', async () => {
+  it('leaves every security setting on after a failed fingerprint', async () => {
     const { card, reader } = cardInReader({ failOn: PUT_FINGERPRINT });
-    const { exitCode, stdout, stderr } = await runSetup([], [[reader]], plainSetupAnswers(card.adminPin));
+    const { exitCode } = await runSetup([], [[reader]], plainSetupAnswers(card.adminPin));
     expect(exitCode).toBe(1);
-    expect(stdout).toBe(setupOutput(card));
-    expect(stderr.split(SETUP_MESSAGES.policyReminder(''))).toHaveLength(4);
-    const [line, ...others] = errorLines(stderr);
-    expect(others).toStrictEqual([]);
-    expect(stderr.endsWith(`${line}\n`)).toBe(true);
+    expect(bitcoinSettingViolations(await readCardInfo(card.transmit))).toStrictEqual([]);
   });
 
-  it('prints the address, then one error line naming the setting, when a chosen setting reads back off', async () => {
-    const { card, reader } = cardInReader({ ignoreWrite: PUT_UIF });
+  it.each([
+    [PUT_UIF, 'touch'],
+    [PUT_AUTH_UIF, 'authTouch'],
+    [PUT_PW_STATUS, 'pinOnce'],
+  ] as const)('prints no address, only one error, when the write %s does not take effect', async (header, step) => {
+    const { card, reader } = cardInReader({ ignoreWrite: header });
     const { exitCode, stdout, stderr } = await runSetup([], [[reader]], plainSetupAnswers(card.adminPin));
-    expect(exitCode).toBe(1);
-    expect(stdout).toBe(setupOutput(card));
-    const [line, ...others] = errorLines(stderr);
-    expect(others).toStrictEqual([]);
-    expect(line).toContain(SETUP_MESSAGES.settingNotOn(SETUP_MESSAGES.writeStep.touch.name));
-    expect(stderr).not.toContain(SETUP_MESSAGES.addressNote.seed);
+    expect({ exitCode, stdout }).toStrictEqual({ exitCode: 1, stdout: '' });
+    const { name } = SETUP_MESSAGES.writeStep[step];
+    expect(errorLines(stderr)).toStrictEqual([`Error: ${SETUP_MESSAGES.settingNotOn(name)}`]);
+    expect(stderr).not.toContain(SETUP_MESSAGES.addressTitle);
   });
 });
 

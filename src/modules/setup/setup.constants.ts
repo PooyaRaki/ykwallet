@@ -1,7 +1,7 @@
 import type { OptionTypes } from '#src/core/router/router.types.ts';
 import type { PinReference } from '#src/core/openpgp/openpgp.types.ts';
 import { SEED_WORD_MAX_BYTES } from '#src/core/crypto/crypto.constants.ts';
-import type { KeyOrigin, NewPinRules, SettingsPlan } from '#src/modules/setup/setup.types.ts';
+import type { KeyOrigin, NewPinRules } from '#src/modules/setup/setup.types.ts';
 import {
   PW1_MAX_LENGTH,
   PW1_MIN_LENGTH,
@@ -10,9 +10,6 @@ import {
   DEFAULT_USER_PIN,
   DEFAULT_ADMIN_PIN,
 } from '#src/core/openpgp/openpgp.constants.ts';
-
-/** The settings check after a write that stopped early: only the key is checked, no setting is required. */
-export const KEY_ONLY_CHECK: SettingsPlan = { enableKdf: false, setTouchFixed: false, setPinOnce: false };
 
 /** UIF value of the signature key that setup writes: touch `fixed` (02), then the button feature byte (20). */
 export const TOUCH_FIXED_UIF = Buffer.from([0x02, 0x20]);

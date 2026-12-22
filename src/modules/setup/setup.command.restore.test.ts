@@ -1,13 +1,23 @@
 import { faker } from '@faker-js/faker';
 import { expect, describe, test as it } from 'vitest';
 import { addressOf } from '#src/testing/address-of.ts';
+import { createKdfDo } from '#src/core/openpgp/kdf.ts';
+import { readCardInfo } from '#src/core/card/card-info.ts';
 import { deriveSigningKeys } from '#src/core/crypto/seed.ts';
 import { wordIndices } from '#src/testing/mnemonic-words.ts';
 import { p2wpkhAddress } from '#src/core/crypto/bitcoin-address.ts';
-import { CLEAR_SCREEN } from '#src/modules/setup/setup.constants.ts';
 import { SETUP_MESSAGES } from '#src/modules/setup/setup.messages.ts';
 import { SETUP_WRITE_HEADER } from '#src/testing/testing.constants.ts';
-import { fakeBytes, fakePublicKey, fakePassphrase, fakeSeedPhrase, fakeInvalidSeedPhrase } from '#src/testing/faker.ts';
+import { bitcoinSettingViolations } from '#src/core/card/card-policy.ts';
+import { CLEAR_SCREEN, TOUCH_FIXED_UIF } from '#src/modules/setup/setup.constants.ts';
+import {
+  fakeBytes,
+  fakeNewPin,
+  fakePublicKey,
+  fakePassphrase,
+  fakeSeedPhrase,
+  fakeInvalidSeedPhrase,
+} from '#src/testing/faker.ts';
 import {
   runSetup,
   errorLines,
@@ -102,5 +112,27 @@ describe('runSetupCommand restoring both keys', () => {
     expect(ethereum).toBe(slotAddress(card));
     expect(bitcoin).toMatch(MAINNET_P2WPKH);
     expect(stdout).toBe(await restoredOutput(phrase, passphrase));
+  });
+});
+
+describe('runSetupCommand restoring onto a card that is already set up', () => {
+  it('sets touch to fixed again for both keys, since replacing the keys turned it off', async () => {
+    const adminPin = Buffer.from(fakeNewPin('admin'));
+    const { card, reader } = cardInReader({
+      adminPin,
+      publicKey: fakePublicKey(),
+      authPublicKey: fakePublicKey(),
+      kdfDo: createKdfDo(fakeBytes).encoded,
+      uif: TOUCH_FIXED_UIF,
+      authUif: TOUCH_FIXED_UIF,
+      pinOnce: true,
+    });
+    const [select = '', ...rest] = restoreSetupAnswers(adminPin, fakeSeedPhrase(), fakePassphrase());
+    const { exitCode, stdout } = await runSetup([], [[reader]], [select, 'overwrite\r', ...rest]);
+
+    expect({ exitCode, stdout }).toStrictEqual({ exitCode: 0, stdout: setupOutput(card) });
+    expect(bitcoinSettingViolations(await readCardInfo(card.transmit))).toStrictEqual([]);
+    expect(card.state.uif).toStrictEqual(TOUCH_FIXED_UIF);
+    expect(card.state.authUif).toStrictEqual(TOUCH_FIXED_UIF);
   });
 });

@@ -24,32 +24,14 @@ export type SeedOrigin = Exclude<KeyOrigin, 'card'>;
  */
 export type KeySource = { readonly origin: SeedOrigin; readonly keys: DerivedKeys } | { readonly origin: 'card' };
 
-/** The settings this run switches on (settings already on are never asked, so they are `false`). */
-export interface SettingsPlan {
-  /** Turn on the PIN key derivation (iterated-salted S2K, SHA-256). */
-  readonly enableKdf: boolean;
-  /** Set both keys' touch policy to `fixed`; never asked, `true` unless both slots already have `fixed`. */
-  readonly setTouchFixed: boolean;
-  /** Make the user PIN valid for one signature only. */
-  readonly setPinOnce: boolean;
-}
-
-/** What the user chose before anything is written: where the key is made, and which settings to switch on. */
-export interface SetupChoices {
-  /** Where the key is made. */
-  readonly origin: KeyOrigin;
-  /** The settings to switch on. */
-  readonly settings: SettingsPlan;
-}
-
 /** The PINs typed for this run. The owner must zero every buffer. */
 export interface PinPlan {
   /** The admin PIN (PW3) now on the card, used to authorise the writes. */
   readonly adminPin: Buffer;
-  /** The admin PIN to set, or `undefined` to keep the current one. */
-  readonly newAdminPin: Buffer | undefined;
-  /** The user PIN to set, or `undefined` to keep the current one. */
-  readonly newUserPin: Buffer | undefined;
+  /** The admin PIN to set. */
+  readonly newAdminPin: Buffer;
+  /** The user PIN to set. */
+  readonly newUserPin: Buffer;
 }
 
 /** What a new PIN of one kind must satisfy, and how it is prompted. */
@@ -85,11 +67,9 @@ export interface PinStates {
 
 /** Everything the card writer needs. The owner destroys the key and zeroes the PINs afterwards. */
 export interface SetupPlan {
-  /** The settings to switch on. */
-  readonly settings: SettingsPlan;
   /** The admin PIN on the card and the new PINs to set. */
   readonly pins: PinPlan;
-  /** The card's KDF parameters before this run. */
+  /** The card's KDF parameters before this run; setup turns the KDF on when there is none. */
   readonly kdf: KdfParameters;
   /** The keys to put on the card: derived keys to import, or keys the card generates. */
   readonly keySource: KeySource;
@@ -124,8 +104,7 @@ export interface WriteStep {
 }
 
 /** The write steps that follow the key import or generation; each names its text in `SETUP_MESSAGES.writeStep`. */
-export type KeySettingStep =
-  'fingerprint' | 'generationTime' | 'authFingerprint' | 'authGenerationTime' | 'touch' | 'authTouch' | 'pinOnce';
+export type KeySettingStep = 'fingerprint' | 'generationTime' | 'authFingerprint' | 'authGenerationTime';
 
 /** One PUT DATA that follows the key import or generation. */
 export interface KeySettingWrite {
@@ -194,16 +173,8 @@ export interface ExpectedKeys {
   readonly bitcoin: Buffer;
 }
 
-/** What the check after the write found, once the keys read back are the ones setup put there. */
-export interface SetupCheck {
-  /** Name of the first chosen setting that reads back off (e.g. `touch policy`), or `undefined` when all are on. */
-  readonly settingOff: string | undefined;
-  /** The `ykwallet safe sign` policy violations the card has now (settings left off, or not written). */
-  readonly policyGaps: readonly string[];
-}
-
-/** How a setup run ended, once the key is on the card and checked. */
-export interface SetupResult extends SetupCheck {
+/** How a setup run ended, once the keys and every security setting are on the card and checked. */
+export interface SetupResult {
   /** The EIP-55 checksummed address of the new Ethereum key. */
   readonly address: Address;
   /** The native SegWit address of the new Bitcoin key, on the configured network. */
@@ -231,12 +202,15 @@ export interface SetupModule {
   readonly check: ArgumentsCheck;
 }
 
+/** Which keys the key step of setup has written so far: none, the Ethereum key only, or both. */
+export type KeysWritten = 'none' | 'signature' | 'both';
+
 /** One try of the key step of setup: how many tries are left, and what earlier tries already wrote. */
 export interface KeyWriteAttempt {
   /** Tries left, this one included (at least 1). */
   readonly left: number;
-  /** Whether an earlier try imported the Ethereum key before failing, so it may still be on the card. */
-  readonly isSignatureKeyWritten: boolean;
+  /** The keys earlier tries wrote before failing, so they may still be on the card. */
+  readonly written: KeysWritten;
 }
 
 /**

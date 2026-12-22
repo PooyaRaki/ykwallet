@@ -13,7 +13,7 @@ import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
 import { SETUP_COMMANDS } from '#src/core/apdu/apdu.constants.ts';
 import { firmwareViolation } from '#src/core/card/card-policy.ts';
 import { readSeedPhrase } from '#src/modules/setup/seed-entry.ts';
-import { planSettings } from '#src/modules/setup/setup-choices.ts';
+import { showSettings } from '#src/modules/setup/setup-choices.ts';
 import type { DerivedKeys } from '#src/core/crypto/crypto.types.ts';
 import { p2wpkhAddress } from '#src/core/crypto/bitcoin-address.ts';
 import { resetOpenPgpCard } from '#src/modules/setup/card-reset.ts';
@@ -25,10 +25,10 @@ import type { CardInfo, SlotIdentity } from '#src/core/card/card.types.ts';
 import type { SelectableYubiKey } from '#src/core/yubikey/yubikey.types.ts';
 import { readCheckedAdminPin } from '#src/modules/setup/admin-pin-entry.ts';
 import type { InteractivePhase } from '#src/core/terminal/terminal.types.ts';
+import { MILLISECONDS_PER_SECOND } from '#src/modules/setup/setup.constants.ts';
 import { askKeyOrigin, confirmNoBackup } from '#src/modules/setup/key-origin.ts';
 import { readPinPlan, askPassphrase } from '#src/modules/setup/setup-secrets.ts';
 import { readSlotIdentity, readAuthenticationKey } from '#src/core/card/card-identity.ts';
-import { KEY_ONLY_CHECK, MILLISECONDS_PER_SECOND } from '#src/modules/setup/setup.constants.ts';
 import { isWipeConfirmed, showWipeWarning, confirmOverwrite } from '#src/modules/setup/setup-confirm.ts';
 import type {
   PinPlan,
@@ -39,7 +39,6 @@ import type {
   SeedOrigin,
   WriteHooks,
   SetupResult,
-  SetupChoices,
   SetupSessionContext,
   SetupModuleDependencies,
 } from '#src/modules/setup/setup.types.ts';
@@ -135,8 +134,8 @@ async function offerWipe(transmit: Transmit, slot: SetupSlot, context: SetupSess
  */
 function zeroPins(pins: PinPlan): void {
   pins.adminPin.fill(0);
-  pins.newAdminPin?.fill(0);
-  pins.newUserPin?.fill(0);
+  pins.newAdminPin.fill(0);
+  pins.newUserPin.fill(0);
 }
 
 /**
@@ -258,13 +257,12 @@ async function prepareKey(origin: KeyOrigin, context: SetupSessionContext): Prom
  *
  * @param {Transmit} transmit - Sends one raw APDU to the card in the session.
  * @param {SetupSessionContext} context - Clock, terminal and signal handlers.
- * @param {SetupPlan} plan - What to write: the settings, the PINs and the key.
+ * @param {SetupPlan} plan - What to write: the PINs and the key.
  * @param {KeyOrigin} origin - Where the key was made, for the check and the result.
  *
- * @returns {Promise<SetupResult>} The new keys' addresses, the step that failed after the key or the chosen setting
- * that reads back off (if any), and the policy items the card still misses.
- * @throws {Error} If a write fails before the key is on the card, the key read back is not the one setup put there,
- * or a read fails.
+ * @returns {Promise<SetupResult>} The new keys' addresses, and the step that failed after the key (if any).
+ * @throws {Error} If a write fails before the keys and their touch policy are on the card, the key read back is not the
+ * one setup put there, a security setting reads back off, or a read fails.
  */
 async function writeAndCheck(
   transmit: Transmit,
@@ -276,9 +274,9 @@ async function writeAndCheck(
   const { publicKeys, failedStep } = await writeSetup(transmit, plan, writeHooks(context));
   const address = publicKeyToAddress(bufferToHex(publicKeys.signature));
   const expected = { ethereum: address, bitcoin: publicKeys.authentication };
-  const check = await checkSetup(transmit, expected, failedStep === undefined ? plan.settings : KEY_ONLY_CHECK, origin);
+  await checkSetup(transmit, expected, origin);
   const bitcoinAddress = p2wpkhAddress(publicKeys.authentication, context.network);
-  return { address, bitcoinAddress, failedStep, origin, ...check };
+  return { address, bitcoinAddress, failedStep, origin };
 }
 
 /**
@@ -303,36 +301,33 @@ function releaseSecrets(pins: PinPlan, keySource: KeySource | undefined): void {
  * @param {SetupSessionContext} context - Random source, clock, terminal and signal handlers.
  * @param {SetupSlot} slot - What the card reported at the start of the session, the key in its slot, and whether it
  * holds the configuration's key.
- * @param {SetupChoices} choices - Where to make the key, and the settings to switch on.
+ * @param {KeyOrigin} origin - Where to make the key.
  *
- * @returns {Promise<SetupResult>} The new key's address, the step that failed after the key or the chosen setting
- * that reads back off (if any), and the policy items the card still misses.
- * @throws {Error} If a prompt is refused or cancelled, a write fails before the key is on the card, the key read back
- * is not the one setup put there, or a read fails.
+ * @returns {Promise<SetupResult>} The new keys' addresses, and the step that failed after the key (if any).
+ * @throws {Error} If a prompt is refused or cancelled, or as {@link writeAndCheck}.
  */
 async function createAndWriteKey(
   transmit: Transmit,
   context: SetupSessionContext,
   slot: SetupSlot,
-  choices: SetupChoices,
+  origin: KeyOrigin,
 ): Promise<SetupResult> {
   const entry = await readCheckedAdminPin(transmit, slot, context.io);
   if (entry.kind === 'blocked') {
     return entry.warned ? await wipeCard(transmit, context) : await offerWipe(transmit, slot, context);
   }
-  const pins = await readPinPlan(entry.adminPin, choices.settings, context.io);
+  const pins = await readPinPlan(entry.adminPin, context.io);
   let keySource: KeySource | undefined;
   try {
-    keySource = await prepareKey(choices.origin, context);
+    keySource = await prepareKey(origin, context);
     const plan = {
-      settings: choices.settings,
       pins,
       kdf: slot.info.kdf,
       keySource,
       createdAt: Math.floor(context.now() / MILLISECONDS_PER_SECOND),
       random: context.random,
     };
-    return await writeAndCheck(transmit, context, plan, choices.origin);
+    return await writeAndCheck(transmit, context, plan, origin);
   } finally {
     releaseSecrets(pins, keySource);
   }
@@ -372,8 +367,8 @@ async function setUpInSession(transmit: Transmit, context: SetupSessionContext):
   }
   await confirmKeysOnCard(transmit, slot, context);
   const origin = await askKeyOrigin(io);
-  const settings = planSettings(slot.info, io.stderr);
-  return await createAndWriteKey(transmit, context, slot, { origin, settings });
+  showSettings(slot.info, io.stderr);
+  return await createAndWriteKey(transmit, context, slot, origin);
 }
 
 /**
@@ -388,17 +383,17 @@ async function setUpInSession(transmit: Transmit, context: SetupSessionContext):
  *    the authentication slot) and require the user to type `overwrite`.
  * 4. Ask where the key comes from: on this computer from a new seed (`1`, it can be backed up), on the YubiKey (`2`,
  *    it cannot), or restored from an existing seed phrase (`3`). There is no default.
- * 5. Offer each setting that is not on yet (PIN valid for one signature; the KDF and touch `fixed` are set without
- *    asking); nothing is written yet.
- * 6. Read the admin PIN, then offer a new admin PIN and a new user PIN (each required, not asked, where needed).
+ * 5. List the security settings the card will have (KDF, new PINs, touch `fixed`, PIN valid for one signature). None can
+ *    be declined; nothing is written yet.
+ * 6. Read the admin PIN, then a new admin PIN and a new user PIN (both always required).
  * 7. For a new seed: read the required passphrase, make the 24-word mnemonic, derive the Ethereum and Bitcoin keys
  *    (sealed in memory), and show the words until the user types `done`, then clear the screen and the scrollback.
  *    For a restore: read the 24 words (masked, checksum checked) and then the passphrase, and derive both keys. For the
  *    YubiKey: confirm once more that the keys have no backup.
- * 8. Write the card: PINs and KDF, both keys as one step (imported, or generated on the card; signals held back, up
- *    to 3 tries), their fingerprints and times, settings.
- * 9. Check both keys read back from the card (a mismatch is fatal: no address), read back the chosen settings, and
- *    close the session with a card reset.
+ * 8. Write the card: KDF, PINs and PIN policy, both keys with their touch policy as one step (imported, or generated on
+ *    the card; signals held back, up to 3 tries), their fingerprints and times.
+ * 9. Check both keys and every security setting read back from the card (another key or a setting that is off is fatal:
+ *    no address), and close the session with a card reset.
  * 10. Zero every PIN and passphrase buffer and destroy the sealed keys, on every path that returns or throws (a signal
  *     exit skips this).
  *
