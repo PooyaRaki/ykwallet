@@ -74,6 +74,8 @@ describe.each(Object.values(SHELL))('shipped completion in %s', (shell) => {
     { line: ['safe', ''], expected: ['fetch', 'sign', 'push'] },
     { line: ['safe', '-'], expected: ['-h', '--help'] },
     { line: ['mode', ''], expected: ['offline', 'online'] },
+    { line: ['mode', 'online', '-'], expected: ['-h', '--help'] },
+    { line: ['safe', 'fetch', '--chain-id', '-'], expected: ['-h', '--help'] },
     { line: ['completion', 'install', ''], expected: ['zsh', 'bash'] },
     { line: ['btc', 'send', fakeP2wpkhAddress('mainnet'), ''], expected: ['max'] },
     { line: ['btc', 'send', '--fee-rate', fakeUint(), fakeP2wpkhAddress('mainnet'), ''], expected: ['max'] },
@@ -91,7 +93,7 @@ describe.each(Object.values(SHELL))('shipped completion in %s', (shell) => {
     { line: ['safe', 'sign', fakeFlag(), '-'] },
     { line: ['safe', 'fetch', ''] },
     { line: ['safe', 'fetch', '--chain-id', ''] },
-    { line: ['safe', 'fetch', '--chain-id', '-'] },
+    { line: ['safe', 'fetch', '--chain-id', '=', '-'] },
     { line: ['btc', 'send', ''] },
   ])('suggests nothing after $line', async ({ line }) => {
     expect(await suggestedWords(shell, shippedScript(shell), ['ykwallet', ...line])).toStrictEqual([]);
@@ -104,9 +106,9 @@ describe.each(Object.values(SHELL))('shipped completion in %s', (shell) => {
     }
   });
 
-  it('never suggests a flag twice, nor help once something follows the command', async () => {
+  it('never suggests a flag twice, and still suggests help after arguments', async () => {
     const chainId = String(fakeChainId());
-    const left = ['--signer', '--i-accept-old-firmware'];
+    const left = ['--signer', '--i-accept-old-firmware', '-h', '--help'];
     // Bash hands over `--chain-id=1` as three words.
     for (const typed of [['--chain-id', chainId], [`--chain-id=${chainId}`], ['--chain-id', '=', chainId]]) {
       const line = ['ykwallet', 'safe', 'sign', ...typed, '-'];
@@ -116,7 +118,11 @@ describe.each(Object.values(SHELL))('shipped completion in %s', (shell) => {
 
   it('reads a flag after a flag left without its value, as the command does', async () => {
     const line = ['ykwallet', 'safe', 'sign', '--signer', '--chain-id', String(fakeChainId()), '-'];
-    expect(await suggestedWords(shell, shippedScript(shell), line)).toStrictEqual(['--i-accept-old-firmware']);
+    expect(await suggestedWords(shell, shippedScript(shell), line)).toStrictEqual([
+      '--i-accept-old-firmware',
+      '-h',
+      '--help',
+    ]);
   });
 
   it('looks only at the words before the cursor', async () => {

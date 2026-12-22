@@ -32,8 +32,8 @@ transactions, and `ykwallet btc` to receive and send bitcoin.
 | `ykwallet btc balance`        | Prints the Bitcoin balance and unspent outputs (online mode)               |
 | `ykwallet btc send`           | Sends bitcoin, signed on the card, one touch per input (online mode)       |
 
-`-h`/`--help` works at every level (`ykwallet --help`, `ykwallet safe --help`, `ykwallet safe sign --help`), and
-`ykwallet --version` prints the version.
+`-h`/`--help` works at every level (`ykwallet --help`, `ykwallet safe --help`, `ykwallet safe sign --help`) and
+anywhere in a command, before or after its arguments. `ykwallet --version` prints the version.
 
 ## Highlights
 

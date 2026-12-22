@@ -26,9 +26,9 @@ function levelsBelow(route: Route, parent: readonly string[], help: readonly Sug
   return route.names.flatMap((name) => {
     const path = [...parent, name];
     if (route.kind === 'command') {
-      return [{ path, commands: [], options: route.options ?? [], alone: help, words: route.words ?? [] }];
+      return [{ path, commands: [], options: route.options ?? [], general: help, words: route.words ?? [] }];
     }
-    const level = { path, commands: suggestionsOf(route.children), options: [], alone: help, words: [] };
+    const level = { path, commands: suggestionsOf(route.children), options: [], general: help, words: [] };
     return [level, ...route.children.flatMap((child) => levelsBelow(child, path, help))];
   });
 }
@@ -45,6 +45,6 @@ export function completionLevels(routes: readonly Route[]): CompletionLevel[] {
   const commands = routes.filter((route) => !isFlagRoute(route));
   // As in the overview of a group: only the help flags, whose route has no help of its own, work below the top.
   const help = suggestionsOf(flags.filter((route) => route.kind === 'command' && route.help === undefined));
-  const top = { path: [], commands: suggestionsOf(commands), options: [], alone: suggestionsOf(flags), words: [] };
+  const top = { path: [], commands: suggestionsOf(commands), options: [], general: suggestionsOf(flags), words: [] };
   return [top, ...commands.flatMap((route) => levelsBelow(route, [], help))];
 }

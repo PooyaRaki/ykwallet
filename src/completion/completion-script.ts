@@ -43,7 +43,7 @@ function levelBranch(level: CompletionLevel): string {
       flags=${arrayOf(level.options.map(({ flag, summary }) => `${flag}:${summary}`))}
       valued=${shellQuote(` ${valued.join('')}`)}
       plain=${shellQuote(` ${plain.join('')}`)}
-      alone=${arrayOf(level.alone.map(({ word, summary }) => `${word}:${summary}`))}
+      general=${arrayOf(level.general.map(({ word, summary }) => `${word}:${summary}`))}
       ;;`;
 }
 

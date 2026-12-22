@@ -59,7 +59,7 @@ interface Tree {
 /**
  * Builds a help route that records the paths it is asked about and answers 0.
  *
- * @param {string} helpFlag - Its long flag; its short flag is random.
+ * @param {string} helpFlag - Its long flag; its short flag and its alias are random.
  *
  * @returns {RecordingRoute} The route and what it recorded.
  */
@@ -69,6 +69,7 @@ function recordingHelp(helpFlag: string): RecordingRoute {
   const route: CommandRoute = {
     kind,
     names: [`-${fakeWord().charAt(0)}`, helpFlag],
+    aliases: [fakeFlag()],
     summary,
     check,
     run: (args: readonly string[]): Promise<number> => {
@@ -155,73 +156,66 @@ describe('runCli help', () => {
   });
 });
 
-describe('runCli help refusals', () => {
-  it('reports the command’s own error for a bad argument before a help flag', async () => {
-    const message = faker.lorem.sentence();
+describe('runCli help among arguments', () => {
+  it('shows the command’s help after any arguments, without checking them or running the command', async () => {
     const routes = tree({
       check: (): void => {
-        throw new Error(message);
+        throw new Error(faker.lorem.sentence());
       },
     });
-    const outcome = await routeOver(routes, [routes.group, nameOf(routes.child), fakeFlag(), routes.helpFlag]);
-    expect(outcome).toStrictEqual({ code: 1, stderr: errorLine(message) });
-    expect(routes.help.runs).toStrictEqual([]);
+    const path = [routes.group, nameOf(routes.child)];
+    for (const typed of [[fakeWord()], [fakeFlag()], [fakeFlag(), fakeWord(), fakeWord()]]) {
+      expect(await routeOver(routes, [...path, ...typed, routes.helpFlag])).toStrictEqual({ code: 0, stderr: '' });
+    }
+    expect(routes.help.runs).toStrictEqual([path, path, path]);
     expect(routes.child.runs).toStrictEqual([]);
   });
 
-  it('refuses valid arguments before a help flag', async () => {
+  it('shows the command’s help wherever the help flag is, even given twice', async () => {
+    const routes = tree();
+    const { helpFlag, group } = routes;
+    const child = nameOf(routes.child);
+    const lines = [
+      [group, child, helpFlag, fakeWord()],
+      [group, child, fakeFlag(), helpFlag, fakeWord()],
+      [group, child, helpFlag, helpFlag],
+      [group, helpFlag, child],
+      [helpFlag, group, child],
+    ];
+    for (const line of lines) {
+      expect(await routeOver(routes, line)).toStrictEqual({ code: 0, stderr: '' });
+    }
+    expect(routes.help.runs).toStrictEqual(lines.map(() => [group, child]));
+    expect(routes.child.runs).toStrictEqual([]);
+  });
+
+  it('takes an alias of the help flag as the flag itself', async () => {
     const routes = tree();
     const path = [routes.group, nameOf(routes.child)];
-    const outcome = await routeOver(routes, [...path, fakeWord(), routes.helpFlag]);
-    expect(outcome).toStrictEqual({ code: 1, stderr: errorLine(ROUTER_MESSAGES.helpAlone(routes.helpFlag, path)) });
-    expect(routes.help.runs).toStrictEqual([]);
-    expect(routes.child.runs).toStrictEqual([]);
-  });
-
-  it('refuses a help flag that is not last, or given twice', async () => {
-    const routes = tree();
-    expect(await routeOver(routes, [routes.helpFlag, routes.group])).toStrictEqual({
-      code: 1,
-      stderr: errorLine(ROUTER_MESSAGES.helpAlone(routes.helpFlag, [routes.group])),
-    });
-    expect(await routeOver(routes, [routes.group, routes.helpFlag, routes.helpFlag])).toStrictEqual({
-      code: 1,
-      stderr: errorLine(ROUTER_MESSAGES.helpAlone(routes.helpFlag, [routes.group])),
-    });
-    expect(routes.help.runs).toStrictEqual([]);
+    const [alias = ''] = routes.help.route.aliases ?? [];
+    expect(await routeOver(routes, [...path, fakeWord(), alias])).toStrictEqual({ code: 0, stderr: '' });
+    expect(routes.help.runs).toStrictEqual([path]);
   });
 });
 
-describe('runCli words after a help flag', () => {
-  it('reports the command’s own error for a bad argument after a help flag', async () => {
-    const message = faker.lorem.sentence();
-    const routes = tree({
-      check: (): void => {
-        throw new Error(message);
-      },
-    });
-    const outcome = await routeOver(routes, [routes.group, nameOf(routes.child), routes.helpFlag, fakeFlag()]);
-    expect(outcome).toStrictEqual({ code: 1, stderr: errorLine(message) });
-    expect(routes.help.runs).toStrictEqual([]);
-    expect(routes.child.runs).toStrictEqual([]);
-  });
-
-  it('reports an unknown word typed after a help flag as itself', async () => {
+describe('runCli help refusals', () => {
+  it('refuses a word that names no command, before or after a help flag, since there is no help to show', async () => {
     const routes = tree();
     const word = fakeWord();
+    const flag = fakeFlag();
+    expect(await routeOver(routes, [word, routes.helpFlag])).toStrictEqual({
+      code: 1,
+      stderr: errorLine(ROUTER_MESSAGES.unknownCommand(word, [])),
+    });
     expect(await routeOver(routes, [routes.helpFlag, word])).toStrictEqual({
       code: 1,
       stderr: errorLine(ROUTER_MESSAGES.unknownCommand(word, [])),
     });
-    expect(routes.help.runs).toStrictEqual([]);
-  });
-
-  it('refuses an unknown option inside a group even with a help flag', async () => {
-    const routes = tree();
-    expect(await routeOver(routes, [routes.group, '--foo', routes.helpFlag])).toStrictEqual({
+    expect(await routeOver(routes, [routes.group, flag, routes.helpFlag])).toStrictEqual({
       code: 1,
-      stderr: errorLine(ROUTER_MESSAGES.unknownOption('--foo', [routes.group])),
+      stderr: errorLine(ROUTER_MESSAGES.unknownOption(flag, [routes.group])),
     });
+    expect(routes.help.runs).toStrictEqual([]);
   });
 });
 

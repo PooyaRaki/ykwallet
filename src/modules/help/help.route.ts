@@ -7,8 +7,15 @@ import type { CommandRoute } from '#src/core/router/router.types.ts';
  *
  * @param {HelpModule} help - The help module.
  *
- * @returns {CommandRoute} The route reached by `-h` and `--help`.
+ * @returns {CommandRoute} The route reached by `-h` and `--help`, and by `--h`, which no help text lists.
  */
 export function createHelpRoute(help: HelpModule): CommandRoute {
-  return { kind: 'command', names: ['-h', '--help'], summary: HELP_MESSAGES.summary, check: help.check, run: help.run };
+  return {
+    kind: 'command',
+    names: ['-h', '--help'],
+    aliases: ['--h'],
+    summary: HELP_MESSAGES.summary,
+    check: help.check,
+    run: help.run,
+  };
 }

@@ -66,12 +66,14 @@ describe('runModeCommand', () => {
 });
 
 describe('createModeModule', () => {
-  it('runs ykwallet mode', async () => {
+  it('checks the arguments of ykwallet mode, and runs it', async () => {
     const stdout = new FakeOutput();
     const mode = createModeRoute(
       createModeModule({ stdout, stderr: new FakeOutput(), config: fakeConfigModule(fakeConfig()) }),
     );
     expect(mode.names).toStrictEqual(['mode']);
+    expect(() => mode.check(['online'])).not.toThrow();
+    expect(() => mode.check(['online', 'offline'])).toThrow(MODE_MESSAGES.oneMode(MODE_MESSAGES.usage));
     expect(await mode.run([])).toBe(0);
     expect(stdout.text).toBe(`${MODE_MESSAGES.offline}\n`);
   });

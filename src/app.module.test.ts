@@ -32,7 +32,6 @@ import { BTC_ADDRESS_MESSAGES } from '#src/modules/btc/address/address.messages.
 import { BTC_BALANCE_MESSAGES } from '#src/modules/btc/balance/balance.messages.ts';
 import { COMPLETION_MESSAGES } from '#src/modules/completion/completion.messages.ts';
 import {
-  fakeFlag,
   fakeHash,
   fakeBytes,
   fakeChainId,
@@ -221,32 +220,25 @@ describe('createAppModule update', () => {
   });
 });
 
-describe('createAppModule strict help', () => {
-  it.each([[['setup']], [['mode']], [['address']], [['safe', 'fetch']], [['safe', 'sign']], [['safe', 'push']]])(
-    'reports a bad flag typed before --help after %j, and prints no help',
-    async (path) => {
-      const runtime = fakeRuntime();
-      const flag = fakeFlag();
-      expect(await createAppModule(runtime).run([...path, flag, '--help'])).toBe(1);
-      expect(runtime.stderr.text).toBe(errorLine(ROUTER_MESSAGES.unknownOption(flag, path)));
-      expect(runtime.stdout.text).toBe('');
-    },
-  );
-
-  it('reports a bad flag typed after --help, and prints no help', async () => {
+describe('createAppModule help among arguments', () => {
+  it.each([['-h'], ['--h'], ['--help']])('shows the help of safe sign for %s after a safeTxHash', async (flag) => {
     const runtime = fakeRuntime();
-    const flag = fakeFlag();
-    expect(await createAppModule(runtime).run(['safe', 'sign', '--help', flag])).toBe(1);
-    expect(runtime.stderr.text).toBe(errorLine(ROUTER_MESSAGES.unknownOption(flag, ['safe', 'sign'])));
-    expect(runtime.stdout.text).toBe('');
+    expect(await createAppModule(runtime).run(['safe', 'sign', fakeHash(), flag])).toBe(0);
+    expect(runtime.stdout.text).toBe(`${SIGN_MESSAGES.help}\n`);
+    expect(runtime.stderr.text).toBe('');
   });
 
-  it('refuses a valid argument typed before --help, and prints no help', async () => {
+  it('shows the help after an option left without its value', async () => {
     const runtime = fakeRuntime();
-    const path = ['safe', 'sign'];
-    expect(await createAppModule(runtime).run([...path, '--i-accept-old-firmware', '--help'])).toBe(1);
-    expect(runtime.stderr.text).toBe(errorLine(ROUTER_MESSAGES.helpAlone('--help', path)));
-    expect(runtime.stdout.text).toBe('');
+    expect(await createAppModule(runtime).run(['safe', 'sign', fakeHash(), '--chain-id', '--help'])).toBe(0);
+    expect(runtime.stdout.text).toBe(`${SIGN_MESSAGES.help}\n`);
+  });
+
+  it('shows the help when --help comes before the safeTxHash', async () => {
+    const runtime = fakeRuntime();
+    expect(await createAppModule(runtime).run(['safe', 'sign', '--help', fakeHash()])).toBe(0);
+    expect(runtime.stdout.text).toBe(`${SIGN_MESSAGES.help}\n`);
+    expect(runtime.stderr.text).toBe('');
   });
 });
 
