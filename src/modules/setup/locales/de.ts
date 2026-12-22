@@ -222,7 +222,6 @@ export const DE = {
     'Das Zurücksetzen der Karte wurde nicht abgeschlossen; prüfen Sie die Karte mit ykman openpgp info, bevor Sie sie ' +
     'verwenden',
   summary: 'Einen YubiKey zum Signieren einrichten (schreibt auf die Karte)',
-  networkUnread:
-    'Die Einrichtung öffnet die Konfiguration nicht, daher wird die Bitcoin-Adresse für das Mainnet angezeigt. Führen Sie für ein ' +
-    'anderes Netzwerk danach ykwallet btc address aus.',
+  mainnetAddress:
+    'Diese Bitcoin-Adresse gilt für das Mainnet. Führen Sie für ein anderes Netzwerk ykwallet btc address aus.',
 };

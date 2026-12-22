@@ -30,8 +30,8 @@ function showAddress(title: string, address: string, deps: CommandIo): void {
 }
 
 /**
- * Prints the Ethereum address, then the Bitcoin address, as {@link showAddress} does, then on stderr the address
- * note (only when every write succeeded).
+ * Prints the Ethereum address, then the Bitcoin address, as {@link showAddress} does, then on stderr the mainnet
+ * notice (only with a configuration) and the address note (only when every write succeeded).
  *
  * @param {SetupResult} result - How the run ended.
  * @param {CommandIo} deps - Provides stdout and stderr.
@@ -41,6 +41,9 @@ function showAddress(title: string, address: string, deps: CommandIo): void {
 function reportResult(result: SetupResult, deps: CommandIo): void {
   showAddress(SETUP_MESSAGES.addressTitle, result.address, deps);
   showAddress(SETUP_MESSAGES.bitcoinAddressTitle, result.bitcoinAddress, deps);
+  if (result.hasConfig) {
+    writeLine(deps.stderr, `${EMOJI.settings} ${SETUP_MESSAGES.mainnetAddress}`, 'muted');
+  }
   const { failedStep } = result;
   if (failedStep !== undefined) {
     const { name } = SETUP_MESSAGES.writeStep[failedStep];

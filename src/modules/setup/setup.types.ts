@@ -3,7 +3,6 @@ import type { SlotIdentity } from '#src/core/card/card.types.ts';
 import type { DerivedKeys } from '#src/core/crypto/crypto.types.ts';
 import type { ConfigModule } from '#src/core/config/config.types.ts';
 import type { RandomBytes } from '#src/shared/secrets/secrets.types.ts';
-import type { BitcoinNetwork } from '#src/shared/bitcoin/bitcoin.types.ts';
 import type { KeySlot, KdfParameters } from '#src/core/openpgp/openpgp.types.ts';
 import type { ArgumentsCheck, CommandHandler } from '#src/core/router/router.types.ts';
 import type { YubiKeyModule, SelectableYubiKey } from '#src/core/yubikey/yubikey.types.ts';
@@ -137,7 +136,7 @@ export interface SetupModuleDependencies extends CommandIo {
   readonly random: RandomBytes;
   /** The current time in milliseconds since the Unix epoch, for the key creation time (`Date.now` in production). */
   readonly now: () => number;
-  /** The configuration: the Bitcoin network of a plain one, or which card holds the key of an encrypted one. */
+  /** The configuration, never opened: whether there is one, and which card holds the key of an encrypted one. */
   readonly config: ConfigModule<PromptContext>;
 }
 
@@ -159,8 +158,8 @@ export interface SetupSessionContext {
   readonly yubiKey: SelectableYubiKey;
   /** Holds termination signals back while the key slot is being rewritten. */
   readonly deferWhile: SignalHandlers['deferWhile'];
-  /** The Bitcoin network of the address setup prints: the configured one, or mainnet when the configuration is encrypted. */
-  readonly network: BitcoinNetwork;
+  /** Whether there is a configuration, which may set another Bitcoin network than the mainnet setup prints. */
+  readonly hasConfig: boolean;
   /** Whether the selected card holds the key of the encrypted configuration. */
   readonly holdsConfigKey: boolean;
 }
@@ -177,8 +176,10 @@ export interface ExpectedKeys {
 export interface SetupResult {
   /** The EIP-55 checksummed address of the new Ethereum key. */
   readonly address: Address;
-  /** The native SegWit address of the new Bitcoin key, on the configured network. */
+  /** The native SegWit address of the new Bitcoin key, always on mainnet. */
   readonly bitcoinAddress: string;
+  /** Whether there is a configuration; adds the mainnet notice under the Bitcoin address. */
+  readonly hasConfig: boolean;
   /** The first step after the key import or generation that failed, or `undefined` when all succeeded. */
   readonly failedStep: KeySettingStep | undefined;
   /** Where the key came from; picks the note under the address. */
