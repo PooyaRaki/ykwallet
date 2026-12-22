@@ -118,9 +118,9 @@ export async function verifySigningPin(transmit: Transmit, pin: Buffer, kdf: Kdf
 }
 
 /**
- * Verifies the user PIN (PW1) in mode 82, which authorises INTERNAL AUTHENTICATE (the authentication key) and stays
- * verified until the session ends with a card reset. Applies the card's KDF first; the caller owns `pin` and must zero
- * it.
+ * Verifies the user PIN (PW1) in mode 82, which authorises INTERNAL AUTHENTICATE (the authentication key) and unlocks
+ * private-use DO 0103 (the configuration key). It stays verified until the session ends with a card reset. Applies the
+ * card's KDF first; the caller owns `pin` and must zero it.
  *
  * @param {Transmit} transmit - Sends one raw APDU to the card.
  * @param {Buffer} pin - The raw user PIN bytes (not modified).

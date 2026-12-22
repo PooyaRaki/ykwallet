@@ -11,7 +11,7 @@ export const DE = {
     '            push und das Signieren per safeTxHash werden abgelehnt.\n' +
     '  online    ykwallet safe fetch, ykwallet safe push und ykwallet safe sign <safeTxHash> nutzen die\n' +
     '            Safe-Dienste. Nach einem noch nicht eingestellten Dienst werden Sie gefragt, sobald ein Befehl\n' +
-    '            ihn zum ersten Mal braucht. ykwallet setup wird abgelehnt: Es läuft nur offline.\n' +
+    '            ihn zum ersten Mal braucht.\n' +
     '\n' +
     'Der Modus steht in ~/.config/ykwallet/config.json (siehe docs/services.md).\n' +
     '\n' +

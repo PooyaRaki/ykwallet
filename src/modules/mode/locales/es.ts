@@ -11,7 +11,7 @@ export const ES = {
     '            push y la firma mediante safeTxHash.\n' +
     '  online    En línea. ykwallet safe fetch, ykwallet safe push y ykwallet safe sign <safeTxHash> usan los\n' +
     '            servicios de Safe. Si un servicio aún no está configurado, se le pide la primera vez que un\n' +
-    '            comando lo necesita. Se rechaza ykwallet setup: solo se ejecuta sin conexión.\n' +
+    '            comando lo necesita.\n' +
     '\n' +
     'El modo se guarda en ~/.config/ykwallet/config.json (consulte docs/services.md).\n' +
     '\n' +

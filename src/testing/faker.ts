@@ -15,6 +15,7 @@ import type { BitcoinNetwork } from '#src/shared/bitcoin/bitcoin.types.ts';
 import { BITCOIN_NETWORK } from '#src/shared/bitcoin/bitcoin.constants.ts';
 import { HOSTED_CHAIN_NAMES } from '#src/modules/safe/api/api.constants.ts';
 import { type Hex, getAddress, type Address, encodeFunctionData } from 'viem';
+import { CONFIG_KEY_RECORD_LENGTH } from '#src/core/config/config.constants.ts';
 import type { SafeTxFixture, FakePackageJson } from '#src/testing/testing.types.ts';
 import { MULTISEND_DEPLOYMENTS } from '#src/modules/safe/sign/safe/safe.constants.ts';
 import type { Route, GroupRoute, CommandRoute } from '#src/core/router/router.types.ts';
@@ -63,6 +64,15 @@ export function fakeBytes(length: number): Buffer {
  */
 export function fakeHash(): Hex {
   return `0x${fakeBytes(32).toString('hex')}`;
+}
+
+/**
+ * A random configuration key record, as private-use DO 0103 holds it.
+ *
+ * @returns {Buffer} 64 random bytes: the 32-byte key, then the 32-byte file digest.
+ */
+export function fakeConfigKeyRecord(): Buffer {
+  return fakeBytes(CONFIG_KEY_RECORD_LENGTH);
 }
 
 /**

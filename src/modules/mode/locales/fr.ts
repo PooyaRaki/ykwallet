@@ -12,7 +12,7 @@ export const FR = {
     '            signature à partir d’un safeTxHash sont refusés.\n' +
     '  online    En ligne. ykwallet safe fetch, ykwallet safe push et ykwallet safe sign <safeTxHash> utilisent les\n' +
     '            services Safe. Un service qui n’est pas encore défini vous est demandé la première fois qu’une\n' +
-    '            commande en a besoin. ykwallet setup est refusé : il ne s’exécute que hors ligne.\n' +
+    '            commande en a besoin.\n' +
     '\n' +
     'Le mode est enregistré dans ~/.config/ykwallet/config.json (voir docs/services.md).\n' +
     '\n' +

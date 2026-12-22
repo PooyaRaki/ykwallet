@@ -18,6 +18,7 @@ import { createYubiKeyModule } from '#src/core/yubikey/yubikey.module.ts';
 import { createAddressModule } from '#src/modules/address/address.module.ts';
 import { createVersionModule } from '#src/modules/version/version.module.ts';
 import { DEFAULT_READER_TIMING } from '#src/core/yubikey/yubikey.constants.ts';
+import { createConfigCommandsModule } from '#src/modules/config/config.module.ts';
 import { createCompletionModule } from '#src/modules/completion/completion.module.ts';
 
 /**
@@ -34,8 +35,8 @@ export function createAppModule(runtime: AppRuntime): CliModule {
   const { terminal, stdout, stderr, signals, random, now, http, packageJson, nodeVersion, packageFolder } = runtime;
   const io = { terminal, stdout, stderr, signals };
   const pcsc = createPcscModule();
-  const config = createConfigModule(runtime.configSources);
   const yubiKey = createYubiKeyModule({ createPcscContext: pcsc.createContext, timing: DEFAULT_READER_TIMING });
+  const config = createConfigModule(runtime.configSources, yubiKey.configKeyStore(io), random);
   const { homeDirectory, files, environment } = runtime.configSources;
   const npm = createNpmModule({ ...runtime, homeDirectory });
   // Help describes the tree it belongs to, so it reads the routes when it runs, once they exist.
@@ -43,6 +44,7 @@ export function createAppModule(runtime: AppRuntime): CliModule {
   const routes = createAppRoutes({
     setup: createSetupModule({ ...io, yubiKey, config, random, now }),
     mode: createModeModule({ stdout, stderr, config }),
+    config: createConfigCommandsModule({ ...io, config }),
     update: createUpdateModule({
       ...io,
       http,

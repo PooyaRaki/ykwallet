@@ -94,6 +94,20 @@ export const SIGN_COMMANDS: readonly AllowedCommand[] = [
 ];
 
 /**
+ * The commands a configuration key session may send: the read-only list plus VERIFY PW1 in mode 82 and GET DATA / PUT
+ * DATA of private-use DO 0103, which holds the configuration key. It cannot sign, and it writes no other data object.
+ */
+export const CONFIG_KEY_COMMANDS: readonly AllowedCommand[] = [
+  ...READ_COMMANDS,
+  /** VERIFY PW1 in mode 82, which unlocks DO 0103. */
+  { ins: 0x20, p1: 0x00, p2: 0x82 },
+  /** GET DATA: private-use DO 0103 (the configuration key record). */
+  { ins: 0xca, p1: 0x01, p2: 0x03 },
+  /** PUT DATA: private-use DO 0103 (the configuration key record). */
+  { ins: 0xda, p1: 0x01, p2: 0x03 },
+];
+
+/**
  * The commands the Bitcoin commands may send: the read-only list plus VERIFY PW1 in mode 82 and INTERNAL AUTHENTICATE
  * (a signature with the authentication key). PSO:CDS, VERIFY PW1 for the signature key and every write are refused
  * before transmit.

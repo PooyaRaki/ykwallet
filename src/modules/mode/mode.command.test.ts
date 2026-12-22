@@ -1,20 +1,18 @@
 import { faker } from '@faker-js/faker';
-import { fakeFlag } from '#src/testing/faker.ts';
 import { expect, describe, test as it } from 'vitest';
-import { fakeServiceUrl } from '#src/testing/faker.ts';
 import { errorLine } from '#src/testing/screen-text.ts';
 import { FakeOutput } from '#src/testing/fake-output.ts';
-import { fakeConfig } from '#src/testing/fake-config.ts';
 import { MODE_PATH } from '#src/modules/mode/mode.constants.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
+import { fakeFlag, fakeServiceUrl } from '#src/testing/faker.ts';
 import { createModeRoute } from '#src/modules/mode/mode.route.ts';
 import { MODE_MESSAGES } from '#src/modules/mode/mode.messages.ts';
 import { runModeCommand } from '#src/modules/mode/mode.command.ts';
 import { createModeModule } from '#src/modules/mode/mode.module.ts';
 import { CONFIG_MESSAGES } from '#src/core/config/config.messages.ts';
 import { ROUTER_MESSAGES } from '#src/core/router/router.messages.ts';
-import { createConfigModule } from '#src/core/config/config.module.ts';
-import { DEFAULT_CONFIG_FILE } from '#src/core/config/config.constants.ts';
+import { DEFAULT_SETTINGS } from '#src/core/config/config.constants.ts';
+import { fakeConfig, fakeConfigModule } from '#src/testing/fake-config.ts';
 import type { FakeConfigOptions } from '#src/testing/fake-services.types.ts';
 
 /**
@@ -24,7 +22,7 @@ import type { FakeConfigOptions } from '#src/testing/fake-services.types.ts';
  * @param {FakeConfigOptions} [options] - The configuration file (default: none).
  *
  * @returns {Promise<{ exitCode: number; stdout: string; stderr: string; configPath: string; saved: unknown }>} The
- * exit code, the outputs, the configuration path and the file as saved (`undefined` while there is none).
+ * exit code, the outputs, the configuration path and the settings as saved (`undefined` while there is none).
  */
 async function runMode(
   args: readonly string[],
@@ -32,11 +30,9 @@ async function runMode(
 ): Promise<{ exitCode: number; stdout: string; stderr: string; configPath: string; saved: unknown }> {
   const stdout = new FakeOutput();
   const stderr = new FakeOutput();
-  const { sources, configPath, text } = fakeConfig(options);
-  const exitCode = await runModeCommand(args, { stdout, stderr, config: createConfigModule(sources) });
-  const written = text();
-  const saved: unknown = written === undefined ? undefined : JSON.parse(written);
-  return { exitCode, stdout: stdout.text, stderr: stderr.text, configPath, saved };
+  const files = fakeConfig(options);
+  const exitCode = await runModeCommand(args, { stdout, stderr, config: fakeConfigModule(files) });
+  return { exitCode, stdout: stdout.text, stderr: stderr.text, configPath: files.configPath, saved: files.settings() };
 }
 
 describe('runModeCommand', () => {
@@ -59,22 +55,21 @@ describe('runModeCommand', () => {
     expect(exitCode).toBe(0);
     expect(stdout).toBe(`${MODE_MESSAGES.online}\n`);
     expect(stderr).toBe(`${EMOJI.write} ${MODE_MESSAGES.saved(configPath)}\n`);
-    expect(saved).toStrictEqual({ mode: 'online', txServices: {}, queueService, bitcoin: DEFAULT_CONFIG_FILE.bitcoin });
+    expect(saved).toStrictEqual({ mode: 'online', txServices: {}, queueService, bitcoin: DEFAULT_SETTINGS.bitcoin });
   });
 
   it('switches back to offline', async () => {
     const { stdout, saved } = await runMode(['offline'], { config: { mode: 'online' } });
     expect(stdout).toBe(`${MODE_MESSAGES.offline}\n`);
-    expect(saved).toStrictEqual({ mode: 'offline', txServices: {}, bitcoin: DEFAULT_CONFIG_FILE.bitcoin });
+    expect(saved).toStrictEqual({ mode: 'offline', txServices: {}, bitcoin: DEFAULT_SETTINGS.bitcoin });
   });
 });
 
 describe('createModeModule', () => {
   it('checks the arguments of ykwallet mode, and runs it', async () => {
     const stdout = new FakeOutput();
-    const { sources } = fakeConfig();
     const mode = createModeRoute(
-      createModeModule({ stdout, stderr: new FakeOutput(), config: createConfigModule(sources) }),
+      createModeModule({ stdout, stderr: new FakeOutput(), config: fakeConfigModule(fakeConfig()) }),
     );
     expect(mode.names).toStrictEqual(['mode']);
     expect(() => mode.check(['online'])).not.toThrow();

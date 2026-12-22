@@ -1,4 +1,5 @@
 import type { Address } from 'viem';
+import type { SlotIdentity } from '#src/core/card/card.types.ts';
 import type { DerivedKeys } from '#src/core/crypto/crypto.types.ts';
 import type { ConfigModule } from '#src/core/config/config.types.ts';
 import type { RandomBytes } from '#src/shared/secrets/secrets.types.ts';
@@ -6,7 +7,7 @@ import type { BitcoinNetwork } from '#src/shared/bitcoin/bitcoin.types.ts';
 import type { KeySlot, KdfParameters } from '#src/core/openpgp/openpgp.types.ts';
 import type { ArgumentsCheck, CommandHandler } from '#src/core/router/router.types.ts';
 import type { YubiKeyModule, SelectableYubiKey } from '#src/core/yubikey/yubikey.types.ts';
-import type { CommandIo, TerminalIo, SignalHandlers } from '#src/core/terminal/terminal.types.ts';
+import type { CommandIo, TerminalIo, PromptContext, SignalHandlers } from '#src/core/terminal/terminal.types.ts';
 
 /**
  * Where the key comes from: a new seed made on the host (it can be backed up), an existing seed phrase typed in to
@@ -153,12 +154,18 @@ export type PinStep = (step: WriteStep, work: () => Promise<void>, changes?: Par
 export interface SetupModuleDependencies extends CommandIo {
   /** Finds, chooses and opens YubiKeys. */
   readonly yubiKey: YubiKeyModule;
-  /** The configuration, for the Bitcoin network of the address setup prints. */
-  readonly config: ConfigModule;
   /** Source of the entropy, the sealing key and the KDF salts (`node:crypto` randomBytes in production). */
   readonly random: RandomBytes;
   /** The current time in milliseconds since the Unix epoch, for the key creation time (`Date.now` in production). */
   readonly now: () => number;
+  /** The configuration: the Bitcoin network of a plain one, or which card holds the key of an encrypted one. */
+  readonly config: ConfigModule<PromptContext>;
+}
+
+/** The card's identity as setup reads it, and whether wiping it would also wipe the configuration's key. */
+export interface SetupSlot extends SlotIdentity {
+  /** Whether the card holds the key of the encrypted configuration (its DO 0103), which a reset wipes. */
+  readonly holdsConfigKey: boolean;
 }
 
 /** What the setup session needs. */
@@ -173,8 +180,10 @@ export interface SetupSessionContext {
   readonly yubiKey: SelectableYubiKey;
   /** Holds termination signals back while the key slot is being rewritten. */
   readonly deferWhile: SignalHandlers['deferWhile'];
-  /** The Bitcoin network of the address setup prints, from the configuration. */
+  /** The Bitcoin network of the address setup prints: the configured one, or mainnet when the configuration is encrypted. */
   readonly network: BitcoinNetwork;
+  /** Whether the selected card holds the key of the encrypted configuration. */
+  readonly holdsConfigKey: boolean;
 }
 
 /** The keys setup put on the card, as the check after the write compares them. */

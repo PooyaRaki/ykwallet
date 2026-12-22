@@ -1,16 +1,48 @@
-import { loadConfig, updateConfig } from '#src/core/config/config-loader.ts';
-import type { AppConfig, ConfigFile, ConfigModule, ConfigSources } from '#src/core/config/config.types.ts';
+import { ConfigCache } from '#src/core/config/config-cache.ts';
+import type { RandomBytes } from '#src/shared/secrets/secrets.types.ts';
+import { loadConfiguration, requireConfigCard, configurationState } from '#src/core/config/config-reader.ts';
+import {
+  storeApiKey,
+  updateConfiguration,
+  decryptConfiguration,
+  encryptConfiguration,
+} from '#src/core/config/config-writer.ts';
+import type {
+  AppConfig,
+  ConfigState,
+  ConfigChange,
+  ConfigModule,
+  ConfigSources,
+  DecryptResult,
+  ConfigKeyStore,
+  ConfigDependencies,
+} from '#src/core/config/config.types.ts';
 
 /**
- * Builds the config module, as Nest's ConfigModule: the configuration of `ykwallet`, read from where the process says.
+ * Builds the configuration module for one run: it reads the configuration only when a command asks, and keeps it
+ * encrypted through the card.
  *
- * @param {ConfigSources} sources - The environment, the home directory and the files.
+ * @param {ConfigSources} sources - The environment, the home directory and the file system.
+ * @param {ConfigKeyStore<Context>} keyStore - The card side of the encrypted configuration.
+ * @param {RandomBytes} random - Source of keys, IVs and the sealing of the run's copy.
  *
- * @returns {ConfigModule} Loads the configuration when a command asks for it, and changes it.
+ * @returns {ConfigModule<Context>} The configuration functions.
  */
-export function createConfigModule(sources: ConfigSources): ConfigModule {
+export function createConfigModule<Context>(
+  sources: ConfigSources,
+  keyStore: ConfigKeyStore<Context>,
+  random: RandomBytes,
+): ConfigModule<Context> {
+  const cache = new ConfigCache(random);
+  const deps: ConfigDependencies<Context> = { sources, keyStore, random, cache };
   return {
-    load: (): Promise<AppConfig> => loadConfig(sources),
-    update: (change: (file: ConfigFile) => ConfigFile): Promise<AppConfig> => updateConfig(sources, change),
+    load: (context?: Context): Promise<AppConfig> => loadConfiguration(deps, context),
+    update: (change: ConfigChange, context?: Context): Promise<AppConfig> => updateConfiguration(deps, change, context),
+    state: (): Promise<ConfigState> => configurationState(deps),
+    requireCard: (serial: string): Promise<void> => requireConfigCard(deps, serial),
+    encrypt: (context?: Context): Promise<string> => encryptConfiguration(deps, context),
+    decrypt: (context?: Context): Promise<DecryptResult> => decryptConfiguration(deps, context),
+    setApiKey: (apiKey: string, context?: Context): Promise<void> => storeApiKey(deps, apiKey, context),
+    destroy: (): void => cache.clear(),
   };
 }

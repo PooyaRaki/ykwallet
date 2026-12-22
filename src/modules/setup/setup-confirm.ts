@@ -4,9 +4,9 @@ import { readVisibleLine } from '#src/core/terminal/tty-input.ts';
 import { isAnsweredYes } from '#src/core/terminal/yes-no-prompt.ts';
 import type { PromptIo } from '#src/core/terminal/terminal.types.ts';
 import { SETUP_MESSAGES } from '#src/modules/setup/setup.messages.ts';
-import { drawBox, emojiTitle, bulletLines } from '#src/core/terminal/layout.ts';
 import { InvalidAnswerError } from '#src/core/terminal/invalid-answer-error.ts';
-import type { KeysOnCard, WipeWarningKind } from '#src/modules/setup/setup.types.ts';
+import { drawBox, emojiTitle, bulletLines } from '#src/core/terminal/layout.ts';
+import type { SetupSlot, KeysOnCard, WipeWarningKind } from '#src/modules/setup/setup.types.ts';
 
 /**
  * Lists the overwrite warning's lines: a bullet per key on the card with what is lost with it, then that it cannot be
@@ -28,6 +28,25 @@ function overwriteLines(keys: KeysOnCard): string[] {
     items.push(SETUP_MESSAGES.overwriteItem.otherAuthentication);
   }
   return [SETUP_MESSAGES.overwriteListHead, ...items.flatMap(bulletLines), SETUP_MESSAGES.cannotBeUndone];
+}
+
+/**
+ * Lists the wipe warning's lines: a bullet per thing the wipe does, then that it cannot be undone.
+ *
+ * @param {SetupSlot} slot - Whether the signature slot holds a key and the card the configuration's key; each has its
+ * own bullet.
+ *
+ * @returns {string[]} The lines, without newlines.
+ */
+function wipeLines(slot: SetupSlot): string[] {
+  const item = SETUP_MESSAGES.wipeWarningItem;
+  const keys = slot.address === undefined ? [item.allKeys] : [item.ethereumKey, item.otherKeys];
+  const configKey = slot.holdsConfigKey ? [item.configKey] : [];
+  return [
+    SETUP_MESSAGES.wipeWarningListHead,
+    ...[...keys, ...configKey, item.pins].flatMap(bulletLines),
+    SETUP_MESSAGES.cannotBeUndone,
+  ];
 }
 
 /**
@@ -76,33 +95,16 @@ export async function isWipeConfirmed(io: PromptIo): Promise<boolean> {
 }
 
 /**
- * Lists the wipe warning's lines: a bullet per thing the wipe does, then that it cannot be undone.
- *
- * @param {boolean} hasSignatureKey - Whether the signature slot holds a key, named in its own bullet.
- *
- * @returns {string[]} The lines, without newlines.
- */
-function wipeLines(hasSignatureKey: boolean): string[] {
-  const item = SETUP_MESSAGES.wipeWarningItem;
-  const keys = hasSignatureKey ? [item.ethereumKey, item.otherKeys] : [item.allKeys];
-  return [
-    SETUP_MESSAGES.wipeWarningListHead,
-    ...[...keys, item.pins].flatMap(bulletLines),
-    SETUP_MESSAGES.cannotBeUndone,
-  ];
-}
-
-/**
  * Shows the red box that warns the card is about to be wiped: every OpenPGP key deleted and both PINs back to the
  * factory values. It names the key in the signature slot without its address, so the screen does not reveal it.
  *
  * @param {WipeWarningKind} kind - `lastTry` before the final admin PIN try, `blocked` on a card already blocked.
- * @param {boolean} hasSignatureKey - Whether the signature slot holds a key.
+ * @param {SetupSlot} slot - Whether the signature slot holds a key, and whether the card holds the configuration's key.
  * @param {PromptIo} io - Provides the stream to print to.
  */
-export function showWipeWarning(kind: WipeWarningKind, hasSignatureKey: boolean, io: PromptIo): void {
+export function showWipeWarning(kind: WipeWarningKind, slot: SetupSlot, io: PromptIo): void {
   const paint = painterFor(io.stderr);
-  const lines = wipeLines(hasSignatureKey);
+  const lines = wipeLines(slot);
   io.stderr.write(
     `\n${drawBox(lines, { title: emojiTitle(EMOJI.alert, SETUP_MESSAGES.wipeWarningTitle[kind]), role: 'danger' }, paint)}`,
   );

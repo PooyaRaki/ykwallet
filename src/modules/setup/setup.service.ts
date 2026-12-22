@@ -1,8 +1,6 @@
 // The flow of `ykwallet setup`, from the key choice to the checked card. It knows nothing of arguments or stdout.
-import type { Hex } from 'viem';
 import { publicKeyToAddress } from 'viem/accounts';
 import { bufferToHex } from '#src/shared/encoding/hex.ts';
-import { painterFor } from '#src/core/terminal/painter.ts';
 import type { Transmit } from '#src/core/apdu/apdu.types.ts';
 import { deriveSigningKeys } from '#src/core/crypto/seed.ts';
 import { createMnemonic } from '#src/core/crypto/mnemonic.ts';
@@ -13,13 +11,16 @@ import { writeSetup } from '#src/modules/setup/card-writer.ts';
 import { keysOnCard } from '#src/modules/setup/keys-on-card.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
 import { SETUP_COMMANDS } from '#src/core/apdu/apdu.constants.ts';
-import { planSettings } from '#src/modules/setup/setup-choices.ts';
 import { firmwareViolation } from '#src/core/card/card-policy.ts';
 import { readSeedPhrase } from '#src/modules/setup/seed-entry.ts';
+import { planSettings } from '#src/modules/setup/setup-choices.ts';
 import type { DerivedKeys } from '#src/core/crypto/crypto.types.ts';
 import { p2wpkhAddress } from '#src/core/crypto/bitcoin-address.ts';
 import { resetOpenPgpCard } from '#src/modules/setup/card-reset.ts';
 import { SETUP_MESSAGES } from '#src/modules/setup/setup.messages.ts';
+import { writeLine, painterFor } from '#src/core/terminal/painter.ts';
+import { DEFAULT_SETTINGS } from '#src/core/config/config.constants.ts';
+import type { BitcoinNetwork } from '#src/shared/bitcoin/bitcoin.types.ts';
 import type { CardInfo, SlotIdentity } from '#src/core/card/card.types.ts';
 import type { SelectableYubiKey } from '#src/core/yubikey/yubikey.types.ts';
 import { readCheckedAdminPin } from '#src/modules/setup/admin-pin-entry.ts';
@@ -34,6 +35,7 @@ import type {
   KeyOrigin,
   KeySource,
   SetupPlan,
+  SetupSlot,
   SeedOrigin,
   WriteHooks,
   SetupResult,
@@ -62,6 +64,35 @@ function assertCardCanBeSetUp(yubiKey: SelectableYubiKey, info: CardInfo): void 
 }
 
 /**
+ * The Bitcoin network of the address setup prints: always the default one. Setup never opens the configuration, since
+ * it must also run when the card holding its key is lost or blocked; with a configuration, a notice says so.
+ *
+ * @param {SetupModuleDependencies} deps - The configuration and stderr.
+ *
+ * @returns {Promise<BitcoinNetwork>} The network.
+ */
+async function readNetwork(deps: SetupModuleDependencies): Promise<BitcoinNetwork> {
+  if ((await deps.config.state()).kind !== 'none') {
+    writeLine(deps.stderr, `${EMOJI.settings} ${SETUP_MESSAGES.networkUnread}`, 'muted');
+  }
+  return DEFAULT_SETTINGS.bitcoin.network;
+}
+
+/**
+ * Tells whether the selected card holds the key of the encrypted configuration, so a wipe warns that the configuration
+ * goes with it. It reads only the file's readable marker: no card, no PIN.
+ *
+ * @param {SelectableYubiKey} yubiKey - The card selected for setup.
+ * @param {SetupModuleDependencies} deps - The configuration.
+ *
+ * @returns {Promise<boolean>} `true` when the configuration is encrypted with this card's key.
+ */
+async function isConfigCard(yubiKey: SelectableYubiKey, deps: SetupModuleDependencies): Promise<boolean> {
+  const state = await deps.config.state();
+  return state.kind === 'encrypted' && state.card === yubiKey.serial;
+}
+
+/**
  * Wipes the card's OpenPGP app, with signals held back so it cannot stop half way, then ends the run: setup stops and
  * the user runs it again on the blank card.
  *
@@ -81,15 +112,16 @@ async function wipeCard(transmit: Transmit, context: SetupSessionContext): Promi
  * Shows the blocked-PIN warning and wipes the card only if the user answers `y`.
  *
  * @param {Transmit} transmit - Sends one raw APDU to the card in the session.
- * @param {Hex | undefined} address - Address of the key in the signature slot, or `undefined` for an empty slot.
+ * @param {SetupSlot} slot - The address of the key in the signature slot, and whether the card holds the
+ * configuration's key, for the warning.
  * @param {SetupSessionContext} context - Random source, terminal and signal deferral.
  *
  * @returns {Promise<never>} Never: it always throws.
  * @throws {Error} `SETUP_MESSAGES.aborted` on any answer but `y`, else as {@link wipeCard}.
  * @throws {InputCancelledError} On Ctrl+C or Ctrl+D.
  */
-async function offerWipe(transmit: Transmit, address: Hex | undefined, context: SetupSessionContext): Promise<never> {
-  showWipeWarning('blocked', address !== undefined, context.io);
+async function offerWipe(transmit: Transmit, slot: SetupSlot, context: SetupSessionContext): Promise<never> {
+  showWipeWarning('blocked', slot, context.io);
   if (!(await isWipeConfirmed(context.io))) {
     throw new Error(SETUP_MESSAGES.aborted);
   }
@@ -269,7 +301,8 @@ function releaseSecrets(pins: PinPlan, keySource: KeySource | undefined): void {
  *
  * @param {Transmit} transmit - Sends one raw APDU to the card in the session.
  * @param {SetupSessionContext} context - Random source, clock, terminal and signal handlers.
- * @param {SlotIdentity} slot - What the card reported at the start of the session, and the key in its slot.
+ * @param {SetupSlot} slot - What the card reported at the start of the session, the key in its slot, and whether it
+ * holds the configuration's key.
  * @param {SetupChoices} choices - Where to make the key, and the settings to switch on.
  *
  * @returns {Promise<SetupResult>} The new key's address, the step that failed after the key or the chosen setting
@@ -280,12 +313,12 @@ function releaseSecrets(pins: PinPlan, keySource: KeySource | undefined): void {
 async function createAndWriteKey(
   transmit: Transmit,
   context: SetupSessionContext,
-  slot: SlotIdentity,
+  slot: SetupSlot,
   choices: SetupChoices,
 ): Promise<SetupResult> {
-  const entry = await readCheckedAdminPin(transmit, slot.info, slot.address, context.io);
+  const entry = await readCheckedAdminPin(transmit, slot, context.io);
   if (entry.kind === 'blocked') {
-    return entry.warned ? await wipeCard(transmit, context) : await offerWipe(transmit, slot.address, context);
+    return entry.warned ? await wipeCard(transmit, context) : await offerWipe(transmit, slot, context);
   }
   const pins = await readPinPlan(entry.adminPin, choices.settings, context.io);
   let keySource: KeySource | undefined;
@@ -332,10 +365,10 @@ async function confirmKeysOnCard(transmit: Transmit, slot: SlotIdentity, context
  */
 async function setUpInSession(transmit: Transmit, context: SetupSessionContext): Promise<SetupResult> {
   const { io } = context;
-  const slot = await readSlotIdentity(transmit);
+  const slot = { ...(await readSlotIdentity(transmit)), holdsConfigKey: context.holdsConfigKey };
   assertCardCanBeSetUp(context.yubiKey, slot.info);
   if (slot.info.adminPinTriesLeft === 0) {
-    return await offerWipe(transmit, slot.address, context);
+    return await offerWipe(transmit, slot, context);
   }
   await confirmKeysOnCard(transmit, slot, context);
   const origin = await askKeyOrigin(io);
@@ -346,7 +379,8 @@ async function setUpInSession(transmit: Transmit, context: SetupSessionContext):
 /**
  * Sets up a YubiKey for signing, with the terminal already in raw mode. The flow:
  *
- * 0. Load the configuration, for the Bitcoin network (a broken file stops setup before any card is touched).
+ * 0. Load a plain configuration, for the Bitcoin network (a broken file stops setup before any card is touched). An
+ *    encrypted one stays locked, and the address is shown for mainnet.
  * 1. Discover the connected YubiKeys, read-only (an empty signature slot is a valid choice), and let the user pick one.
  * 2. Open one exclusive session to it (setup allowlist), check it is still the same card, and refuse firmware older
  *    than 5.7.0 or a blocked admin PIN.
@@ -381,10 +415,11 @@ export async function setUpYubiKey(phase: InteractivePhase, deps: SetupModuleDep
   const { terminal, signalHandlers } = phase;
   const io = { terminal, stderr: deps.stderr };
 
-  const { bitcoin } = await deps.config.load();
+  const network = await readNetwork(deps);
   const keys = await deps.yubiKey.discoverSetupCandidates();
   const yubiKey = await deps.yubiKey.select(keys, undefined, io);
 
+  const holdsConfigKey = await isConfigCard(yubiKey, deps);
   const access = { allowlist: SETUP_COMMANDS, guard: signalHandlers.guardSession };
   const context = {
     random: deps.random,
@@ -392,7 +427,8 @@ export async function setUpYubiKey(phase: InteractivePhase, deps: SetupModuleDep
     io,
     yubiKey,
     deferWhile: signalHandlers.deferWhile,
-    network: bitcoin.network,
+    network,
+    holdsConfigKey,
   };
   return await deps.yubiKey.withSession(yubiKey, access, (transmit) => setUpInSession(transmit, context));
 }

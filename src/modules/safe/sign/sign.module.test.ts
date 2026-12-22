@@ -2,15 +2,14 @@ import { fakePcsc } from '#src/testing/sign-run.ts';
 import { FakeHttp } from '#src/testing/fake-http.ts';
 import { expect, describe, test as it } from 'vitest';
 import { FakeOutput } from '#src/testing/fake-output.ts';
-import { fakeConfig } from '#src/testing/fake-config.ts';
 import { FakeSignals } from '#src/testing/fake-signals.ts';
 import { timing } from '#src/testing/testing.constants.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import { fakeHash, fakeChainId } from '#src/testing/faker.ts';
-import { createConfigModule } from '#src/core/config/config.module.ts';
 import { SIGN_MESSAGES } from '#src/modules/safe/sign/sign.messages.ts';
 import { createSignModule } from '#src/modules/safe/sign/sign.module.ts';
 import { createYubiKeyModule } from '#src/core/yubikey/yubikey.module.ts';
+import { fakeConfig, fakeConfigModule } from '#src/testing/fake-config.ts';
 
 describe('createSignModule', () => {
   it('checks the arguments without touching a card, the terminal or the network', () => {
@@ -23,7 +22,7 @@ describe('createSignModule', () => {
       stderr: terminal.screen,
       signals: new FakeSignals(),
       yubiKey: createYubiKeyModule({ createPcscContext: factory, timing }),
-      config: createConfigModule(fakeConfig().sources),
+      config: fakeConfigModule(fakeConfig()),
       http: http.fetch,
     });
     expect(() => check([fakeHash(), '--chain-id', String(fakeChainId())])).not.toThrow();

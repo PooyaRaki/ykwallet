@@ -27,6 +27,7 @@ export const ES = {
     pin: 'PIN',
     sign: 'Firmar',
     wrongPin: 'PIN incorrecto',
+    configKey: 'Clave de la configuración',
     pwStatus: 'Estado de PW',
     digest: 'digest',
     signatureFromCard: 'firma de la tarjeta',

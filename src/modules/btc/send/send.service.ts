@@ -13,9 +13,9 @@ import { BITCOIN_SIGN_COMMANDS } from '#src/core/apdu/apdu.constants.ts';
 import { BTC_SEND_MESSAGES } from '#src/modules/btc/send/send.messages.ts';
 import type { EsploraDependencies } from '#src/modules/btc/api/api.types.ts';
 import { ESPLORA_TARGET_BLOCKS } from '#src/modules/btc/api/api.constants.ts';
-import type { PromptIo, InteractivePhase } from '#src/core/terminal/terminal.types.ts';
 import type { PaymentNetwork, PlannedPayment } from '#src/modules/btc/send/send.types.ts';
 import type { SendRequest, BtcSendModuleDependencies } from '#src/modules/btc/send/send.types.ts';
+import type { PromptIo, PromptContext, InteractivePhase } from '#src/core/terminal/terminal.types.ts';
 import { inputDigests, buildTransaction, finalizeTransaction } from '#src/modules/btc/tx/transaction.ts';
 import { fetchFeeEstimates, fetchUnspentOutputs, broadcastTransaction } from '#src/modules/btc/api/esplora.ts';
 import type { SpendPlan, FeeEstimates, SpendScripts, SignedTransaction } from '#src/modules/btc/tx/tx.types.ts';
@@ -24,13 +24,18 @@ import type { SpendPlan, FeeEstimates, SpendScripts, SignedTransaction } from '#
  * Loads the network, names it on stderr, and checks the recipient belongs to it, before any request is sent.
  *
  * @param {SendRequest} request - The payment as typed.
+ * @param {PromptContext} prompts - The open interactive phase, for the PIN of an encrypted configuration.
  * @param {BtcSendModuleDependencies} deps - The config module, the stream and the network.
  *
  * @returns {Promise<PaymentNetwork>} The network, its Esplora server, and the recipient's output script.
  * @throws {Error} If the configuration is invalid or the recipient is not an address of the network.
  */
-async function openPayment(request: SendRequest, deps: BtcSendModuleDependencies): Promise<PaymentNetwork> {
-  const { network, esplora } = (await deps.config.load()).bitcoin;
+async function openPayment(
+  request: SendRequest,
+  prompts: PromptContext,
+  deps: BtcSendModuleDependencies,
+): Promise<PaymentNetwork> {
+  const { network, esplora } = (await deps.config.load(prompts)).bitcoin;
   deps.stderr.write(`${BTC_TX_MESSAGES.networkNotice(network)}\n`);
   return {
     network,
@@ -147,7 +152,8 @@ async function signPayment(
  * Sends bitcoin from a YubiKey's address, with the terminal already in raw mode. The flow:
  *
  * 1. Load the configuration, name the network on stderr, and check the recipient belongs to it, before any request.
- * 2. Discover the YubiKeys under the Bitcoin card policy and pick one.
+ * 2. Discover the YubiKeys under the Bitcoin card policy and pick one; refuse it if another card holds the key of an
+ *    encrypted configuration.
  * 3. Fetch the address's outputs and the fee estimates, and plan the payment (confirmed outputs only, RBF).
  * 4. Show the payment and every fee warning, and ask; anything but `y` stops here, before the PIN.
  * 5. Open one session (Bitcoin signing allowlist), verify the user PIN once, and sign each input (one touch each).
@@ -167,9 +173,11 @@ export async function sendBitcoin(
   deps: BtcSendModuleDependencies,
 ): Promise<string> {
   const io = { terminal: phase.terminal, stderr: deps.stderr };
-  const { network, server, recipientScript } = await openPayment(request, deps);
+  const prompts = { io, guard: phase.signalHandlers.guardSession };
+  const { network, server, recipientScript } = await openPayment(request, prompts, deps);
 
   const key = await deps.yubiKey.select(await deps.yubiKey.discoverBitcoin('refuse', network), undefined, io);
+  await deps.config.requireCard(key.serial);
   const changeScript = outputScriptFor(key.address, network);
   const { plan, estimates } = await planPayment(request, key.address, { recipientScript, changeScript }, server);
 

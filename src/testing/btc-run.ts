@@ -1,16 +1,16 @@
 import { fakeBytes } from '#src/testing/faker.ts';
 import { fakePcsc } from '#src/testing/sign-run.ts';
 import { FakeHttp } from '#src/testing/fake-http.ts';
+import type { Run } from '#src/testing/testing.types.ts';
 import { FakeOutput } from '#src/testing/fake-output.ts';
-import { fakeConfig } from '#src/testing/fake-config.ts';
 import { FakeSignals } from '#src/testing/fake-signals.ts';
 import { timing } from '#src/testing/testing.constants.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import type { FakeReader } from '#src/testing/fake-reader.ts';
+import { runConfigModule } from '#src/testing/fake-config.ts';
 import type { BtcModule } from '#src/modules/btc/btc.types.ts';
 import { createBtcModule } from '#src/modules/btc/btc.module.ts';
-import { createConfigModule } from '#src/core/config/config.module.ts';
-import type { Run, RandomRunFakes } from '#src/testing/testing.types.ts';
+import type { RandomRunFakes } from '#src/testing/run-fakes.types.ts';
 import { createYubiKeyModule } from '#src/core/yubikey/yubikey.module.ts';
 
 /**
@@ -36,17 +36,15 @@ export async function runBtc(
   }
   const stdout = new FakeOutput();
   const { factory, contexts } = fakePcsc(...readerSets);
-  const btc = createBtcModule({
-    terminal,
-    stdout,
-    stderr: terminal.screen,
-    signals,
-    random,
-    config: createConfigModule(fakeConfig(fakes.config).sources),
-    http: (fakes.http ?? new FakeHttp([])).fetch,
-    yubiKey: createYubiKeyModule({ createPcscContext: factory, timing }),
-  });
+  const io = { terminal, stdout, stderr: terminal.screen, signals };
+  const yubiKey = createYubiKeyModule({ createPcscContext: factory, timing });
   const [command, ...args] = words;
-  const exitCode = await btc[command].run(args);
+  const exitCode = await createBtcModule({
+    ...io,
+    random,
+    config: runConfigModule(fakes, yubiKey.configKeyStore(io)),
+    http: (fakes.http ?? new FakeHttp([])).fetch,
+    yubiKey,
+  })[command].run(args);
   return { exitCode, stdout: stdout.text, stderr: terminal.screen.text, terminal, contexts, signals };
 }

@@ -37,7 +37,7 @@ export async function reportBalance(
   deps: BtcBalanceModuleDependencies,
 ): Promise<BalanceReport> {
   const io = { terminal: phase.terminal, stderr: deps.stderr };
-  const { network, esplora } = (await deps.config.load()).bitcoin;
+  const { network, esplora } = (await deps.config.load({ io, guard: phase.signalHandlers.guardSession })).bitcoin;
   io.stderr.write(`${BTC_TX_MESSAGES.networkNotice(network)}\n`);
 
   const keys = await deps.yubiKey.discoverBitcoin('refuse', network);

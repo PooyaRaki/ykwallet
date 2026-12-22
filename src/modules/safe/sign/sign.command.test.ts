@@ -5,18 +5,17 @@ import { expect, describe, test as it } from 'vitest';
 import { char, escaped } from '#src/testing/unicode.ts';
 import { FakeOutput } from '#src/testing/fake-output.ts';
 import { FakeReader } from '#src/testing/fake-reader.ts';
-import { fakeConfig } from '#src/testing/fake-config.ts';
 import { FakeSignals } from '#src/testing/fake-signals.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import { derivePinVerifier } from '#src/core/openpgp/kdf.ts';
 import { CARD_MESSAGES } from '#src/core/card/card.messages.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
 import { transactionJson } from '#src/testing/safe-tx-fixture.ts';
-import { createConfigModule } from '#src/core/config/config.module.ts';
 import { SIGN_MESSAGES } from '#src/modules/safe/sign/sign.messages.ts';
 import { runSignCommand } from '#src/modules/safe/sign/sign.command.ts';
 import { YUBIKEY_MESSAGES } from '#src/core/yubikey/yubikey.messages.ts';
 import { createYubiKeyModule } from '#src/core/yubikey/yubikey.module.ts';
+import { fakeConfig, fakeConfigModule } from '#src/testing/fake-config.ts';
 import type { Run, FakeCard, SafeTxFixture } from '#src/testing/testing.types.ts';
 import { errorLine, maskedPrompt, visiblePrompt } from '#src/testing/screen-text.ts';
 import { runSign, signerOf, areAllResetAndReleased } from '#src/testing/sign-run.ts';
@@ -261,7 +260,7 @@ describe('runSignCommand reset failures', () => {
       stderr: terminal.screen,
       signals: new FakeSignals(),
       yubiKey,
-      config: createConfigModule(fakeConfig().sources),
+      config: fakeConfigModule(fakeConfig()),
       http: new FakeHttp([]).fetch,
     };
     const exitCode = await runSignCommand([txJson], deps);

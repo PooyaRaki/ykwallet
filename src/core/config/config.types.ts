@@ -1,4 +1,5 @@
 import type { Locale } from '#src/shared/i18n/i18n.types.ts';
+import type { RandomBytes } from '#src/shared/secrets/secrets.types.ts';
 import type { BitcoinNetwork } from '#src/shared/bitcoin/bitcoin.types.ts';
 import type { ConnectivityMode } from '#src/shared/connectivity/connectivity.types.ts';
 
@@ -10,6 +11,8 @@ export interface ConfigFiles {
   readonly writeText: (path: string, text: string) => Promise<void>;
   /** Creates a folder and its missing parents; does nothing when it exists. */
   readonly makeDirectory: (path: string) => Promise<void>;
+  /** Moves a file over another in one step, replacing it. */
+  readonly rename: (from: string, to: string) => Promise<void>;
 }
 
 /** Where the configuration comes from: the process environment, the home directory and the files. */
@@ -36,10 +39,8 @@ export interface BitcoinConfig {
   readonly esplora: Readonly<Record<BitcoinNetwork, string>>;
 }
 
-/** The validated configuration file. It holds no secret: the API key only comes from the environment. */
-export interface ConfigFile {
-  /** The language of the tool's text; `undefined` follows the system. */
-  readonly language: Locale | undefined;
+/** The settings a person changes, as the encrypted file holds them next to the API key. */
+export interface ConfigSettings {
   /** Whether the Safe services may be contacted. */
   readonly mode: ConnectivityMode;
   /** Base URL of the Safe Transaction Service of each chain, keyed by the chain id in decimal, without a final `/`. */
@@ -50,30 +51,179 @@ export interface ConfigFile {
   readonly bitcoin: BitcoinConfig;
 }
 
-/** The configuration: the file, where it is, and the API key from the environment. */
-export interface AppConfig extends ConfigFile {
-  /** The configuration file, which may not exist yet. */
-  readonly path: string;
-  /** `YKWALLET_API_KEY`, sent as `Authorization: Bearer <key>` to the Safe services. */
+/** What an encrypted file holds once decrypted: the settings and, optionally, the API key. */
+export interface ProtectedSettings extends ConfigSettings {
+  /** The API key stored in the file; `YKWALLET_API_KEY` still wins over it. */
   readonly apiKey: string | undefined;
 }
 
-/** The configuration of `ykwallet`, for the commands that need one. */
-export interface ConfigModule {
-  /**
-   * Reads and validates the configuration. It is read only when a command asks, so a missing or broken file never
-   * stops a command that does not need it.
-   */
-  readonly load: () => Promise<AppConfig>;
-  /**
-   * Changes the configuration file: reads it (the defaults when there is none), applies `change`, validates the
-   * result and writes it, creating its folder when needed.
-   */
-  readonly update: (change: (file: ConfigFile) => ConfigFile) => Promise<AppConfig>;
+/** What private-use DO 0103 holds: the key that encrypts the file, and the digest of the file it last wrote. */
+export interface ConfigKeyRecord {
+  /** The 32-byte AES-256-GCM key; whoever holds the record zeroes it. */
+  readonly key: Buffer;
+  /** The SHA-256 of the encrypted file as written, so an edited or older copy is refused. */
+  readonly digest: Buffer;
 }
 
-/** The language setting, read on its own before any text is picked. */
+/** An encrypted file's envelope: the format version, the card that holds its key, and the ciphertext. */
+export interface ConfigEnvelope {
+  /** The envelope format. */
+  readonly version: 1;
+  /** Serial of the card whose DO 0103 holds the key, as 8 upper-case hex digits. */
+  readonly card: string;
+  /** The 12-byte AES-GCM IV, in base64; new on every save. */
+  readonly iv: string;
+  /** The 16-byte AES-GCM authentication tag, in base64. */
+  readonly tag: string;
+  /** The encrypted JSON of the protected settings, in base64. */
+  readonly data: string;
+}
+
+/** An encrypted configuration file: nothing but the envelope. */
+export interface EncryptedConfigFile {
+  /** The envelope. */
+  readonly encrypted: ConfigEnvelope;
+}
+
+/** The configuration: the settings, where the file is, and the API key. */
+export interface AppConfig extends ConfigSettings {
+  /** The configuration file, which may not exist yet. */
+  readonly path: string;
+  /**
+   * The API key sent as `Authorization: Bearer <key>` to the Safe services: `YKWALLET_API_KEY`, or else the one stored
+   * in an encrypted file.
+   */
+  readonly apiKey: string | undefined;
+}
+
+/** What the configuration file holds, read without the card. A plain one is refused: only `config encrypt` takes it. */
+export type ConfigContent =
+  | { readonly kind: 'none' }
+  | { readonly kind: 'plain'; readonly value: unknown }
+  | { readonly kind: 'encrypted'; readonly file: EncryptedConfigFile; readonly text: string };
+
+/** An encrypted file as read: its envelope and its exact text, whose digest the card holds. */
+export type EncryptedContent = Extract<ConfigContent, { readonly kind: 'encrypted' }>;
+
+/** The configuration as read from the disk and the environment, before any card is involved. */
+export interface ConfigDisk {
+  /** The validated environment. */
+  readonly environment: ConfigEnvironment;
+  /** The configuration file, which may not exist yet. */
+  readonly path: string;
+  /** What the file holds. */
+  readonly content: ConfigContent;
+}
+
+/** A configuration read from the disk whose file is encrypted. */
+export type EncryptedDisk = ConfigDisk & { readonly content: EncryptedContent };
+
+/** What is on the disk, read without the card: no file, one `ykwallet` refuses, or an encrypted one and its card. */
+export type ConfigState = { readonly kind: 'none' | 'refused' } | { readonly kind: 'encrypted'; readonly card: string };
+
+/** Private-use DO 0103 of one card, inside a session whose user PIN is already verified. */
+export interface ConfigKeySlot {
+  /** Serial of the card, as 8 upper-case hex digits. */
+  readonly serial: string;
+  /** Reads the data object as the card holds it: empty when never written. The caller zeroes the result. */
+  readonly read: () => Promise<Buffer>;
+  /** Replaces the data object (an empty buffer clears it). The record is not modified; the caller zeroes it. */
+  readonly write: (record: Buffer) => Promise<void>;
+  /** Asks whether to replace a data object that already holds something; `false` keeps it. */
+  readonly confirmReplace: () => Promise<boolean>;
+}
+
+/**
+ * The card side of the encrypted configuration, implemented above this layer (`core/yubikey`). `Context` is what a
+ * command already inside an interactive phase passes so no second raw terminal is opened.
+ */
+export interface ConfigKeyStore<Context> {
+  /**
+   * Runs `work` in one card session after asking for the user PIN once: on the card with `serial`, or on a card the
+   * person picks when `serial` is undefined.
+   */
+  readonly open: <T>(
+    serial: string | undefined,
+    context: Context | undefined,
+    work: (slot: ConfigKeySlot) => Promise<T>,
+  ) => Promise<T>;
+  /** Shows the settings of a plain file, as JSON text, and asks whether to encrypt them. */
+  readonly confirmSettings: (settings: string, context: Context | undefined) => Promise<boolean>;
+}
+
+/** What reading or writing the encrypted file needs besides the card. */
+export interface EncryptedConfigIo {
+  /** Reads and writes the file system. */
+  readonly files: ConfigFiles;
+  /** The configuration file. */
+  readonly path: string;
+  /** Source of the keys and IVs. */
+  readonly random: RandomBytes;
+}
+
+/** What a configuration operation needs: the sources, the card, randomness and the run's sealed copy. */
+export interface ConfigDependencies<Context> {
+  /** The environment, the home directory and the file system. */
+  readonly sources: ConfigSources;
+  /** The card side. */
+  readonly keyStore: ConfigKeyStore<Context>;
+  /** Source of keys, IVs and the sealing of the cache. */
+  readonly random: RandomBytes;
+  /** The decrypted configuration of this run, sealed. */
+  readonly cache: ProtectedSettingsCache;
+}
+
+/** Keeps the decrypted settings of one run sealed in memory. */
+export interface ProtectedSettingsCache {
+  /** Keeps a sealed copy of the JSON (not modified; the caller zeroes it). */
+  readonly store: (json: Buffer) => void;
+  /** The settings kept, or `undefined`. */
+  readonly read: () => ProtectedSettings | undefined;
+  /** Destroys the copy. */
+  readonly clear: () => void;
+}
+
+/** Gives the settings a command wants saved, from those saved now. */
+export type ConfigChange = (settings: ConfigSettings) => ConfigSettings;
+
+/** What `decrypt` did. */
+export interface DecryptResult {
+  /** Whether an API key was stored: a plain file cannot keep it, so it must go back into `YKWALLET_API_KEY`. */
+  readonly droppedApiKey: boolean;
+}
+
+/** The configuration of `ykwallet`, for the commands that need one. */
+export interface ConfigModule<Context> {
+  /**
+   * Reads and validates the configuration. It is read only when a command asks, so a missing or broken file never
+   * stops a command that does not need it. The file is unlocked once per run (card and PIN), then kept sealed in
+   * memory. Without a file the defaults hold, and no card is needed; a plain file is refused.
+   */
+  readonly load: (context?: Context) => Promise<AppConfig>;
+  /**
+   * Changes the configuration: applies `change`, validates the result and writes it encrypted under a new key. Without
+   * a file it starts from the defaults, on a card the person picks. A plain file is refused.
+   */
+  readonly update: (change: ConfigChange, context?: Context) => Promise<AppConfig>;
+  /** Tells what is on the disk, without the card. */
+  readonly state: () => Promise<ConfigState>;
+  /**
+   * Refuses to sign with a card other than the one that holds the key of an encrypted configuration (one card per
+   * configuration for now). Any card may sign when there is no configuration.
+   */
+  readonly requireCard: (serial: string) => Promise<void>;
+  /** Encrypts a plain file, once the person confirms its settings, on a card they pick; returns that card's serial. */
+  readonly encrypt: (context?: Context) => Promise<string>;
+  /** Writes an encrypted configuration back as plain JSON and clears the key on the card. */
+  readonly decrypt: (context?: Context) => Promise<DecryptResult>;
+  /** Stores the API key in the configuration, creating it when there is none. */
+  readonly setApiKey: (apiKey: string, context?: Context) => Promise<void>;
+  /** Destroys the sealed copy kept for the run. */
+  readonly destroy: () => void;
+}
+
+/** The language setting. It has its own plain file, since it is read before any text is picked and any PIN typed. */
 export interface LanguageModule {
-  /** Reads the language; `undefined` when the file is missing or broken, or sets no supported language. */
+  /** Reads `language.json`; `undefined` when it is missing or broken, or sets no supported language. */
   readonly load: () => Promise<Locale | undefined>;
 }

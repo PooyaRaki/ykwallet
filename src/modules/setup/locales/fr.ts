@@ -18,7 +18,7 @@ export const FR = {
     'sur la carte, et ne remplace les clés déjà présentes (dans l’emplacement de signature ou d’authentification, y\n' +
     'compris une clé SSH ou GPG) qu’une fois que vous avez tapé overwrite.\n' +
     '\n' +
-    'Mode hors ligne uniquement (voir ykwallet mode).\n' +
+    'La commande n’utilise jamais le réseau.\n' +
     '\n' +
     'Options :\n' +
     '  -h, --help   Afficher cette aide',
@@ -112,7 +112,11 @@ export const FR = {
   overwriteTitle: 'Setup va détruire les clés de cette carte',
   overwriteListHead: 'Actuellement sur la carte :',
   overwriteItem: {
-    ethereum: ['Clé Ethereum : un Safe qui a son adresse pour', 'propriétaire perd cette YubiKey comme signataire.'],
+    ethereum: [
+      'Clé Ethereum : les comptes qui en dépendent sont perdus',
+      'sur toutes les chaînes EVM si vous ne conservez pas sa',
+      'phrase de récupération.',
+    ],
     bitcoin: ['Clé Bitcoin : ses fonds sont perdus si vous ne', 'conservez pas sa phrase de récupération.'],
     otherAuthentication: ['Une autre clé dans l’emplacement d’authentification,', 'comme une clé SSH ou GPG.'],
   },
@@ -174,18 +178,18 @@ export const FR = {
   keyOriginOptions:
     '  1) Sur cet ordinateur : vous notez 24 mots et pouvez restaurer la clé si la YubiKey est perdue.\n' +
     '  2) Sur la YubiKey : la clé ne quitte jamais la carte. Elle ne peut pas être sauvegardée ; si la YubiKey est ' +
-    'perdue, ce propriétaire du Safe l’est aussi.\n' +
+    'perdue, ses clés le sont aussi.\n' +
     '  3) Restaurer à partir de votre phrase de récupération : remettre une clé créée avec l’option 1, à partir de ses 24 mots et de sa phrase de passe.\n',
   keyOriginPrompt: 'Choisissez 1, 2 ou 3 : ',
   noBackupQuestion: 'Générer la clé sur la YubiKey ? Elle ne peut pas être sauvegardée.',
   addressTitle: 'Votre adresse Ethereum',
   bitcoinAddressTitle: 'Votre adresse Bitcoin',
-  safeOwnerNote: {
-    seed: 'Ajoutez votre adresse Ethereum comme propriétaire du Safe.',
-    card: 'Ajoutez votre adresse Ethereum comme propriétaire du Safe.',
+  addressNote: {
+    seed: 'Votre clé Ethereum est multichaîne : votre adresse Ethereum est la même sur toutes les chaînes compatibles EVM.',
+    card: 'Votre clé Ethereum est multichaîne : votre adresse Ethereum est la même sur toutes les chaînes compatibles EVM.',
     restore:
-      'Vérifiez que votre adresse Ethereum est l’adresse de propriétaire que votre Safe possède déjà. Si ce n’est pas ' +
-      'le cas, un mot ou la phrase de passe diffère : n’utilisez pas cette carte.',
+      'Vérifiez que votre adresse Ethereum, la même sur toutes les chaînes compatibles EVM, est celle que vous aviez déjà. Si ' +
+      'ce n’est pas le cas, un mot ou la phrase de passe diffère : n’utilisez pas cette carte.',
   },
   policyReminder: (gap: string): string =>
     `Toujours désactivé ; ykwallet refuse donc de signer avec cette carte tant que ce n’est pas activé : ${gap}`,
@@ -193,10 +197,10 @@ export const FR = {
     `La clé est sur la carte, mais la configuration s’est arrêtée à l’étape « ${step} » ; ${advice}`,
   settingNotOn: (setting: string): string =>
     `La clé est sur la carte, mais « ${setting} » n’est pas actif après son écriture ; vérifiez la carte avec gpg ` +
-    '--card-status avant de l’utiliser avec ykwallet safe sign',
+    '--card-status avant de signer avec elle',
   failedStepAdvice: {
     fingerprint:
-      'gpg et ykman peuvent afficher l’emplacement comme vide ou avec l’ancienne empreinte, bien que ykwallet safe sign ' +
+      'gpg et ykman peuvent afficher l’emplacement comme vide ou avec l’ancienne empreinte, bien que ykwallet ' +
       'puisse utiliser la clé ; n’exécutez à nouveau setup que si vous acceptez une nouvelle clé et une nouvelle adresse',
     generationTime: 'c’est purement cosmétique',
     authFingerprint:
@@ -216,6 +220,7 @@ export const FR = {
     ethereumKey: ['supprime la clé Ethereum de l’emplacement de signature'],
     otherKeys: ['supprime toutes les autres clés OpenPGP (chiffrement et', 'authentification)'],
     allKeys: ['supprime toutes les clés OpenPGP (signature, chiffrement', 'et authentification)'],
+    configKey: ['supprime la clé de votre configuration chiffrée, qui', 'ne pourra alors plus être lue'],
     pins: ['réinitialise les deux codes PIN aux valeurs d’usine'],
   },
   wipeQuestion: 'Effacer la carte maintenant ?',
@@ -235,4 +240,7 @@ export const FR = {
     'La réinitialisation de la carte ne s’est pas terminée ; vérifiez la carte avec ykman openpgp info avant de ' +
     'l’utiliser',
   summary: 'Configurer une YubiKey pour la signature (écrit sur la carte)',
+  networkUnread:
+    'Setup n’ouvre pas la configuration : l’adresse Bitcoin affichée est donc celle du mainnet. Pour un autre réseau, ' +
+    'exécutez ensuite ykwallet btc address.',
 };

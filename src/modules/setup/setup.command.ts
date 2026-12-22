@@ -51,7 +51,7 @@ function showAddress(title: string, address: string, deps: CommandIo): void {
 }
 
 /**
- * Prints the Ethereum address, then the Bitcoin address, as {@link showAddress} does, then on stderr the Safe owner
+ * Prints the Ethereum address, then the Bitcoin address, as {@link showAddress} does, then on stderr the address
  * note (only when nothing went wrong) and the policy items the card still misses.
  *
  * @param {SetupResult} result - How the run ended.
@@ -64,7 +64,7 @@ function reportResult(result: SetupResult, deps: CommandIo): void {
   showAddress(SETUP_MESSAGES.bitcoinAddressTitle, result.bitcoinAddress, deps);
   const problem = problemAfterKey(result);
   if (problem === undefined) {
-    writeLine(deps.stderr, `${EMOJI.safe} ${SETUP_MESSAGES.safeOwnerNote[result.origin]}`, 'success');
+    writeLine(deps.stderr, `${EMOJI.safe} ${SETUP_MESSAGES.addressNote[result.origin]}`, 'success');
   }
   for (const gap of result.policyGaps) {
     writeLine(deps.stderr, `${EMOJI.alert} ${SETUP_MESSAGES.policyReminder(gap)}`, 'warning');
@@ -88,7 +88,7 @@ export function parseSetupArguments(args: readonly string[]): void {
 /**
  * The `ykwallet setup` command: refuses any argument and a redirected stderr, runs {@link setUpYubiKey} with the
  * terminal in raw mode, then prints the Ethereum and the Bitcoin address in boxes on stderr (and to stdout, one per
- * line, when it is redirected), the Safe owner note and any `ykwallet safe sign` policy item still off. If a write
+ * line, when it is redirected), the address note and any `ykwallet safe sign` policy item still off. If a write
  * after the key step failed, or a chosen setting reads back off, an `Error:` line names it instead of the note, and the
  * exit code is 1. Prompts, progress and errors go to stderr.
  *

@@ -1,14 +1,14 @@
 import { FakeHttp } from '#src/testing/fake-http.ts';
 import { isHex, type Hex, recoverAddress } from 'viem';
+import type { Run } from '#src/testing/testing.types.ts';
 import { FakeOutput } from '#src/testing/fake-output.ts';
-import { fakeConfig } from '#src/testing/fake-config.ts';
 import { FakeContext } from '#src/testing/fake-context.ts';
 import { FakeSignals } from '#src/testing/fake-signals.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import type { FakeReader } from '#src/testing/fake-reader.ts';
+import { runConfigModule } from '#src/testing/fake-config.ts';
 import type { PcscFactory } from '#src/core/pcsc/pcsc.types.ts';
-import type { Run, RunFakes } from '#src/testing/testing.types.ts';
-import { createConfigModule } from '#src/core/config/config.module.ts';
+import type { RunFakes } from '#src/testing/run-fakes.types.ts';
 import { createSignModule } from '#src/modules/safe/sign/sign.module.ts';
 import { createYubiKeyModule } from '#src/core/yubikey/yubikey.module.ts';
 import { timing, signatureLine } from '#src/testing/testing.constants.ts';
@@ -64,15 +64,10 @@ export async function runSign(
   }
   const stdout = new FakeOutput();
   const { factory, contexts } = fakePcsc(...readerSets);
-  const exitCode = await createSignModule({
-    terminal,
-    stdout,
-    stderr: terminal.screen,
-    signals,
-    yubiKey: createYubiKeyModule({ createPcscContext: factory, timing }),
-    config: createConfigModule(fakeConfig(fakes.config).sources),
-    http: http.fetch,
-  }).run(args);
+  const io = { terminal, stdout, stderr: terminal.screen, signals };
+  const yubiKey = createYubiKeyModule({ createPcscContext: factory, timing });
+  const config = runConfigModule(fakes, yubiKey.configKeyStore(io));
+  const exitCode = await createSignModule({ ...io, yubiKey, config, http: http.fetch }).run(args);
   return { exitCode, stdout: stdout.text, stderr: terminal.screen.text, terminal, contexts, signals };
 }
 

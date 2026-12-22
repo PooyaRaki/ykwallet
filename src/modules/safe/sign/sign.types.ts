@@ -1,9 +1,9 @@
 import type { Hex } from 'viem';
 import type { HttpFetch } from '#src/shared/http/http.types.ts';
 import type { ConfigModule } from '#src/core/config/config.types.ts';
-import type { CommandIo } from '#src/core/terminal/terminal.types.ts';
 import type { YubiKeyModule } from '#src/core/yubikey/yubikey.types.ts';
 import type { TransactionRequest } from '#src/modules/safe/api/api.types.ts';
+import type { CommandIo, PromptContext } from '#src/core/terminal/terminal.types.ts';
 import type { ArgumentsCheck, CommandHandler } from '#src/core/router/router.types.ts';
 
 /** Where the transaction to sign comes from. */
@@ -41,7 +41,7 @@ export interface SignModuleDependencies extends CommandIo {
   /** Finds, chooses and opens YubiKeys. */
   readonly yubiKey: YubiKeyModule;
   /** Where the Safe services are, and the API key. */
-  readonly config: ConfigModule;
+  readonly config: ConfigModule<PromptContext>;
   readonly http: HttpFetch;
 }
 

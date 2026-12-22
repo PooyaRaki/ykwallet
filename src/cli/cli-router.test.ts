@@ -3,9 +3,8 @@ import { runCli } from '#src/cli/cli-router.ts';
 import { expect, describe, test as it } from 'vitest';
 import { errorLine } from '#src/testing/screen-text.ts';
 import { FakeOutput } from '#src/testing/fake-output.ts';
-import { fakeConfig } from '#src/testing/fake-config.ts';
 import { ROUTER_MESSAGES } from '#src/core/router/router.messages.ts';
-import { createConfigModule } from '#src/core/config/config.module.ts';
+import { fakeConfig, fakeConfigModule } from '#src/testing/fake-config.ts';
 import type { Route, CommandRoute } from '#src/core/router/router.types.ts';
 import { fakeFlag, fakeWord, fakeGroupRoute, fakeCommandRoute } from '#src/testing/faker.ts';
 
@@ -128,7 +127,7 @@ function nameOf(recorded: RecordingRoute): string {
  */
 async function routeOver(routes: Tree, args: readonly string[]): Promise<{ code: number; stderr: string }> {
   const stderr = new FakeOutput();
-  const code = await runCli({ args, stderr, routes: routes.routes, config: createConfigModule(fakeConfig().sources) });
+  const code = await runCli({ args, stderr, routes: routes.routes, config: fakeConfigModule(fakeConfig()) });
   return { code, stderr: stderr.text };
 }
 

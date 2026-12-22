@@ -1,10 +1,24 @@
 import { faker } from '@faker-js/faker';
 import { asError } from '#src/testing/as-error.ts';
 import { expect, describe, test as it } from 'vitest';
+import { fakeAddress, fakeCardInfo } from '#src/testing/faker.ts';
+import type { SetupSlot } from '#src/modules/setup/setup.types.ts';
 import { SETUP_MESSAGES } from '#src/modules/setup/setup.messages.ts';
 import { failureOf, runPrompt, successOf } from '#src/testing/prompt-run.ts';
 import { InputCancelledError } from '#src/core/terminal/input-cancelled-error.ts';
 import { isWipeConfirmed, showWipeWarning, confirmOverwrite } from '#src/modules/setup/setup-confirm.ts';
+
+/**
+ * The card a wipe warning is about.
+ *
+ * @param {Partial<SetupSlot>} [slot] - The parts under test: the address in the signature slot (none by default), and
+ * whether the card holds the configuration's key (no by default).
+ *
+ * @returns {SetupSlot} The slot.
+ */
+function setupSlot(slot?: Partial<SetupSlot>): SetupSlot {
+  return { info: fakeCardInfo(), address: undefined, holdsConfigKey: false, ...slot };
+}
 
 describe('confirmOverwrite', () => {
   const keys = { hasEthereumKey: true, hasBitcoinKey: false, hasOtherAuthenticationKey: false };
@@ -52,7 +66,9 @@ describe('confirmOverwrite', () => {
 
 describe('showWipeWarning', () => {
   it.each(['lastTry', 'blocked'] as const)('lists what a %s wipe does, naming the Ethereum key apart', async (kind) => {
-    const { screen } = await runPrompt([], (io) => Promise.resolve(showWipeWarning(kind, true, io)));
+    const { screen } = await runPrompt([], (io) =>
+      Promise.resolve(showWipeWarning(kind, setupSlot({ address: fakeAddress() }), io)),
+    );
     const item = SETUP_MESSAGES.wipeWarningItem;
     expect(screen).toContain(SETUP_MESSAGES.wipeWarningTitle[kind]);
     const order = [
@@ -68,12 +84,24 @@ describe('showWipeWarning', () => {
   });
 
   it('says every key is deleted when the signature slot is empty', async () => {
-    const { screen } = await runPrompt([], (io) => Promise.resolve(showWipeWarning('lastTry', false, io)));
+    const { screen } = await runPrompt([], (io) => Promise.resolve(showWipeWarning('lastTry', setupSlot(), io)));
     const item = SETUP_MESSAGES.wipeWarningItem;
     expect(screen).toContain(`  • ${item.allKeys[0]}`);
     expect(screen).not.toContain(item.ethereumKey[0]);
     expect(screen).not.toContain(item.otherKeys[0]);
   });
+});
+
+describe('showWipeWarning on the configuration card', () => {
+  it.each([true, false])(
+    'names the key of the encrypted configuration only when it is there: %s',
+    async (holdsConfigKey) => {
+      const { screen } = await runPrompt([], (io) =>
+        Promise.resolve(showWipeWarning('blocked', setupSlot({ holdsConfigKey }), io)),
+      );
+      expect(screen.includes(`  • ${SETUP_MESSAGES.wipeWarningItem.configKey[0]}`)).toBe(holdsConfigKey);
+    },
+  );
 });
 
 describe('isWipeConfirmed', () => {

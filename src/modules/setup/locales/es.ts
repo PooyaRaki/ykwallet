@@ -17,7 +17,7 @@ export const ES = {
     'de firma, y muestra ambas direcciones. Escribe en la tarjeta, y reemplaza las claves que ya haya (en la ranura de\n' +
     'firma o en la de autenticación, incluida una clave SSH o GPG) solo después de que escriba overwrite.\n' +
     '\n' +
-    'Solo en modo sin conexión (consulte ykwallet mode).\n' +
+    'Nunca usa la red.\n' +
     '\n' +
     'Opciones:\n' +
     '  -h, --help   Mostrar esta ayuda',
@@ -106,8 +106,9 @@ export const ES = {
   overwriteListHead: 'Ahora en la tarjeta:',
   overwriteItem: {
     ethereum: [
-      'Clave de Ethereum: un Safe que tenga su dirección como',
-      'propietaria pierde esta YubiKey como firmante.',
+      'Clave de Ethereum: las cuentas que dependen de ella',
+      'se pierden en todas las cadenas EVM si no conserva su',
+      'frase semilla.',
     ],
     bitcoin: ['Clave de Bitcoin: sus fondos se pierden si no conserva', 'su frase semilla.'],
     otherAuthentication: ['Otra clave en la ranura de autenticación,', 'como una clave SSH o GPG.'],
@@ -169,18 +170,18 @@ export const ES = {
   keyOriginOptions:
     '  1) En este equipo: usted anota 24 palabras y puede restaurar la clave si pierde la YubiKey.\n' +
     '  2) En la YubiKey: la clave nunca sale de la tarjeta. No se puede hacer una copia de seguridad; si pierde la ' +
-    'YubiKey, este propietario del Safe se pierde.\n' +
+    'YubiKey, sus claves se pierden.\n' +
     '  3) Restaurar a partir de su frase semilla: recuperar una clave creada con la opción 1, a partir de sus 24 palabras y su frase de contraseña.\n',
   keyOriginPrompt: 'Elija 1, 2 o 3: ',
   noBackupQuestion: '¿Generar la clave en la YubiKey? No se puede hacer una copia de seguridad de ella.',
   addressTitle: 'Su dirección de Ethereum',
   bitcoinAddressTitle: 'Su dirección de Bitcoin',
-  safeOwnerNote: {
-    seed: 'Añada su dirección de Ethereum como propietaria del Safe.',
-    card: 'Añada su dirección de Ethereum como propietaria del Safe.',
+  addressNote: {
+    seed: 'Su clave de Ethereum es multicadena: su dirección de Ethereum es la misma en todas las cadenas compatibles con EVM.',
+    card: 'Su clave de Ethereum es multicadena: su dirección de Ethereum es la misma en todas las cadenas compatibles con EVM.',
     restore:
-      'Compruebe que su dirección de Ethereum es la dirección de propietario que su Safe ya tiene. Si no lo es, alguna ' +
-      'palabra o la frase de contraseña es distinta: no use esta tarjeta.',
+      'Compruebe que su dirección de Ethereum, la misma en todas las cadenas compatibles con EVM, es la que ya tenía. Si no ' +
+      'lo es, alguna palabra o la frase de contraseña es distinta: no use esta tarjeta.',
   },
   policyReminder: (gap: string): string =>
     `Sigue desactivado, así que ykwallet se niega a firmar con esta tarjeta hasta que se active: ${gap}`,
@@ -188,10 +189,10 @@ export const ES = {
     `La clave está en la tarjeta, pero la configuración se ha detenido en el paso «${step}»; ${advice}`,
   settingNotOn: (setting: string): string =>
     `La clave está en la tarjeta, pero «${setting}» no aparece activado después de escribirlo; compruebe la tarjeta con ` +
-    'gpg --card-status antes de usarla con ykwallet safe sign',
+    'gpg --card-status antes de firmar con ella',
   failedStepAdvice: {
     fingerprint:
-      'es posible que gpg y ykman muestren la ranura vacía o con la huella digital anterior, aunque ykwallet safe sign ' +
+      'es posible que gpg y ykman muestren la ranura vacía o con la huella digital anterior, aunque ykwallet ' +
       'puede usar la clave; vuelva a ejecutar setup solo si acepta una clave y una dirección nuevas',
     generationTime: 'esto es puramente estético',
     authFingerprint:
@@ -211,6 +212,7 @@ export const ES = {
     ethereumKey: ['elimina la clave de Ethereum de la ranura de firma'],
     otherKeys: ['elimina todas las demás claves OpenPGP (cifrado y', 'autenticación)'],
     allKeys: ['elimina todas las claves OpenPGP (firma, cifrado y', 'autenticación)'],
+    configKey: ['elimina la clave de su configuración cifrada, que', 'después ya no se podrá leer'],
     pins: ['restablece ambos PIN a los valores de fábrica'],
   },
   wipeQuestion: '¿Borrar la tarjeta ahora?',
@@ -229,4 +231,7 @@ export const ES = {
   resetUnfinished:
     'El restablecimiento de la tarjeta no ha terminado; compruebe la tarjeta con ykman openpgp info antes de usarla',
   summary: 'Configurar una YubiKey para firmar (escribe en la tarjeta)',
+  networkUnread:
+    'Setup no abre la configuración, por lo que se muestra la dirección de Bitcoin de mainnet. Para otra red, ejecute ' +
+    'después ykwallet btc address.',
 };

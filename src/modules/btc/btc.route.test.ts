@@ -2,16 +2,15 @@ import { faker } from '@faker-js/faker';
 import { FakeHttp } from '#src/testing/fake-http.ts';
 import { expect, describe, test as it } from 'vitest';
 import { FakeOutput } from '#src/testing/fake-output.ts';
-import { fakeConfig } from '#src/testing/fake-config.ts';
 import { FakeSignals } from '#src/testing/fake-signals.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import type { BtcModule } from '#src/modules/btc/btc.types.ts';
 import { createBtcRoute } from '#src/modules/btc/btc.route.ts';
 import { BTC_MESSAGES } from '#src/modules/btc/btc.messages.ts';
 import { createBtcModule } from '#src/modules/btc/btc.module.ts';
-import { createConfigModule } from '#src/core/config/config.module.ts';
 import { createYubiKeyModule } from '#src/core/yubikey/yubikey.module.ts';
 import { BTC_SEND_MESSAGES } from '#src/modules/btc/send/send.messages.ts';
+import { fakeConfig, fakeConfigModule } from '#src/testing/fake-config.ts';
 import { DEFAULT_READER_TIMING } from '#src/core/yubikey/yubikey.constants.ts';
 import { BTC_ADDRESS_MESSAGES } from '#src/modules/btc/address/address.messages.ts';
 import { BTC_BALANCE_MESSAGES } from '#src/modules/btc/balance/balance.messages.ts';
@@ -34,7 +33,7 @@ function idleBtcModule(): BtcModule {
     stderr: new FakeOutput(),
     signals: new FakeSignals(),
     yubiKey,
-    config: createConfigModule(fakeConfig().sources),
+    config: fakeConfigModule(fakeConfig()),
     http: new FakeHttp([]).fetch,
     random: (): never => {
       throw new Error('no randomness in this test');

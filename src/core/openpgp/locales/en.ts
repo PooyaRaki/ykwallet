@@ -26,6 +26,7 @@ export const EN = {
     selectOpenPgp: 'Select OpenPGP',
     readPublicKey: 'Read public key',
     pin: 'PIN',
+    configKey: 'Configuration key',
     sign: 'Sign',
     wrongPin: 'Wrong PIN',
     pwStatus: 'PW status',

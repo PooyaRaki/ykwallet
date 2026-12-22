@@ -1,4 +1,4 @@
-import type { ConfigFile } from '#src/core/config/config.types.ts';
+import type { ConfigSettings } from '#src/core/config/config.types.ts';
 import type { BitcoinNetwork } from '#src/shared/bitcoin/bitcoin.types.ts';
 import { BITCOIN_NETWORK } from '#src/shared/bitcoin/bitcoin.constants.ts';
 
@@ -11,8 +11,14 @@ export const CONFIG_HOME_VARIABLE = 'XDG_CONFIG_HOME';
 /** The default configuration folder, inside the home directory. */
 export const DEFAULT_CONFIG_HOME = '.config';
 
-/** The configuration file, inside the configuration folder. */
-export const CONFIG_FILE: readonly string[] = ['ykwallet', 'config.json'];
+/** The tool's folder, inside the configuration folder. */
+export const CONFIG_FOLDER = 'ykwallet';
+
+/** The encrypted configuration, inside the tool's folder. */
+export const CONFIG_FILE = 'config.json';
+
+/** The language setting, inside the tool's folder; it stays plain, as it is read before any PIN is typed. */
+export const LANGUAGE_FILE = 'language.json';
 
 /** An API key: visible ASCII characters, no spaces, so it fits in an HTTP header as it is. */
 export const API_KEY_PATTERN = /^[\x21-\x7e]+$/u;
@@ -29,9 +35,8 @@ export const DEFAULT_ESPLORA: Readonly<Record<BitcoinNetwork, string>> = {
   signet: 'https://mempool.space/signet/api',
 };
 
-/** The configuration when there is no file: the system's language, offline, no Safe service, Bitcoin mainnet on the default Esplora. */
-export const DEFAULT_CONFIG_FILE: ConfigFile = {
-  language: undefined,
+/** The configuration when there is no file: offline, no Safe service, Bitcoin mainnet on the default Esplora. */
+export const DEFAULT_SETTINGS: ConfigSettings = {
   mode: MODE.OFFLINE,
   txServices: {},
   queueService: undefined,
@@ -49,3 +54,30 @@ export const URL_SCHEME = { HTTPS: 'https:', HTTP: 'http:' } as const;
 
 /** Slashes at the end of a base URL, dropped so paths can be appended. */
 export const TRAILING_SLASHES = /\/+$/u;
+
+/** Bytes of the AES-256-GCM key that encrypts the configuration file. */
+export const CONFIG_KEY_BYTES = 32;
+
+/** Bytes of the SHA-256 digest of the encrypted configuration file. */
+export const CONFIG_DIGEST_BYTES = 32;
+
+/** Bytes of the record the card holds: the key, then the digest of the file it last encrypted. */
+export const CONFIG_KEY_RECORD_LENGTH: number = CONFIG_KEY_BYTES + CONFIG_DIGEST_BYTES;
+
+/** The encrypted file format this tool writes and reads. */
+export const CONFIG_ENVELOPE_VERSION = 1;
+
+/** The file cipher, as `node:crypto` names it. */
+export const CONFIG_CIPHER = 'aes-256-gcm';
+
+/** Bytes of the AES-GCM IV; a new one on every save. */
+export const CONFIG_IV_BYTES = 12;
+
+/** Bytes of the AES-GCM authentication tag. */
+export const CONFIG_TAG_BYTES = 16;
+
+/** A card serial as the envelope records it: 8 upper-case hex digits. */
+export const CARD_SERIAL_PATTERN = /^[0-9A-F]{8}$/u;
+
+/** Added to the configuration file's path for the file a save writes before it replaces the old one. */
+export const CONFIG_TEMP_SUFFIX = '.tmp';

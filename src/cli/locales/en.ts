@@ -8,7 +8,4 @@ export const EN = {
   /** A command that runs only online was run offline; the command's path follows. */
   onlineOnly: (path: readonly string[]): string =>
     `${['ykwallet', ...path].join(' ')} works only in online mode, and ykwallet is offline. Switch to online mode with: ykwallet mode online`,
-  /** A command that runs only offline was run online; the command's path follows. */
-  offlineOnly: (path: readonly string[]): string =>
-    `${['ykwallet', ...path].join(' ')} works only in offline mode, and ykwallet is online. Switch to offline mode with: ykwallet mode offline`,
 };

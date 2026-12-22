@@ -18,7 +18,7 @@ export const DE = {
     'vorhandene Schlüssel (im Signatur- oder Authentifizierungs-Slot, auch einen SSH- oder GPG-Schlüssel) erst,\n' +
     'nachdem Sie overwrite eingegeben haben.\n' +
     '\n' +
-    'Nur im Offline-Modus (siehe ykwallet mode).\n' +
+    'Der Befehl verwendet nie das Netzwerk.\n' +
     '\n' +
     'Optionen:\n' +
     '  -h, --help   Diese Hilfe anzeigen',
@@ -104,8 +104,9 @@ export const DE = {
   overwriteListHead: 'Jetzt auf der Karte:',
   overwriteItem: {
     ethereum: [
-      'Ethereum-Schlüssel: Ein Safe, der seine Adresse als',
-      'Eigentümer führt, verliert diesen YubiKey als Signer.',
+      'Ethereum-Schlüssel: Davon abhängige Konten sind auf',
+      'jeder EVM-Chain verloren, wenn Sie seine Seed-Phrase',
+      'nicht aufbewahrt haben.',
     ],
     bitcoin: ['Bitcoin-Schlüssel: Sein Guthaben ist verloren, wenn Sie', 'seine Seed-Phrase nicht aufbewahrt haben.'],
     otherAuthentication: ['Ein anderer Schlüssel im Authentifizierungs-Slot,', 'etwa ein SSH- oder GPG-Schlüssel.'],
@@ -164,18 +165,18 @@ export const DE = {
   keyOriginOptions:
     '  1) Auf diesem Computer: Sie schreiben 24 Wörter auf und können den Schlüssel wiederherstellen, wenn der YubiKey verloren geht.\n' +
     '  2) Auf dem YubiKey: Der Schlüssel verlässt die Karte nie. Ein Backup ist nicht möglich; geht der YubiKey ' +
-    'verloren, ist dieser Safe-Eigentümer weg.\n' +
+    'verloren, sind seine Schlüssel weg.\n' +
     '  3) Aus Ihrer Seed-Phrase wiederherstellen: einen mit Option 1 erzeugten Schlüssel aus seinen 24 Wörtern und der Passphrase zurückholen.\n',
   keyOriginPrompt: '1, 2 oder 3 wählen: ',
   noBackupQuestion: 'Den Schlüssel auf dem YubiKey erzeugen? Ein Backup ist nicht möglich.',
   addressTitle: 'Ihre Ethereum-Adresse',
   bitcoinAddressTitle: 'Ihre Bitcoin-Adresse',
-  safeOwnerNote: {
-    seed: 'Fügen Sie Ihre Ethereum-Adresse als Safe-Eigentümer hinzu.',
-    card: 'Fügen Sie Ihre Ethereum-Adresse als Safe-Eigentümer hinzu.',
+  addressNote: {
+    seed: 'Ihr Ethereum-Schlüssel ist multichain-fähig: Ihre Ethereum-Adresse ist auf jeder EVM-kompatiblen Chain dieselbe.',
+    card: 'Ihr Ethereum-Schlüssel ist multichain-fähig: Ihre Ethereum-Adresse ist auf jeder EVM-kompatiblen Chain dieselbe.',
     restore:
-      'Prüfen Sie, ob Ihre Ethereum-Adresse die Eigentümer-Adresse ist, die Ihr Safe bereits hat. Wenn nicht, weicht ' +
-      'ein Wort oder die Passphrase ab: Verwenden Sie diese Karte nicht.',
+      'Prüfen Sie, ob Ihre Ethereum-Adresse, die auf jeder EVM-kompatiblen Chain dieselbe ist, Ihre bisherige ist. Wenn ' +
+      'nicht, weicht ein Wort oder die Passphrase ab: Verwenden Sie diese Karte nicht.',
   },
   policyReminder: (gap: string): string =>
     `Noch ausgeschaltet; ykwallet signiert mit dieser Karte erst, wenn dies eingeschaltet ist: ${gap}`,
@@ -183,10 +184,10 @@ export const DE = {
     `Der Schlüssel ist auf der Karte, aber die Einrichtung ist bei „${step}“ stehen geblieben; ${advice}`,
   settingNotOn: (setting: string): string =>
     `Der Schlüssel ist auf der Karte, aber „${setting}“ ist nach dem Schreiben nicht aktiv; prüfen Sie die Karte mit gpg ` +
-    '--card-status, bevor Sie sie mit ykwallet safe sign verwenden',
+    '--card-status, bevor Sie damit signieren',
   failedStepAdvice: {
     fingerprint:
-      'gpg und ykman zeigen den Slot vielleicht als leer oder mit dem alten Fingerabdruck an, obwohl ykwallet safe sign ' +
+      'gpg und ykman zeigen den Slot vielleicht als leer oder mit dem alten Fingerabdruck an, obwohl ykwallet ' +
       'den Schlüssel verwenden kann; führen Sie setup nur dann erneut aus, wenn Sie einen neuen Schlüssel und eine neue ' +
       'Adresse akzeptieren',
     generationTime: 'das ist nur kosmetisch',
@@ -209,6 +210,7 @@ export const DE = {
     otherKeys: ['löscht alle anderen OpenPGP-Schlüssel (Verschlüsselung und', 'Authentifizierung)'],
     allKeys: ['löscht alle OpenPGP-Schlüssel (Signatur, Verschlüsselung und', 'Authentifizierung)'],
     pins: ['setzt beide PINs auf die Werksvorgaben zurück'],
+    configKey: ['löscht den Schlüssel Ihrer verschlüsselten Konfiguration, die', 'danach nicht mehr lesbar ist'],
   },
   wipeQuestion: 'Die Karte jetzt löschen?',
   wrongAdminPin: 'Falsche Admin-PIN',
@@ -226,4 +228,7 @@ export const DE = {
     'Das Zurücksetzen der Karte wurde nicht abgeschlossen; prüfen Sie die Karte mit ykman openpgp info, bevor Sie sie ' +
     'verwenden',
   summary: 'Einen YubiKey zum Signieren einrichten (schreibt auf die Karte)',
+  networkUnread:
+    'Die Einrichtung öffnet die Konfiguration nicht, daher wird die Bitcoin-Adresse für das Mainnet angezeigt. Führen Sie für ein ' +
+    'anderes Netzwerk danach ykwallet btc address aus.',
 };
