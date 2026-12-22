@@ -124,6 +124,9 @@ export interface SessionAccess {
 /** Work to run with the card in an open session. */
 export type SessionWork<T> = (transmit: Transmit) => Promise<T>;
 
+/** Work to run in a session whose card was checked to be the selected one, whatever its slots hold. */
+export type VerifiedCardWork<T> = (transmit: Transmit, info: CardInfo) => Promise<T>;
+
 /** Work to run in a session whose card was checked to be the selected key. */
 export type VerifiedSessionWork<T> = (transmit: Transmit, identity: KeyIdentity) => Promise<T>;
 
@@ -157,7 +160,7 @@ export interface PinSigningRequest {
 /** What the configuration key store needs: the YubiKey module and the command's streams and signals. */
 export interface ConfigKeyStoreDependencies {
   /** Finds, chooses and opens the card. */
-  readonly yubiKey: Pick<YubiKeyModule, 'discoverSetupCandidates' | 'select' | 'withSession'>;
+  readonly yubiKey: Pick<YubiKeyModule, 'discoverSetupCandidates' | 'select' | 'withVerifiedCard'>;
   /** The terminal, stderr and signals, for a run that has no interactive phase open yet. */
   readonly io: Pick<CommandIo, 'terminal' | 'stderr' | 'signals'>;
 }
@@ -181,6 +184,12 @@ export interface YubiKeyModule {
   ) => Promise<K>;
   /** Runs `work` in one exclusive session to the key, closed with a card reset. */
   readonly withSession: <T>(key: ChoosableYubiKey, access: SessionAccess, work: SessionWork<T>) => Promise<T>;
+  /** As `withSession`, after checking the card is still the selected one; its signature slot may be empty. */
+  readonly withVerifiedCard: <T>(
+    key: SelectableYubiKey,
+    access: SessionAccess,
+    work: VerifiedCardWork<T>,
+  ) => Promise<T>;
   /** As `withSession`, after checking the card is still the selected key. */
   readonly withVerifiedSession: <T>(
     key: AvailableYubiKey,

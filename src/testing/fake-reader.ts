@@ -1,6 +1,10 @@
 import { EventEmitter } from 'node:events';
 import type { PcscReader } from '#src/core/pcsc/pcsc.types.ts';
 import type { FakeReaderOptions } from '#src/testing/testing.types.ts';
+import { FAKE_CARD_RESPONSE } from '#src/testing/testing.constants.ts';
+
+/** Instruction byte of SELECT. */
+const SELECT_INS = 0xa4;
 
 /** A fake PC/SC reader. */
 export class FakeReader extends EventEmitter implements PcscReader {
@@ -12,6 +16,8 @@ export class FakeReader extends EventEmitter implements PcscReader {
   /** True while connected. */
   connected = false;
   private readonly options: FakeReaderOptions;
+  /** SELECTs sent on this connection; a card reset drops the selection, so connecting starts again at 0. */
+  private selectCount = 0;
 
   /**
    * Creates a reader with no card status yet.
@@ -37,6 +43,7 @@ export class FakeReader extends EventEmitter implements PcscReader {
       throw this.options.connectError;
     }
     this.connected = true;
+    this.selectCount = 0;
   }
 
   /**
@@ -54,7 +61,8 @@ export class FakeReader extends EventEmitter implements PcscReader {
   }
 
   /**
-   * Forwards an APDU to the fake card; fails when no card is set or the reader is not connected.
+   * Forwards an APDU to the fake card; fails when no card is set or the reader is not connected. Until the connection
+   * sends SELECT, every other command is refused with 6D00, as none is known without an application.
    *
    * @param {Buffer} apdu - The command APDU.
    *
@@ -66,7 +74,10 @@ export class FakeReader extends EventEmitter implements PcscReader {
     if (card === undefined || !this.connected) {
       throw new Error('Card Reader not connected');
     }
-    return await card.transmit(Buffer.from(apdu));
+    if (apdu[1] === SELECT_INS) {
+      this.selectCount += 1;
+    }
+    return this.selectCount > 0 ? await card.transmit(Buffer.from(apdu)) : FAKE_CARD_RESPONSE.UNKNOWN_COMMAND;
   }
 
   /**

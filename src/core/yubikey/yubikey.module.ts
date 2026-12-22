@@ -10,6 +10,7 @@ import { discoverYubiKeys, discoverBitcoinKeys, discoverSetupCandidates } from '
 import {
   withKeySession,
   withVerifiedKeySession,
+  withVerifiedCardSession,
   withVerifiedBitcoinKeySession,
 } from '#src/core/yubikey/yubikey-session.ts';
 import type {
@@ -19,12 +20,13 @@ import type {
   BitcoinYubiKey,
   AvailableYubiKey,
   ChoosableYubiKey,
+  VerifiedCardWork,
   DiscoveredYubiKey,
   SelectableYubiKey,
   VerifiedSessionWork,
   YubiKeyModuleDependencies,
-  VerifiedBitcoinSessionWork,
   ConfigKeyStoreDependencies,
+  VerifiedBitcoinSessionWork,
 } from '#src/core/yubikey/yubikey.types.ts';
 
 /**
@@ -56,6 +58,8 @@ export function createYubiKeyModule(deps: YubiKeyModuleDependencies): YubiKeyMod
     select: selectYubiKey,
     withSession: <T>(key: ChoosableYubiKey, access: SessionAccess, work: SessionWork<T>): Promise<T> =>
       withKeySession(deps, key, access, work),
+    withVerifiedCard: <T>(key: SelectableYubiKey, access: SessionAccess, work: VerifiedCardWork<T>): Promise<T> =>
+      withVerifiedCardSession(deps, key, access, work),
     withVerifiedSession: <T>(key: AvailableYubiKey, access: SessionAccess, work: VerifiedSessionWork<T>): Promise<T> =>
       withVerifiedKeySession(deps, key, access, work),
     withVerifiedBitcoinSession: <T>(

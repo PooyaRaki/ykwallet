@@ -18,6 +18,9 @@ import type { PromptIo, PromptContext } from '#src/core/terminal/terminal.types.
 /** VERIFY PW1 in mode 82, as the fake card records the header. */
 const VERIFY_82 = '00200082';
 
+/** SELECT, as the fake card records the header. */
+const SELECT = '00A40400';
+
 /**
  * A context for a command already in an interactive phase, with a guard that does nothing.
  *
@@ -82,6 +85,13 @@ describe('the config key store, opening a card', () => {
     expect(card.configKeyDo()).toStrictEqual(record);
   });
 
+  it('selects the OpenPGP application before anything else in the session', async () => {
+    const card = fakeCard();
+    const { settled } = await openWith([card], card.serial, [`${fakePin()}\r`], (slot) => slot.read());
+    settledValue(settled);
+    expect(card.headers.filter((header) => header === SELECT)).toHaveLength(2);
+  });
+
   it('leaves no copy of the PIN in the buffers it allocated', async () => {
     const card = fakeCard({ kdfDo: Buffer.alloc(0) });
     const pin = fakePin();
@@ -111,6 +121,23 @@ describe('the config key store, without the card it needs', () => {
     const { settled } = await runPrompt([], (prompts) => store.open(serial, contextOf(prompts), (slot) => slot.read()));
     expect(() => settledValue(settled)).toThrow(YUBIKEY_MESSAGES.configCardMissing(serial));
     expect(() => settledValue(settled)).toThrow(reason);
+  });
+});
+
+describe('the config key store, before it asks for the PIN', () => {
+  it.each([
+    ['another serial', (): FakeCard => fakeCard()],
+    ['the same serial and another key', (card: FakeCard): FakeCard => fakeCard({ serial: card.serial })],
+  ])('refuses a card swapped in after discovery with %s', async (_name, swapIn) => {
+    const card = fakeCard();
+    const other = swapIn(card);
+    const io = { terminal: new FakeTerminal(false), stderr: new FakeTerminal().screen, signals: new FakeSignals() };
+    const store = createConfigKeyStore({ yubiKey: fakeYubiKeys([card], [], [other]), io });
+    const { settled } = await runPrompt([`${fakePin()}\r`], (prompts) =>
+      store.open(card.serial, contextOf(prompts), (slot) => slot.read()),
+    );
+    expect(() => settledValue(settled)).toThrow('is not the one selected');
+    expect(other.verifiedPins).toStrictEqual([]);
   });
 });
 

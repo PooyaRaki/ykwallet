@@ -78,6 +78,7 @@ export const FAKE_CARD_RESPONSE = {
   SECURITY_NOT_SATISFIED: Buffer.from([0x69, 0x82]),
   PIN_BLOCKED: Buffer.from([0x69, 0x83]),
   WRONG_DATA: Buffer.from([0x6a, 0x80]),
+  UNKNOWN_COMMAND: Buffer.from([0x6d, 0x00]),
   MEMORY_FAILURE: Buffer.from([0x65, 0x81]),
   NOT_FOUND: Buffer.from([0x6a, 0x88]),
   CONDITIONS_NOT_SATISFIED: Buffer.from([0x69, 0x85]),

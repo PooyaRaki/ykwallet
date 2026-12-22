@@ -5,13 +5,15 @@ import { createTransmit } from '#src/core/yubikey/card-channel.ts';
 import { YUBIKEY_MESSAGES } from '#src/core/yubikey/yubikey.messages.ts';
 import type { PcscReader, PcscContext } from '#src/core/pcsc/pcsc.types.ts';
 import type { KeyIdentity, BitcoinKeyIdentity } from '#src/core/card/card.types.ts';
-import { readKeyIdentity, readBitcoinIdentity } from '#src/core/card/card-identity.ts';
+import { readKeyIdentity, readSlotIdentity, readBitcoinIdentity } from '#src/core/card/card-identity.ts';
 import type {
   SessionWork,
   SessionAccess,
   BitcoinYubiKey,
   AvailableYubiKey,
   ChoosableYubiKey,
+  VerifiedCardWork,
+  SelectableYubiKey,
   YubiKeyConnection,
   VerifiedSessionWork,
   YubiKeyModuleDependencies,
@@ -146,6 +148,33 @@ export async function withKeySession<T>(
   } finally {
     release();
   }
+}
+
+/**
+ * As {@link withKeySession}, once the card in the session is checked to be the selected one, by its serial and its
+ * signature slot, which may be empty: a card can be swapped in between discovery and the session.
+ *
+ * @param {YubiKeyModuleDependencies} deps - The PC/SC factory and reader timing.
+ * @param {SelectableYubiKey} key - The card chosen during discovery.
+ * @param {SessionAccess} access - The commands the session may send, and its signal guard.
+ * @param {VerifiedCardWork<T>} work - What to do with the verified card and what it reports.
+ *
+ * @returns {Promise<T>} Whatever `work` returns.
+ * @throws {Error} If the card's serial or address changed, or opening, `work` or closing fails.
+ */
+export async function withVerifiedCardSession<T>(
+  deps: YubiKeyModuleDependencies,
+  key: SelectableYubiKey,
+  access: SessionAccess,
+  work: VerifiedCardWork<T>,
+): Promise<T> {
+  return await withKeySession(deps, key, access, async (transmit: Transmit): Promise<T> => {
+    const { info, address } = await readSlotIdentity(transmit);
+    if (info.serial !== key.serial || address !== key.address) {
+      throw new Error(YUBIKEY_MESSAGES.keyChanged(key.readerName));
+    }
+    return await work(transmit, info);
+  });
 }
 
 /**

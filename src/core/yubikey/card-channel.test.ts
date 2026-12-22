@@ -2,6 +2,7 @@ import { fakeCard } from '#src/testing/fake-card.ts';
 import { hexBytes } from '#src/testing/hex-bytes.ts';
 import { FakeReader } from '#src/testing/fake-reader.ts';
 import { vi, expect, describe, test as it } from 'vitest';
+import { select } from '#src/testing/pcsc-test-helpers.ts';
 import { sendCommand } from '#src/core/apdu/apdu-transport.ts';
 import type { ApduCommand } from '#src/core/apdu/apdu.types.ts';
 import { READ_COMMANDS } from '#src/core/apdu/apdu.constants.ts';
@@ -58,8 +59,8 @@ describe('createTransmit allowlist', () => {
 
   it('passes an allowed APDU to the reader', async () => {
     const { transmit, headers } = await readOnlyChannel();
-    expect((await transmit(hexBytes('00 F1 00 00'))).subarray(-2)).toStrictEqual(hexBytes('90 00'));
-    expect(headers).toStrictEqual(['00F10000']);
+    expect(await select(transmit)).toBe('9000');
+    expect(headers).toStrictEqual(['00A40400']);
   });
 
   it('zeroes a sensitive APDU that the allowlist rejects', async () => {

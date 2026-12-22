@@ -88,7 +88,10 @@ describe('withKeySession', () => {
   });
 
   it('propagates errors from the card', async () => {
-    const { context, session } = startSession(readerA, (transmit) => transmit(hexBytes('00 C0 00 00')));
+    const { context, session } = startSession(readerA, async (transmit) => {
+      await select(transmit);
+      return await transmit(hexBytes('00 C0 00 00'));
+    });
     context.attach(new FakeReader(readerA, { card: fakeCard() }));
     await expect(session).rejects.toThrow('unexpected 00C00000');
   });

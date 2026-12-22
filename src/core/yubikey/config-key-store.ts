@@ -1,6 +1,6 @@
 import { writeLine } from '#src/core/terminal/painter.ts';
-import { readCardInfo } from '#src/core/card/card-info.ts';
 import { toPrintable } from '#src/shared/text/printable.ts';
+import type { CardInfo } from '#src/core/card/card.types.ts';
 import type { Transmit } from '#src/core/apdu/apdu.types.ts';
 import { createPinEntry } from '#src/core/yubikey/pin-signing.ts';
 import { isAnsweredYes } from '#src/core/terminal/yes-no-prompt.ts';
@@ -13,8 +13,8 @@ import type { PromptIo, PromptContext } from '#src/core/terminal/terminal.types.
 import type { ConfigKeySlot, ConfigKeyStore } from '#src/core/config/config.types.ts';
 import { readConfigKeyRecord, writeConfigKeyRecord } from '#src/core/openpgp/config-key-data.ts';
 import type {
-  SelectableYubiKey,
   DiscoveredYubiKey,
+  SelectableYubiKey,
   ConfigKeyStoreDependencies,
 } from '#src/core/yubikey/yubikey.types.ts';
 
@@ -113,12 +113,12 @@ async function findCard(
  * while tries are left.
  *
  * @param {Transmit} transmit - The open session.
+ * @param {CardInfo} info - What the card in the session reports: its PIN tries and KDF.
  * @param {PromptIo} io - The terminal for the PIN.
  *
  * @throws {Error} If the PIN is blocked or the entry is aborted.
  */
-async function unlock(transmit: Transmit, io: PromptIo): Promise<void> {
-  const info = await readCardInfo(transmit);
+async function unlock(transmit: Transmit, info: CardInfo, io: PromptIo): Promise<void> {
   await verifyTypedPin(transmit, createPinEntry(info, io), (pin) => verifyUserPin(transmit, pin, info.kdf));
 }
 
@@ -175,8 +175,8 @@ export function createConfigKeyStore(deps: ConfigKeyStoreDependencies): ConfigKe
       withPromptContext(io, context, async (prompts) => {
         const key = await findCard(yubiKey, serial, prompts.io);
         const access = { allowlist: CONFIG_KEY_COMMANDS, guard: prompts.guard };
-        return await yubiKey.withSession(key, access, async (transmit) => {
-          await unlock(transmit, prompts.io);
+        return await yubiKey.withVerifiedCard(key, access, async (transmit, info) => {
+          await unlock(transmit, info, prompts.io);
           return await work(slotOf(transmit, key.serial, prompts.io));
         });
       }),
