@@ -234,7 +234,5 @@ export const FR = {
     'La réinitialisation de la carte ne s’est pas terminée ; vérifiez la carte avec ykman openpgp info avant de ' +
     'l’utiliser',
   summary: 'Configurer une YubiKey pour la signature (écrit sur la carte)',
-  networkUnread:
-    'Setup n’ouvre pas la configuration : l’adresse Bitcoin affichée est donc celle du mainnet. Pour un autre réseau, ' +
-    'exécutez ensuite ykwallet btc address.',
+  mainnetAddress: 'Cette adresse Bitcoin est celle du mainnet. Pour un autre réseau, exécutez ykwallet btc address.',
 };

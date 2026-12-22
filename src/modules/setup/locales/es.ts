@@ -226,7 +226,5 @@ export const ES = {
   resetUnfinished:
     'El restablecimiento de la tarjeta no ha terminado; compruebe la tarjeta con ykman openpgp info antes de usarla',
   summary: 'Configurar una YubiKey para firmar (escribe en la tarjeta)',
-  networkUnread:
-    'Setup no abre la configuración, por lo que se muestra la dirección de Bitcoin de mainnet. Para otra red, ejecute ' +
-    'después ykwallet btc address.',
+  mainnetAddress: 'Esta dirección de Bitcoin es de mainnet. Para otra red, ejecute ykwallet btc address.',
 };

@@ -251,12 +251,21 @@ describe('runSetupCommand without being asked about settings', () => {
 });
 
 describe('runSetupCommand Bitcoin network', () => {
-  it('prints the mainnet address and says so when there is a configuration, without asking to unlock it', async () => {
+  it('prints the mainnet address and says so below it when there is a configuration, without asking to unlock it', async () => {
     const { card, reader } = cardInReader();
     const fakes = { config: { config: { bitcoin: { network: 'signet' } } } };
     const { exitCode, stdout, stderr } = await runSetup([], [[reader]], plainSetupAnswers(card.adminPin), fakes);
     expect(exitCode).toBe(0);
     expect(stdout).toBe(setupOutput(card));
-    expect(stderr).toContain(SETUP_MESSAGES.networkUnread);
+    const [beforeAddress, afterAddress] = stderr.split(SETUP_MESSAGES.bitcoinAddressTitle);
+    expect(beforeAddress).not.toContain(SETUP_MESSAGES.mainnetAddress);
+    expect(afterAddress).toContain(SETUP_MESSAGES.mainnetAddress);
+  });
+
+  it('says nothing about the network when there is no configuration', async () => {
+    const { card, reader } = cardInReader();
+    const { exitCode, stderr } = await runSetup([], [[reader]], plainSetupAnswers(card.adminPin));
+    expect(exitCode).toBe(0);
+    expect(stderr).not.toContain(SETUP_MESSAGES.mainnetAddress);
   });
 });

@@ -18,9 +18,8 @@ import type { DerivedKeys } from '#src/core/crypto/crypto.types.ts';
 import { p2wpkhAddress } from '#src/core/crypto/bitcoin-address.ts';
 import { resetOpenPgpCard } from '#src/modules/setup/card-reset.ts';
 import { SETUP_MESSAGES } from '#src/modules/setup/setup.messages.ts';
-import { writeLine, painterFor } from '#src/core/terminal/painter.ts';
+import { painterFor } from '#src/core/terminal/painter.ts';
 import { DEFAULT_SETTINGS } from '#src/core/config/config.constants.ts';
-import type { BitcoinNetwork } from '#src/shared/bitcoin/bitcoin.types.ts';
 import type { CardInfo, SlotIdentity } from '#src/core/card/card.types.ts';
 import type { SelectableYubiKey } from '#src/core/yubikey/yubikey.types.ts';
 import { readCheckedAdminPin } from '#src/modules/setup/admin-pin-entry.ts';
@@ -60,35 +59,6 @@ function assertCardCanBeSetUp(yubiKey: SelectableYubiKey, info: CardInfo): void 
   if (oldFirmware !== undefined) {
     throw new Error(oldFirmware);
   }
-}
-
-/**
- * The Bitcoin network of the address setup prints: always the default one. Setup never opens the configuration, since
- * it must also run when the card holding its key is lost or blocked; with a configuration, a notice says so.
- *
- * @param {SetupModuleDependencies} deps - The configuration and stderr.
- *
- * @returns {Promise<BitcoinNetwork>} The network.
- */
-async function readNetwork(deps: SetupModuleDependencies): Promise<BitcoinNetwork> {
-  if ((await deps.config.state()).kind !== 'none') {
-    writeLine(deps.stderr, `${EMOJI.settings} ${SETUP_MESSAGES.networkUnread}`, 'muted');
-  }
-  return DEFAULT_SETTINGS.bitcoin.network;
-}
-
-/**
- * Tells whether the selected card holds the key of the encrypted configuration, so a wipe warns that the configuration
- * goes with it. It reads only the file's readable marker: no card, no PIN.
- *
- * @param {SelectableYubiKey} yubiKey - The card selected for setup.
- * @param {SetupModuleDependencies} deps - The configuration.
- *
- * @returns {Promise<boolean>} `true` when the configuration is encrypted with this card's key.
- */
-async function isConfigCard(yubiKey: SelectableYubiKey, deps: SetupModuleDependencies): Promise<boolean> {
-  const state = await deps.config.state();
-  return state.kind === 'encrypted' && state.card === yubiKey.serial;
 }
 
 /**
@@ -275,8 +245,8 @@ async function writeAndCheck(
   const address = publicKeyToAddress(bufferToHex(publicKeys.signature));
   const expected = { ethereum: address, bitcoin: publicKeys.authentication };
   await checkSetup(transmit, expected, origin);
-  const bitcoinAddress = p2wpkhAddress(publicKeys.authentication, context.network);
-  return { address, bitcoinAddress, failedStep, origin };
+  const bitcoinAddress = p2wpkhAddress(publicKeys.authentication, DEFAULT_SETTINGS.bitcoin.network);
+  return { address, bitcoinAddress, hasConfig: context.hasConfig, failedStep, origin };
 }
 
 /**
@@ -338,7 +308,7 @@ async function createAndWriteKey(
  *
  * @param {Transmit} transmit - Sends one raw APDU to the card in the session.
  * @param {SlotIdentity} slot - The card and its signature slot.
- * @param {SetupSessionContext} context - The terminal and the Bitcoin network.
+ * @param {SetupSessionContext} context - The terminal.
  *
  * @throws {Error} If the read fails, or the user does not type `overwrite`.
  */
@@ -374,8 +344,9 @@ async function setUpInSession(transmit: Transmit, context: SetupSessionContext):
 /**
  * Sets up a YubiKey for signing, with the terminal already in raw mode. The flow:
  *
- * 0. Load a plain configuration, for the Bitcoin network (a broken file stops setup before any card is touched). An
- *    encrypted one stays locked, and the address is shown for mainnet.
+ * 0. Look at the configuration without opening it, since setup must also run when the card holding its key is lost or
+ *    blocked: whether there is one (the Bitcoin address is always the mainnet one, and a notice then says so), and which
+ *    card holds its key (a wipe of that card warns that the configuration goes with it).
  * 1. Discover the connected YubiKeys, read-only (an empty signature slot is a valid choice), and let the user pick one.
  * 2. Open one exclusive session to it (setup allowlist), check it is still the same card, and refuse firmware older
  *    than 5.7.0 or a blocked admin PIN.
@@ -404,17 +375,16 @@ async function setUpInSession(transmit: Transmit, context: SetupSessionContext):
  * the clock.
  *
  * @returns {Promise<SetupResult>} How the run ended once the keys are on the card and checked.
- * @throws {Error} If the configuration is invalid, no key is chosen, the card is refused, or any prompt or card command fails.
+ * @throws {Error} If no key is chosen, the card is refused, or any prompt or card command fails.
  */
 export async function setUpYubiKey(phase: InteractivePhase, deps: SetupModuleDependencies): Promise<SetupResult> {
   const { terminal, signalHandlers } = phase;
   const io = { terminal, stderr: deps.stderr };
 
-  const network = await readNetwork(deps);
+  const config = await deps.config.state();
   const keys = await deps.yubiKey.discoverSetupCandidates();
   const yubiKey = await deps.yubiKey.select(keys, undefined, io);
 
-  const holdsConfigKey = await isConfigCard(yubiKey, deps);
   const access = { allowlist: SETUP_COMMANDS, guard: signalHandlers.guardSession };
   const context = {
     random: deps.random,
@@ -422,8 +392,8 @@ export async function setUpYubiKey(phase: InteractivePhase, deps: SetupModuleDep
     io,
     yubiKey,
     deferWhile: signalHandlers.deferWhile,
-    network,
-    holdsConfigKey,
+    hasConfig: config.kind !== 'none',
+    holdsConfigKey: config.kind === 'encrypted' && config.card === yubiKey.serial,
   };
   return await deps.yubiKey.withSession(yubiKey, access, (transmit) => setUpInSession(transmit, context));
 }
