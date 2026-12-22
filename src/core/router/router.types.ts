@@ -42,8 +42,8 @@ export interface CommandRoute {
    */
   readonly mode?: Extract<ConnectivityMode, 'online'>;
   /**
-   * Validates the arguments after the path without running the command. The CLI never checks the help route: it
-   * refuses any word after a help flag itself, so that route's check is only a guard that refuses any word.
+   * Validates the arguments after the path without running the command. The CLI never checks the help route,
+   * whose check is only a guard that refuses any word.
    */
   readonly check: ArgumentsCheck;
   /**

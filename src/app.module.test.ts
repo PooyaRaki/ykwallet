@@ -220,7 +220,7 @@ describe('createAppModule update', () => {
   });
 });
 
-describe('createAppModule help after arguments', () => {
+describe('createAppModule help among arguments', () => {
   it.each([['-h'], ['--h'], ['--help']])('shows the help of safe sign for %s after a safeTxHash', async (flag) => {
     const runtime = fakeRuntime();
     expect(await createAppModule(runtime).run(['safe', 'sign', fakeHash(), flag])).toBe(0);
@@ -234,12 +234,11 @@ describe('createAppModule help after arguments', () => {
     expect(runtime.stdout.text).toBe(`${SIGN_MESSAGES.help}\n`);
   });
 
-  it('refuses an argument typed after --help, and prints no help', async () => {
+  it('shows the help when --help comes before the safeTxHash', async () => {
     const runtime = fakeRuntime();
-    const path = ['safe', 'sign'];
-    expect(await createAppModule(runtime).run([...path, '--help', fakeHash()])).toBe(1);
-    expect(runtime.stderr.text).toBe(errorLine(ROUTER_MESSAGES.helpAlone('--help', path)));
-    expect(runtime.stdout.text).toBe('');
+    expect(await createAppModule(runtime).run(['safe', 'sign', '--help', fakeHash()])).toBe(0);
+    expect(runtime.stdout.text).toBe(`${SIGN_MESSAGES.help}\n`);
+    expect(runtime.stderr.text).toBe('');
   });
 });
 
