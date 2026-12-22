@@ -86,7 +86,7 @@ The language is not a secret and is needed before any PIN is typed, so it has it
 { "language": "de" }
 ```
 
-It takes `en` or `de`. Without the file, `ykwallet` follows the language of your system. `YKWALLET_LANGUAGE` overrides
+It takes `en`, `de`, `es` or `fr`. Without the file, `ykwallet` follows the language of your system. `YKWALLET_LANGUAGE` overrides
 it for one command.
 
 ### The API key

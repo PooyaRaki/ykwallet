@@ -185,7 +185,7 @@ after the folder: `core/crypto/` keeps its types in `crypto.types.ts` and gets i
 | `<module>.constants.ts` | Constants and fixed tables.                                          |
 | `<module>.schemas.ts`   | Zod schemas for untrusted input.                                     |
 | `<module>.messages.ts`  | Picks the text a person reads, in the user's language (see below).   |
-| `locales/<language>.ts` | That text in one language: `locales/en.ts` and `locales/de.ts`.      |
+| `locales/<language>.ts` | That text in one language: `locales/en.ts`, `locales/de.ts`, ...     |
 
 A type, constant or function used by several folders lives in the lowest of them. [AGENTS.md](../AGENTS.md) has the
 full rules.
@@ -202,12 +202,12 @@ Text is picked while its file loads. So `main.ts` first reads the language from 
 `YKWALLET_LANGUAGE` unless that is already set, and only then imports the app. Nothing `main.ts` imports statically may
 reach a messages file; [`startup.test.ts`](../src/startup.test.ts) checks that.
 
-The tool has English, the reference, and German. To add another language, say French:
+The tool has English, the reference, German, Spanish and French. To add another language, say Italian:
 
-1. Add `'fr'` to `LOCALES` in [`i18n.constants.ts`](../src/shared/i18n/i18n.constants.ts), the one list of supported
+1. Add `'it'` to `LOCALES` in [`i18n.constants.ts`](../src/shared/i18n/i18n.constants.ts), the one list of supported
    locales.
-2. `tsc` now fails on every messages file without French text. For each, add `locales/fr.ts` with
-   `export const FR = { ... }` and pass it to `localize` next to the others. `localize` accepts it only when it covers
+2. `tsc` now fails on every messages file without Italian text. For each, add `locales/it.ts` with
+   `export const IT = { ... }` and pass it to `localize` next to the others. `localize` accepts it only when it covers
    every key of the English text, and [`translations.test.ts`](../src/translations.test.ts) checks that each module has
    one file per supported locale, that no key is missing in any of them, and that each text shows the same values.
 3. Keep the answers a person types (`sign`, `overwrite`, `done`, `yes`, `y`/`n`) as they are in English, and keep each
