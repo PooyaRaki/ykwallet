@@ -126,6 +126,11 @@ describe('verifyUserPin', () => {
     expect(live[0]?.every((byte) => byte === 0)).toBe(true);
   });
 
+  it('reports the tries left when the PIN is wrong', async () => {
+    const { transmit } = answering('63 C1');
+    await expect(verifyUserPin(transmit, pin, { kind: 'none' })).rejects.toThrow('1 tries left');
+  });
+
   it('checks the PIN length before transmitting', async () => {
     const { transmit, live } = answering('90 00');
     await expect(verifyUserPin(transmit, Buffer.from(fakePin().slice(0, 5)), s2k)).rejects.toThrow('Invalid PIN');

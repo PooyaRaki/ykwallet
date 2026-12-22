@@ -32,4 +32,17 @@ export const DE = {
     `Berühren Sie den YubiKey zum Signieren (${index} von ${total})`,
   keyChanged: (readerName: string): string =>
     `Der YubiKey im Leser „${readerName}“ ist nicht der ausgewählte (Seriennummer oder Adresse geändert); Abbruch`,
+  configCardMissing: (serial: string): string =>
+    `Die Konfiguration ist mit einem Schlüssel auf dem YubiKey mit der Seriennummer ${serial} verschlüsselt: Schließen ` +
+    'Sie diesen YubiKey an. Falls er verloren ist oder gelöscht wurde, ist die Konfiguration nicht mehr lesbar: Löschen ' +
+    'Sie ykwallet/config.json in Ihrem Konfigurationsordner (standardmäßig ~/.config), und stellen Sie die Dienste ' +
+    'erneut ein',
+  configCardUnreadable: (readers: string): string => `. Nicht lesbare Leser: ${readers}`,
+  configNeedsTerminal:
+    'Die Konfiguration benötigt die Benutzer-PIN des YubiKeys: Führen Sie den Befehl in einem Terminal aus, um sie ' +
+    'einzugeben',
+  configKeyReplace:
+    'Dieser YubiKey enthält bereits einen Konfigurationsschlüssel, vielleicht für eine andere Konfiguration. Ersetzen (jene Konfiguration ist dann nicht mehr lesbar)?',
+  plainConfigTitle: 'Einstellungen in der noch nicht verschlüsselten Konfigurationsdatei',
+  plainConfigConfirm: 'Sind das alles Ihre Einstellungen? Verschlüsseln?',
 };

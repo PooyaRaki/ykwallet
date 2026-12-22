@@ -46,7 +46,7 @@ async function signThenPush(
     [txJson, '--signer', card.address],
     [[new FakeReader(fakeReaderName(), { card })]],
     ['sign\r', `${pin}\r`],
-    { ...services, push },
+    { ...services, config: { ...services.config, serial: card.serial }, push },
   );
 }
 
@@ -61,7 +61,7 @@ describe('runSignCommand, by safeTxHash', () => {
       [safeTxHash, '--chain-id', String(chainId), '--signer', card.address],
       [[new FakeReader(fakeReaderName(), { card })]],
       ['sign\r', `${pin}\r`],
-      { http, config: { config: { mode: 'online', txServices: { [chainId]: txService } } } },
+      { http, config: { config: { mode: 'online', txServices: { [chainId]: txService } }, serial: card.serial } },
     );
     expect(exitCode).toBe(0);
     expect(await signerOf(stdout, safeTxHash)).toBe(card.address);

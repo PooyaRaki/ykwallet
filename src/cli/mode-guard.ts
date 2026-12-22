@@ -1,13 +1,12 @@
-// The mode check every command goes through, written once: a route that runs in one mode only declares it, and the CLI
-// refuses it in the other mode before it runs. Nest would call it a guard reading the route's metadata.
+// The mode check every command goes through, written once: a route that runs only online declares it, and the CLI
+// refuses it offline before it runs. Nest would call it a guard reading the route's metadata.
 import { CLI_MESSAGES } from '#src/cli/cli.messages.ts';
-import { MODE } from '#src/core/config/config.constants.ts';
 import type { CliDependencies } from '#src/cli/cli.types.ts';
 import type { CommandRoute } from '#src/core/router/router.types.ts';
 import { reportFailure } from '#src/core/terminal/report-failure.ts';
 
 /**
- * Refuses a command run in the mode it does not run in, with one `Error:` line naming the command that switches. Its
+ * Refuses offline a command that runs only online, with one `Error:` line naming the command that switches. Its
  * arguments are checked first, so a wrong one is reported as itself; the configuration is read only for a command
  * that declares a mode.
  *
@@ -31,12 +30,8 @@ export async function refuseWrongMode(
   try {
     command.check(rest);
     const { mode } = await deps.config.load();
-    if (mode === command.mode) {
-      return undefined;
-    }
+    return mode === command.mode ? undefined : reportFailure(new Error(CLI_MESSAGES.onlineOnly(path)), deps.stderr);
   } catch (error) {
     return reportFailure(error, deps.stderr);
   }
-  const refusal = command.mode === MODE.ONLINE ? CLI_MESSAGES.onlineOnly(path) : CLI_MESSAGES.offlineOnly(path);
-  return reportFailure(new Error(refusal), deps.stderr);
 }

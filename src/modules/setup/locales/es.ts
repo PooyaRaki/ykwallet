@@ -17,7 +17,7 @@ export const ES = {
     'de firma, y muestra ambas direcciones. Escribe en la tarjeta, y reemplaza las claves que ya haya (en la ranura de\n' +
     'firma o en la de autenticación, incluida una clave SSH o GPG) solo después de que escriba overwrite.\n' +
     '\n' +
-    'Solo en modo sin conexión (consulte ykwallet mode).\n' +
+    'Nunca usa la red.\n' +
     '\n' +
     'Opciones:\n' +
     '  -h, --help   Mostrar esta ayuda',
@@ -212,6 +212,7 @@ export const ES = {
     ethereumKey: ['elimina la clave de Ethereum de la ranura de firma'],
     otherKeys: ['elimina todas las demás claves OpenPGP (cifrado y', 'autenticación)'],
     allKeys: ['elimina todas las claves OpenPGP (firma, cifrado y', 'autenticación)'],
+    configKey: ['elimina la clave de su configuración cifrada, que', 'después ya no se podrá leer'],
     pins: ['restablece ambos PIN a los valores de fábrica'],
   },
   wipeQuestion: '¿Borrar la tarjeta ahora?',
@@ -230,4 +231,7 @@ export const ES = {
   resetUnfinished:
     'El restablecimiento de la tarjeta no ha terminado; compruebe la tarjeta con ykman openpgp info antes de usarla',
   summary: 'Configurar una YubiKey para firmar (escribe en la tarjeta)',
+  networkUnread:
+    'Setup no abre la configuración, por lo que se muestra la dirección de Bitcoin de mainnet. Para otra red, ejecute ' +
+    'después ykwallet btc address.',
 };

@@ -31,6 +31,7 @@ export const DE = {
     selectOpenPgp: 'OpenPGP auswählen',
     readPublicKey: 'Öffentlichen Schlüssel lesen',
     pin: 'PIN',
+    configKey: 'Schlüssel der Konfiguration',
     sign: 'Signieren',
     wrongPin: 'Falsche PIN',
     pwStatus: 'PW-Status',

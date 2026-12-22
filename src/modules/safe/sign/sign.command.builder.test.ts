@@ -37,7 +37,7 @@ async function signBuilt(
     ['--signer', card.address],
     [[new FakeReader(fakeReaderName(), { card })]],
     [...building, 'sign\r', `${pin}\r`],
-    { http: services.http ?? new FakeHttp([]), config: { config: services.config } },
+    { http: services.http ?? new FakeHttp([]), config: { config: services.config, serial: card.serial } },
   );
   return { run, address: card.address };
 }

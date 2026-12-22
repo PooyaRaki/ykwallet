@@ -33,6 +33,7 @@ export const FR = {
     pin: 'Code PIN',
     sign: 'Signer',
     wrongPin: 'Code PIN incorrect',
+    configKey: 'Clé de la configuration',
     pwStatus: 'État PW',
     digest: 'condensat',
     signatureFromCard: 'signature de la carte',

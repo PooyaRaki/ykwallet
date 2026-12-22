@@ -11,6 +11,7 @@ import type { RandomBytes } from '#src/shared/secrets/secrets.types.ts';
 import type { UpdateModule } from '#src/modules/update/update.types.ts';
 import type { AddressModule } from '#src/modules/address/address.types.ts';
 import type { VersionModule } from '#src/modules/version/version.types.ts';
+import type { ConfigCommandsModule } from '#src/modules/config/config.types.ts';
 import type { CompletionModule } from '#src/modules/completion/completion.types.ts';
 
 /**
@@ -49,6 +50,8 @@ export interface AppModules {
   readonly setup: SetupModule;
   /** `ykwallet mode`. */
   readonly mode: ModeModule;
+  /** `ykwallet config …`. */
+  readonly config: ConfigCommandsModule;
   /** `ykwallet update`. */
   readonly update: UpdateModule;
   /** `ykwallet completion …`. */

@@ -4,10 +4,9 @@ import { CLI_MESSAGES } from '#src/cli/cli.messages.ts';
 import { errorLine } from '#src/testing/screen-text.ts';
 import { FakeOutput } from '#src/testing/fake-output.ts';
 import { createCliModule } from '#src/cli/cli.module.ts';
-import { fakeConfig } from '#src/testing/fake-config.ts';
 import { formatVersion } from '#src/shared/version/version.ts';
 import type { CommandRoute } from '#src/core/router/router.types.ts';
-import { createConfigModule } from '#src/core/config/config.module.ts';
+import { fakeConfig, fakeConfigModule } from '#src/testing/fake-config.ts';
 import { fakeWord, fakeVersion, fakePackageJson, fakeCommandRoute } from '#src/testing/faker.ts';
 
 /**
@@ -49,7 +48,7 @@ describe('createCliModule', () => {
       nodeVersion: formatVersion(node),
       stderr: new FakeOutput(),
       routes: [command, helpRoute()],
-      config: createConfigModule(fakeConfig().sources),
+      config: fakeConfigModule(fakeConfig()),
     });
     expect(await cli.run([command.names[0] ?? '', ...args])).toBe(exitCode);
     expect(runs).toStrictEqual([args]);
@@ -66,7 +65,7 @@ describe('createCliModule', () => {
       nodeVersion: formatVersion(current),
       stderr,
       routes: [command, helpRoute()],
-      config: createConfigModule(fakeConfig().sources),
+      config: fakeConfigModule(fakeConfig()),
     });
     expect(await cli.run([command.names[0] ?? ''])).toBe(1);
     expect(stderr.text).toBe(errorLine(CLI_MESSAGES.nodeTooOld(formatVersion(current), formatVersion(minimum))));
@@ -79,7 +78,7 @@ describe('createCliModule', () => {
       packageJson: fakePackageJson(node),
       nodeVersion: formatVersion(node),
       stderr: new FakeOutput(),
-      config: createConfigModule(fakeConfig().sources),
+      config: fakeConfigModule(fakeConfig()),
     };
     expect(() => createCliModule({ ...deps, routes: [fakeCommandRoute()] })).toThrow();
   });

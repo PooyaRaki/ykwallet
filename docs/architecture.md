@@ -17,6 +17,7 @@ src/
   modules/           the commands; they never import each other
     setup/           ykwallet setup: prompts, seed phrase entry and display, card writer, card reset, the check after
     mode/            ykwallet mode: shows or switches between offline and online mode
+    config/          ykwallet config: encrypt, decrypt and api-key, the encrypted configuration's commands
     update/          ykwallet update: looks up the latest release on npm, asks, and has npm install it
     completion/      ykwallet completion install: adds the line that loads Tab completion to the shell's startup file
     address/         ykwallet address: proves the key with a signed random challenge, then prints its address
@@ -47,7 +48,8 @@ src/
     npm/             module: this package's global npm install
     terminal/        library: raw mode, prompts and forms, styling, signals, failure reporting, the command runner
     config/          module: the configuration file (~/.config/ykwallet/config.json): the mode, the services and
-                     the Bitcoin network
+                     the Bitcoin network, encrypted with a key held by the card through the ConfigKeyStore port, and
+                     the language, in a plain file of its own (language.json)
   shared/            plain helpers: async, Bitcoin network names, connectivity mode, encoding, files, HTTP (one bounded
                      request, shared by the Safe services and Esplora), i18n, printable and shell-quoted text, running a
                      program, validation, sealed secrets, versions
@@ -72,7 +74,15 @@ libraries, away from any terminal, so another front end could reuse it.
 `app.module.ts` is the only place that wires: it builds the PC/SC and config modules, gives the PC/SC context factory
 and the reader timing to the YubiKey module, gives the YubiKey module, the config module, the network, the streams,
 signals, randomness and the clock to each feature module that needs them, registers their routes through
-`app.route.ts`, and hands the routes to the CLI module. `main.ts` is the only file that reads `process`, the file
+`app.route.ts`, and hands the routes to the CLI module.
+
+`core/config` sits below `core/yubikey`, yet the configuration needs the card. It declares a port,
+`ConfigKeyStore<Context>` in `config.types.ts`: open the card that holds the key (or let the person pick one), read and
+write its key record, and confirm the settings of a plain file before they are encrypted. `core/yubikey` implements it (`config-key-store.ts`),
+and `app.module.ts` gives the YubiKey module's store to the config module. The language has its own plain file,
+since `main.ts` needs it before any card is asked for. `Context` is the `PromptContext` of a
+command already in a raw terminal phase (`core/terminal`), so the PIN prompt reuses that phase instead of opening a
+second one; without it the store opens its own. The CLI destroys the configuration's sealed copy when the command ends. `main.ts` is the only file that reads `process`, the file
 system and the network.
 
 ## Inside a feature module
@@ -114,9 +124,9 @@ value, and validates them with one zod schema in its `<name>.schemas.ts`: nothin
 A route also names its command's `options` and the fixed `words` of its positionals (`offline` and `online` for `mode`).
 Only [`src/completion/`](../src/completion/) reads them, to generate the scripts Tab completion runs.
 
-A command that runs in one mode only says so on its route (`mode: MODE.OFFLINE` on `setup`, `MODE.ONLINE` on
-`safe fetch`, `safe push`, `btc balance` and `btc send`). Before running it, the CLI checks its arguments, reads the mode from the configuration
-and refuses it in the other mode, naming `ykwallet mode` with the mode it needs
+A command that runs only online says so on its route (`mode: MODE.ONLINE` on
+`safe fetch`, `safe push`, `btc balance`, `btc send` and `update`). Before running it, the CLI checks its arguments, reads the mode from the configuration
+and refuses it offline, naming `ykwallet mode online`
 ([`cli/mode-guard.ts`](../src/cli/mode-guard.ts), a Nest guard reading route metadata). No command checks the mode
 itself; `safe sign` runs in both, and the Safe services library still refuses itself offline.
 
@@ -134,7 +144,8 @@ import each other, so the feature modules cannot see one another.
   │
  modules/safe  modules/btc
   │
- modules/setup  modules/mode  modules/update  modules/completion  modules/address  modules/help  modules/version
+ modules/setup  modules/mode  modules/config  modules/update  modules/completion  modules/address  modules/help
+ modules/version
  modules/safe/fetch  modules/safe/sign  modules/safe/push
  modules/btc/address  modules/btc/balance  modules/btc/send
   │
@@ -187,7 +198,7 @@ exports the one to show. The rest of the code imports only that file.
 `LC_ALL`, `LC_MESSAGES` and `LANG` that is set (`de_DE.UTF-8` → `de`); a language without text, `C` and `POSIX` fall back
 to English.
 
-Text is picked while its file loads. So `main.ts` first reads `language` from the configuration file, puts it in
+Text is picked while its file loads. So `main.ts` first reads the language from `language.json`, puts it in
 `YKWALLET_LANGUAGE` unless that is already set, and only then imports the app. Nothing `main.ts` imports statically may
 reach a messages file; [`startup.test.ts`](../src/startup.test.ts) checks that.
 

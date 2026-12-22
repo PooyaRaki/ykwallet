@@ -13,7 +13,7 @@ import type { ConfigSources } from '#src/core/config/config.types.ts';
 import { LANGUAGE_VARIABLE } from '#src/shared/i18n/i18n.constants.ts';
 import { createLanguageModule } from '#src/core/config/language.module.ts';
 import { createProcessSignals } from '#src/core/terminal/process-signals.ts';
-import { mkdir, readFile, realpath, writeFile, appendFile } from 'node:fs/promises';
+import { mkdir, rename, readFile, realpath, writeFile, appendFile } from 'node:fs/promises';
 
 const configSources: ConfigSources = {
   environment: process.env,
@@ -21,6 +21,7 @@ const configSources: ConfigSources = {
   files: {
     readText: (path: string): Promise<string> => readFile(path, 'utf8'),
     writeText: (path: string, text: string): Promise<void> => writeFile(path, text, 'utf8'),
+    rename: (from: string, to: string): Promise<void> => rename(from, to),
     makeDirectory: async (path: string): Promise<void> => {
       await mkdir(path, { recursive: true });
     },

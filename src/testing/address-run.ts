@@ -1,11 +1,12 @@
 import { fakeBytes } from '#src/testing/faker.ts';
 import { fakePcsc } from '#src/testing/sign-run.ts';
+import type { Run } from '#src/testing/testing.types.ts';
 import { FakeOutput } from '#src/testing/fake-output.ts';
 import { FakeSignals } from '#src/testing/fake-signals.ts';
 import { timing } from '#src/testing/testing.constants.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import type { FakeReader } from '#src/testing/fake-reader.ts';
-import type { Run, RandomRunFakes } from '#src/testing/testing.types.ts';
+import type { RandomRunFakes } from '#src/testing/run-fakes.types.ts';
 import { createYubiKeyModule } from '#src/core/yubikey/yubikey.module.ts';
 import { createAddressModule } from '#src/modules/address/address.module.ts';
 

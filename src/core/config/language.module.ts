@@ -1,11 +1,10 @@
 import type { Locale } from '#src/shared/i18n/i18n.types.ts';
-import { configPath } from '#src/core/config/config-path.ts';
+import { languagePath } from '#src/core/config/config-path.ts';
 import { languageFileSchema } from '#src/core/config/language.schemas.ts';
 import type { ConfigSources, LanguageModule } from '#src/core/config/config.types.ts';
 
 /**
- * Reads the language from the configuration file. It never fails: a file it cannot use is reported later, by the
- * command that needs it.
+ * Reads the language from its file. It never fails: a file it cannot use leaves the system's language.
  *
  * @param {ConfigSources} sources - The environment, the home directory and the files.
  *
@@ -13,7 +12,7 @@ import type { ConfigSources, LanguageModule } from '#src/core/config/config.type
  */
 async function loadLanguage(sources: ConfigSources): Promise<Locale | undefined> {
   try {
-    return languageFileSchema.parse(JSON.parse(await sources.files.readText(configPath(sources))));
+    return languageFileSchema.parse(JSON.parse(await sources.files.readText(languagePath(sources))));
   } catch {
     return undefined;
   }

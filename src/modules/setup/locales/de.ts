@@ -18,7 +18,7 @@ export const DE = {
     'vorhandene Schlüssel (im Signatur- oder Authentifizierungs-Slot, auch einen SSH- oder GPG-Schlüssel) erst,\n' +
     'nachdem Sie overwrite eingegeben haben.\n' +
     '\n' +
-    'Nur im Offline-Modus (siehe ykwallet mode).\n' +
+    'Der Befehl verwendet nie das Netzwerk.\n' +
     '\n' +
     'Optionen:\n' +
     '  -h, --help   Diese Hilfe anzeigen',
@@ -210,6 +210,7 @@ export const DE = {
     otherKeys: ['löscht alle anderen OpenPGP-Schlüssel (Verschlüsselung und', 'Authentifizierung)'],
     allKeys: ['löscht alle OpenPGP-Schlüssel (Signatur, Verschlüsselung und', 'Authentifizierung)'],
     pins: ['setzt beide PINs auf die Werksvorgaben zurück'],
+    configKey: ['löscht den Schlüssel Ihrer verschlüsselten Konfiguration, die', 'danach nicht mehr lesbar ist'],
   },
   wipeQuestion: 'Die Karte jetzt löschen?',
   wrongAdminPin: 'Falsche Admin-PIN',
@@ -227,4 +228,7 @@ export const DE = {
     'Das Zurücksetzen der Karte wurde nicht abgeschlossen; prüfen Sie die Karte mit ykman openpgp info, bevor Sie sie ' +
     'verwenden',
   summary: 'Einen YubiKey zum Signieren einrichten (schreibt auf die Karte)',
+  networkUnread:
+    'Die Einrichtung öffnet die Konfiguration nicht, daher wird die Bitcoin-Adresse für das Mainnet angezeigt. Führen Sie für ein ' +
+    'anderes Netzwerk danach ykwallet btc address aus.',
 };

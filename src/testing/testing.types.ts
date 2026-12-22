@@ -1,5 +1,4 @@
 import type { Hex, Address } from 'viem';
-import type { FakeHttp } from '#src/testing/fake-http.ts';
 import type { Transmit } from '#src/core/apdu/apdu.types.ts';
 import type { FakeReader } from '#src/testing/fake-reader.ts';
 import type { FakeContext } from '#src/testing/fake-context.ts';
@@ -7,8 +6,6 @@ import type { FakeSignals } from '#src/testing/fake-signals.ts';
 import type { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import type { WriteHooks } from '#src/modules/setup/setup.types.ts';
 import type { KdfParameters } from '#src/core/openpgp/openpgp.types.ts';
-import type { RandomBytes } from '#src/shared/secrets/secrets.types.ts';
-import type { FakeConfigOptions } from '#src/testing/fake-services.types.ts';
 
 // Adds to Vitest's types: the run's faker seed to what `provide` and `inject` carry, and the matchers of
 // `string-matchers.ts` to the type of `expect(...)`.
@@ -71,6 +68,8 @@ export interface FakeCardOptions {
   readonly emptySlot?: boolean;
   /** Remaining admin PIN tries in the default PW status; 3 by default. */
   readonly adminPinTries?: number;
+  /** What private-use DO 0103 holds at first; empty by default. */
+  readonly configKeyDo?: Buffer;
   /** VERIFY response, hex. */
   readonly verifyResponse?: string;
   /** How many VERIFYs the card refuses as a wrong PIN (6982, one try spent each) before it accepts one; 0 by default. */
@@ -110,6 +109,8 @@ export interface FakeCard {
   readonly serial: string;
   /** The KDF the card reports, to derive the PIN verifier a test expects in VERIFY. */
   readonly kdf: KdfParameters;
+  /** A copy of what private-use DO 0103 holds now. */
+  readonly configKeyDo: () => Buffer;
 }
 
 /** Behaviour of a fake reader. */
@@ -132,28 +133,16 @@ export interface Run {
   readonly signals: FakeSignals;
 }
 
-/** Fakes a test wants to control itself. */
-export interface RunFakes {
-  readonly signals?: FakeSignals;
-  readonly terminal?: FakeTerminal;
-  /** The configuration (default: no configuration file). */
-  readonly config?: FakeConfigOptions;
-  /** The network (default: one that answers nothing). */
-  readonly http?: FakeHttp;
-  /** Keystrokes for the push question after a signature and any prompt it leads to (default: Enter, which is no). */
-  readonly push?: readonly string[];
-}
-
-/** Fakes a test of a command that draws random bytes wants to control itself. */
-export interface RandomRunFakes extends RunFakes {
-  /** Source of the random bytes; faker bytes by default. */
-  readonly random?: RandomBytes;
-}
-
-/** Fakes a test of the setup command wants to control itself. */
-export interface SetupRunFakes extends RandomRunFakes {
-  /** Whether stdout is a terminal too, not a redirect; `false` by default. */
-  readonly isStdoutTty?: boolean;
+/** What a fake card remembers while it answers. */
+export interface FakeCardMemory {
+  /** Headers (CLA INS P1 P2, upper-case hex) received. */
+  readonly headers: string[];
+  /** The PIN bytes of every VERIFY received. */
+  readonly verifiedPins: Buffer[];
+  /** The key of the configuration (DO 0103), empty when unset. */
+  configKeyDo: Buffer;
+  /** Whether a VERIFY in mode 82 succeeded, which unlocks DO 0103. */
+  isConfigKeyUnlocked: boolean;
 }
 
 /** Records the APDUs passed to transmit: the live buffer and a copy taken at transmit time. */
@@ -256,6 +245,8 @@ export interface FakeSetupCard {
   /** The admin PIN the card starts with (the factory PIN when `kdfDo` is given). */
   readonly adminPin: Buffer;
   readonly state: FakeSetupCardState;
+  /** The card serial, 8 upper-case hex digits. */
+  readonly serial: string;
 }
 
 /** A fake setup card behind one reader, used for both discovery and the session. */

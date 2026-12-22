@@ -6,6 +6,7 @@ import { createHelpRoute } from '#src/modules/help/help.route.ts';
 import { createModeRoute } from '#src/modules/mode/mode.route.ts';
 import { createSafeRoute } from '#src/modules/safe/safe.route.ts';
 import { createSetupRoute } from '#src/modules/setup/setup.route.ts';
+import { createConfigRoute } from '#src/modules/config/config.route.ts';
 import { createUpdateRoute } from '#src/modules/update/update.route.ts';
 import { createAddressRoute } from '#src/modules/address/address.route.ts';
 import { createVersionRoute } from '#src/modules/version/version.route.ts';
@@ -16,12 +17,13 @@ import { createCompletionRoute } from '#src/modules/completion/completion.route.
  *
  * @param {AppModules} modules - The feature modules.
  *
- * @returns {readonly Route[]} The commands setup, mode, update, completion, address, safe and btc, then the help and version flags.
+ * @returns {readonly Route[]} The commands setup, mode, config, update, completion, address, safe and btc, then the help and version flags.
  */
 export function createAppRoutes(modules: AppModules): readonly Route[] {
   return [
     createSetupRoute(modules.setup),
     createModeRoute(modules.mode),
+    createConfigRoute(modules.config),
     createUpdateRoute(modules.update),
     createCompletionRoute(modules.completion),
     createAddressRoute(modules.address),

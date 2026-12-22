@@ -18,7 +18,7 @@ export const FR = {
     'sur la carte, et ne remplace les clés déjà présentes (dans l’emplacement de signature ou d’authentification, y\n' +
     'compris une clé SSH ou GPG) qu’une fois que vous avez tapé overwrite.\n' +
     '\n' +
-    'Mode hors ligne uniquement (voir ykwallet mode).\n' +
+    'La commande n’utilise jamais le réseau.\n' +
     '\n' +
     'Options :\n' +
     '  -h, --help   Afficher cette aide',
@@ -220,6 +220,7 @@ export const FR = {
     ethereumKey: ['supprime la clé Ethereum de l’emplacement de signature'],
     otherKeys: ['supprime toutes les autres clés OpenPGP (chiffrement et', 'authentification)'],
     allKeys: ['supprime toutes les clés OpenPGP (signature, chiffrement', 'et authentification)'],
+    configKey: ['supprime la clé de votre configuration chiffrée, qui', 'ne pourra alors plus être lue'],
     pins: ['réinitialise les deux codes PIN aux valeurs d’usine'],
   },
   wipeQuestion: 'Effacer la carte maintenant ?',
@@ -239,4 +240,7 @@ export const FR = {
     'La réinitialisation de la carte ne s’est pas terminée ; vérifiez la carte avec ykman openpgp info avant de ' +
     'l’utiliser',
   summary: 'Configurer une YubiKey pour la signature (écrit sur la carte)',
+  networkUnread:
+    'Setup n’ouvre pas la configuration : l’adresse Bitcoin affichée est donc celle du mainnet. Pour un autre réseau, ' +
+    'exécutez ensuite ykwallet btc address.',
 };

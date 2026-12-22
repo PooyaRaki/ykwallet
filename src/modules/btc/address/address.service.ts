@@ -35,7 +35,7 @@ export async function proveBitcoinAddress(
 ): Promise<string> {
   const { yubiKey } = deps;
   const io = { terminal: phase.terminal, stderr: deps.stderr };
-  const { network } = (await deps.config.load()).bitcoin;
+  const { network } = (await deps.config.load({ io, guard: phase.signalHandlers.guardSession })).bitcoin;
   io.stderr.write(`${BTC_TX_MESSAGES.networkNotice(network)}\n`);
 
   const keys = await yubiKey.discoverBitcoin('refuse', network);

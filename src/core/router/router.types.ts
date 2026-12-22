@@ -35,10 +35,10 @@ export interface CommandRoute {
    */
   readonly words?: readonly (readonly string[])[];
   /**
-   * The only mode the command runs in; left out when it runs in both. The CLI refuses it in the other mode before it
+   * Set on a command that runs only online; left out when it runs in both modes. The CLI refuses it offline before it
    * runs, naming the command that switches, so no command checks the mode itself.
    */
-  readonly mode?: ConnectivityMode;
+  readonly mode?: Extract<ConnectivityMode, 'online'>;
   /**
    * Validates the arguments after the path without running the command. The CLI never checks the help route: help
    * runs only as the last word, so its check is only a guard that refuses any word.

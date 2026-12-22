@@ -56,4 +56,20 @@ export const EN = {
   /** The card in the session is not the key chosen at discovery; its reader follows. */
   keyChanged: (readerName: string): string =>
     `The YubiKey in reader "${readerName}" is not the one selected (serial or address changed); refusing to continue`,
+  /** The card that holds the configuration key is not connected; its serial follows. */
+  configCardMissing: (serial: string): string =>
+    `The configuration is encrypted with a key on the YubiKey with serial ${serial}: connect that YubiKey. If it is ` +
+    'lost or was wiped, the configuration cannot be read: delete ykwallet/config.json in your configuration folder ' +
+    '(~/.config by default) and set the services again',
+  /** Ends `configCardMissing` when some readers could not be read; their names and reasons follow. */
+  configCardUnreadable: (readers: string): string => `. Readers that could not be read: ${readers}`,
+  /** The configuration is read or saved but there is no terminal to type the PIN on. */
+  configNeedsTerminal: 'The configuration needs the YubiKey user PIN: run this in a terminal, to type it',
+  /** DO 0103 already holds something before `config encrypt` writes a new key. */
+  configKeyReplace:
+    'This YubiKey already holds a configuration key, maybe for another configuration. Replace it (that configuration can no longer be read)?',
+  /** Heading of the settings of a plain file, before they are encrypted. */
+  plainConfigTitle: 'Settings in the configuration file, which is not encrypted yet',
+  /** Asked below those settings. */
+  plainConfigConfirm: 'Are all of these your settings? Encrypt them?',
 };
