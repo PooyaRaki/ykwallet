@@ -1,8 +1,10 @@
 /**
  * Decides what to suggest, in the syntax zsh and bash 3.2 share. `_ykwallet_suggest` takes the word under the cursor,
  * then the words before it without `ykwallet`, and fills `suggestions` with `word:summary` entries; it fails when there
- * is nothing to suggest, or a word before the cursor is one ykwallet refuses. It reads the words as `core/router` does: a flag takes the next word as its value unless that
- * word starts with `-`. Bash splits `--flag=value` into three words, so a lone `=` keeps the flag waiting for its value.
+ * is nothing to suggest, or a word before the cursor is one ykwallet refuses. It reads the words as `core/router` does: a
+ * flag takes the next word as its value unless that word starts with `-`, so help still fits after a flag left without
+ * its value. Bash splits `--flag=value` into three words, so a lone `=` keeps the flag waiting for its value, and there
+ * nothing fits, not even help.
  * The length of `flags` is checked first because bash before 4.4 refuses to read an empty array under `set -u`. Its
  * caller declares the variables of `_ykwallet_level` as local.
  */
@@ -13,7 +15,7 @@ export const SUGGEST_FUNCTION = `_ykwallet_suggest() {
   _ykwallet_level "$level"
   for word in "$@"; do
     if [[ -n "$due" && "$word" != -* ]]; then
-      [[ "$word" == '=' ]] || due=''
+      [[ "$word" == '=' ]] && due='=' || due=''
     elif [[ "\${#children[@]}" -gt 0 ]]; then
       level="$level $word"
       _ykwallet_level "$level" || return 1
@@ -31,14 +33,15 @@ export const SUGGEST_FUNCTION = `_ykwallet_suggest() {
     fi
   done
   if [[ -n "$due" ]]; then
-    return 1
+    [[ "$due" == 1 && "$current" == -* ]] || return 1
+    suggestions=("\${general[@]}")
   elif [[ "$current" == -* ]]; then
     if [[ "\${#flags[@]}" -gt 0 ]]; then
       for word in "\${flags[@]}"; do
         [[ "$typed" == *" \${word%%:*} "* ]] || suggestions+=("$word")
       done
     fi
-    [[ "$typed$count" != ' 0' ]] || suggestions+=("\${alone[@]}")
+    suggestions+=("\${general[@]}")
   elif [[ "\${#children[@]}" -gt 0 ]]; then
     suggestions=("\${children[@]}")
   else
@@ -53,7 +56,7 @@ export const SUGGEST_FUNCTION = `_ykwallet_suggest() {
  */
 export const ZSH_ADAPTER = `_ykwallet() {
   local valued plain
-  local -a children flags alone suggestions before
+  local -a children flags general suggestions before
   before=("\${(@)words[2,CURRENT-1]}")
   (( CURRENT > 2 )) || before=()
   _ykwallet_suggest "$PREFIX" "\${before[@]}" || return 1
@@ -68,7 +71,7 @@ if [[ "\${funcstack[1]}" == _ykwallet ]]; then _ykwallet "$@"; else compdef _ykw
  */
 export const BASH_ADAPTER = `_ykwallet() {
   local valued plain word current="\${COMP_WORDS[COMP_CWORD]}" before="\${COMP_LINE:0:COMP_POINT}"
-  local -a children flags alone suggestions
+  local -a children flags general suggestions
   COMPREPLY=()
   while [[ "$before" != *"$current" ]]; do
     current="\${current%?}"
