@@ -54,6 +54,9 @@ Record the result here before going on: the admin PIN is the factory default aft
    import fails with an `Error:` line that names the step. Which one is the finding: the code does not yet know whether
    a `fixed` policy blocks a key import. Record the outcome and, if the import fails, whether setup said so clearly
    and whether the old key is still on the card.
+4. If the import worked, run `ykman openpgp info`. Expected: the touch policy of the signature and the authentication key
+   is `Fixed`, and `ykwallet address` does not list the card as unavailable. Replacing a key turns its touch policy off,
+   so this shows that setup set it again. Repeat steps 3 and 4 with option `3` (restore).
 
 ## 4. The seed restores the same address, in a wallet and on a card
 
@@ -79,7 +82,7 @@ Record the result here before going on: the admin PIN is the factory default aft
 
 ## 6. A key generated on the YubiKey
 
-1. Reset the card. Run `ykwallet setup`, answer `2` at "Where should the key be created?", `N` to every setting asked, and `y`
+1. Reset the card. Run `ykwallet setup`, answer `2` at "Where should the key be created?", and `y`
    to "Generate the key on the YubiKey? It cannot be backed up.". Choose new PINs when asked.
 2. Expected: no passphrase question and no seed screen. The progress shows `Generating the key on the YubiKey…`, the
    Ethereum and Bitcoin addresses each appear once, in a box, and the exit code is `0`.

@@ -2,8 +2,8 @@
 import { fakeBytes } from '#src/testing/faker.ts';
 import { hexBytes } from '#src/testing/hex-bytes.ts';
 import { secp256k1 } from '@noble/curves/secp256k1.js';
-import { FAKE_CARD_RESPONSE } from '#src/testing/testing.constants.ts';
 import type { FakeSetupCardState } from '#src/testing/testing.types.ts';
+import { TOUCH_OFF_UIF, FAKE_CARD_RESPONSE } from '#src/testing/testing.constants.ts';
 import { KEY_SLOT, SECP256K1_KEY_BYTES, SECP256K1_ATTRIBUTES } from '#src/core/openpgp/openpgp.constants.ts';
 
 const { OK, WRONG_DATA }: typeof FAKE_CARD_RESPONSE = FAKE_CARD_RESPONSE;
@@ -22,7 +22,7 @@ function isSecp256k1Slot(state: FakeSetupCardState, isAuthentication: boolean): 
 }
 
 /**
- * Puts a public key into a slot.
+ * Puts a public key into a slot. As on a real YubiKey, a touch policy belongs to the key: replacing the key turns it off.
  *
  * @param {FakeSetupCardState} state - The card state; updated in place.
  * @param {boolean} isAuthentication - Whether the key goes into the authentication slot.
@@ -31,8 +31,10 @@ function isSecp256k1Slot(state: FakeSetupCardState, isAuthentication: boolean): 
 function storeKey(state: FakeSetupCardState, isAuthentication: boolean, publicKey: Buffer): void {
   if (isAuthentication) {
     state.authPublicKey = publicKey;
+    state.authUif = Buffer.from(TOUCH_OFF_UIF);
   } else {
     state.publicKey = publicKey;
+    state.uif = Buffer.from(TOUCH_OFF_UIF);
   }
 }
 

@@ -140,8 +140,6 @@ export const EN = {
   adminPinLength: `The admin PIN must be ${PW3_MIN_LENGTH} to ${PW3_MAX_LENGTH} bytes`,
   /** The name of each PIN, in prompts and errors. */
   pinName: { user: 'user PIN', admin: 'admin PIN' },
-  /** Asks whether to set a new PIN; its name follows. */
-  newPinQuestion: (name: string): string => `Set a new ${name}?`,
   /** Prompts for a new PIN, entered twice; its name is filled in. */
   newPinPrompt: (name: string): string => `New ${name}: `,
   newPinRepeatPrompt: (name: string): string => `Repeat the new ${name}: `,
@@ -190,7 +188,7 @@ export const EN = {
     'cleared once you confirm.\n',
   /** Internal error when the laid-out seed grid and the words do not line up; it never names a word. */
   seedGridMismatch: 'The seed grid does not fit the words',
-  /** Heading shown before the settings questions. */
+  /** Heading shown before the list of security settings. */
   settingsTitle: 'Card settings (nothing is written until the end)',
   /** Heading shown before the card is written. */
   writeTitle: 'Writing to the YubiKey',
@@ -199,14 +197,14 @@ export const EN = {
   /** Shown in the settings when the PIN is already valid for one signature only. */
   pinOnceAlreadyOn: 'PIN valid for one signature only: already on',
   /** Shown in the settings when the card has no KDF yet: setup always turns it on, without asking. */
-  kdfWillBeOn: 'PIN hashing (KDF): will be turned on, so both PINs must be set again',
+  kdfWillBeOn: 'PIN hashing (KDF): will be turned on',
   /** Shown in the settings when the card already has the KDF. */
   kdfAlreadyOn: 'PIN hashing (KDF): already on',
-  /** Shown in the settings when the card's touch policy is not `fixed` yet: setup always sets it, without asking. */
+  /** Shown in the settings: replacing a key turns its touch policy off, so setup always sets it, without asking. */
   touchWillBeFixed:
     'Touch for every signature: will be set to fixed (it cannot be turned off again without deleting the key)',
-  /** Shown in the settings when the card's touch policy is already `fixed`. */
-  touchAlreadyFixed: 'Touch for every signature: already fixed',
+  /** Shown in the settings: setup always sets both PINs again, without asking. */
+  pinsWillBeSet: 'Admin PIN and user PIN: you will set both again; the factory PINs are refused',
   /** Heading of the question that offers where the key is made. */
   keyOriginTitle: 'Where should the key be created?',
   /** Where the key can come from, shown once before the prompt; the answers are `1`, `2` and `3`. */
@@ -231,16 +229,16 @@ export const EN = {
       'Check that your Ethereum address, the same on every EVM-compatible chain, is the one you had before. If it is ' +
       'not, a word or the passphrase differs: do not use this card.',
   },
-  /** Reminds of a signing policy item still off on the card; the item follows. */
-  policyReminder: (gap: string): string =>
-    `Still off, so ykwallet refuses to sign with this card until it is on: ${gap}`,
   /** A write after the key failed: the step name, then what to do. */
   stoppedAfterKey: (step: string, advice: string): string =>
     `The key is on the card, but setup stopped at the ${step}; ${advice}`,
-  /** A chosen setting reads back off after the write; its step name follows. */
+  /**
+   * A security setting could not be turned on, or reads back off, once a key may be on the card; its step name follows.
+   * No address is shown then.
+   */
   settingNotOn: (setting: string): string =>
-    `The key is on the card, but the ${setting} is not on after writing it; check the card with gpg --card-status ` +
-    'before signing with it',
+    `The keys may be on the card, but the ${setting} could not be turned on; do not use this card. Keep your seed ` +
+    'phrase, if you have one, and run setup again',
   /** What to do after each write that follows the key import or generation fails. */
   failedStepAdvice: {
     fingerprint:
@@ -251,9 +249,6 @@ export const EN = {
       'gpg and ykman may show the authentication slot as empty or with the old fingerprint, though ykwallet btc can ' +
       'use the key; run setup again only if you accept new keys and addresses',
     authGenerationTime: 'this is cosmetic',
-    touch: 'set it with ykman openpgp keys set-touch sig fixed',
-    authTouch: 'set it with ykman openpgp keys set-touch aut fixed',
-    pinOnce: 'set it with gpg --card-edit, then admin and forcesig',
   },
   // The card reset, offered once the admin PIN is blocked.
   /** Title of the danger box that warns the card is about to be wiped: what happens, by why. */

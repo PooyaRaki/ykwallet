@@ -1,9 +1,9 @@
-import { fakeNewPin } from '#src/testing/faker.ts';
 import { hexBytes } from '#src/testing/hex-bytes.ts';
 import { expect, describe, test as it } from 'vitest';
 import { addressOf } from '#src/testing/address-of.ts';
+import { writeHeaders } from '#src/testing/setup-run.ts';
 import { parseKdfDo } from '#src/core/openpgp/card-data.ts';
-import { derivePinVerifier } from '#src/core/openpgp/kdf.ts';
+import { fakeBytes, fakeNewPin } from '#src/testing/faker.ts';
 import { checkSetup } from '#src/modules/setup/setup-check.ts';
 import { writeSetup } from '#src/modules/setup/card-writer.ts';
 import { fakeSetupCard } from '#src/testing/fake-setup-card.ts';
@@ -12,11 +12,12 @@ import type { FakeSetupCard } from '#src/testing/testing.types.ts';
 import { SETUP_MESSAGES } from '#src/modules/setup/setup.messages.ts';
 import { computeFingerprint } from '#src/core/openpgp/fingerprint.ts';
 import { SETUP_WRITE_HEADER } from '#src/testing/testing.constants.ts';
+import { createKdfDo, derivePinVerifier } from '#src/core/openpgp/kdf.ts';
 import type { KeySource, SetupPlan } from '#src/modules/setup/setup.types.ts';
-import { MAX_KEY_WRITE_ATTEMPTS } from '#src/modules/setup/setup.constants.ts';
 import { signalHoldLog, recordingHooks } from '#src/testing/recording-hooks.ts';
 import { DEFAULT_USER_PIN, DEFAULT_ADMIN_PIN } from '#src/core/openpgp/openpgp.constants.ts';
-import { seedKeysOf, fakeSetupPlan, fullSetupPlan, plannedPublicKeys } from '#src/testing/fake-setup-plan.ts';
+import { seedKeysOf, fakeSetupPlan, plannedPublicKeys } from '#src/testing/fake-setup-plan.ts';
+import { TOUCH_FIXED_UIF, MAX_KEY_WRITE_ATTEMPTS } from '#src/modules/setup/setup.constants.ts';
 
 const {
   VERIFY_PW3,
@@ -35,54 +36,54 @@ const {
   PUT_AUTH_GENERATION_TIME,
 }: typeof SETUP_WRITE_HEADER = SETUP_WRITE_HEADER;
 
-/** The commands a full plan sends, in order. */
-const FULL_PLAN_HEADERS: readonly string[] = [
+/** The commands that write to a card without KDF, in order. */
+const WRITE_ORDER: readonly string[] = [
   VERIFY_PW3,
   PUT_KDF,
   VERIFY_PW3,
   RESET_PW1,
   CHANGE_PW3,
   VERIFY_PW3,
+  PUT_PW_STATUS,
   PUT_ATTRIBUTES,
   PUT_AUTH_ATTRIBUTES,
   IMPORT,
   IMPORT,
+  PUT_UIF,
+  PUT_AUTH_UIF,
   PUT_FINGERPRINT,
   PUT_GENERATION_TIME,
   PUT_AUTH_FINGERPRINT,
   PUT_AUTH_GENERATION_TIME,
-  PUT_UIF,
-  PUT_AUTH_UIF,
-  PUT_PW_STATUS,
 ];
 
 /**
- * Writes a plan with every setting and PIN change on to a fresh fake setup card.
+ * Writes a plan to a fresh fake setup card.
  *
  * @returns {Promise<{ card: FakeSetupCard; plan: SetupPlan }>} The card after the write, and the plan written.
  */
 async function writeFullSetup(): Promise<{ card: FakeSetupCard; plan: SetupPlan }> {
   const card = fakeSetupCard();
-  const plan = fullSetupPlan(card.adminPin);
+  const plan = fakeSetupPlan(card.adminPin);
   await writeSetup(card.transmit, plan, recordingHooks());
   return { card, plan };
 }
 
 describe('writeSetup', () => {
-  it('writes a full plan in order, and the card then passes the check', async () => {
+  it('writes everything in order, and the card then passes the check', async () => {
     const card = fakeSetupCard();
-    const plan = fullSetupPlan(card.adminPin);
+    const plan = fakeSetupPlan(card.adminPin);
     const outcome = await writeSetup(card.transmit, plan, recordingHooks());
     expect(outcome).toStrictEqual({ publicKeys: plannedPublicKeys(plan), failedStep: undefined });
-    expect(card.headers).toStrictEqual(FULL_PLAN_HEADERS);
+    expect(writeHeaders(card.headers)).toStrictEqual(WRITE_ORDER);
     const { ethereum, bitcoin } = seedKeysOf(plan);
     const expected = { ethereum: addressOf(ethereum.publicKey), bitcoin: bitcoin.publicKey };
-    await checkSetup(card.transmit, expected, plan.settings, 'seed');
+    await checkSetup(card.transmit, expected, 'seed');
   });
 
   it('names every step in the progress lines, and never shows a PIN', async () => {
     const card = fakeSetupCard();
-    const plan = fullSetupPlan(card.adminPin);
+    const plan = fakeSetupPlan(card.adminPin);
     const hooks = recordingHooks();
     await writeSetup(card.transmit, plan, hooks);
     const steps = [
@@ -92,18 +93,18 @@ describe('writeSetup', () => {
       SETUP_MESSAGES.writeStep.userPin,
       SETUP_MESSAGES.writeStep.adminPin,
       SETUP_MESSAGES.writeStep.verifyNewAdminPin,
+      SETUP_MESSAGES.writeStep.pinOnce,
       SETUP_MESSAGES.writeStep.keyImport,
+      SETUP_MESSAGES.writeStep.touch,
+      SETUP_MESSAGES.writeStep.authTouch,
       SETUP_MESSAGES.writeStep.fingerprint,
       SETUP_MESSAGES.writeStep.generationTime,
       SETUP_MESSAGES.writeStep.authFingerprint,
       SETUP_MESSAGES.writeStep.authGenerationTime,
-      SETUP_MESSAGES.writeStep.touch,
-      SETUP_MESSAGES.writeStep.authTouch,
-      SETUP_MESSAGES.writeStep.pinOnce,
     ];
     expect(hooks.lines).toStrictEqual(steps.map((step) => step.progress));
     for (const pin of [plan.pins.adminPin, plan.pins.newAdminPin, plan.pins.newUserPin]) {
-      expect(hooks.lines.join('\n')).not.toContain(pin?.toString() ?? '');
+      expect(hooks.lines.join('\n')).not.toContain(pin.toString());
     }
   });
 });
@@ -113,10 +114,8 @@ describe('writeSetup values written', () => {
     const { card, plan } = await writeFullSetup();
     const kdf = parseKdfDo(card.state.kdfDo);
     expect(kdf.kind).toBe('iterated-salted-s2k');
-    expect(card.state.adminVerifier).toStrictEqual(
-      derivePinVerifier(plan.pins.newAdminPin ?? Buffer.alloc(0), kdf, 'admin'),
-    );
-    expect(card.state.userVerifier).toStrictEqual(derivePinVerifier(plan.pins.newUserPin ?? Buffer.alloc(0), kdf));
+    expect(card.state.adminVerifier).toStrictEqual(derivePinVerifier(plan.pins.newAdminPin, kdf, 'admin'));
+    expect(card.state.userVerifier).toStrictEqual(derivePinVerifier(plan.pins.newUserPin, kdf));
   });
 
   it('writes the key with its fingerprint and generation time, and turns on touch and the PIN policy', async () => {
@@ -132,15 +131,15 @@ describe('writeSetup values written', () => {
     expect(card.state.pinValidity).toBe(0x00);
   });
 
-  it('without KDF, sets the new PINs as they are', async () => {
-    const card = fakeSetupCard();
-    const newAdminPin = Buffer.from(fakeNewPin('admin'));
-    const newUserPin = Buffer.from(fakeNewPin('user'));
-    const plan = fakeSetupPlan(card.adminPin, { pins: { adminPin: card.adminPin, newAdminPin, newUserPin } });
+  it('keeps a KDF that is already on, and still sets both PINs and the PIN policy', async () => {
+    const { kdf, encoded } = createKdfDo(fakeBytes);
+    const card = fakeSetupCard({ kdfDo: encoded });
+    const plan = fakeSetupPlan(card.adminPin, { kdf });
     await writeSetup(card.transmit, plan, recordingHooks());
-    expect(card.headers.slice(0, 4)).toStrictEqual([VERIFY_PW3, RESET_PW1, CHANGE_PW3, VERIFY_PW3]);
-    expect(card.state.adminVerifier).toStrictEqual(newAdminPin);
-    expect(card.state.userVerifier).toStrictEqual(newUserPin);
+    expect(card.headers.slice(0, 5)).toStrictEqual([VERIFY_PW3, RESET_PW1, CHANGE_PW3, VERIFY_PW3, PUT_PW_STATUS]);
+    expect(card.state.adminVerifier).toStrictEqual(derivePinVerifier(plan.pins.newAdminPin, kdf, 'admin'));
+    expect(card.state.userVerifier).toStrictEqual(derivePinVerifier(plan.pins.newUserPin, kdf));
+    expect(card.state.pinValidity).toBe(0x00);
   });
 
   it('refuses a creation time that does not fit in 32 bits before writing anything', async () => {
@@ -198,22 +197,18 @@ describe('writeSetup restored key import', () => {
 });
 
 describe('writeSetup around the key import', () => {
-  it('holds signals back from PUT C1 to the end of the import, and only there', async () => {
+  it('holds signals back from PUT C1 until both keys require a touch, and only there', async () => {
     const card = fakeSetupCard();
     const { hooks, transmit, events } = signalHoldLog(card.transmit);
     await writeSetup(transmit, fakeSetupPlan(card.adminPin), hooks);
-    expect(events).toStrictEqual([
-      VERIFY_PW3,
+    const start = WRITE_ORDER.indexOf(PUT_ATTRIBUTES);
+    const end = WRITE_ORDER.indexOf(PUT_FINGERPRINT);
+    expect(writeHeaders(events)).toStrictEqual([
+      ...WRITE_ORDER.slice(0, start),
       'signals held',
-      PUT_ATTRIBUTES,
-      PUT_AUTH_ATTRIBUTES,
-      IMPORT,
-      IMPORT,
+      ...WRITE_ORDER.slice(start, end),
       'signals handled',
-      PUT_FINGERPRINT,
-      PUT_GENERATION_TIME,
-      PUT_AUTH_FINGERPRINT,
-      PUT_AUTH_GENERATION_TIME,
+      ...WRITE_ORDER.slice(end),
     ]);
   });
 
@@ -222,14 +217,11 @@ describe('writeSetup around the key import', () => {
     [PUT_GENERATION_TIME, 'generationTime'],
     [PUT_AUTH_FINGERPRINT, 'authFingerprint'],
     [PUT_AUTH_GENERATION_TIME, 'authGenerationTime'],
-    [PUT_UIF, 'touch'],
-    [PUT_AUTH_UIF, 'authTouch'],
-    [PUT_PW_STATUS, 'pinOnce'],
   ] as const)(
     'when %s fails after the import, reports "%s" and stops; the key stays on the card',
     async (header, step) => {
       const card = fakeSetupCard({ failOn: header });
-      const plan = fullSetupPlan(card.adminPin);
+      const plan = fakeSetupPlan(card.adminPin);
       const hooks = recordingHooks();
       const outcome = await writeSetup(card.transmit, plan, hooks);
       expect(outcome).toStrictEqual({ publicKeys: plannedPublicKeys(plan), failedStep: step });
@@ -241,10 +233,29 @@ describe('writeSetup around the key import', () => {
   );
 });
 
+describe('writeSetup touch policy', () => {
+  it.each([PUT_UIF, PUT_AUTH_UIF])('tries the whole key step again when %s fails once', async (header) => {
+    const card = fakeSetupCard({ failOn: header, failTimes: 1 });
+    const outcome = await writeSetup(card.transmit, fakeSetupPlan(card.adminPin), recordingHooks());
+    expect(outcome.failedStep).toBeUndefined();
+    expect(card.headers.filter((sent) => sent === IMPORT)).toHaveLength(4);
+    expect(card.state.uif).toStrictEqual(TOUCH_FIXED_UIF);
+    expect(card.state.authUif).toStrictEqual(TOUCH_FIXED_UIF);
+  });
+
+  it.each([PUT_UIF, PUT_AUTH_UIF])('stops with an error when %s fails on every attempt', async (header) => {
+    const card = fakeSetupCard({ failOn: header });
+    const error = await resultOrError(writeSetup(card.transmit, fakeSetupPlan(card.adminPin), recordingHooks()));
+    expect(error).toHaveProperty('message', SETUP_MESSAGES.settingNotOn(SETUP_MESSAGES.writeStep.touch.name));
+    expect(card.headers.filter((sent) => sent === header)).toHaveLength(MAX_KEY_WRITE_ATTEMPTS);
+    expect(card.headers).not.toContain(PUT_FINGERPRINT);
+  });
+});
+
 describe('writeSetup PIN state after a failure', () => {
   it('stops before the key on a wrong admin PIN, and says the PINs are unchanged', async () => {
     const card = fakeSetupCard();
-    const plan = fullSetupPlan(Buffer.from(fakeNewPin('admin')));
+    const plan = fakeSetupPlan(Buffer.from(fakeNewPin('admin')));
     const error = writeSetup(card.transmit, plan, recordingHooks());
     await expect(error).rejects.toThrow(SETUP_MESSAGES.writeStep.verifyAdminPin.name);
     await expect(error).rejects.toThrow(SETUP_MESSAGES.pinsUnchanged);
@@ -253,7 +264,7 @@ describe('writeSetup PIN state after a failure', () => {
 
   it('says the PINs are the factory defaults when a step fails after the KDF write, before a new PIN is set', async () => {
     const card = fakeSetupCard({ failOn: RESET_PW1 });
-    const error = writeSetup(card.transmit, fullSetupPlan(card.adminPin), recordingHooks());
+    const error = writeSetup(card.transmit, fakeSetupPlan(card.adminPin), recordingHooks());
     await expect(error).rejects.toThrow(SETUP_MESSAGES.writeStep.userPin.name);
     await expect(error).rejects.toThrow(SETUP_MESSAGES.pinsFactory);
     await expect(error).rejects.toThrow(`(user ${DEFAULT_USER_PIN}, admin ${DEFAULT_ADMIN_PIN})`);
@@ -262,23 +273,27 @@ describe('writeSetup PIN state after a failure', () => {
 
   it('says which PIN changed when the new admin PIN fails after the KDF write and the new user PIN', async () => {
     const card = fakeSetupCard({ failOn: CHANGE_PW3 });
-    const error = writeSetup(card.transmit, fullSetupPlan(card.adminPin), recordingHooks());
+    const error = writeSetup(card.transmit, fakeSetupPlan(card.adminPin), recordingHooks());
     await expect(error).rejects.toThrow(SETUP_MESSAGES.writeStep.adminPin.name);
     await expect(error).rejects.toThrow(
       `The user PIN is the new one and the admin PIN is the factory default ${DEFAULT_ADMIN_PIN}; no key was written.`,
     );
   });
 
-  it('without KDF, says only the user PIN changed when the new admin PIN fails', async () => {
-    const card = fakeSetupCard({ failOn: CHANGE_PW3 });
-    const pins = {
-      adminPin: card.adminPin,
-      newAdminPin: Buffer.from(fakeNewPin('admin')),
-      newUserPin: Buffer.from(fakeNewPin('user')),
-    };
-    const error = writeSetup(card.transmit, fakeSetupPlan(card.adminPin, { pins }), recordingHooks());
+  it('with the KDF already on, says only the user PIN changed when the new admin PIN fails', async () => {
+    const { kdf, encoded } = createKdfDo(fakeBytes);
+    const card = fakeSetupCard({ failOn: CHANGE_PW3, kdfDo: encoded });
+    const error = writeSetup(card.transmit, fakeSetupPlan(card.adminPin, { kdf }), recordingHooks());
     await expect(error).rejects.toThrow(
       'The user PIN is the new one and the admin PIN is unchanged; no key was written.',
     );
+  });
+
+  it('writes no key when the PIN policy cannot be set', async () => {
+    const card = fakeSetupCard({ failOn: PUT_PW_STATUS });
+    const error = writeSetup(card.transmit, fakeSetupPlan(card.adminPin), recordingHooks());
+    await expect(error).rejects.toThrow(SETUP_MESSAGES.writeStep.pinOnce.name);
+    expect(card.headers.at(-1)).toBe(PUT_PW_STATUS);
+    expect(card.state.publicKey).toBeUndefined();
   });
 });

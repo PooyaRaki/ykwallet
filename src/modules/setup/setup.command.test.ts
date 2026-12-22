@@ -89,7 +89,6 @@ describe('runSetupCommand', () => {
     expect(shown).toContain(`${EMOJI.party} ${SETUP_MESSAGES.bitcoinAddressTitle}`);
     expect(shown).toContain(setupOutput(card).split('\n')[1]);
     expect(shown).toContain(`${EMOJI.safe} ${SETUP_MESSAGES.addressNote.seed}`);
-    expect(run.stderr).not.toContain(SETUP_MESSAGES.policyReminder(''));
     expect(secrets.filter((secret) => run.stderr.includes(secret))).toStrictEqual([]);
   });
 
@@ -121,36 +120,18 @@ describe('runSetupCommand', () => {
 });
 
 describe('runSetupCommand on a card with the KDF on', () => {
-  it('keeps the KDF, requires a new admin PIN in place of the factory one and offers a new user PIN', async () => {
-    const { card, reader } = cardInReader({ kdfDo: createKdfDo(fakeBytes).encoded });
-    const newAdminPin = fakeNewPin('admin');
-    const passphrase = fakePassphrase();
-    const typed = ['y', '1', card.adminPin, newAdminPin, newAdminPin, 'n', passphrase, passphrase, 'done'];
-    const { exitCode, stdout, stderr } = await runSetup(
-      [],
-      [[reader]],
-      typed.map((answer) => `${answer}\r`),
-    );
-    expect(exitCode).toBe(0);
-    expect(stdout).toBe(setupOutput(card));
-    expect(stderr).toContain(SETUP_MESSAGES.kdfAlreadyOn);
-    expect(writeHeaders(card.headers).filter((header) => header === PUT_KDF || header === RESET_PW1)).toStrictEqual([]);
-  });
-
-  it('keeps the KDF and the PINs when the admin PIN is not the factory one, offering both new PINs', async () => {
-    const adminPin = Buffer.from(fakeNewPin('admin'));
-    const { card, reader } = cardInReader({ kdfDo: createKdfDo(fakeBytes).encoded, adminPin });
-    const passphrase = fakePassphrase();
-    const typed = ['y\r', '1\r', `${adminPin}\r`, 'n\r', 'n\r', `${passphrase}\r`, `${passphrase}\r`, 'done\r'];
-    const { exitCode, stdout, stderr } = await runSetup([], [[reader]], typed);
+  it.each([
+    ['the factory admin PIN', undefined],
+    ['another admin PIN', Buffer.from(fakeNewPin('admin'))],
+  ])('keeps the KDF and requires both new PINs when the card has %s', async (_name, adminPin) => {
+    const { card, reader } = cardInReader({ kdfDo: createKdfDo(fakeBytes).encoded, ...(adminPin && { adminPin }) });
+    const { exitCode, stdout, stderr } = await runSetup([], [[reader]], plainSetupAnswers(card.adminPin));
     expect({ exitCode, stdout }).toStrictEqual({ exitCode: 0, stdout: setupOutput(card) });
     expect(stderr).toContain(SETUP_MESSAGES.kdfAlreadyOn);
-    expect(stderr).not.toContain(adminPin.toString());
-    expect(
-      writeHeaders(card.headers).filter(
-        (header) => header === PUT_KDF || header === RESET_PW1 || header === CHANGE_PW3,
-      ),
-    ).toStrictEqual([]);
+    expect(stderr).not.toContain('(Y/n)');
+    expect(card.headers).not.toContain(PUT_KDF);
+    expect(card.headers).toContain(RESET_PW1);
+    expect(card.headers).toContain(CHANGE_PW3);
   });
 });
 
@@ -237,13 +218,12 @@ describe('runSetupCommand seed display', () => {
 });
 
 describe('runSetupCommand without being asked about settings', () => {
-  it('writes the key, the touch policy and the PIN once, and reminds of nothing', async () => {
+  it('writes the key, the touch policy and the PIN once', async () => {
     const { card, reader } = cardInReader();
     const { exitCode, stdout, stderr } = await runSetup([], [[reader]], plainSetupAnswers(card.adminPin));
     expect(exitCode).toBe(0);
     expect(stdout).toBe(setupOutput(card));
     expect(stderr).not.toContain('(y/N)');
-    expect(stderr).not.toContain(SETUP_MESSAGES.policyReminder(''));
     expect(card.state.uif).toStrictEqual(Buffer.from([0x02, 0x20]));
     expect(card.state.pinValidity).toBe(0);
     expect(card.state.adminPinTries).toBe(3);
@@ -255,17 +235,17 @@ describe('runSetupCommand without being asked about settings', () => {
       RESET_PW1,
       CHANGE_PW3,
       VERIFY_PW3,
+      PUT_PW_STATUS,
       PUT_ATTRIBUTES,
       PUT_AUTH_ATTRIBUTES,
       IMPORT,
       IMPORT,
+      PUT_UIF,
+      PUT_AUTH_UIF,
       PUT_FINGERPRINT,
       PUT_GENERATION_TIME,
       PUT_AUTH_FINGERPRINT,
       PUT_AUTH_GENERATION_TIME,
-      PUT_UIF,
-      PUT_AUTH_UIF,
-      PUT_PW_STATUS,
     ]);
   });
 });

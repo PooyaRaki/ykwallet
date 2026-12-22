@@ -43,17 +43,17 @@ describe('runSetupCommand with a key generated on the card', () => {
       RESET_PW1,
       CHANGE_PW3,
       VERIFY_PW3,
+      PUT_PW_STATUS,
       PUT_ATTRIBUTES,
       PUT_AUTH_ATTRIBUTES,
       GENERATE,
       GENERATE,
+      PUT_UIF,
+      PUT_AUTH_UIF,
       PUT_FINGERPRINT,
       PUT_GENERATION_TIME,
       PUT_AUTH_FINGERPRINT,
       PUT_AUTH_GENERATION_TIME,
-      PUT_UIF,
-      PUT_AUTH_UIF,
-      PUT_PW_STATUS,
     ]);
     expect(stderr).not.toContain(SETUP_MESSAGES.passphraseTitle);
     expect(stderr).not.toContain(SETUP_MESSAGES.seedNote);

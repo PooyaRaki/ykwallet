@@ -1,4 +1,5 @@
 import { expect, describe, test as it } from 'vitest';
+import { writeHeaders } from '#src/testing/setup-run.ts';
 import { writeSetup } from '#src/modules/setup/card-writer.ts';
 import { fakeSetupCard } from '#src/testing/fake-setup-card.ts';
 import { fakeSetupPlan } from '#src/testing/fake-setup-plan.ts';
@@ -10,8 +11,9 @@ import { MAX_KEY_WRITE_ATTEMPTS } from '#src/modules/setup/setup.constants.ts';
 import { signalHoldLog, recordingHooks } from '#src/testing/recording-hooks.ts';
 
 const {
+  PUT_UIF,
   GENERATE,
-  VERIFY_PW3,
+  PUT_AUTH_UIF,
   PUT_ATTRIBUTES,
   PUT_FINGERPRINT,
   PUT_AUTH_ATTRIBUTES,
@@ -21,7 +23,7 @@ const {
 }: typeof SETUP_WRITE_HEADER = SETUP_WRITE_HEADER;
 
 /**
- * A plan for a card without KDF that generates the key on the card and switches nothing on.
+ * A plan for a card without KDF that generates the key on the card.
  *
  * @param {Buffer} adminPin - The admin PIN on the card.
  *
@@ -37,12 +39,13 @@ describe('writeSetup with a key generated on the card', () => {
     const plan = cardPlan(card.adminPin);
     const hooks = recordingHooks();
     const outcome = await writeSetup(card.transmit, plan, hooks);
-    expect(card.headers).toStrictEqual([
-      VERIFY_PW3,
+    expect(writeHeaders(card.headers).slice(7)).toStrictEqual([
       PUT_ATTRIBUTES,
       PUT_AUTH_ATTRIBUTES,
       GENERATE,
       GENERATE,
+      PUT_UIF,
+      PUT_AUTH_UIF,
       PUT_FINGERPRINT,
       PUT_GENERATION_TIME,
       PUT_AUTH_FINGERPRINT,
@@ -84,16 +87,18 @@ describe('writeSetup with a key generated on the card', () => {
 });
 
 describe('writeSetup with a key generated on the card, around the generation', () => {
-  it('holds signals back from PUT C1 to the end of the generation', async () => {
+  it('holds signals back from PUT C1 until both generated keys require a touch', async () => {
     const card = fakeSetupCard();
     const { hooks, transmit, events } = signalHoldLog(card.transmit);
     await writeSetup(transmit, cardPlan(card.adminPin), hooks);
-    expect(events.slice(1, 7)).toStrictEqual([
+    expect(writeHeaders(events).slice(7, 15)).toStrictEqual([
       'signals held',
       PUT_ATTRIBUTES,
       PUT_AUTH_ATTRIBUTES,
       GENERATE,
       GENERATE,
+      PUT_UIF,
+      PUT_AUTH_UIF,
       'signals handled',
     ]);
   });

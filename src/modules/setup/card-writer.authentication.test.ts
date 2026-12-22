@@ -9,38 +9,11 @@ import { SETUP_MESSAGES } from '#src/modules/setup/setup.messages.ts';
 import { computeFingerprint } from '#src/core/openpgp/fingerprint.ts';
 import { SETUP_WRITE_HEADER } from '#src/testing/testing.constants.ts';
 import { SECP256K1_ATTRIBUTES } from '#src/core/openpgp/openpgp.constants.ts';
-import { seedKeysOf, fakeSetupPlan, fullSetupPlan, plannedPublicKeys } from '#src/testing/fake-setup-plan.ts';
+import { seedKeysOf, fakeSetupPlan, plannedPublicKeys } from '#src/testing/fake-setup-plan.ts';
 
-const {
-  IMPORT,
-  VERIFY_PW3,
-  PUT_ATTRIBUTES,
-  PUT_FINGERPRINT,
-  PUT_GENERATION_TIME,
-  PUT_AUTH_ATTRIBUTES,
-  PUT_AUTH_FINGERPRINT,
-  PUT_AUTH_GENERATION_TIME,
-}: typeof SETUP_WRITE_HEADER = SETUP_WRITE_HEADER;
+const { IMPORT, PUT_ATTRIBUTES }: typeof SETUP_WRITE_HEADER = SETUP_WRITE_HEADER;
 
 describe('writeSetup authentication slot', () => {
-  it('with nothing chosen, writes only both keys, their fingerprints and times (no touch policy, no PIN policy)', async () => {
-    const card = fakeSetupCard();
-    await writeSetup(card.transmit, fakeSetupPlan(card.adminPin), recordingHooks());
-    expect(card.headers).toStrictEqual([
-      VERIFY_PW3,
-      PUT_ATTRIBUTES,
-      PUT_AUTH_ATTRIBUTES,
-      IMPORT,
-      IMPORT,
-      PUT_FINGERPRINT,
-      PUT_GENERATION_TIME,
-      PUT_AUTH_FINGERPRINT,
-      PUT_AUTH_GENERATION_TIME,
-    ]);
-    expect(card.state.uif).toStrictEqual(hexBytes('00 20'));
-    expect(card.state.authUif).toStrictEqual(hexBytes('00 20'));
-  });
-
   it('imports the bitcoin key into the authentication slot', async () => {
     const card = fakeSetupCard();
     const plan = fakeSetupPlan(card.adminPin);
@@ -52,7 +25,7 @@ describe('writeSetup authentication slot', () => {
 
   it('writes C9, D0 and D8 for the authentication slot', async () => {
     const card = fakeSetupCard();
-    const plan = fullSetupPlan(card.adminPin);
+    const plan = fakeSetupPlan(card.adminPin);
     await writeSetup(card.transmit, plan, recordingHooks());
     const { bitcoin } = seedKeysOf(plan);
     expect(card.state.authFingerprint).toStrictEqual(computeFingerprint(bitcoin.publicKey, plan.createdAt));

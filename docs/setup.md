@@ -55,18 +55,18 @@ step 6 changes only the card's counter: each wrong PIN uses up one of its tries.
    lost), both unless you keep the seed phrase, or another key in the authentication slot, such as an SSH key. Type
    `overwrite` to go on; anything else aborts.
 4. **Choose where the key comes from:** `1`, `2` or `3` from the table above. There is no default.
-5. **See the card settings.** Nothing is asked: setup always turns on PIN hashing (KDF), always makes the PIN valid
-   for one signature only, so every signature asks for the PIN, and always sets touch `fixed` on both keys, so every
-   signature needs a touch (it cannot be turned off without deleting the key). A setting the card already has is
-   listed as already on.
+5. **See the card settings.** Nothing is asked and nothing can be declined, for a new, restored or card-made key: setup
+   always turns on PIN hashing (KDF), always sets a new admin PIN and a new user PIN, always makes the PIN valid for one
+   signature only, so every signature asks for the PIN, and always sets touch `fixed` on both keys, so every signature
+   needs a touch (it cannot be turned off without deleting the key). Replacing a key turns its touch policy off, so setup
+   sets it again even on a card that already had it.
 6. **Enter the PINs.** Type the admin PIN. The card checks it at once: a wrong PIN is asked again, with the tries the
    card reports. The count is kept by the card, so closing setup does not give you new tries; only a correct PIN
    restores them. Before the last try a red box warns that a wrong PIN wipes the card, and the prompt follows with no
    further question. If that PIN is wrong too, setup wipes the card's OpenPGP app at once (as in step 2) and stops.
-   Ctrl+C at the prompt leaves the card as it is. Setup then offers to set a new admin
-   PIN and a new user PIN. A new admin PIN (8 to 127 bytes, not `12345678`) is required if yours is the default or
-   setup turns on the KDF in this run; a new user PIN (6 to 127 bytes, not `123456`) is required when setup turns on
-   the KDF. The old user PIN is not needed. A refused entry (wrong length, a mismatch, a factory PIN) is asked again at
+   Ctrl+C at the prompt leaves the card as it is. Setup then asks for a new admin
+   PIN (8 to 127 bytes, not `12345678`) and a new user PIN (6 to 127 bytes, not `123456`), both always required. The old
+   user PIN is not needed. A refused entry (wrong length, a mismatch, a factory PIN) is asked again at
    once, up to 3 attempts; such an entry does not use up a card try.
 7. **Enter the passphrase (option 1).** It is required: there is no way to skip it. It is never stored, not even on
    the card: without it the 24 words are useless, and if you forget it the backup is worthless. Keep it apart from the
@@ -80,8 +80,10 @@ step 6 changes only the card's counter: each wrong PIN uses up one of its tries.
      case) is asked again, up to 3 attempts. Once all 24 are in, setup checks the phrase: if its checksum is wrong,
      setup stops before writing anything. Then type the passphrase you used when the key was made, twice; nothing
      you type there is shown. A different passphrase gives a different address, without an error.
-9. **Write the card.** Setup imports or generates the Ethereum key, then the Bitcoin key, trying again by itself if a
-   write fails (up to 3 attempts), then reads both public keys back and checks them. If every import attempt fails before the Ethereum key is in, no key was
+9. **Write the card.** Setup turns on the KDF and sets the PINs and the PIN rule first, so no key is written to a card
+   without them. Then it imports or generates the Ethereum key and the Bitcoin key and sets touch `fixed` on both, as one
+   step, trying again by itself if a write fails (up to 3 attempts). Last, it reads both public keys and every security
+   setting back and checks them. If every import attempt fails before the Ethereum key is in, no key was
    written: with option 1, destroy the paper; with option 3, keep it, since it is still your backup. If the Ethereum
    key went in but the Bitcoin key did not, keep the paper either way and run setup again with option 3. If every generation attempt fails, the card may hold no key or a new one: run setup again before using it.
 10. **Get the addresses.** ✅ Setup prints the Ethereum address, then the Bitcoin address. The Ethereum key is
@@ -89,8 +91,7 @@ step 6 changes only the card's counter: each wrong PIN uses up one of its tries.
     already have; if they are not, a word or the passphrase differs, so do not use the card.
 
 With option 1 or 3, keep the paper (and the passphrase, apart from it) safe: anyone who has both can sign as this owner
-without the YubiKey. If you declined a setting `ykwallet safe sign` requires, setup says so, and `ykwallet safe sign` refuses the card
-until you turn it on.
+without the YubiKey.
 
 In a terminal, each address is shown once, in its box. When stdout is redirected, only the two addresses go to it,
 Ethereum then Bitcoin, one per line, so `ykwallet setup > addresses.txt` works. Exit codes are the same as for
@@ -99,17 +100,16 @@ Ethereum then Bitcoin, one per line, so `ykwallet setup > addresses.txt` works. 
 ## When something goes wrong
 
 - **Setup stops with an error:** look it up in the [setup FAQ](setup-faq.md).
-- **A step after the key write fails** (a fingerprint, a generation time, a touch policy or the PIN setting), or
-  a chosen setting reads back off: the keys are on the card. Setup prints the addresses, what the signing commands still refuse,
-  and one `Error:` line naming the step, then exits `1`. After a failed fingerprint or generation time, the touch and
-  PIN-once writes were not attempted.
-  - Touch or PIN setting off: the signing commands refuse the card until you fix it with `gpg` or `ykman`
-    (`ykman openpgp keys set-touch sig fixed`, or `aut` for the Bitcoin key).
+- **A security setting could not be turned on**, or reads back off: setup prints no address, only one `Error:` line naming
+  the setting, and exits `1`. The keys may be on the card, but do not use it: keep your seed phrase, if you have one, and
+  run setup again.
+- **A fingerprint or a generation time fails:** the keys and every security setting are on the card. Setup prints the
+  addresses and one `Error:` line naming the step, then exits `1`.
   - Fingerprint failed: `ykwallet safe sign` still works, but `gpg` and `ykman` show the slot as empty (or with the old
     fingerprint of a replaced key). Running setup again makes a new key and a new address with options 1 and 2, and
     puts back the same key and address with option 3.
   - Generation time failed: cosmetic only.
-- **Interrupted** (Ctrl+C, SIGTERM or SIGHUP) while the key is imported or generated: the signal waits until that step
-  is done, then setup exits `130` (`143`, `129`) without printing the address. The new key is on the card, and
+- **Interrupted** (Ctrl+C, SIGTERM or SIGHUP) while the key is imported or generated: the signal waits until
+  both keys are written and require a touch, then setup exits `130` (`143`, `129`) without printing the address. The new key is on the card, and
   `ykwallet address` proves the key and prints its address. With option 2 the old key is gone, so check that address
   before you rely on the card.

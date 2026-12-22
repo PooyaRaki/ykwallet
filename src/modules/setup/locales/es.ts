@@ -120,7 +120,6 @@ export const ES = {
   adminPinLabel: 'PIN de administrador',
   adminPinLength: `El PIN de administrador debe tener entre ${PW3_MIN_LENGTH} y ${PW3_MAX_LENGTH} bytes`,
   pinName: { user: 'PIN de usuario', admin: 'PIN de administrador' },
-  newPinQuestion: (name: string): string => `¿Establecer un nuevo ${name}?`,
   newPinPrompt: (name: string): string => `Nuevo ${name}: `,
   newPinRepeatPrompt: (name: string): string => `Repita el nuevo ${name}: `,
   newPinLabel: (name: string): string => `Nuevo ${name}`,
@@ -161,11 +160,12 @@ export const ES = {
   writeTitle: 'Escribiendo en la YubiKey',
   pinOnceWillBeOn: 'PIN válido para una sola firma: se activará, de modo que cada firma pedirá el PIN',
   pinOnceAlreadyOn: 'PIN válido para una sola firma: ya está activado',
-  kdfWillBeOn: 'Hash del PIN (KDF): se activará, por lo que habrá que volver a establecer ambos PIN',
+  kdfWillBeOn: 'Hash del PIN (KDF): se activará',
   kdfAlreadyOn: 'Hash del PIN (KDF): ya está activado',
   touchWillBeFixed:
     'Toque para cada firma: se establecerá en fixed (no se puede volver a desactivar sin eliminar la clave)',
-  touchAlreadyFixed: 'Toque para cada firma: ya está en fixed',
+  pinsWillBeSet:
+    'PIN de administrador y PIN de usuario: tendrá que volver a establecer ambos; no se aceptan los de fábrica',
   keyOriginTitle: '¿Dónde se debe crear la clave?',
   keyOriginOptions:
     '  1) En este equipo: usted anota 24 palabras y puede restaurar la clave si pierde la YubiKey.\n' +
@@ -183,13 +183,11 @@ export const ES = {
       'Compruebe que su dirección de Ethereum, la misma en todas las cadenas compatibles con EVM, es la que ya tenía. Si no ' +
       'lo es, alguna palabra o la frase de contraseña es distinta: no use esta tarjeta.',
   },
-  policyReminder: (gap: string): string =>
-    `Sigue desactivado, así que ykwallet se niega a firmar con esta tarjeta hasta que se active: ${gap}`,
   stoppedAfterKey: (step: string, advice: string): string =>
     `La clave está en la tarjeta, pero la configuración se ha detenido en el paso «${step}»; ${advice}`,
   settingNotOn: (setting: string): string =>
-    `La clave está en la tarjeta, pero «${setting}» no aparece activado después de escribirlo; compruebe la tarjeta con ` +
-    'gpg --card-status antes de firmar con ella',
+    `Es posible que las claves estén en la tarjeta, pero no se ha podido activar «${setting}»; no use esta tarjeta. ` +
+    'Conserve su frase semilla, si tiene una, y vuelva a ejecutar setup',
   failedStepAdvice: {
     fingerprint:
       'es posible que gpg y ykman muestren la ranura vacía o con la huella digital anterior, aunque ykwallet ' +
@@ -199,9 +197,6 @@ export const ES = {
       'es posible que gpg y ykman muestren la ranura de autenticación vacía o con la huella digital anterior, aunque ' +
       'ykwallet btc puede usar la clave; vuelva a ejecutar setup solo si acepta claves y direcciones nuevas',
     authGenerationTime: 'esto es puramente estético',
-    touch: 'establézcala con ykman openpgp keys set-touch sig fixed',
-    authTouch: 'establézcala con ykman openpgp keys set-touch aut fixed',
-    pinOnce: 'establézcalo con gpg --card-edit, luego admin y forcesig',
   },
   wipeWarningTitle: {
     lastTry: 'Último intento del PIN de administrador: un PIN incorrecto borra esta tarjeta',

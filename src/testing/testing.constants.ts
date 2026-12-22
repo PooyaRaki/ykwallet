@@ -69,6 +69,9 @@ export const SETUP_WRITE_HEADER = {
 /** A numbered line of the seed grid, e.g. `1. legal`. */
 export const SEED_GRID_LINE = /\b\d+\.\s+[a-z]+/u;
 
+/** UIF value of a key slot whose touch policy is off, then the button feature byte (20). */
+export const TOUCH_OFF_UIF: Buffer = Buffer.from([0x00, 0x20]);
+
 /** Responses (status words) of the fake setup card. */
 export const FAKE_CARD_RESPONSE = {
   OK: Buffer.from([0x90, 0x00]),

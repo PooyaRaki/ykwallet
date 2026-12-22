@@ -13,27 +13,6 @@ import { runCommand, withRawTerminal } from '#src/core/terminal/command-runner.t
 import type { SetupResult, SetupModuleDependencies } from '#src/modules/setup/setup.types.ts';
 
 /**
- * Describes what went wrong after the key reached the card: a write that failed, or a chosen setting that reads back
- * off.
- *
- * @param {SetupResult} result - How the run ended.
- *
- * @returns {string | undefined} The message, with what to do about it, or `undefined` when nothing went wrong.
- */
-function problemAfterKey(result: SetupResult): string | undefined {
-  if (result.failedStep !== undefined) {
-    return SETUP_MESSAGES.stoppedAfterKey(
-      SETUP_MESSAGES.writeStep[result.failedStep].name,
-      SETUP_MESSAGES.failedStepAdvice[result.failedStep],
-    );
-  }
-  if (result.settingOff !== undefined) {
-    return SETUP_MESSAGES.settingNotOn(result.settingOff);
-  }
-  return undefined;
-}
-
-/**
  * Prints one address in a box on stderr, and bare on stdout when stdout is redirected: in a terminal both would show,
  * the same address twice.
  *
@@ -52,26 +31,22 @@ function showAddress(title: string, address: string, deps: CommandIo): void {
 
 /**
  * Prints the Ethereum address, then the Bitcoin address, as {@link showAddress} does, then on stderr the address
- * note (only when nothing went wrong) and the policy items the card still misses.
+ * note (only when every write succeeded).
  *
  * @param {SetupResult} result - How the run ended.
  * @param {CommandIo} deps - Provides stdout and stderr.
  *
- * @throws {Error} Naming the failed step or the setting that reads back off, if there is one.
+ * @throws {Error} Naming the failed step and what to do about it, if a write after the key step failed.
  */
 function reportResult(result: SetupResult, deps: CommandIo): void {
   showAddress(SETUP_MESSAGES.addressTitle, result.address, deps);
   showAddress(SETUP_MESSAGES.bitcoinAddressTitle, result.bitcoinAddress, deps);
-  const problem = problemAfterKey(result);
-  if (problem === undefined) {
-    writeLine(deps.stderr, `${EMOJI.safe} ${SETUP_MESSAGES.addressNote[result.origin]}`, 'success');
+  const { failedStep } = result;
+  if (failedStep !== undefined) {
+    const { name } = SETUP_MESSAGES.writeStep[failedStep];
+    throw new Error(SETUP_MESSAGES.stoppedAfterKey(name, SETUP_MESSAGES.failedStepAdvice[failedStep]));
   }
-  for (const gap of result.policyGaps) {
-    writeLine(deps.stderr, `${EMOJI.alert} ${SETUP_MESSAGES.policyReminder(gap)}`, 'warning');
-  }
-  if (problem !== undefined) {
-    throw new Error(problem);
-  }
+  writeLine(deps.stderr, `${EMOJI.safe} ${SETUP_MESSAGES.addressNote[result.origin]}`, 'success');
 }
 
 /**
@@ -88,9 +63,9 @@ export function parseSetupArguments(args: readonly string[]): void {
 /**
  * The `ykwallet setup` command: refuses any argument and a redirected stderr, runs {@link setUpYubiKey} with the
  * terminal in raw mode, then prints the Ethereum and the Bitcoin address in boxes on stderr (and to stdout, one per
- * line, when it is redirected), the address note and any `ykwallet safe sign` policy item still off. If a write
- * after the key step failed, or a chosen setting reads back off, an `Error:` line names it instead of the note, and the
- * exit code is 1. Prompts, progress and errors go to stderr.
+ * line, when it is redirected) and the address note. If a fingerprint or generation time write failed, an `Error:` line
+ * names it instead of the note, and the exit code is 1. If a security setting is off, no address is printed at all.
+ * Prompts, progress and errors go to stderr.
  *
  * @param {readonly string[]} args - The arguments after `setup`.
  * @param {SetupModuleDependencies} deps - The streams, signals, the YubiKey module, the random source and the clock.
