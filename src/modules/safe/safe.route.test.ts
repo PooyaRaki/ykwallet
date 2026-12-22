@@ -27,7 +27,7 @@ describe('createSafeRoute', () => {
       stderr: new FakeOutput(),
       signals: new FakeSignals(),
       yubiKey,
-      config: fakeConfigModule(fakeConfig().sources),
+      config: fakeConfigModule(fakeConfig()),
       http: new FakeHttp([]).fetch,
     });
     const route = createSafeRoute(safe);

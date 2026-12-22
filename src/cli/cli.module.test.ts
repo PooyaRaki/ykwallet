@@ -48,7 +48,7 @@ describe('createCliModule', () => {
       nodeVersion: formatVersion(node),
       stderr: new FakeOutput(),
       routes: [command, helpRoute()],
-      config: fakeConfigModule(fakeConfig().sources),
+      config: fakeConfigModule(fakeConfig()),
     });
     expect(await cli.run([command.names[0] ?? '', ...args])).toBe(exitCode);
     expect(runs).toStrictEqual([args]);
@@ -65,7 +65,7 @@ describe('createCliModule', () => {
       nodeVersion: formatVersion(current),
       stderr,
       routes: [command, helpRoute()],
-      config: fakeConfigModule(fakeConfig().sources),
+      config: fakeConfigModule(fakeConfig()),
     });
     expect(await cli.run([command.names[0] ?? ''])).toBe(1);
     expect(stderr.text).toBe(errorLine(CLI_MESSAGES.nodeTooOld(formatVersion(current), formatVersion(minimum))));
@@ -78,7 +78,7 @@ describe('createCliModule', () => {
       packageJson: fakePackageJson(node),
       nodeVersion: formatVersion(node),
       stderr: new FakeOutput(),
-      config: fakeConfigModule(fakeConfig().sources),
+      config: fakeConfigModule(fakeConfig()),
     };
     expect(() => createCliModule({ ...deps, routes: [fakeCommandRoute()] })).toThrow();
   });

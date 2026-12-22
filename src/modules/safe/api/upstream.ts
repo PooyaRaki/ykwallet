@@ -10,7 +10,7 @@ import { fetchTransaction } from '#src/modules/safe/api/tx-service.ts';
 import { postSignature } from '#src/modules/safe/api/queue-service.ts';
 import { SAFE_API_MESSAGES } from '#src/modules/safe/api/api.messages.ts';
 import type { PromptIo, PromptContext } from '#src/core/terminal/terminal.types.ts';
-import type { AppConfig, ConfigFile, ConfigModule } from '#src/core/config/config.types.ts';
+import type { AppConfig, ConfigModule, ConfigSettings } from '#src/core/config/config.types.ts';
 import {
   MAX_URL_LENGTH,
   HOSTED_CHAIN_NAMES,
@@ -58,16 +58,16 @@ async function askServiceUrl(io: PromptIo, service: MissingService): Promise<str
 /**
  * Puts a service's URL into the configuration file.
  *
- * @param {ConfigFile} file - The configuration file.
+ * @param {ConfigSettings} settings - The settings.
  * @param {MissingService} service - Which service.
  * @param {string} url - Its URL.
  *
- * @returns {ConfigFile} The file with the service.
+ * @returns {ConfigSettings} The settings with the service.
  */
-function withService(file: ConfigFile, service: MissingService, url: string): ConfigFile {
+function withService(settings: ConfigSettings, service: MissingService, url: string): ConfigSettings {
   return service.kind === 'queueService'
-    ? { ...file, queueService: url }
-    : { ...file, txServices: { ...file.txServices, [String(service.chainId)]: url } };
+    ? { ...settings, queueService: url }
+    : { ...settings, txServices: { ...settings.txServices, [String(service.chainId)]: url } };
 }
 
 /**
@@ -101,7 +101,7 @@ function announceMissing(io: PromptIo | undefined, service: MissingService): Pro
 async function askAndSave(deps: UpstreamDependencies, service: MissingService): Promise<AppConfig> {
   const io = announceMissing(deps.prompts?.io, service);
   const url = await askServiceUrl(io, service);
-  const config = await deps.config.update((file) => withService(file, service, url), deps.prompts);
+  const config = await deps.config.update((settings) => withService(settings, service, url), deps.prompts);
   writeLine(io.stderr, `${EMOJI.write} ${SAFE_API_MESSAGES.saved(config.path)}`, 'success');
   if (config.apiKey === undefined) {
     writeLine(io.stderr, SAFE_API_MESSAGES.apiKeyReminder, 'muted');

@@ -19,9 +19,9 @@ import { p2wpkhAddress } from '#src/core/crypto/bitcoin-address.ts';
 import { resetOpenPgpCard } from '#src/modules/setup/card-reset.ts';
 import { SETUP_MESSAGES } from '#src/modules/setup/setup.messages.ts';
 import { writeLine, painterFor } from '#src/core/terminal/painter.ts';
+import { DEFAULT_SETTINGS } from '#src/core/config/config.constants.ts';
 import type { BitcoinNetwork } from '#src/shared/bitcoin/bitcoin.types.ts';
 import type { CardInfo, SlotIdentity } from '#src/core/card/card.types.ts';
-import { DEFAULT_CONFIG_FILE } from '#src/core/config/config.constants.ts';
 import type { SelectableYubiKey } from '#src/core/yubikey/yubikey.types.ts';
 import { readCheckedAdminPin } from '#src/modules/setup/admin-pin-entry.ts';
 import type { InteractivePhase } from '#src/core/terminal/terminal.types.ts';
@@ -64,20 +64,18 @@ function assertCardCanBeSetUp(yubiKey: SelectableYubiKey, info: CardInfo): void 
 }
 
 /**
- * The Bitcoin network of the address setup prints. An encrypted configuration is not unlocked for it, since setup must
- * also run when the card holding its key is lost or blocked: the default network is used, and a notice says so.
+ * The Bitcoin network of the address setup prints: always the default one. Setup never opens the configuration, since
+ * it must also run when the card holding its key is lost or blocked; with a configuration, a notice says so.
  *
  * @param {SetupModuleDependencies} deps - The configuration and stderr.
  *
  * @returns {Promise<BitcoinNetwork>} The network.
- * @throws {Error} If the environment or a plain configuration is invalid.
  */
 async function readNetwork(deps: SetupModuleDependencies): Promise<BitcoinNetwork> {
-  if ((await deps.config.state()).kind === 'encrypted') {
+  if ((await deps.config.state()).kind !== 'none') {
     writeLine(deps.stderr, `${EMOJI.settings} ${SETUP_MESSAGES.networkUnread}`, 'muted');
-    return DEFAULT_CONFIG_FILE.bitcoin.network;
   }
-  return (await deps.config.load()).bitcoin.network;
+  return DEFAULT_SETTINGS.bitcoin.network;
 }
 
 /**

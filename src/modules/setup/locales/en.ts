@@ -19,7 +19,7 @@ export const EN = {
     'both addresses. It writes to the card, and replaces keys already there (in the signature or authentication\n' +
     'slot, an SSH or GPG key included) only after you type overwrite.\n' +
     '\n' +
-    'Offline mode only (see ykwallet mode).\n' +
+    'It never uses the network.\n' +
     '\n' +
     'Options:\n' +
     '  -h, --help   Show this help',
@@ -298,8 +298,8 @@ export const EN = {
   resetUnfinished: 'The card reset did not finish; check the card with ykman openpgp info before using it',
   /** One line on `ykwallet setup`, for the overview. */
   summary: 'Set up a YubiKey for signing (writes to the card)',
-  /** Shown before the keys are made when the configuration is encrypted: setup does not unlock it to read the network. */
+  /** Shown before the keys are made when there is a configuration: setup does not unlock it to read the network. */
   networkUnread:
-    'The configuration is encrypted, so the Bitcoin address is shown for mainnet. For another network, run ykwallet ' +
+    'Setup does not open the configuration, so the Bitcoin address is shown for mainnet. For another network, run ykwallet ' +
     'btc address afterwards.',
 };

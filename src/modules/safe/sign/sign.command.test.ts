@@ -260,7 +260,7 @@ describe('runSignCommand reset failures', () => {
       stderr: terminal.screen,
       signals: new FakeSignals(),
       yubiKey,
-      config: fakeConfigModule(fakeConfig().sources),
+      config: fakeConfigModule(fakeConfig()),
       http: new FakeHttp([]).fetch,
     };
     const exitCode = await runSignCommand([txJson], deps);

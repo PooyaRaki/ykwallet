@@ -19,11 +19,10 @@ ykwallet mode online     # allows the Safe services, Esplora and npm
 ykwallet mode offline    # back to no network at all
 ```
 
-Some commands run in one mode only, and are refused in the other with an error that names the command that switches:
+Some commands run only online, and are refused offline with an error that names the command that switches:
 
 | Command                | Runs in                                                                     |
 | ---------------------- | --------------------------------------------------------------------------- |
-| `ykwallet setup`       | Offline mode only: the seed phrase never meets a machine set to go online   |
 | `ykwallet safe fetch`  | Online mode only                                                            |
 | `ykwallet safe push`   | Online mode only                                                            |
 | `ykwallet update`      | Online mode only                                                            |
@@ -36,18 +35,21 @@ probe the network. `--help` works in either mode.
 
 ## The configuration file
 
-The mode, the services and the language live in `ykwallet/config.json` in `$XDG_CONFIG_HOME` (when it is an absolute
-path), or in `~/.config`. Add `language` yourself if you want one. There is no need to write the rest by hand:
+The mode and the services live in `ykwallet/config.json` in `$XDG_CONFIG_HOME` (when it is an absolute path), or in
+`~/.config`. The file is always [encrypted with a key on your YubiKey](#the-encrypted-configuration): `ykwallet`
+refuses a plain one. There is no need to write it by hand:
 
 - `ykwallet mode` writes the mode. Without a file, `ykwallet` is offline.
 - In online mode, a service that is not set yet is asked for **the first time a command needs it**, and saved. For the
   Transaction Service of a chain Safe hosts one for, and for the Queue Service, Enter takes Safe's hosted one.
 
-A file with everything set looks like this:
+The first save asks which YubiKey keeps the key; every save, and the first read of a command, asks for its user PIN.
+
+To write the settings yourself, put them in the file as plain JSON and run `ykwallet config encrypt`. With
+everything set, they look like this:
 
 ```json
 {
-  "language": "de",
   "mode": "online",
   "txServices": {
     "1": "https://api.safe.global/tx-service/eth",
@@ -63,23 +65,33 @@ A file with everything set looks like this:
 
 | Key            | Meaning                                                                                                                                                                              |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `language`     | `en` or `de`. Without it, `ykwallet` follows the language of your system. `YKWALLET_LANGUAGE` overrides it for one command.                                                          |
 | `mode`         | `offline` (the default) or `online`.                                                                                                                                                 |
 | `txServices`   | The Transaction Service of each chain, keyed by chain id. Safe's hosted one is `https://api.safe.global/tx-service/<chain>`, with the chain's EIP-3770 short name (`eth`, `sep`, …). |
 | `queueService` | The Queue Service. Safe's hosted one serves every chain.                                                                                                                             |
 | `bitcoin`      | The Bitcoin network (`mainnet`, the default, or `signet`) and the Esplora server of each. Written with its defaults; see [Bitcoin](btc.md).                                          |
 
 A self-hosted service works the same way: give its URL instead. URLs must be `https`; plain `http` is allowed only for
-`localhost`, `127.0.0.1` and `[::1]`. The file is validated whenever it is read or written: unknown keys are refused,
-so a typo does not go unnoticed.
+`localhost`, `127.0.0.1` and `[::1]`. The settings are validated whenever they are read or written: unknown keys
+are refused, so a typo does not go unnoticed.
 
-Without a terminal (in a script, or with stdin redirected), nothing is asked: a missing service is an error, so set it
-first in a terminal, or in the file.
+Without a terminal (in a script, or with stdin redirected), there is no way to type the PIN, so once there is a
+configuration, a command that needs it is refused.
+
+### The language
+
+The language is not a secret and is needed before any PIN is typed, so it has its own plain file next to
+`config.json`, `ykwallet/language.json`:
+
+```json
+{ "language": "de" }
+```
+
+It takes `en` or `de`. Without the file, `ykwallet` follows the language of your system. `YKWALLET_LANGUAGE` overrides
+it for one command.
 
 ### The API key
 
-The API key never goes in a plain file: a plain file with an `apiKey` is refused. Store it in an
-[encrypted configuration](#the-encrypted-configuration) with `ykwallet config api-key`, or set it in the environment,
+Store the API key in the encrypted configuration with `ykwallet config api-key`, or set it in the environment,
 for example from a password manager, so it is never stored in plain text on the disk:
 
 ```sh
@@ -93,11 +105,12 @@ services' API: it cannot sign or move funds. `YKWALLET_API_KEY`, when set, wins 
 ## The encrypted configuration
 
 Anyone who can write the configuration file, such as malware, a restored backup or another account on the machine,
-can point a service at a server they control. An encrypted file cannot be read or edited without your card:
+can point a service at a server they control. So `ykwallet` reads only a file encrypted with a key on
+your card, which cannot be read, edited or replaced without it:
 
 | Command                   | Does                                                                                 |
 | ------------------------- | ------------------------------------------------------------------------------------ |
-| `ykwallet config encrypt` | Encrypts the file with a new key stored on the YubiKey you pick, behind its user PIN |
+| `ykwallet config encrypt` | Shows the settings of a plain file, asks, and encrypts them with a new key on a card |
 | `ykwallet config decrypt` | Writes the file back as plain JSON and clears the key on the card                    |
 | `ykwallet config api-key` | Asks for the API key without showing it and stores it in the encrypted file          |
 
@@ -105,8 +118,11 @@ How it works:
 
 - The card keeps a random 256-bit key and the SHA-256 of the encrypted file in a private data object (`0103`) of its
   OpenPGP application, readable and writable only after the user PIN. The file holds only the encrypted settings
-  (AES-256-GCM), the version, the card's serial, so `ykwallet` knows which card to ask for, and the language, so it can
-  speak it before the card is unlocked. Changing any of them is refused too.
+  (AES-256-GCM), the version and the card's serial, so `ykwallet` knows which card to ask for. Changing any of them is
+  refused too.
+- A plain file is refused everywhere but in `ykwallet config encrypt`, which shows every setting in it and encrypts
+  them only once you say yes. If `ykwallet` refuses a plain file you did not write, someone replaced yours: check the
+  settings before you say yes.
 - Every read checks the file against the hash on the card before decrypting it, so a changed file, or an older copy
   put back, is refused. Every save writes a new key and hash to the card.
 - The configuration is unlocked once per run, when a command first needs it. A wrong PIN is asked again, as for
@@ -116,24 +132,22 @@ How it works:
   you review and confirm the transaction, to sign. They sign only with the card that holds the configuration's key.
 - A save writes `config.json.tmp` first, then the card, then moves the file into place. If the move fails, the next run
   finishes it once the temporary file matches the card.
-- After `ykwallet` writes a plain configuration in a terminal, it offers to encrypt it: `yes`, `no` (ask again next
-  time), or `never`, which adds `"encryptionPrompt": false` to the file.
-- `ykwallet setup` never unlocks the configuration, so it prints the mainnet Bitcoin address; `ykwallet btc address`
-  prints the one of your network. It warns before it wipes the card that holds the configuration's key.
-- To edit the file by hand, run `ykwallet config decrypt`, change it, and run `ykwallet config encrypt`.
+- `ykwallet setup` never unlocks the configuration, so it runs in either mode (it never uses the network) and prints
+  the mainnet Bitcoin address; `ykwallet btc address` prints the one of your network. It warns before it wipes the card that holds the configuration's key.
+- To edit the file by hand, run `ykwallet config decrypt`, change it, and run `ykwallet config encrypt`: `ykwallet` refuses it
+  in between.
 
 Its limits:
 
 - **No backup.** A lost card, or one wiped by `ykwallet setup` or `ykman openpgp reset`, loses the configuration:
-  set the services and the API key again.
-- **One card.** The key lives on one YubiKey, and only that card can sign while the configuration is encrypted. Run
-  `ykwallet config decrypt` before switching cards.
+  delete `config.json`, then set the services and the API key again.
+- **One card.** The key lives on one YubiKey, and only that card can sign while there is a configuration. To
+  switch cards, run `ykwallet config decrypt`, then `ykwallet config encrypt` with the other one.
 - **Not against code running as you.** Such code can read the PIN as you type it, read the settings from memory during
   a run, or replace `ykwallet` itself.
-- **A plain file still works.** `ykwallet` reads whichever file is there, so a plain file put in place of the encrypted
-  one is used as it is. The sign is that `ykwallet` no longer asks for the PIN to unlock the configuration: then stop
-  and check the file.
-- `--help`, `--version` and commands that do not read the configuration never ask for the card.
+- **Deleting it goes unnoticed.** Without the file, `ykwallet` is offline with no services, as on a new machine.
+
+`--help`, `--version` and commands that do not read the configuration never ask for the card.
 
 ## Signing a pending transaction
 
@@ -167,5 +181,5 @@ same fetch among its choices.
 - **No redirects.** A redirect is refused rather than followed, so the API key never goes to another host. Each request
   times out after 30 seconds, and an answer over 2 MiB is refused.
 
-`ykwallet safe fetch`, `ykwallet safe push` and `ykwallet mode` need no YubiKey, and exit with `0` on success, `1` with one `Error: …`
+`ykwallet safe fetch`, `ykwallet safe push` and `ykwallet mode` need the YubiKey only to unlock the configuration, and exit with `0` on success, `1` with one `Error: …`
 line on stderr otherwise, and `130` when a question is cancelled with Ctrl+C or Ctrl+D.

@@ -67,7 +67,7 @@ export async function runSetup(
     random,
     now: () => now,
     yubiKey: createYubiKeyModule({ createPcscContext: factory, timing }),
-    config: fakeConfigModule(fakes.configSources ?? fakeConfig(fakes.config).sources),
+    config: fakeConfigModule(fakeConfig(fakes.config)),
   }).run(args);
   return { exitCode, stdout: stdout.text, stderr: terminal.screen.text, terminal, contexts, signals };
 }

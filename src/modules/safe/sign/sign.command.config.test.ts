@@ -2,8 +2,8 @@ import { fakeCard } from '#src/testing/fake-card.ts';
 import { expect, describe, test as it } from 'vitest';
 import { errorLine } from '#src/testing/screen-text.ts';
 import { FakeReader } from '#src/testing/fake-reader.ts';
+import { fakeConfig } from '#src/testing/fake-config.ts';
 import { runSign, signerOf } from '#src/testing/sign-run.ts';
-import { fakeEncryptedConfig } from '#src/testing/fake-config.ts';
 import { transactionJson } from '#src/testing/safe-tx-fixture.ts';
 import type { Run, FakeCard } from '#src/testing/testing.types.ts';
 import { CONFIG_MESSAGES } from '#src/core/config/config.messages.ts';
@@ -23,8 +23,8 @@ const pin = fakePin();
  */
 async function signWithConfigCard(): Promise<{ run: Run; card: FakeCard }> {
   const serial = fakeSerial();
-  const config = await fakeEncryptedConfig(serial);
-  const card = fakeCard({ serial, configKeyDo: config.record });
+  const config = fakeConfig({ serial, config: {} });
+  const card = fakeCard({ serial, configKeyDo: config.store.held() });
   const reader = new FakeReader(fakeReaderName(), { card });
   const typed = [`${pin}\r`, 'y\r', 'sign\r', `${pin}\r`];
   return { run: await runSign([txJson], [[reader]], typed, { configSources: config.sources }), card };
@@ -42,8 +42,8 @@ describe('runSignCommand with an encrypted configuration', () => {
 
   it('refuses a signing card other than the one holding the configuration key', async () => {
     const serial = fakeSerial();
-    const config = await fakeEncryptedConfig(serial);
-    const holder = fakeCard({ serial, configKeyDo: config.record });
+    const config = fakeConfig({ serial, config: {} });
+    const holder = fakeCard({ serial, configKeyDo: config.store.held() });
     const signer = fakeCard();
     const readers = [
       new FakeReader(fakeReaderName(), { card: holder }),
@@ -58,12 +58,16 @@ describe('runSignCommand with an encrypted configuration', () => {
   });
 });
 
-describe('runSignCommand with a plain configuration', () => {
-  it('signs a given JSON even when the configuration file does not parse', async () => {
+describe('runSignCommand with a configuration it refuses', () => {
+  it.each([
+    ['is plain', '{}'],
+    ['does not parse', '{'],
+  ])('signs nothing when the file %s, before any card is used', async (_name, text) => {
     const card = fakeCard();
     const reader = new FakeReader(fakeReaderName(), { card });
-    const run = await runSign([txJson], [[reader]], ['y\r', 'sign\r', `${pin}\r`], { config: { config: '{' } });
-    expect(run.exitCode).toBe(0);
-    expect(await signerOf(run.stdout, hash)).toBe(card.address);
+    const run = await runSign([txJson], [[reader]], [], { config: { text } });
+    expect(run.exitCode).toBe(1);
+    expect(run.stdout).toBe('');
+    expect(card.headers).toStrictEqual([]);
   });
 });

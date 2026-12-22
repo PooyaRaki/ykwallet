@@ -1,6 +1,7 @@
+import { writeLine } from '#src/core/terminal/painter.ts';
 import { readCardInfo } from '#src/core/card/card-info.ts';
+import { toPrintable } from '#src/shared/text/printable.ts';
 import type { Transmit } from '#src/core/apdu/apdu.types.ts';
-import { readTextLine } from '#src/core/terminal/tty-input.ts';
 import { createPinEntry } from '#src/core/yubikey/pin-signing.ts';
 import { isAnsweredYes } from '#src/core/terminal/yes-no-prompt.ts';
 import { verifyTypedPin } from '#src/core/card/pin-verification.ts';
@@ -8,27 +9,14 @@ import { verifyUserPin } from '#src/core/openpgp/openpgp-commands.ts';
 import { CONFIG_KEY_COMMANDS } from '#src/core/apdu/apdu.constants.ts';
 import { withRawTerminal } from '#src/core/terminal/command-runner.ts';
 import { YUBIKEY_MESSAGES } from '#src/core/yubikey/yubikey.messages.ts';
-import { OFFER_ANSWER_MAX_LENGTH } from '#src/core/yubikey/yubikey.constants.ts';
-import type { PromptIo, CommandIo, PromptContext } from '#src/core/terminal/terminal.types.ts';
+import type { PromptIo, PromptContext } from '#src/core/terminal/terminal.types.ts';
+import type { ConfigKeySlot, ConfigKeyStore } from '#src/core/config/config.types.ts';
 import { readConfigKeyRecord, writeConfigKeyRecord } from '#src/core/openpgp/config-key-data.ts';
-import type { ConfigKeySlot, ConfigKeyStore, EncryptionAnswer } from '#src/core/config/config.types.ts';
 import type {
   SelectableYubiKey,
   DiscoveredYubiKey,
   ConfigKeyStoreDependencies,
 } from '#src/core/yubikey/yubikey.types.ts';
-
-/**
- * Whether a prompt can be shown: the command's own phase, or a terminal this run can put in raw mode.
- *
- * @param {Pick<CommandIo, 'terminal'>} io - The command's terminal input.
- * @param {PromptContext | undefined} context - The command's open phase, if any.
- *
- * @returns {boolean} `true` when the person can be asked.
- */
-function canPrompt(io: Pick<CommandIo, 'terminal'>, context: PromptContext | undefined): boolean {
-  return context !== undefined || (io.terminal.isTTY === true && io.terminal.setRawMode !== undefined);
-}
 
 /**
  * Runs `body` with a prompt context: the command's own, or one from a raw-terminal phase opened just for it (two raw
@@ -49,7 +37,7 @@ async function withPromptContext<T>(
   if (context !== undefined) {
     return await body(context);
   }
-  if (!canPrompt(io, context)) {
+  if (io.terminal.isTTY !== true || io.terminal.setRawMode === undefined) {
     throw new Error(YUBIKEY_MESSAGES.configNeedsTerminal);
   }
   return await withRawTerminal(io, (phase) =>
@@ -153,25 +141,19 @@ function slotOf(transmit: Transmit, serial: string, io: PromptIo): ConfigKeySlot
 }
 
 /**
- * Asks whether to encrypt a plain configuration. The save it follows already stands, so no answer is refused: anything
- * but yes (or y) and never, an empty answer included, means not now.
+ * Shows the settings of a plain file and asks whether to encrypt them; only a yes does.
  *
+ * @param {string} settings - The settings, as JSON text.
  * @param {PromptIo} io - The terminal to ask on.
  *
- * @returns {Promise<EncryptionAnswer>} `yes`, `never` or `not-now`.
+ * @returns {Promise<boolean>} `true` when the person confirmed.
  */
-async function askToEncrypt(io: PromptIo): Promise<EncryptionAnswer> {
-  const answers = YUBIKEY_MESSAGES.offerEncryptionAnswers;
-  const typed = await readTextLine(io.terminal, io.stderr, {
-    prompt: YUBIKEY_MESSAGES.offerEncryptionPrompt,
-    label: YUBIKEY_MESSAGES.offerEncryptionLabel,
-    maxLength: OFFER_ANSWER_MAX_LENGTH,
-  });
-  const answer = typed.trim().toLowerCase();
-  if (answer === answers.yes || answer === answers.yesShort) {
-    return 'yes';
+async function isEncryptionConfirmed(settings: string, io: PromptIo): Promise<boolean> {
+  writeLine(io.stderr, YUBIKEY_MESSAGES.plainConfigTitle, 'heading');
+  for (const line of settings.trimEnd().split('\n')) {
+    writeLine(io.stderr, toPrintable(line), 'muted');
   }
-  return answer === answers.never ? 'never' : 'not-now';
+  return await isAnsweredYes(YUBIKEY_MESSAGES.plainConfigConfirm, false, io);
 }
 
 /**
@@ -198,9 +180,7 @@ export function createConfigKeyStore(deps: ConfigKeyStoreDependencies): ConfigKe
           return await work(slotOf(transmit, key.serial, prompts.io));
         });
       }),
-    offerEncryption: (context: PromptContext | undefined): Promise<EncryptionAnswer | undefined> =>
-      canPrompt(io, context)
-        ? withPromptContext(io, context, (prompts) => askToEncrypt(prompts.io))
-        : Promise.resolve(undefined),
+    confirmSettings: (settings: string, context: PromptContext | undefined): Promise<boolean> =>
+      withPromptContext(io, context, (prompts) => isEncryptionConfirmed(settings, prompts.io)),
   };
 }

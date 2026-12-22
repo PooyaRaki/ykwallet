@@ -33,7 +33,7 @@ function idleBtcModule(): BtcModule {
     stderr: new FakeOutput(),
     signals: new FakeSignals(),
     yubiKey,
-    config: fakeConfigModule(fakeConfig().sources),
+    config: fakeConfigModule(fakeConfig()),
     http: new FakeHttp([]).fetch,
     random: (): never => {
       throw new Error('no randomness in this test');

@@ -39,10 +39,8 @@ export interface BitcoinConfig {
   readonly esplora: Readonly<Record<BitcoinNetwork, string>>;
 }
 
-/** The settings a person writes, plain or encrypted. */
+/** The settings a person changes, as the encrypted file holds them next to the API key. */
 export interface ConfigSettings {
-  /** The language of the tool's text; `undefined` follows the system. */
-  readonly language: Locale | undefined;
   /** Whether the Safe services may be contacted. */
   readonly mode: ConnectivityMode;
   /** Base URL of the Safe Transaction Service of each chain, keyed by the chain id in decimal, without a final `/`. */
@@ -51,12 +49,6 @@ export interface ConfigSettings {
   readonly queueService: string | undefined;
   /** The Bitcoin settings. */
   readonly bitcoin: BitcoinConfig;
-}
-
-/** The validated configuration as a command changes it. A plain file holds no secret: it refuses an API key. */
-export interface ConfigFile extends ConfigSettings {
-  /** `false` once the person chose never to be asked to encrypt a plain file; `undefined` otherwise. */
-  readonly encryptionPrompt: boolean | undefined;
 }
 
 /** What an encrypted file holds once decrypted: the settings and, optionally, the API key. */
@@ -73,17 +65,12 @@ export interface ConfigKeyRecord {
   readonly digest: Buffer;
 }
 
-/**
- * An encrypted file's envelope: the format version, the card that holds its key, the language, and the ciphertext. The
- * language is readable because text is picked before the PIN can be typed; it is authenticated with the rest.
- */
+/** An encrypted file's envelope: the format version, the card that holds its key, and the ciphertext. */
 export interface ConfigEnvelope {
   /** The envelope format. */
   readonly version: 1;
   /** Serial of the card whose DO 0103 holds the key, as 8 upper-case hex digits. */
   readonly card: string;
-  /** The language of the tool's text, a readable copy of the encrypted setting; left out when none is set. */
-  readonly language?: Locale | undefined;
   /** The 12-byte AES-GCM IV, in base64; new on every save. */
   readonly iv: string;
   /** The 16-byte AES-GCM authentication tag, in base64. */
@@ -99,7 +86,7 @@ export interface EncryptedConfigFile {
 }
 
 /** The configuration: the settings, where the file is, and the API key. */
-export interface AppConfig extends ConfigFile {
+export interface AppConfig extends ConfigSettings {
   /** The configuration file, which may not exist yet. */
   readonly path: string;
   /**
@@ -109,9 +96,10 @@ export interface AppConfig extends ConfigFile {
   readonly apiKey: string | undefined;
 }
 
-/** What the configuration file holds, read without the card. */
+/** What the configuration file holds, read without the card. A plain one is refused: only `config encrypt` takes it. */
 export type ConfigContent =
-  | { readonly kind: 'plain'; readonly file: ConfigFile }
+  | { readonly kind: 'none' }
+  | { readonly kind: 'plain'; readonly value: unknown }
   | { readonly kind: 'encrypted'; readonly file: EncryptedConfigFile; readonly text: string };
 
 /** An encrypted file as read: its envelope and its exact text, whose digest the card holds. */
@@ -123,18 +111,15 @@ export interface ConfigDisk {
   readonly environment: ConfigEnvironment;
   /** The configuration file, which may not exist yet. */
   readonly path: string;
-  /** What the file holds; the defaults when there is none. */
+  /** What the file holds. */
   readonly content: ConfigContent;
 }
 
 /** A configuration read from the disk whose file is encrypted. */
 export type EncryptedDisk = ConfigDisk & { readonly content: EncryptedContent };
 
-/** Whether the file on disk is encrypted, read without the card. */
-export type ConfigState = { readonly kind: 'plain' } | { readonly kind: 'encrypted'; readonly card: string };
-
-/** The answer to "encrypt the configuration now?". */
-export type EncryptionAnswer = 'yes' | 'not-now' | 'never';
+/** What is on the disk, read without the card: no file, one `ykwallet` refuses, or an encrypted one and its card. */
+export type ConfigState = { readonly kind: 'none' | 'refused' } | { readonly kind: 'encrypted'; readonly card: string };
 
 /** Private-use DO 0103 of one card, inside a session whose user PIN is already verified. */
 export interface ConfigKeySlot {
@@ -162,8 +147,8 @@ export interface ConfigKeyStore<Context> {
     context: Context | undefined,
     work: (slot: ConfigKeySlot) => Promise<T>,
   ) => Promise<T>;
-  /** Asks whether to encrypt a plain configuration; `undefined` without a terminal to ask on. */
-  readonly offerEncryption: (context: Context | undefined) => Promise<EncryptionAnswer | undefined>;
+  /** Shows the settings of a plain file, as JSON text, and asks whether to encrypt them. */
+  readonly confirmSettings: (settings: string, context: Context | undefined) => Promise<boolean>;
 }
 
 /** What reading or writing the encrypted file needs besides the card. */
@@ -198,6 +183,9 @@ export interface ProtectedSettingsCache {
   readonly clear: () => void;
 }
 
+/** Gives the settings a command wants saved, from those saved now. */
+export type ConfigChange = (settings: ConfigSettings) => ConfigSettings;
+
 /** What `decrypt` did. */
 export interface DecryptResult {
   /** Whether an API key was stored: a plain file cannot keep it, so it must go back into `YKWALLET_API_KEY`. */
@@ -208,35 +196,34 @@ export interface DecryptResult {
 export interface ConfigModule<Context> {
   /**
    * Reads and validates the configuration. It is read only when a command asks, so a missing or broken file never
-   * stops a command that does not need it. An encrypted file is unlocked once per run (card and PIN), then kept sealed
-   * in memory.
+   * stops a command that does not need it. The file is unlocked once per run (card and PIN), then kept sealed in
+   * memory. Without a file the defaults hold, and no card is needed; a plain file is refused.
    */
   readonly load: (context?: Context) => Promise<AppConfig>;
   /**
-   * Changes the configuration: reads it (the defaults when there is none), applies `change`, validates the result and
-   * writes it, creating its folder when needed. An encrypted file is written under a new key; a plain one is followed
-   * by the offer to encrypt it.
+   * Changes the configuration: applies `change`, validates the result and writes it encrypted under a new key. Without
+   * a file it starts from the defaults, on a card the person picks. A plain file is refused.
    */
-  readonly update: (change: (file: ConfigFile) => ConfigFile, context?: Context) => Promise<AppConfig>;
-  /** Tells whether the file is encrypted, without the card. */
+  readonly update: (change: ConfigChange, context?: Context) => Promise<AppConfig>;
+  /** Tells what is on the disk, without the card. */
   readonly state: () => Promise<ConfigState>;
   /**
    * Refuses to sign with a card other than the one that holds the key of an encrypted configuration (one card per
-   * configuration for now). Any card may sign when the configuration is plain.
+   * configuration for now). Any card may sign when there is no configuration.
    */
   readonly requireCard: (serial: string) => Promise<void>;
-  /** Encrypts a plain configuration with a key stored on a card the person picks; returns that card's serial. */
+  /** Encrypts a plain file, once the person confirms its settings, on a card they pick; returns that card's serial. */
   readonly encrypt: (context?: Context) => Promise<string>;
   /** Writes an encrypted configuration back as plain JSON and clears the key on the card. */
   readonly decrypt: (context?: Context) => Promise<DecryptResult>;
-  /** Stores the API key in the configuration, which must be (or become) encrypted. */
+  /** Stores the API key in the configuration, creating it when there is none. */
   readonly setApiKey: (apiKey: string, context?: Context) => Promise<void>;
   /** Destroys the sealed copy kept for the run. */
   readonly destroy: () => void;
 }
 
-/** The language setting, read on its own before any text is picked. */
+/** The language setting. It has its own plain file, since it is read before any text is picked and any PIN typed. */
 export interface LanguageModule {
-  /** Reads the language; `undefined` when the file is missing or broken, or sets no supported language. */
+  /** Reads `language.json`; `undefined` when it is missing or broken, or sets no supported language. */
   readonly load: () => Promise<Locale | undefined>;
 }

@@ -32,21 +32,6 @@ const TYPED_ANSWERS = [
   { file: 'modules/setup/setup.messages.ts', answer: 'seedDoneAnswer', prompt: 'seedDonePrompt' },
   { file: 'modules/safe/sign/sign.messages.ts', answer: 'confirmAnswer', prompt: 'confirmPrompt' },
   { file: 'core/yubikey/yubikey.messages.ts', answer: 'lastPinTryAnswer', prompt: 'lastPinTryPrompt' },
-  {
-    file: 'core/yubikey/yubikey.messages.ts',
-    answer: 'offerEncryptionAnswers.yes',
-    prompt: 'offerEncryptionPrompt',
-  },
-  {
-    file: 'core/yubikey/yubikey.messages.ts',
-    answer: 'offerEncryptionAnswers.notNow',
-    prompt: 'offerEncryptionPrompt',
-  },
-  {
-    file: 'core/yubikey/yubikey.messages.ts',
-    answer: 'offerEncryptionAnswers.never',
-    prompt: 'offerEncryptionPrompt',
-  },
 ] as const;
 
 /**

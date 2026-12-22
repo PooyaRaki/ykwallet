@@ -123,12 +123,7 @@ export async function sealProtected(
   const key = io.random(CONFIG_KEY_BYTES);
   const json = Buffer.from(JSON.stringify(settings), 'utf8');
   try {
-    await writeSealed(
-      io,
-      slot,
-      configText(sealConfig(json, key, { card: slot.serial, language: settings.language }, io.random)),
-      key,
-    );
+    await writeSealed(io, slot, configText(sealConfig(json, key, slot.serial, io.random)), key);
     return json;
   } catch (error) {
     json.fill(0);

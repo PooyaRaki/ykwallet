@@ -1,7 +1,7 @@
 import { faker } from '@faker-js/faker';
 import { expect, describe, test as it } from 'vitest';
 import { CONFIG_MESSAGES } from '#src/core/config/config.messages.ts';
-import { DEFAULT_CONFIG_FILE } from '#src/core/config/config.constants.ts';
+import { DEFAULT_SETTINGS } from '#src/core/config/config.constants.ts';
 import { fakeBytes, fakeApiKey, fakeSerial, fakeChainId, fakeServiceUrl } from '#src/testing/faker.ts';
 import {
   configFileSchema,
@@ -27,10 +27,6 @@ function fakeEncryptedFile(): { encrypted: Record<string, unknown> } {
 }
 
 describe('the plain file schema', () => {
-  it.each([true, false])('keeps encryptionPrompt %s', (encryptionPrompt) => {
-    expect(configFileSchema.parse({ encryptionPrompt }).encryptionPrompt).toBe(encryptionPrompt);
-  });
-
   it('still refuses an API key in a plain file', () => {
     expect(() => configFileSchema.parse({ apiKey: fakeApiKey() })).toThrow(CONFIG_MESSAGES.apiKeyInFile);
   });
@@ -42,10 +38,9 @@ describe('the encrypted settings schema', () => {
     const chainId = String(fakeChainId());
     const txService = fakeServiceUrl();
     expect(protectedSettingsSchema.parse({ apiKey, txServices: { [chainId]: txService } })).toStrictEqual({
-      language: undefined,
       mode: 'offline',
       queueService: undefined,
-      bitcoin: DEFAULT_CONFIG_FILE.bitcoin,
+      bitcoin: DEFAULT_SETTINGS.bitcoin,
       txServices: { [chainId]: txService },
       apiKey,
     });

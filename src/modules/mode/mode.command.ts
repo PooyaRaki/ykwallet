@@ -24,8 +24,8 @@ export function parseModeArguments(args: readonly string[]): ConnectivityMode | 
 }
 
 /**
- * The `ykwallet mode` command: shows the mode, or switches it and says where it was saved. It needs no terminal and no
- * card. An error is one `Error: …` line on stderr.
+ * The `ykwallet mode` command: shows the mode, or switches it and says where it was saved. Reading an
+ * encrypted configuration, and saving any, asks for the YubiKey and its PIN. An error is one `Error: …` line on stderr.
  *
  * @param {readonly string[]} args - The arguments after `mode`.
  * @param {ModeModuleDependencies} deps - The streams and the configuration.

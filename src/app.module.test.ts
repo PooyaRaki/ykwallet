@@ -16,18 +16,17 @@ import { HELP_MESSAGES } from '#src/modules/help/help.messages.ts';
 import { MODE_MESSAGES } from '#src/modules/mode/mode.messages.ts';
 import { SAFE_MESSAGES } from '#src/modules/safe/safe.messages.ts';
 import type { FakePackageJson } from '#src/testing/testing.types.ts';
+import { CONFIG_MESSAGES } from '#src/core/config/config.messages.ts';
 import { ROUTER_MESSAGES } from '#src/core/router/router.messages.ts';
 import { SETUP_MESSAGES } from '#src/modules/setup/setup.messages.ts';
 import { PUSH_MESSAGES } from '#src/modules/safe/push/push.messages.ts';
 import { SIGN_MESSAGES } from '#src/modules/safe/sign/sign.messages.ts';
 import { UPDATE_MESSAGES } from '#src/modules/update/update.messages.ts';
 import { YUBIKEY_MESSAGES } from '#src/core/yubikey/yubikey.messages.ts';
-import { SAFE_API_MESSAGES } from '#src/modules/safe/api/api.messages.ts';
 import { BTC_SEND_MESSAGES } from '#src/modules/btc/send/send.messages.ts';
 import { FETCH_MESSAGES } from '#src/modules/safe/fetch/fetch.messages.ts';
 import { ADDRESS_MESSAGES } from '#src/modules/address/address.messages.ts';
 import { VERSION_MESSAGES } from '#src/modules/version/version.messages.ts';
-import { fakeRelease, fakeRegistryAnswer } from '#src/testing/fake-release.ts';
 import { CONFIG_COMMAND_MESSAGES } from '#src/modules/config/config.messages.ts';
 import { BTC_ADDRESS_MESSAGES } from '#src/modules/btc/address/address.messages.ts';
 import { BTC_BALANCE_MESSAGES } from '#src/modules/btc/balance/balance.messages.ts';
@@ -190,28 +189,24 @@ describe('createAppModule mode', () => {
     expect(runtime.stderr.text).toBe(errorLine(message));
   });
 
-  it('routes fetch and push online to their modules, which ask for their services', async () => {
-    const chainId = fakeChainId();
-    const runtime = {
-      ...fakeRuntime(),
-      terminal: new FakeTerminal(false),
-      configSources: fakeConfig({ config: { mode: 'online' } }).sources,
-    };
-    const app = createAppModule(runtime);
-    expect(await app.run(['safe', 'fetch', fakeHash(), '--chain-id', String(chainId)])).toBe(1);
-    expect(await app.run(['safe', 'push', fakeHash(), fakeOwnerSignature()])).toBe(1);
-    const lines = [SAFE_API_MESSAGES.noTxService(chainId), SAFE_API_MESSAGES.noQueueService];
-    expect(runtime.stderr.text).toBe(lines.map(errorLine).join(''));
+  it.each([
+    [['safe', 'fetch', fakeHash(), '--chain-id', String(fakeChainId())]],
+    [['safe', 'push', fakeHash(), fakeOwnerSignature()]],
+    [['btc', 'balance']],
+    [['update']],
+    [['mode']],
+  ])('needs a terminal for the PIN of an encrypted configuration before %j', async (args) => {
+    const configSources = fakeConfig({ config: { mode: 'online' } }).sources;
+    const runtime = { ...fakeRuntime(), terminal: new FakeTerminal(false), configSources };
+    expect(await createAppModule(runtime).run(args)).toBe(1);
+    expect(runtime.stderr.text).toBe(errorLine(YUBIKEY_MESSAGES.configNeedsTerminal));
   });
 
-  it('writes a plain configuration and asks to encrypt it, without touching a card', async () => {
-    const terminal = new FakeTerminal();
-    terminal.willType(`${YUBIKEY_MESSAGES.offerEncryptionAnswers.never}\r`);
-    const config = fakeConfig();
-    const runtime = { ...fakeRuntime(), terminal, stderr: terminal.screen, configSources: config.sources };
-    expect(await createAppModule(runtime).run(['mode', 'online'])).toBe(0);
-    expect(terminal.screen.text).toContain(YUBIKEY_MESSAGES.offerEncryptionPrompt);
-    expect(JSON.parse(config.text() ?? '')).toMatchObject({ mode: 'online', encryptionPrompt: false });
+  it('refuses a plain configuration', async () => {
+    const config = fakeConfig({ text: JSON.stringify({ mode: 'online' }) });
+    const runtime = { ...fakeRuntime(), configSources: config.sources };
+    expect(await createAppModule(runtime).run(['update'])).toBe(1);
+    expect(runtime.stderr.text).toBe(errorLine(CONFIG_MESSAGES.configPlain(config.configPath)));
   });
 });
 
@@ -223,30 +218,6 @@ describe('createAppModule update', () => {
     expect(await createAppModule(runtime).run(['update'])).toBe(1);
     expect(runtime.stderr.text).toBe(errorLine(CLI_MESSAGES.onlineOnly(['update'])));
     expect([...http.requests, ...programs.requests]).toStrictEqual([]);
-  });
-
-  it('routes update online to its module, for the running copy and its folder', async () => {
-    const programs = new FakePrograms([{ exitCode: 0, stdout: fakeGlobalRoot() }]);
-    const latest = fakeRelease({ version: '10.0.0', minimumNode: { major: 0, minor: 0, patch: 0 } });
-    const runtime = {
-      ...fakeRuntime(),
-      configSources: fakeConfig({ config: { mode: 'online' } }).sources,
-      http: new FakeHttp([{ status: 200, body: fakeRegistryAnswer(latest) }]).fetch,
-      runProgram: programs.run,
-    };
-    expect(await createAppModule(runtime).run(['update'])).toBe(1);
-    expect(runtime.stderr.text).toContain('ykwallet@10.0.0');
-    expect(programs.requests).toMatchObject([
-      { args: ['root', '--global'], cwd: runtime.configSources.homeDirectory, output: 'capture' },
-    ]);
-  });
-
-  it('refuses setup online, and still shows its help', async () => {
-    const runtime = { ...fakeRuntime(), configSources: fakeConfig({ config: { mode: 'online' } }).sources };
-    expect(await createAppModule(runtime).run(['setup'])).toBe(1);
-    expect(runtime.stderr.text).toBe(errorLine(CLI_MESSAGES.offlineOnly(['setup'])));
-    expect(await createAppModule(runtime).run(['setup', '--help'])).toBe(0);
-    expect(runtime.stdout.text).toBe(`${SETUP_MESSAGES.help}\n`);
   });
 });
 

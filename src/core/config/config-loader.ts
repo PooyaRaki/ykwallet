@@ -2,20 +2,16 @@ import { dirname } from 'node:path';
 import { configPath } from '#src/core/config/config-path.ts';
 import { parseWith } from '#src/shared/validation/validation.ts';
 import { CONFIG_MESSAGES } from '#src/core/config/config.messages.ts';
+import { CONFIG_JSON_INDENT } from '#src/core/config/config.constants.ts';
 import { readOptionalText } from '#src/shared/files/read-optional-text.ts';
-import { CONFIG_JSON_INDENT, DEFAULT_CONFIG_FILE } from '#src/core/config/config.constants.ts';
+import { configEnvironmentSchema, encryptedConfigFileSchema } from '#src/core/config/config.schemas.ts';
 import type {
   ConfigDisk,
-  ConfigFile,
   ConfigFiles,
   ConfigContent,
   ConfigSources,
+  ConfigSettings,
 } from '#src/core/config/config.types.ts';
-import {
-  configFileSchema,
-  configEnvironmentSchema,
-  encryptedConfigFileSchema,
-} from '#src/core/config/config.schemas.ts';
 
 /**
  * Whether parsed JSON is an encrypted configuration: an object with an `encrypted` key.
@@ -46,7 +42,7 @@ function parseContent(text: string, path: string): ConfigContent {
       text,
     };
   }
-  return { kind: 'plain', file: parseWith(configFileSchema, parsed, CONFIG_MESSAGES.configContext) };
+  return { kind: 'plain', value: parsed };
 }
 
 /**
@@ -81,7 +77,7 @@ export async function readConfigDisk(sources: ConfigSources): Promise<ConfigDisk
   const path = configPath(sources);
   const text = await readOptionalText(sources.files.readText, path);
   if (text === undefined) {
-    return { environment, path, content: { kind: 'plain', file: DEFAULT_CONFIG_FILE } };
+    return { environment, path, content: { kind: 'none' } };
   }
   return { environment, path, content: parseContent(text, path) };
 }
@@ -102,9 +98,9 @@ export function configText(value: unknown): string {
  *
  * @param {ConfigFiles} files - Writes the file system.
  * @param {string} path - The configuration file.
- * @param {ConfigFile} file - The validated file.
+ * @param {ConfigSettings} settings - The validated file.
  */
-export async function writePlainConfig(files: ConfigFiles, path: string, file: ConfigFile): Promise<void> {
+export async function writePlainConfig(files: ConfigFiles, path: string, settings: ConfigSettings): Promise<void> {
   await files.makeDirectory(dirname(path));
-  await files.writeText(path, configText(file));
+  await files.writeText(path, configText(settings));
 }

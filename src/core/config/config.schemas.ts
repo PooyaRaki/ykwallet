@@ -1,11 +1,10 @@
 import { z } from 'zod';
-import { LOCALES } from '#src/shared/i18n/i18n.constants.ts';
 import { CONFIG_MESSAGES } from '#src/core/config/config.messages.ts';
 import { BITCOIN_NETWORK } from '#src/shared/bitcoin/bitcoin.constants.ts';
 import type { ConnectivityMode } from '#src/shared/connectivity/connectivity.types.ts';
 import type {
-  ConfigFile,
   BitcoinConfig,
+  ConfigSettings,
   ConfigEnvironment,
   ProtectedSettings,
   EncryptedConfigFile,
@@ -54,9 +53,6 @@ const mode: z.ZodType<ConnectivityMode, unknown> = z.enum([MODE.OFFLINE, MODE.ON
 /** An API key, from the environment or typed: it goes into an HTTP header as it is. */
 const apiKey: z.ZodType<string, string> = z.string().regex(API_KEY_PATTERN, { message: CONFIG_MESSAGES.apiKeyFormat });
 
-/** The language, in a plain file and in the readable part of an encrypted one. */
-const language = z.enum(LOCALES, { message: CONFIG_MESSAGES.languageFormat(LOCALES.join(', ')) });
-
 /**
  * The Bitcoin section. Every key may be left out: an absent section, network or URL takes its default (mainnet, and
  * mempool.space for each network). Unknown keys fail.
@@ -75,7 +71,6 @@ const bitcoin: z.ZodType<BitcoinConfig, unknown> = z.strictObject({
 
 /** The settings every configuration holds, plain or encrypted, with their defaults. */
 const settingsShape = {
-  language: language.optional(),
   mode: mode.default(MODE.OFFLINE),
   txServices: z.record(z.string().regex(CHAIN_ID_PATTERN), serviceUrl).default({}),
   queueService: serviceUrl.optional(),
@@ -117,26 +112,23 @@ export const chainIdSchema: z.ZodType<number, unknown> = z
  * The plain configuration file. Unknown keys fail, so a typo is caught instead of silently ignored, and an `apiKey`
  * fails with its own message: a secret does not belong in a plain file.
  */
-export const configFileSchema: z.ZodType<ConfigFile, unknown> = z
+export const configFileSchema: z.ZodType<ConfigSettings, unknown> = z
   .strictObject({
     ...settingsShape,
-    encryptionPrompt: z.boolean().optional(),
+    language: z.never({ message: CONFIG_MESSAGES.languageInFile }).optional(),
     apiKey: z.never({ message: CONFIG_MESSAGES.apiKeyInFile }).optional(),
   })
   .transform((config) => ({
-    language: config.language,
     mode: config.mode,
     txServices: config.txServices,
     queueService: config.queueService,
     bitcoin: config.bitcoin,
-    encryptionPrompt: config.encryptionPrompt,
   }));
 
 /** The decrypted content of an encrypted file: the settings and, there only, the API key. */
 export const protectedSettingsSchema: z.ZodType<ProtectedSettings, unknown> = z
   .strictObject({ ...settingsShape, apiKey: apiKey.optional() })
   .transform((settings) => ({
-    language: settings.language,
     mode: settings.mode,
     txServices: settings.txServices,
     queueService: settings.queueService,
@@ -149,7 +141,6 @@ export const encryptedConfigFileSchema: z.ZodType<EncryptedConfigFile, unknown> 
   encrypted: z.strictObject({
     version: z.literal(CONFIG_ENVELOPE_VERSION),
     card: z.string().regex(CARD_SERIAL_PATTERN),
-    language: language.optional(),
     iv: base64Field('iv', CONFIG_IV_BYTES),
     tag: base64Field('tag', CONFIG_TAG_BYTES),
     data: base64Field('data'),

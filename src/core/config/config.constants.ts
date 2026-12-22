@@ -1,4 +1,4 @@
-import type { ConfigFile } from '#src/core/config/config.types.ts';
+import type { ConfigSettings } from '#src/core/config/config.types.ts';
 import type { BitcoinNetwork } from '#src/shared/bitcoin/bitcoin.types.ts';
 import { BITCOIN_NETWORK } from '#src/shared/bitcoin/bitcoin.constants.ts';
 
@@ -11,8 +11,14 @@ export const CONFIG_HOME_VARIABLE = 'XDG_CONFIG_HOME';
 /** The default configuration folder, inside the home directory. */
 export const DEFAULT_CONFIG_HOME = '.config';
 
-/** The configuration file, inside the configuration folder. */
-export const CONFIG_FILE: readonly string[] = ['ykwallet', 'config.json'];
+/** The tool's folder, inside the configuration folder. */
+export const CONFIG_FOLDER = 'ykwallet';
+
+/** The encrypted configuration, inside the tool's folder. */
+export const CONFIG_FILE = 'config.json';
+
+/** The language setting, inside the tool's folder; it stays plain, as it is read before any PIN is typed. */
+export const LANGUAGE_FILE = 'language.json';
 
 /** An API key: visible ASCII characters, no spaces, so it fits in an HTTP header as it is. */
 export const API_KEY_PATTERN = /^[\x21-\x7e]+$/u;
@@ -29,14 +35,12 @@ export const DEFAULT_ESPLORA: Readonly<Record<BitcoinNetwork, string>> = {
   signet: 'https://mempool.space/signet/api',
 };
 
-/** The configuration when there is no file: the system's language, offline, no Safe service, Bitcoin mainnet on the default Esplora. */
-export const DEFAULT_CONFIG_FILE: ConfigFile = {
-  language: undefined,
+/** The configuration when there is no file: offline, no Safe service, Bitcoin mainnet on the default Esplora. */
+export const DEFAULT_SETTINGS: ConfigSettings = {
   mode: MODE.OFFLINE,
   txServices: {},
   queueService: undefined,
   bitcoin: { network: BITCOIN_NETWORK.MAINNET, esplora: DEFAULT_ESPLORA },
-  encryptionPrompt: undefined,
 };
 
 /** Spaces per indentation level of the configuration file the tool writes. */

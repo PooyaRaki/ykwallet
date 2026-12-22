@@ -19,10 +19,10 @@ transactions, and `ykwallet btc` to receive and send bitcoin.
 
 | Command                       | Does                                                                       |
 | ----------------------------- | -------------------------------------------------------------------------- |
-| `ykwallet setup`              | Creates or restores the key on a YubiKey and sets its PINs (offline mode)  |
+| `ykwallet setup`              | Creates or restores the key on a YubiKey and sets its PINs                 |
 | `ykwallet address`            | Proves the key with the user PIN, then prints its signer address           |
 | `ykwallet mode`               | Shows or switches between offline (the default) and online mode            |
-| `ykwallet config`             | Encrypts the configuration with a key on your YubiKey                      |
+| `ykwallet config`             | Encrypts or decrypts the configuration, or stores the API key in it        |
 | `ykwallet update`             | Installs the latest release, once you say yes (online mode)                |
 | `ykwallet completion install` | Sets up Tab completion for zsh or bash                                     |
 | `ykwallet safe sign`          | Signs a Safe transaction, given as JSON, built in the terminal, or fetched |
@@ -46,10 +46,10 @@ The key and the card, for every command:
 - 🪪 **Proven addresses.** `ykwallet address` prints a key's signer address only after the card signs a random challenge
   with the user PIN that recovers to it, so a device cannot report an address whose key it does not hold.
 - 🔌 **Offline by default.** Nothing touches the network until you run `ykwallet mode online`.
-- 🔐 **An encrypted configuration, if you want one.** `ykwallet config encrypt` locks the configuration file with a
-  key kept on your YubiKey behind its user PIN, so the service URLs in it cannot be read or edited without the
-  card, and the API key can be stored there. Only the language stays readable. Off by default; a lost or wiped card
-  loses the configuration. See [the encrypted configuration](docs/services.md#the-encrypted-configuration).
+- 🔐 **An encrypted configuration.** The settings are encrypted with a key kept on your YubiKey behind its user PIN, so
+  the service URLs in them cannot be read or changed without the card, and the API key can be stored there. A plain
+  file is refused. A lost or wiped card loses the configuration. See
+  [the encrypted configuration](docs/services.md#the-encrypted-configuration).
 
 Bitcoin, with `ykwallet btc` ([Bitcoin](docs/btc.md)):
 
@@ -72,8 +72,8 @@ Safe transactions, with `ykwallet safe`:
 ## Language
 
 ykwallet speaks English and German, and follows the language of your system: the first of `LC_ALL`, `LC_MESSAGES` and
-`LANG` that is set. To always use one language, set `"language": "de"` (or `"en"`) in the
-[configuration file](docs/services.md#the-configuration-file). To choose it for one command:
+`LANG` that is set. To always use one language, put it in the
+[language file](docs/services.md#the-language). To choose it for one command:
 `YKWALLET_LANGUAGE=de ykwallet --help`. The words you type to confirm (`sign`, `overwrite`, `done`, `yes`, `y`/`n`) are
 the same in both. The guides and Tab completion are in English.
 

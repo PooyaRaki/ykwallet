@@ -1,5 +1,6 @@
 import type { HttpRequestInit } from '#src/shared/http/http.types.ts';
-import type { ConfigFile, ConfigSources } from '#src/core/config/config.types.ts';
+import type { FakeConfigKeyStore } from '#src/testing/fake-config-key-store.ts';
+import type { ConfigSources, ConfigSettings } from '#src/core/config/config.types.ts';
 
 /** What the fake HTTP answers one request with: a status and a body, or a failure to connect. */
 export type FakeHttpAnswer =
@@ -23,14 +24,18 @@ export interface RecordedRequest {
 
 /** How the fake configuration sources are set up; every part has a default. */
 export interface FakeConfigOptions {
-  /** The configuration file's content: a value written as JSON, or raw text. No file when left out. */
+  /** The settings the file holds, valid or not, encrypted with a key on the fake card. No file when left out. */
   readonly config?: unknown;
+  /** The file's raw text instead, as a person or another program would write it. */
+  readonly text?: string;
+  /** Serial of the card that holds the key (default: random). */
+  readonly serial?: string;
   /** The process environment (default empty). */
   readonly environment?: Readonly<Record<string, string | undefined>>;
 }
 
 /** A configuration with every setting filled in, online. */
-export type FakeConfigSettings = Omit<ConfigFile, 'encryptionPrompt' | 'mode' | 'queueService'> & {
+export type FakeConfigSettings = Omit<ConfigSettings, 'mode' | 'queueService'> & {
   readonly mode: 'online';
   readonly queueService: string;
 };
@@ -42,16 +47,14 @@ export interface FakeConfig {
   readonly configPath: string;
   /** The configuration file's current text, as last written; `undefined` while there is none. */
   readonly text: () => string | undefined;
+  /** The card that holds the file's key. */
+  readonly store: FakeConfigKeyStore;
+  /** The settings as saved, decrypted; `undefined` while there is no file. */
+  readonly settings: () => unknown;
   /** The text of any file under the fake home; `undefined` while there is none. */
   readonly textAt: (path: string) => string | undefined;
   /** Writes a file under the fake home, as another program would. */
   readonly setText: (path: string, text: string) => void;
   /** Makes the next rename fail, as a full disk or a crash between two writes would. */
   readonly failNextRename: () => void;
-}
-
-/** A {@link FakeConfig} holding an encrypted file, and the record its card must hold. */
-export interface FakeEncryptedConfig extends FakeConfig {
-  /** The 64 bytes for the card's DO 0103: the file's key and digest. */
-  readonly record: Buffer;
 }

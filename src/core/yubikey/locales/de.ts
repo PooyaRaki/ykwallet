@@ -39,13 +39,10 @@ export const DE = {
     'erneut ein',
   configCardUnreadable: (readers: string): string => `. Nicht lesbare Leser: ${readers}`,
   configNeedsTerminal:
-    'Die Konfiguration ist verschlüsselt: Führen Sie den Befehl in einem Terminal aus, um die Benutzer-PIN des ' +
-    'YubiKeys einzugeben',
+    'Die Konfiguration benötigt die Benutzer-PIN des YubiKeys: Führen Sie den Befehl in einem Terminal aus, um sie ' +
+    'einzugeben',
   configKeyReplace:
     'Dieser YubiKey enthält bereits einen Konfigurationsschlüssel, vielleicht für eine andere Konfiguration. Ersetzen (jene Konfiguration ist dann nicht mehr lesbar)?',
-  offerEncryptionPrompt:
-    'Die Konfiguration mit einem Schlüssel auf Ihrem YubiKey verschlüsseln? Geben Sie "yes", "no" (beim nächsten Mal ' +
-    'erneut fragen) oder "never" (nie fragen) ein: ',
-  offerEncryptionLabel: 'Antwort',
-  offerEncryptionAnswers: { yes: 'yes', yesShort: 'y', notNow: 'no', never: 'never' },
+  plainConfigTitle: 'Einstellungen in der noch nicht verschlüsselten Konfigurationsdatei',
+  plainConfigConfirm: 'Sind das alles Ihre Einstellungen? Verschlüsseln?',
 };

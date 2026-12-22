@@ -98,21 +98,6 @@ async function transactionJson(
 }
 
 /**
- * Unlocks an encrypted configuration before anything else, so its PIN is typed first and never mistaken for the
- * signing PIN asked after the review. A plain configuration is left alone: signing a given JSON needs none.
- *
- * @param {SignModuleDependencies} deps - The configuration.
- * @param {PromptContext} prompts - The open interactive phase, for the card PIN.
- *
- * @throws {Error} If the card is missing, the PIN is wrong, or the file does not match the card.
- */
-async function unlockConfig(deps: SignModuleDependencies, prompts: PromptContext): Promise<void> {
-  if ((await deps.config.state()).kind === 'encrypted') {
-    await deps.config.load(prompts);
-  }
-}
-
-/**
  * Shows what is about to be signed — the decoded transaction, the locally computed safeTxHash, the
  * signer and the warnings — and requires the user to type exactly `sign`, before any PIN prompt.
  *
@@ -170,7 +155,7 @@ export async function signTransaction(
   const io = { terminal: phase.terminal, stderr: deps.stderr };
   const { guardSession: guard } = phase.signalHandlers;
 
-  await unlockConfig(deps, { io, guard });
+  await deps.config.load({ io, guard });
   const request = parseSigningRequest(await transactionJson(args.source, deps, io, guard));
   const keys = await deps.yubiKey.discoverCompliant(args.acceptOldFirmware ? 'accept' : 'overridable');
   const key = await deps.yubiKey.select(keys, args.signer, io);

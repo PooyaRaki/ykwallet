@@ -36,14 +36,14 @@ async function runPush(
   const stdout = new FakeOutput();
   const stderr = new FakeOutput();
   const environment = apiKey === undefined ? {} : { YKWALLET_API_KEY: apiKey };
-  const { sources } = fakeConfig({ config: { mode: 'online', ...config }, environment });
+  const files = fakeConfig({ config: { mode: 'online', ...config }, environment });
   const http = new FakeHttp(answers);
   const exitCode = await runPushCommand(args, {
     terminal: new FakeTerminal(false),
     stdout,
     stderr,
     signals: new FakeSignals(),
-    config: fakeConfigModule(sources),
+    config: fakeConfigModule(files),
     http: http.fetch,
   });
   return { exitCode, stdout: stdout.text, stderr: stderr.text, requests: http.requests };

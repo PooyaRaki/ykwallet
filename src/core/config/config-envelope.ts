@@ -10,17 +10,14 @@ import {
 } from '#src/core/config/config.constants.ts';
 
 /**
- * The additional authenticated data of an envelope: its version, card and language, so changing any fails decryption.
+ * The additional authenticated data of an envelope: its version and card, so changing either fails decryption.
  *
- * @param {Pick<ConfigEnvelope, 'version' | 'card' | 'language'>} envelope - The readable fields.
+ * @param {Pick<ConfigEnvelope, 'version' | 'card'>} envelope - The readable fields.
  *
- * @returns {Buffer} The JSON of those fields, as UTF-8; without a language it holds none.
+ * @returns {Buffer} The JSON of those two fields, as UTF-8.
  */
-function associatedData(envelope: Pick<ConfigEnvelope, 'version' | 'card' | 'language'>): Buffer {
-  return Buffer.from(
-    JSON.stringify({ version: envelope.version, card: envelope.card, language: envelope.language }),
-    'utf8',
-  );
+function associatedData(envelope: Pick<ConfigEnvelope, 'version' | 'card'>): Buffer {
+  return Buffer.from(JSON.stringify({ version: envelope.version, card: envelope.card }), 'utf8');
 }
 
 /**
@@ -28,26 +25,20 @@ function associatedData(envelope: Pick<ConfigEnvelope, 'version' | 'card' | 'lan
  *
  * @param {Buffer} plain - The JSON of the protected settings (not modified; the caller zeroes it).
  * @param {Buffer} key - The 32-byte key (not modified; the caller zeroes it).
- * @param {Pick<ConfigEnvelope, 'card' | 'language'>} readable - The card that holds the key and the language, both left
- * readable.
+ * @param {string} card - Serial of the card that holds the key.
  * @param {RandomBytes} random - Source of the IV.
  *
  * @returns {EncryptedConfigFile} The file to write.
  */
-export function sealConfig(
-  plain: Buffer,
-  key: Buffer,
-  readable: Pick<ConfigEnvelope, 'card' | 'language'>,
-  random: RandomBytes,
-): EncryptedConfigFile {
+export function sealConfig(plain: Buffer, key: Buffer, card: string, random: RandomBytes): EncryptedConfigFile {
   const iv = random(CONFIG_IV_BYTES);
   const cipher = createCipheriv(CONFIG_CIPHER, key, iv, { authTagLength: CONFIG_TAG_BYTES });
-  const header = { version: CONFIG_ENVELOPE_VERSION, card: readable.card, language: readable.language } as const;
-  cipher.setAAD(associatedData(header));
+  cipher.setAAD(associatedData({ version: CONFIG_ENVELOPE_VERSION, card }));
   const data = Buffer.concat([cipher.update(plain), cipher.final()]);
   return {
     encrypted: {
-      ...header,
+      version: CONFIG_ENVELOPE_VERSION,
+      card,
       iv: iv.toString('base64'),
       tag: cipher.getAuthTag().toString('base64'),
       data: data.toString('base64'),

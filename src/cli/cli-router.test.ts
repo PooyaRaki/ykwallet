@@ -126,7 +126,7 @@ function nameOf(recorded: RecordingRoute): string {
  */
 async function routeOver(routes: Tree, args: readonly string[]): Promise<{ code: number; stderr: string }> {
   const stderr = new FakeOutput();
-  const code = await runCli({ args, stderr, routes: routes.routes, config: fakeConfigModule(fakeConfig().sources) });
+  const code = await runCli({ args, stderr, routes: routes.routes, config: fakeConfigModule(fakeConfig()) });
   return { code, stderr: stderr.text };
 }
 

@@ -18,7 +18,7 @@ export const DE = {
     'vorhandene Schlüssel (im Signatur- oder Authentifizierungs-Slot, auch einen SSH- oder GPG-Schlüssel) erst,\n' +
     'nachdem Sie overwrite eingegeben haben.\n' +
     '\n' +
-    'Nur im Offline-Modus (siehe ykwallet mode).\n' +
+    'Der Befehl verwendet nie das Netzwerk.\n' +
     '\n' +
     'Optionen:\n' +
     '  -h, --help   Diese Hilfe anzeigen',
@@ -228,6 +228,6 @@ export const DE = {
     'verwenden',
   summary: 'Einen YubiKey zum Signieren einrichten (schreibt auf die Karte)',
   networkUnread:
-    'Die Konfiguration ist verschlüsselt, daher wird die Bitcoin-Adresse für das Mainnet angezeigt. Führen Sie für ein ' +
+    'Die Einrichtung öffnet die Konfiguration nicht, daher wird die Bitcoin-Adresse für das Mainnet angezeigt. Führen Sie für ein ' +
     'anderes Netzwerk danach ykwallet btc address aus.',
 };

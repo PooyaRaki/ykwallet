@@ -5,24 +5,24 @@ import { fakeCard } from '#src/testing/fake-card.ts';
 import { expect, describe, test as it } from 'vitest';
 import { errorLine } from '#src/testing/screen-text.ts';
 import { FakeReader } from '#src/testing/fake-reader.ts';
-import { fakeEncryptedConfig } from '#src/testing/fake-config.ts';
+import { fakeConfig } from '#src/testing/fake-config.ts';
 import type { Run, FakeCard } from '#src/testing/testing.types.ts';
+import type { FakeConfig } from '#src/testing/fake-services.types.ts';
 import { CONFIG_MESSAGES } from '#src/core/config/config.messages.ts';
 import { YUBIKEY_MESSAGES } from '#src/core/yubikey/yubikey.messages.ts';
 import { fakePin, fakeSerial, fakeReaderName } from '#src/testing/faker.ts';
-import type { FakeEncryptedConfig } from '#src/testing/fake-services.types.ts';
 import { feeAnswer, utxoAnswer, acceptedBroadcast } from '#src/testing/esplora-answers.ts';
 import { fakeSats, fakeFeeRate, fakeP2wpkhAddress, fakeUnspentOutput } from '#src/testing/faker-bitcoin.ts';
 
 /**
  * An encrypted online configuration and the card that holds its key.
  *
- * @returns {Promise<{ card: FakeCard; config: FakeEncryptedConfig }>} The card and the configuration.
+ * @returns {{ card: FakeCard; config: FakeConfig }} The card and the configuration.
  */
-async function configCard(): Promise<{ card: FakeCard; config: FakeEncryptedConfig }> {
+function configCard(): { card: FakeCard; config: FakeConfig } {
   const serial = fakeSerial();
-  const config = await fakeEncryptedConfig(serial, { config: { mode: 'online' } });
-  return { card: fakeCard({ serial, configKeyDo: config.record }), config };
+  const config = fakeConfig({ serial, config: { mode: 'online' } });
+  return { card: fakeCard({ serial, configKeyDo: config.store.held() }), config };
 }
 
 /**
@@ -32,7 +32,7 @@ async function configCard(): Promise<{ card: FakeCard; config: FakeEncryptedConf
  * network, which answers nothing.
  */
 async function sendWithOtherCard(): Promise<{ run: Run; holder: FakeCard; signer: FakeCard; http: FakeHttp }> {
-  const { card: holder, config } = await configCard();
+  const { card: holder, config } = configCard();
   const signer = fakeCard();
   // Discovery lists the readers by name, so the second name is choice 2.
   const names = faker.helpers.uniqueArray(fakeReaderName, 2).sort((left, right) => left.localeCompare(right));
@@ -47,7 +47,7 @@ async function sendWithOtherCard(): Promise<{ run: Run; holder: FakeCard; signer
 
 describe('runBtcSendCommand with an encrypted configuration', () => {
   it('sends with the card holding its key, after one PIN to unlock it and one to sign', async () => {
-    const { card, config } = await configCard();
+    const { card, config } = configCard();
     const reader = new FakeReader(fakeReaderName(), { card });
     const output = fakeUnspentOutput({ value: fakeSats(1_000_000n, 10_000_000n) });
     const http = new FakeHttp([utxoAnswer([output]), feeAnswer({ 3: fakeFeeRate() }), acceptedBroadcast()]);

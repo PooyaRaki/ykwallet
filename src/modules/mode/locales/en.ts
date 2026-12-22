@@ -13,7 +13,6 @@ export const EN = {
     '            are refused.\n' +
     '  online    ykwallet safe fetch, ykwallet safe push and ykwallet safe sign <safeTxHash> use the Safe\n' +
     '            services. A service that is not set yet is asked for the first time a command needs it.\n' +
-    '            ykwallet setup is refused: it runs only offline.\n' +
     '\n' +
     'The mode is kept in ~/.config/ykwallet/config.json (see docs/services.md).\n' +
     '\n' +

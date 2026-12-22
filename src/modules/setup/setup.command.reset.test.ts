@@ -1,7 +1,6 @@
 import { faker } from '@faker-js/faker';
 import { expect, describe, test as it } from 'vitest';
 import { FakeReader } from '#src/testing/fake-reader.ts';
-import { fakeEncryptedConfig } from '#src/testing/fake-config.ts';
 import { SETUP_MESSAGES } from '#src/modules/setup/setup.messages.ts';
 import { blockingOnWrongAdminPin } from '#src/testing/fake-transmits.ts';
 import { runSetup, errorLines, cardInReader } from '#src/testing/setup-run.ts';
@@ -129,17 +128,17 @@ describe('runSetupCommand reset of the configuration card', () => {
     ['another card, and does not warn about the configuration', false],
   ])('wipes %s', async (_name, holdsConfigKey) => {
     const { card, reader } = cardInReader({ adminPinTries: 0, publicKey: fakePublicKey() });
-    const config = await fakeEncryptedConfig(holdsConfigKey ? card.serial : fakeSerial());
-    const { exitCode, stderr } = await runSetup([], [[reader]], ['y\r', 'y\r'], { configSources: config.sources });
+    const config = { serial: holdsConfigKey ? card.serial : fakeSerial(), config: {} };
+    const { exitCode, stderr } = await runSetup([], [[reader]], ['y\r', 'y\r'], { config });
     expect(exitCode).toBe(1);
     expect(stderr.includes(SETUP_MESSAGES.wipeWarningItem.configKey[0] ?? '')).toBe(holdsConfigKey);
   });
 
   it('warns before the final admin PIN try of the configuration card', async () => {
     const { card, reader } = cardInReader({ adminPinTries: 1, publicKey: fakePublicKey() });
-    const config = await fakeEncryptedConfig(card.serial);
+    const config = { serial: card.serial, config: {} };
     const typed = ['y\r', 'overwrite\r', '1\r', 'n\r', '\u0003'];
-    const { stderr } = await runSetup([], [[reader]], typed, { configSources: config.sources });
+    const { stderr } = await runSetup([], [[reader]], typed, { config });
     expect(stderr.indexOf(SETUP_MESSAGES.wipeWarningItem.configKey[0] ?? '')).toBeGreaterThanOrEqual(0);
     expect(stderr.indexOf(SETUP_MESSAGES.wipeWarningItem.configKey[0] ?? '')).toBeLessThan(
       stderr.indexOf(SETUP_MESSAGES.adminPinPrompt),

@@ -11,13 +11,12 @@ import { wordlist } from '@scure/bip39/wordlists/english.js';
 import type { FakeReader } from '#src/testing/fake-reader.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
 import { areAllResetAndReleased } from '#src/testing/sign-run.ts';
-import { fakeEncryptedConfig } from '#src/testing/fake-config.ts';
 import { SETUP_PATH } from '#src/modules/setup/setup.constants.ts';
 import { ROUTER_MESSAGES } from '#src/core/router/router.messages.ts';
 import { SETUP_MESSAGES } from '#src/modules/setup/setup.messages.ts';
 import type { Run, FakeSetupCard } from '#src/testing/testing.types.ts';
 import { SEED_GRID_LINE, SETUP_WRITE_HEADER } from '#src/testing/testing.constants.ts';
-import { fakeFlag, fakeBytes, fakeNewPin, fakeSerial, fakePassphrase } from '#src/testing/faker.ts';
+import { fakeFlag, fakeBytes, fakeNewPin, fakePassphrase } from '#src/testing/faker.ts';
 import {
   runSetup,
   afterClear,
@@ -272,19 +271,9 @@ describe('runSetupCommand without being asked about settings', () => {
 });
 
 describe('runSetupCommand Bitcoin network', () => {
-  it('prints the signet address when the config says signet', async () => {
+  it('prints the mainnet address and says so when there is a configuration, without asking to unlock it', async () => {
     const { card, reader } = cardInReader();
     const fakes = { config: { config: { bitcoin: { network: 'signet' } } } };
-    const { exitCode, stdout } = await runSetup([], [[reader]], plainSetupAnswers(card.adminPin), fakes);
-    expect(exitCode).toBe(0);
-    expect(stdout).toBe(setupOutput(card, 'signet'));
-    expect(stdout.split('\n')[1]).toStartWith('tb1q');
-  });
-
-  it('prints the mainnet address and says so when the config is encrypted, without asking to unlock it', async () => {
-    const { card, reader } = cardInReader();
-    const config = await fakeEncryptedConfig(fakeSerial(), { config: { bitcoin: { network: 'signet' } } });
-    const fakes = { configSources: config.sources };
     const { exitCode, stdout, stderr } = await runSetup([], [[reader]], plainSetupAnswers(card.adminPin), fakes);
     expect(exitCode).toBe(0);
     expect(stdout).toBe(setupOutput(card));

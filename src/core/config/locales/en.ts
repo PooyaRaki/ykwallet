@@ -12,8 +12,6 @@ export const EN = {
   apiKeyFormat: 'must be visible ASCII characters without spaces',
   /** Name of the environment variables, in errors about them. */
   environmentContext: 'environment',
-  /** A language the tool has no text for; the supported ones follow. */
-  languageFormat: (languages: string): string => `must be one of: ${languages}`,
   /** A mode that is neither `offline` nor `online`. */
   modeFormat: 'must be offline or online',
   /** A Bitcoin network that is neither `mainnet` nor `signet`. */
@@ -26,9 +24,6 @@ export const EN = {
     'delete ykwallet/config.json in your configuration folder (~/.config by default) and set the services again',
   /** The encrypted file does not decrypt with the card's key. */
   configTampered: 'the configuration file was changed outside ykwallet or encrypted with another key',
-  /** The plain save went through, but the encryption the person asked for afterwards failed; the reason follows. */
-  savedNotEncrypted: (reason: string): string =>
-    `The configuration was saved, but not encrypted: ${reason}. Run ykwallet config encrypt to try again`,
   /** The encrypted file is not the one whose digest the card holds. */
   configNotLatest:
     'the configuration file is not the one ykwallet last wrote: it was edited, or an older copy was put back. If ' +
@@ -36,14 +31,20 @@ export const EN = {
   /** A save stopped half-way and its temporary file does not match the card; its path follows. */
   configTempLeftover: (path: string): string =>
     `the configuration file does not match the YubiKey, and neither does the unfinished save in ${path}`,
+  /** A plain configuration file, which is never read; its path follows. */
+  configPlain: (path: string): string =>
+    `${path} is not encrypted, and ykwallet reads only an encrypted configuration. If you wrote it yourself, run: ` +
+    'ykwallet config encrypt. If ykwallet encrypted it before, someone replaced the file: check every setting first',
+  /** The person did not confirm the settings `config encrypt` showed. */
+  configNotConfirmed: 'Encryption cancelled: the settings were not confirmed',
+  /** The configuration file sets the language, which has its own file. */
+  languageInFile: 'the language is set in language.json, in the same folder: move it there',
   /** `config encrypt` on a file that is already encrypted. */
   configAlreadyEncrypted: 'the configuration is already encrypted',
-  /** `config decrypt` on a plain file. */
-  configNotEncrypted: 'the configuration is not encrypted',
+  /** `config decrypt` without an encrypted file. */
+  configNotEncrypted: 'there is no encrypted configuration',
   /** The person kept the key already on the card. */
   configEncryptAborted: 'Encryption cancelled: the key already on the YubiKey was kept',
-  /** `config api-key` on a plain file the person did not agree to encrypt. */
-  apiKeyNeedsEncryption: 'the API key is stored only in an encrypted configuration: run ykwallet config encrypt first',
   /** Name of the typed API key, in errors about it. */
   apiKeyContext: 'API key',
   /** A base64 field of the encrypted file has the wrong size; the field's name follows. */

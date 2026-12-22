@@ -14,7 +14,7 @@ describe('createConfigRoute', () => {
     stdout: new FakeOutput(),
     stderr: new FakeOutput(),
     signals: new FakeSignals(),
-    config: fakeConfigModule(fakeConfig().sources),
+    config: fakeConfigModule(fakeConfig()),
   });
   const route = createConfigRoute(module);
 
