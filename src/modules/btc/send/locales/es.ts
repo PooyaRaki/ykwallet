@@ -23,6 +23,9 @@ export const ES = {
   inputsLine: (count: number): string => `Entradas  ${count} (un toque por cada una)`,
   confirmQuestion: '¿Firmar y enviar este pago?',
   aborted: 'No se ha firmado ni enviado nada',
+  estimateTooHigh: (estimate: string, maximum: string): string =>
+    `El servidor estima una tasa de comisión de ${estimate} sat/vB, superior a los ${maximum} sat/vB que ykwallet acepta ` +
+    'por sí solo. Compruebe la tasa actual en una fuente de confianza e indíquela con --fee-rate',
   options: {
     'fee-rate': 'Tasa de comisión en sat/vB, mínimo 1 (por defecto: la estimación del servidor a 3 bloques)',
   },

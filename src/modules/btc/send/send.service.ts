@@ -14,6 +14,7 @@ import { BTC_SEND_MESSAGES } from '#src/modules/btc/send/send.messages.ts';
 import { assertFundingOutput } from '#src/modules/btc/tx/funding-output.ts';
 import type { EsploraDependencies } from '#src/modules/btc/api/api.types.ts';
 import { ESPLORA_TARGET_BLOCKS } from '#src/modules/btc/api/api.constants.ts';
+import { MAX_ESTIMATED_FEE_RATE } from '#src/modules/btc/send/send.constants.ts';
 import type { PaymentNetwork, PlannedPayment } from '#src/modules/btc/send/send.types.ts';
 import type { SendRequest, BtcSendModuleDependencies } from '#src/modules/btc/send/send.types.ts';
 import type { PromptIo, PromptContext, InteractivePhase } from '#src/core/terminal/terminal.types.ts';
@@ -51,6 +52,25 @@ async function openPayment(
 }
 
 /**
+ * Picks the fee rate: the typed one, or the server's estimate when it is plausible.
+ *
+ * @param {number | undefined} typed - The rate from `--fee-rate`, in sat/vB.
+ * @param {number} estimate - The server's 3-block estimate, in sat/vB.
+ *
+ * @returns {number} The rate, at least {@link MIN_FEE_RATE}.
+ * @throws {Error} `estimateTooHigh` if no rate was typed and the estimate is above {@link MAX_ESTIMATED_FEE_RATE}.
+ */
+function pickFeeRate(typed: number | undefined, estimate: number): number {
+  if (typed !== undefined) {
+    return typed;
+  }
+  if (estimate > MAX_ESTIMATED_FEE_RATE) {
+    throw new Error(BTC_SEND_MESSAGES.estimateTooHigh(String(estimate), String(MAX_ESTIMATED_FEE_RATE)));
+  }
+  return Math.max(estimate, MIN_FEE_RATE);
+}
+
+/**
  * Checks every output a plan spends against the transaction that made it, so no value rests on the server's word.
  *
  * @param {SpendPlan} plan - The planned payment.
@@ -76,7 +96,7 @@ async function verifyInputs(plan: SpendPlan, script: Uint8Array, esplora: Esplor
  * @param {EsploraDependencies} esplora - The network and the server's base URL.
  *
  * @returns {Promise<{ plan: SpendPlan; estimates: FeeEstimates }>} The plan and the estimates it was judged against.
- * @throws {Error} If the server fails, gives no 3-block estimate, or lists an output that does not match its
+ * @throws {Error} If the server fails, gives no plausible 3-block estimate, or lists an output that does not match its
  * transaction, or the confirmed funds do not cover the payment.
  */
 async function planPayment(
@@ -87,7 +107,7 @@ async function planPayment(
 ): Promise<{ plan: SpendPlan; estimates: FeeEstimates }> {
   const outputs = await fetchUnspentOutputs(esplora, address);
   const estimates = await fetchFeeEstimates(esplora);
-  const feeRate = request.feeRate ?? Math.max(estimates[ESPLORA_TARGET_BLOCKS], MIN_FEE_RATE);
+  const feeRate = pickFeeRate(request.feeRate, estimates[ESPLORA_TARGET_BLOCKS]);
   const plan = planSpend({ ...scripts, outputs, amount: request.amount, feeRate });
   await verifyInputs(plan, scripts.changeScript, esplora);
   return { plan, estimates };

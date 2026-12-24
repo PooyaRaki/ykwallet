@@ -24,6 +24,9 @@ export const FR = {
   inputsLine: (count: number): string => `Entrées  ${count} (un toucher pour chacune)`,
   confirmQuestion: 'Signer et envoyer ce paiement ?',
   aborted: 'Rien n’a été signé ni envoyé',
+  estimateTooHigh: (estimate: string, maximum: string): string =>
+    `Le serveur estime un taux de frais de ${estimate} sat/vB, au-dessus des ${maximum} sat/vB que ykwallet accepte de ` +
+    'lui-même. Vérifiez le taux actuel auprès d’une source de confiance et indiquez-le avec --fee-rate',
   options: {
     'fee-rate': 'Taux de frais en sat/vB, au moins 1 (par défaut : l’estimation du serveur à 3 blocs)',
   },
