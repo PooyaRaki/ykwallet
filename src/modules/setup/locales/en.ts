@@ -69,6 +69,9 @@ export const EN = {
   /** Says what each PIN is now, for a failure once one PIN has changed: the user PIN's state, then the admin PIN's. */
   pinsChanged: (user: string, admin: string): string =>
     `The user PIN is ${user} and the admin PIN is ${admin}; no key was written.`,
+  /** Added to a failure when the card did not answer a step that changes a PIN: the PINs if it failed, then if it worked. */
+  pinsUncertain: (failed: string, worked: string): string =>
+    `The card did not confirm this step. If it did not happen: ${failed} If it did: ${worked}`,
   /** Added to a failure once a PIN has changed, while the Resetting Code the card came with is not known replaced. */
   oldResettingCode: 'The old Resetting Code may still work.',
   /** What each PIN is now, by PIN and by state. */

@@ -79,6 +79,8 @@ export const FR = {
   pinsFactory: `Les codes PIN sont maintenant ceux d’usine (utilisateur ${DEFAULT_USER_PIN}, administrateur ${DEFAULT_ADMIN_PIN}), et aucune clé n’a été écrite.`,
   pinsChanged: (user: string, admin: string): string =>
     `Code PIN utilisateur : ${user} ; code PIN administrateur : ${admin} ; aucune clé n’a été écrite.`,
+  pinsUncertain: (failed: string, worked: string): string =>
+    `La carte n’a pas confirmé cette étape. Si elle n’a pas eu lieu : ${failed} Si elle a eu lieu : ${worked}`,
   oldResettingCode: 'L’ancien code de réinitialisation fonctionne peut-être encore.',
   pinState: {
     user: { unchanged: 'inchangé', factory: `celui d’usine, ${DEFAULT_USER_PIN}`, new: 'le nouveau' },

@@ -64,6 +64,8 @@ export const DE = {
   pinsFactory: `Die PINs sind jetzt die Werksvorgaben (Benutzer ${DEFAULT_USER_PIN}, Admin ${DEFAULT_ADMIN_PIN}), und es wurde kein Schlüssel geschrieben.`,
   pinsChanged: (user: string, admin: string): string =>
     `Die Benutzer-PIN ist ${user} und die Admin-PIN ist ${admin}; es wurde kein Schlüssel geschrieben.`,
+  pinsUncertain: (failed: string, worked: string): string =>
+    `Die Karte hat diesen Schritt nicht bestätigt. Falls er nicht ausgeführt wurde: ${failed} Falls doch: ${worked}`,
   oldResettingCode: 'Der alte Rücksetzcode funktioniert möglicherweise noch.',
   pinState: {
     user: { unchanged: 'unverändert', factory: `die Werksvorgabe ${DEFAULT_USER_PIN}`, new: 'die neue' },
