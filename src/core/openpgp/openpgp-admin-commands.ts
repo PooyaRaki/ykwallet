@@ -13,6 +13,7 @@ import {
   OPENPGP_INS,
   PUT_DATA_P1,
   OPENPGP_PARAMS,
+  DATA_OBJECT_TAG,
   SECP256K1_KEY_BYTES,
   KEY_IMPORT_HEADER_END,
   KEY_IMPORT_HEADER_START,
@@ -192,6 +193,31 @@ export async function resetUserPin(transmit: Transmit, newPin: Buffer, kdf: KdfP
       params: OPENPGP_PARAMS.RESET_PW1,
       data: verifier,
       description: OPENPGP_MESSAGES.command.setUserPin,
+      sensitive: true,
+    });
+  } finally {
+    verifier.fill(0);
+  }
+}
+
+/**
+ * Replaces the Resetting Code (DO D3), which can set a new user PIN without the admin PIN. Needs the admin PIN verified
+ * first. The derived verifier and the encoded APDU are zeroed; the caller owns `code` and must zero it.
+ *
+ * @param {Transmit} transmit - Sends one raw APDU to the card.
+ * @param {Buffer} code - The new raw code (`RESETTING_CODE_BYTES`; not modified).
+ * @param {KdfParameters} kdf - The card's KDF parameters.
+ *
+ * @throws {ApduStatusError} If the card rejects the write.
+ */
+export async function replaceResettingCode(transmit: Transmit, code: Buffer, kdf: KdfParameters): Promise<void> {
+  const verifier = derivePinVerifier(code, kdf);
+  try {
+    await sendCommand(transmit, {
+      ins: OPENPGP_INS.PUT_DATA,
+      params: [PUT_DATA_P1, DATA_OBJECT_TAG.RESETTING_CODE],
+      data: verifier,
+      description: OPENPGP_MESSAGES.command.replaceResettingCode,
       sensitive: true,
     });
   } finally {

@@ -27,6 +27,7 @@ export const FR = {
     },
     internalAuthenticate: 'Signer avec la clé d’authentification',
     setUserPin: 'Définir le code PIN utilisateur',
+    replaceResettingCode: 'Remplacer le code de réinitialisation',
     changeAdminPin: 'Modifier le code PIN administrateur',
     selectOpenPgp: 'Sélectionner OpenPGP',
     readPublicKey: 'Lire la clé publique',

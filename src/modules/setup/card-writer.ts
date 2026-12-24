@@ -11,6 +11,7 @@ import {
   KEY_SLOT,
   DATA_OBJECT_TAG,
   DEFAULT_ADMIN_PIN,
+  RESETTING_CODE_BYTES,
   SECP256K1_ATTRIBUTES,
 } from '#src/core/openpgp/openpgp.constants.ts';
 import {
@@ -20,6 +21,7 @@ import {
   resetUserPin,
   changeAdminPin,
   verifyAdminPin,
+  replaceResettingCode,
 } from '#src/core/openpgp/openpgp-admin-commands.ts';
 import type {
   PinStep,
@@ -140,8 +142,37 @@ async function setNewAdminPin(transmit: Transmit, plan: SetupPlan, step: PinStep
 }
 
 /**
- * Verifies the admin PIN, turns the KDF on unless it already is, sets both new PINs, and makes the user PIN valid for
- * one signature only, leaving PW3 verified. All of it comes before the keys, so no key is written to a card without it.
+ * Replaces the Resetting Code the card came with, if it had one, by a random one that is kept nowhere, so
+ * only the admin PIN can set a new user PIN.
+ *
+ * @param {Transmit} transmit - Sends one raw APDU to the card.
+ * @param {SetupPlan} plan - The setup plan.
+ * @param {PinStep} step - Runs one step.
+ * @param {KdfParameters} kdf - The KDF in force on the card now.
+ *
+ * @throws {Error} If the write fails, naming the step and what the PINs are now.
+ */
+async function dropResettingCode(
+  transmit: Transmit,
+  plan: SetupPlan,
+  step: PinStep,
+  kdf: KdfParameters,
+): Promise<void> {
+  if (!plan.hasResettingCode) {
+    return;
+  }
+  const code = plan.random(RESETTING_CODE_BYTES);
+  try {
+    await step(SETUP_MESSAGES.writeStep.resettingCode, () => replaceResettingCode(transmit, code, kdf));
+  } finally {
+    code.fill(0);
+  }
+}
+
+/**
+ * Verifies the admin PIN, turns the KDF on unless it already is, sets both new PINs, replaces a Resetting Code the card
+ * came with, and makes the user PIN valid for one signature only, leaving PW3 verified. All of it comes before the
+ * keys, so no key is written to a card without it.
  *
  * @param {Transmit} transmit - Sends one raw APDU to the card.
  * @param {SetupPlan} plan - The setup plan.
@@ -155,6 +186,7 @@ async function preparePins(transmit: Transmit, plan: SetupPlan, step: PinStep): 
   const kdf = plan.kdf.kind === 'none' ? await turnOnKdf(transmit, plan, step) : plan.kdf;
   await step(SETUP_MESSAGES.writeStep.userPin, () => resetUserPin(transmit, newUserPin, kdf), { user: 'new' });
   await setNewAdminPin(transmit, plan, step, kdf);
+  await dropResettingCode(transmit, plan, step, kdf);
   const { pinOnce } = SETUP_MESSAGES.writeStep;
   await step(pinOnce, () => putData(transmit, DATA_OBJECT_TAG.PW_STATUS, PIN_ONCE_STATUS, pinOnce.name));
 }

@@ -63,6 +63,10 @@ export const FR = {
       name: 'politique de toucher de la clé Bitcoin',
       progress: 'Réglage de la politique de toucher de la clé Bitcoin sur fixed…',
     },
+    resettingCode: {
+      name: 'code de réinitialisation',
+      progress: 'Remplacement du code de réinitialisation par un code inconnu…',
+    },
     pinOnce: {
       name: 'code PIN pour une seule signature',
       progress: 'Limitation de la validité du code PIN à une seule signature…',

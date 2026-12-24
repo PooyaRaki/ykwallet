@@ -52,7 +52,7 @@ export const aidSerialSchema = bufferOfLength(AID_LENGTH)
 
 /**
  * The PW status bytes (DO C4), 7 bytes, transformed to whether PW1 stays valid for several signatures (byte 0) and
- * the remaining PW1 tries (byte 4) and PW3 tries (byte 6).
+ * the remaining tries of PW1 (byte 4), the Resetting Code (byte 5) and PW3 (byte 6).
  */
 export const pwStatusSchema = bufferOfLength(PW_STATUS_LAYOUT.LENGTH)
   .refine(
@@ -66,6 +66,7 @@ export const pwStatusSchema = bufferOfLength(PW_STATUS_LAYOUT.LENGTH)
     (status): PwStatus => ({
       pinValidForMultipleSignatures: status.at(PW_STATUS_LAYOUT.PW1_VALIDITY_INDEX) === PW1_VALIDITY.MULTIPLE,
       pinTriesLeft: status.readUInt8(PW_STATUS_LAYOUT.PW1_RETRIES_INDEX),
+      resettingCodeTriesLeft: status.readUInt8(PW_STATUS_LAYOUT.RESETTING_CODE_RETRIES_INDEX),
       adminPinTriesLeft: status.readUInt8(PW_STATUS_LAYOUT.PW3_RETRIES_INDEX),
     }),
   );

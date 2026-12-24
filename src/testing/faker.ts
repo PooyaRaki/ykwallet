@@ -3,11 +3,11 @@ import { join, resolve } from 'node:path';
 import { validateMnemonic } from '@scure/bip39';
 import { secp256k1 } from '@noble/curves/secp256k1.js';
 import type { CardInfo } from '#src/core/card/card.types.ts';
+import { LOCALES } from '#src/shared/i18n/i18n.constants.ts';
 import { wordlist } from '@scure/bip39/wordlists/english.js';
 import { createMnemonic } from '#src/core/crypto/mnemonic.ts';
 import { mnemonicText } from '#src/testing/mnemonic-words.ts';
 import { formatVersion } from '#src/shared/version/version.ts';
-import { LOCALES } from '#src/shared/i18n/i18n.constants.ts';
 import type { Version } from '#src/shared/version/version.types.ts';
 import { NEW_PIN_RULES } from '#src/modules/setup/setup.constants.ts';
 import type { PinReference } from '#src/core/openpgp/openpgp.types.ts';
@@ -331,6 +331,7 @@ export function fakeCardInfo(overrides: Partial<CardInfo> = {}): CardInfo {
     pinValidForMultipleSignatures: true,
     pinTriesLeft: faker.number.int({ min: 2, max: 3 }),
     adminPinTriesLeft: faker.number.int({ min: 2, max: 3 }),
+    resettingCodeTriesLeft: 0,
     ...overrides,
   };
 }
