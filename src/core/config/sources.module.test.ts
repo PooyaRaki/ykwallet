@@ -8,7 +8,7 @@ import { spawnProgram } from '#src/shared/process/spawn-program.ts';
 import type { ConfigSources } from '#src/core/config/config.types.ts';
 import { createSourcesModule } from '#src/core/config/sources.module.ts';
 import { configText, writePlainConfig } from '#src/core/config/config-loader.ts';
-import { DEFAULT_SETTINGS, API_KEY_VARIABLE } from '#src/core/config/config.constants.ts';
+import { DEFAULT_SETTINGS, API_KEY_VARIABLE, CONFIG_HOME_VARIABLE } from '#src/core/config/config.constants.ts';
 
 /**
  * Builds the sources over the real file system.
@@ -93,7 +93,27 @@ describe('createSourcesModule files', () => {
     }));
 });
 
+/**
+ * An environment that finds a variable in any letter case, as `process.env` does on Windows.
+ *
+ * @param {Record<string, string | undefined>} variables - The variables, as they were set.
+ *
+ * @returns {Record<string, string | undefined>} The environment.
+ */
+function windowsEnvironment(variables: Record<string, string | undefined>): Record<string, string | undefined> {
+  return new Proxy(variables, {
+    get: (target: Record<string, string | undefined>, name: string | symbol): string | undefined =>
+      Object.entries(target).find(([key]) => key.toLowerCase() === String(name).toLowerCase())?.[1],
+  });
+}
+
 describe('createSourcesModule environment', () => {
+  it.each([API_KEY_VARIABLE, CONFIG_HOME_VARIABLE])('finds %s set in lower case on Windows', (name) => {
+    const value = faker.string.alphanumeric(32);
+    const { environment } = realSources(windowsEnvironment({ [name.toLowerCase()]: value }));
+    expect(environment[name]).toBe(value);
+  });
+
   it('keeps the API key for the app and out of the environment child processes inherit', async () => {
     const before = process.env[API_KEY_VARIABLE];
     const apiKey = faker.string.alphanumeric(32);

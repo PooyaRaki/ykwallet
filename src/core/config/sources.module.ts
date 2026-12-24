@@ -1,4 +1,4 @@
-import { PRIVATE_MODE, API_KEY_VARIABLE } from '#src/core/config/config.constants.ts';
+import { PRIVATE_MODE, API_KEY_VARIABLE, CONFIG_HOME_VARIABLE } from '#src/core/config/config.constants.ts';
 import type {
   FileSystem,
   ConfigFiles,
@@ -39,7 +39,9 @@ function privateFiles(fileSystem: FileSystem): ConfigFiles {
  * @returns {ConfigSources} The environment with the API key, the home directory and the files.
  */
 export function createSourcesModule(deps: SourcesModuleDependencies): ConfigSources {
-  const environment = { ...deps.environment };
+  const { [API_KEY_VARIABLE]: apiKey, [CONFIG_HOME_VARIABLE]: configHome } = deps.environment;
+  // Windows finds a variable in any letter case, but only in the original: a copy would miss `ykwallet_api_key`.
+  const environment = { ...deps.environment, [API_KEY_VARIABLE]: apiKey, [CONFIG_HOME_VARIABLE]: configHome };
   Reflect.deleteProperty(deps.environment, API_KEY_VARIABLE);
   return { environment, homeDirectory: deps.homeDirectory, files: privateFiles(deps.fileSystem) };
 }
