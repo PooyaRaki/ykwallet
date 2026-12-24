@@ -64,6 +64,7 @@ export const DE = {
   pinsFactory: `Die PINs sind jetzt die Werksvorgaben (Benutzer ${DEFAULT_USER_PIN}, Admin ${DEFAULT_ADMIN_PIN}), und es wurde kein Schlüssel geschrieben.`,
   pinsChanged: (user: string, admin: string): string =>
     `Die Benutzer-PIN ist ${user} und die Admin-PIN ist ${admin}; es wurde kein Schlüssel geschrieben.`,
+  oldResettingCode: 'Der alte Rücksetzcode funktioniert möglicherweise noch.',
   pinState: {
     user: { unchanged: 'unverändert', factory: `die Werksvorgabe ${DEFAULT_USER_PIN}`, new: 'die neue' },
     admin: { unchanged: 'unverändert', factory: `die Werksvorgabe ${DEFAULT_ADMIN_PIN}`, new: 'die neue' },
@@ -161,6 +162,8 @@ export const DE = {
   touchWillBeFixed:
     'Berührung für jede Signatur: wird auf fixed gesetzt (lässt sich nicht wieder ausschalten, ohne den Schlüssel zu löschen)',
   pinsWillBeSet: 'Admin-PIN und Benutzer-PIN: Sie setzen beide neu; die Werksvorgaben werden abgelehnt',
+  resettingCodeWillBeReplaced:
+    'Rücksetzcode: Der auf der Karte wird durch einen zufälligen ersetzt, der nicht aufbewahrt wird; er funktioniert dann nicht mehr',
   keyOriginTitle: 'Wo soll der Schlüssel erzeugt werden?',
   keyOriginOptions:
     '  1) Auf diesem Computer: Sie schreiben 24 Wörter auf und können den Schlüssel wiederherstellen, wenn der YubiKey verloren geht.\n' +

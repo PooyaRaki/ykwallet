@@ -72,6 +72,7 @@ export const ES = {
   pinsFactory: `Los PIN son ahora los de fábrica (usuario ${DEFAULT_USER_PIN}, administrador ${DEFAULT_ADMIN_PIN}) y no se ha escrito ninguna clave.`,
   pinsChanged: (user: string, admin: string): string =>
     `PIN de usuario: ${user}; PIN de administrador: ${admin}; no se ha escrito ninguna clave.`,
+  oldResettingCode: 'Es posible que el código de restablecimiento anterior siga funcionando.',
   pinState: {
     user: { unchanged: 'sin cambios', factory: `el de fábrica, ${DEFAULT_USER_PIN}`, new: 'el nuevo' },
     admin: { unchanged: 'sin cambios', factory: `el de fábrica, ${DEFAULT_ADMIN_PIN}`, new: 'el nuevo' },
@@ -170,6 +171,8 @@ export const ES = {
     'Toque para cada firma: se establecerá en fixed (no se puede volver a desactivar sin eliminar la clave)',
   pinsWillBeSet:
     'PIN de administrador y PIN de usuario: tendrá que volver a establecer ambos; no se aceptan los de fábrica',
+  resettingCodeWillBeReplaced:
+    'Código de restablecimiento: el de la tarjeta se sustituirá por uno aleatorio que no se guarda, así que dejará de funcionar',
   keyOriginTitle: '¿Dónde se debe crear la clave?',
   keyOriginOptions:
     '  1) En este equipo: usted anota 24 palabras y puede restaurar la clave si pierde la YubiKey.\n' +
