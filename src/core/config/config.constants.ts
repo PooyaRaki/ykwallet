@@ -17,6 +17,9 @@ export const CONFIG_FOLDER = 'ykwallet';
 /** The encrypted configuration, inside the tool's folder. */
 export const CONFIG_FILE = 'config.json';
 
+/** The folder and file modes of the configuration: readable by their owner only, since it can hold an API key. */
+export const PRIVATE_MODE = { FOLDER: 0o700, FILE: 0o600 } as const;
+
 /** The language setting, inside the tool's folder; it stays plain, as it is read before any PIN is typed. */
 export const LANGUAGE_FILE = 'language.json';
 
