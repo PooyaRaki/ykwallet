@@ -26,6 +26,9 @@ export const ES = {
   estimateTooHigh: (estimate: string, maximum: string): string =>
     `El servidor estima una tasa de comisión de ${estimate} sat/vB, superior a los ${maximum} sat/vB que ykwallet acepta ` +
     'por sí solo. Compruebe la tasa actual en una fuente de confianza e indíquela con --fee-rate',
+  signetWarning:
+    'Esta clave también guarda sus bitcoins de mainnet, y un servidor de signet deshonesto podría obtener una firma que ' +
+    'los gaste. Para signet, use una tarjeta sin fondos en mainnet',
   options: {
     'fee-rate': 'Tasa de comisión en sat/vB, mínimo 1 (por defecto: la estimación del servidor a 3 bloques)',
   },

@@ -30,6 +30,7 @@ describe('runBtcSendCommand refusals', () => {
     });
     expect({ exitCode: run.exitCode, stdout: run.stdout }).toStrictEqual({ exitCode: 1, stdout: '' });
     expect(run.stderr).toContain(BTC_SEND_MESSAGES.aborted);
+    expect(run.stderr).not.toContain(BTC_SEND_MESSAGES.signetWarning);
     expect(card.headers).not.toContain('00200082');
     expect(http.requests.map((request) => request.init.method)).toStrictEqual(['GET', 'GET', 'GET']);
   });

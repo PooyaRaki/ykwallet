@@ -27,6 +27,9 @@ export const DE = {
   estimateTooHigh: (estimate: string, maximum: string): string =>
     `Der Server schätzt eine Gebührenrate von ${estimate} sat/vB, mehr als die ${maximum} sat/vB, die ykwallet von sich ` +
     'aus akzeptiert. Prüfen Sie die aktuelle Rate bei einer vertrauenswürdigen Quelle und geben Sie sie mit --fee-rate an',
+  signetWarning:
+    'Dieser Schlüssel verwahrt auch Ihre Mainnet-Bitcoin, und ein unehrlicher Signet-Server könnte eine Signatur ' +
+    'erhalten, die sie ausgibt. Verwenden Sie für Signet eine Karte ohne Mainnet-Guthaben',
   options: {
     'fee-rate': 'Gebührenrate in sat/vB, mindestens 1 (Standard: die 3-Block-Schätzung des Servers)',
   },

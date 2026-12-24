@@ -27,6 +27,9 @@ export const FR = {
   estimateTooHigh: (estimate: string, maximum: string): string =>
     `Le serveur estime un taux de frais de ${estimate} sat/vB, au-dessus des ${maximum} sat/vB que ykwallet accepte de ` +
     'lui-même. Vérifiez le taux actuel auprès d’une source de confiance et indiquez-le avec --fee-rate',
+  signetWarning:
+    'Cette clé détient aussi vos bitcoins du mainnet, et un serveur signet malhonnête pourrait obtenir une signature qui ' +
+    'les dépense. Pour signet, utilisez une carte sans fonds sur le mainnet',
   options: {
     'fee-rate': 'Taux de frais en sat/vB, au moins 1 (par défaut : l’estimation du serveur à 3 blocs)',
   },
