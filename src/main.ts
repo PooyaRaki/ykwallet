@@ -15,15 +15,19 @@ import { createLanguageModule } from '#src/core/config/language.module.ts';
 import { createProcessSignals } from '#src/core/terminal/process-signals.ts';
 import { mkdir, rename, readFile, realpath, writeFile, appendFile } from 'node:fs/promises';
 
+/** The folder and file modes of the configuration: readable by their owner only, since it can hold an API key. */
+const PRIVATE_MODE = { FOLDER: 0o700, FILE: 0o600 } as const;
+
 const configSources: ConfigSources = {
   environment: process.env,
   homeDirectory: homedir(),
   files: {
     readText: (path: string): Promise<string> => readFile(path, 'utf8'),
-    writeText: (path: string, text: string): Promise<void> => writeFile(path, text, 'utf8'),
+    writeText: (path: string, text: string): Promise<void> =>
+      writeFile(path, text, { encoding: 'utf8', mode: PRIVATE_MODE.FILE }),
     rename: (from: string, to: string): Promise<void> => rename(from, to),
     makeDirectory: async (path: string): Promise<void> => {
-      await mkdir(path, { recursive: true });
+      await mkdir(path, { recursive: true, mode: PRIVATE_MODE.FOLDER });
     },
   },
 };
