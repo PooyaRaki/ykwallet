@@ -27,8 +27,8 @@ export const ES = {
     `El servidor estima una tasa de comisión de ${estimate} sat/vB, superior a los ${maximum} sat/vB que ykwallet acepta ` +
     'por sí solo. Compruebe la tasa actual en una fuente de confianza e indíquela con --fee-rate',
   signetWarning:
-    'Esta clave también guarda sus bitcoins de mainnet, y un servidor de signet deshonesto podría obtener una firma que ' +
-    'los gaste. Para signet, use una tarjeta sin fondos en mainnet',
+    'Esta clave también controla su dirección de mainnet, y un servidor de signet deshonesto podría obtener una firma ' +
+    'que gaste los bitcoins que hay allí. Para signet, use una tarjeta con su propia frase semilla',
   checkingOutputs: (count: number): string => `Comprobando las salidas que se van a gastar (${count})…`,
   sending: (txid: string): string =>
     `Enviando el pago. Si se interrumpe, busque ${txid} en un explorador de bloques antes de volver a enviarlo`,

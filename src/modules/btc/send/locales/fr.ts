@@ -28,8 +28,8 @@ export const FR = {
     `Le serveur estime un taux de frais de ${estimate} sat/vB, au-dessus des ${maximum} sat/vB que ykwallet accepte de ` +
     'lui-même. Vérifiez le taux actuel auprès d’une source de confiance et indiquez-le avec --fee-rate',
   signetWarning:
-    'Cette clé détient aussi vos bitcoins du mainnet, et un serveur signet malhonnête pourrait obtenir une signature qui ' +
-    'les dépense. Pour signet, utilisez une carte sans fonds sur le mainnet',
+    'Cette clé contrôle aussi votre adresse mainnet, et un serveur signet malhonnête pourrait obtenir une signature qui ' +
+    'dépense les bitcoins qui s’y trouvent. Pour signet, utilisez une carte avec sa propre phrase de récupération',
   checkingOutputs: (count: number): string => `Vérification des sorties à dépenser (${count})…`,
   sending: (txid: string): string =>
     `Envoi du paiement. En cas d’interruption, recherchez ${txid} dans un explorateur de blocs avant de le renvoyer`,

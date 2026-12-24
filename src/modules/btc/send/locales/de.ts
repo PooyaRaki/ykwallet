@@ -28,8 +28,8 @@ export const DE = {
     `Der Server schätzt eine Gebührenrate von ${estimate} sat/vB, mehr als die ${maximum} sat/vB, die ykwallet von sich ` +
     'aus akzeptiert. Prüfen Sie die aktuelle Rate bei einer vertrauenswürdigen Quelle und geben Sie sie mit --fee-rate an',
   signetWarning:
-    'Dieser Schlüssel verwahrt auch Ihre Mainnet-Bitcoin, und ein unehrlicher Signet-Server könnte eine Signatur ' +
-    'erhalten, die sie ausgibt. Verwenden Sie für Signet eine Karte ohne Mainnet-Guthaben',
+    'Dieser Schlüssel kontrolliert auch Ihre Mainnet-Adresse, und ein unehrlicher Signet-Server könnte eine Signatur ' +
+    'erhalten, die die Bitcoin dort ausgibt. Verwenden Sie für Signet eine Karte mit eigener Seed-Phrase',
   checkingOutputs: (count: number): string => `Zu verwendende Outputs werden geprüft (${count})…`,
   sending: (txid: string): string =>
     `Die Zahlung wird gesendet. Wird dies unterbrochen, suchen Sie ${txid} in einem Block-Explorer, bevor Sie sie erneut senden`,
