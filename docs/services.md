@@ -120,6 +120,9 @@ How it works:
   OpenPGP application, readable and writable only after the user PIN. The file holds only the encrypted settings
   (AES-256-GCM), the version and the card's serial, so `ykwallet` knows which card to ask for. Changing any of them is
   refused too.
+- The card needs PIN hashing (KDF), which `ykwallet setup` always turns on. With it off, `ykwallet` refuses to ask for
+  the PIN, so the configuration cannot be encrypted or opened with that card. The error says how to turn it on with
+  `gpg`. `ykwallet setup` does it too, but it also replaces the Ethereum and Bitcoin keys on the card.
 - A plain file is refused everywhere but in `ykwallet config encrypt`, which shows every setting in it and encrypts
   them only once you say yes. If `ykwallet` refuses a plain file you did not write, someone replaced yours: check the
   settings before you say yes.

@@ -97,11 +97,13 @@ right PIN into a wrong one that costs a try. It never appears in argv, the envir
 tool zeroes the PIN buffer, the KDF intermediates and the encoded VERIFY APDU as soon as it has used them. This is best
 effort: the JavaScript runtime and the native PC/SC layers may hold copies that the tool cannot reach.
 
-**The VERIFY command sends the PIN to the card in plaintext over PC/SC and USB.** If the card has the OpenPGP KDF
-enabled, the tool sends a salted, iterated hash of the PIN instead (iterated and salted S2K, with SHA-256 or SHA-512),
-so a passive observer of the bus does not learn the PIN itself. The hash still unlocks the card if it is replayed,
-and a short PIN can be brute-forced from it, so the KDF is no substitute for a trusted host. On firmware 5.2 and later
-the card must report its KDF-DO, or the tool refuses to send the PIN.
+**Without the OpenPGP KDF, the VERIFY command sends the PIN to the card in plaintext over PC/SC and USB.** So `ykwallet`
+never asks for the user PIN of a card with the KDF off, not for signing and not for the configuration. Only
+`ykwallet setup` works with such a card, and it sends the admin PIN in plaintext before it turns the KDF on. With the
+KDF on, the tool sends a salted, iterated hash of the PIN (iterated and salted S2K, with SHA-256 or SHA-512), so a
+passive observer of the bus does not learn the PIN itself. The hash still unlocks the card if it is replayed, and a
+short PIN can be brute-forced from it, so the KDF is no substitute for a trusted host. On firmware 5.2 and later the
+card must report its KDF-DO, or the tool refuses to send the PIN.
 
 To enable the KDF:
 
@@ -119,8 +121,8 @@ ends the session with a card reset, which clears the verification. The touch pol
 second, silent signature within that session.
 
 Do this before you set the PINs: switching the KDF on can return the PINs to their defaults (`123456` and
-`12345678`), so set or change them right after. `ykwallet safe sign` refuses a card without the KDF (see [Card policy](#card-policy)), and
-`ykwallet setup` always turns it on.
+`12345678`), so set or change them right after. Every command that needs the user PIN refuses a card without the KDF (see
+[Card policy](#card-policy)), and `ykwallet setup` always turns it on.
 
 ## Card policy
 
