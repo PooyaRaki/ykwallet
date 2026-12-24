@@ -9,7 +9,7 @@ import type { Run, FakeCard } from '#src/testing/testing.types.ts';
 import { CONFIG_MESSAGES } from '#src/core/config/config.messages.ts';
 import { YUBIKEY_MESSAGES } from '#src/core/yubikey/yubikey.messages.ts';
 import { parseSigningRequest } from '#src/modules/safe/sign/safe/safe-transaction.ts';
-import { fakePin, fakeSerial, fakeReaderName, fakeSafeTxFixture } from '#src/testing/faker.ts';
+import { fakePin, fakeSerial, fakeReaderName, fakeReaderNames, fakeSafeTxFixture } from '#src/testing/faker.ts';
 
 const txJson = JSON.stringify(transactionJson(fakeSafeTxFixture()));
 const { hash } = parseSigningRequest(txJson);
@@ -45,10 +45,8 @@ describe('runSignCommand with an encrypted configuration', () => {
     const config = fakeConfig({ serial, config: {} });
     const holder = fakeCard({ serial, configKeyDo: config.store.held() });
     const signer = fakeCard();
-    const readers = [
-      new FakeReader(fakeReaderName(), { card: holder }),
-      new FakeReader(fakeReaderName(), { card: signer }),
-    ];
+    const [holderReader = '', signerReader = ''] = fakeReaderNames(2);
+    const readers = [new FakeReader(holderReader, { card: holder }), new FakeReader(signerReader, { card: signer })];
     const run = await runSign([txJson, '--signer', signer.address], [readers], [`${pin}\r`], {
       configSources: config.sources,
     });
