@@ -11,15 +11,20 @@ import type { Locale } from '#src/shared/i18n/i18n.types.ts';
 import packageJson from '../package.json' with { type: 'json' };
 import type { ConfigSources } from '#src/core/config/config.types.ts';
 import { LANGUAGE_VARIABLE } from '#src/shared/i18n/i18n.constants.ts';
+import { API_KEY_VARIABLE } from '#src/core/config/config.constants.ts';
 import { createLanguageModule } from '#src/core/config/language.module.ts';
 import { createProcessSignals } from '#src/core/terminal/process-signals.ts';
 import { mkdir, rename, readFile, realpath, writeFile, appendFile } from 'node:fs/promises';
+
+/** The environment as the app reads it: a copy, so the API key can leave the one that child processes (npm) inherit. */
+const environment: ConfigSources['environment'] = { ...process.env };
+Reflect.deleteProperty(process.env, API_KEY_VARIABLE);
 
 /** The folder and file modes of the configuration: readable by their owner only, since it can hold an API key. */
 const PRIVATE_MODE = { FOLDER: 0o700, FILE: 0o600 } as const;
 
 const configSources: ConfigSources = {
-  environment: process.env,
+  environment,
   homeDirectory: homedir(),
   files: {
     readText: (path: string): Promise<string> => readFile(path, 'utf8'),
