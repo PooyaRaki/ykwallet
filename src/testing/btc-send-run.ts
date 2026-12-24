@@ -3,11 +3,30 @@ import { runBtc } from '#src/testing/btc-run.ts';
 import { FakeHttp } from '#src/testing/fake-http.ts';
 import { fakeCard } from '#src/testing/fake-card.ts';
 import { FakeReader } from '#src/testing/fake-reader.ts';
+import { fundOutput } from '#src/testing/faker-bitcoin.ts';
 import type { FakeCard } from '#src/testing/testing.types.ts';
 import { fakePin, fakeReaderName } from '#src/testing/faker.ts';
-import type { FakeHttpAnswer } from '#src/testing/fake-services.types.ts';
-import type { SendRun, SendRunOptions } from '#src/testing/btc-send-run.types.ts';
-import { feeAnswer, utxoAnswer, acceptedBroadcast } from '#src/testing/esplora-answers.ts';
+import type { SendRun, FundedOutput, SendRunOptions } from '#src/testing/btc-send-run.types.ts';
+import { feeAnswer, utxoAnswer, fundingAnswers, acceptedBroadcast } from '#src/testing/esplora-answers.ts';
+
+/**
+ * A fake Esplora server that answers one payment: the outputs, the estimates, a transaction for each confirmed output,
+ * then the broadcast.
+ *
+ * @param {readonly FundedOutput[]} funded - The true outputs and their transactions.
+ * @param {SendRunOptions} options - The estimates, the broadcast answer, and what a lying server lists.
+ *
+ * @returns {FakeHttp} The server.
+ */
+function fakeServer(funded: readonly FundedOutput[], options: SendRunOptions): FakeHttp {
+  const outputs = funded.map(({ output }) => output);
+  return new FakeHttp([
+    utxoAnswer(options.listed?.(outputs) ?? outputs),
+    feeAnswer(options.estimates),
+    ...fundingAnswers(funded.filter(({ output }) => output.confirmed)),
+    options.broadcast ?? acceptedBroadcast(),
+  ]);
+}
 
 /**
  * Runs `ykwallet btc send` on mainnet: the user picks the card, answers the confirmation, and types the PIN.
@@ -21,9 +40,10 @@ import { feeAnswer, utxoAnswer, acceptedBroadcast } from '#src/testing/esplora-a
 export async function runSend(args: readonly string[], options: SendRunOptions): Promise<SendRun> {
   const card: FakeCard = options.card ?? fakeCard();
   const reader = new FakeReader(fakeReaderName(), { card });
-  const broadcast: FakeHttpAnswer = options.broadcast ?? acceptedBroadcast();
-  const http = new FakeHttp([utxoAnswer(options.outputs), feeAnswer(options.estimates), broadcast]);
+  const funded = options.outputs.map((output) => fundOutput(output, card.bitcoinPublicKey));
+  const http = fakeServer(funded, options);
   const typed = ['y\r', `${options.confirm ?? 'y'}\r`, `${fakePin()}\r`];
   const run = await runBtc(['send', ...args], [[reader], [reader]], typed, { http });
-  return { run, card, http };
+  const posted = http.requests.find(({ init }) => init.method === 'POST');
+  return { run, card, http, outputs: funded.map(({ output }) => output), broadcast: posted?.init.body };
 }

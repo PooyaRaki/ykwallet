@@ -14,6 +14,8 @@ export const DE = {
     `Nicht genug bestätigte Bitcoin: ${available} BTC sind verfügbar, und diese Zahlung braucht samt Gebühr ${needed} BTC`,
   noFundsAfterFee: 'Nach Abzug der Gebühr bleibt von den bestätigten Bitcoin nichts Sendenswertes übrig',
   signatureMismatch: 'Eine Signatur des YubiKeys passt nicht zur Transaktion: Es wurde nichts gesendet',
+  outputMismatch: (outpoint: string): string =>
+    `Der Output ${outpoint} aus der Liste des Esplora-Servers passt nicht zu der Transaktion, aus der er stammt: Es wurde nichts signiert`,
   feeMismatch: 'Die signierte Transaktion entspricht nicht der geplanten Gebühr: Es wurde nichts gesendet',
   feeShareWarning: (fee: string, amount: string): string =>
     `Die Gebühr von ${fee} BTC beträgt mehr als 10 % der gesendeten ${amount} BTC`,
