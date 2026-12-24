@@ -1,4 +1,5 @@
 import { fakeBytes } from '#src/testing/faker.ts';
+import { asError } from '#src/testing/as-error.ts';
 import { expect, describe, test as it } from 'vitest';
 import { createKdfDo } from '#src/core/openpgp/kdf.ts';
 import type { Transmit } from '#src/core/apdu/apdu.types.ts';
@@ -10,8 +11,10 @@ import { recordingHooks } from '#src/testing/recording-hooks.ts';
 import { SETUP_MESSAGES } from '#src/modules/setup/setup.messages.ts';
 import { SETUP_WRITE_HEADER } from '#src/testing/testing.constants.ts';
 
-const { PUT_KDF, RESET_PW1, CHANGE_PW3, VERIFY_PW3 }: typeof SETUP_WRITE_HEADER = SETUP_WRITE_HEADER;
-const { pinState, pinsChanged, pinsFactory, pinsUnchanged, pinsUncertain }: typeof SETUP_MESSAGES = SETUP_MESSAGES;
+const { PUT_KDF, RESET_PW1, CHANGE_PW3, VERIFY_PW3, PUT_RESETTING_CODE }: typeof SETUP_WRITE_HEADER =
+  SETUP_WRITE_HEADER;
+const { pinState, pinsChanged, pinsFactory, pinsUnchanged, pinsUncertain, oldResettingCode }: typeof SETUP_MESSAGES =
+  SETUP_MESSAGES;
 
 /**
  * A card that runs a command but is unplugged before it answers.
@@ -58,6 +61,17 @@ describe('writeSetup when the card is unplugged during a PIN step', () => {
       pinsChanged(pinState.user.new, pinState.admin.new),
     );
     expect(failure).toHaveProperty('message', expect.stringContaining(state));
+  });
+
+  it('says the old Resetting Code works only if the step failed', async () => {
+    const { kdf, encoded } = createKdfDo(fakeBytes);
+    const card = fakeSetupCard({ kdfDo: encoded, resettingCode: fakeBytes(32) });
+    const plan = fakeSetupPlan(card.adminPin, { kdf, hasResettingCode: true });
+    const transmit = losingAnswer(card.transmit, PUT_RESETTING_CODE);
+    const failure = await resultOrError(writeSetup(transmit, plan, recordingHooks()));
+    const newPins = pinsChanged(pinState.user.new, pinState.admin.new);
+    const state = pinsUncertain(`${newPins} ${oldResettingCode}`, newPins);
+    expect(asError(failure).message).toEndWith(state);
   });
 
   it('names one state when the step changes no PIN', async () => {
