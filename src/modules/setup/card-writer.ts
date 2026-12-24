@@ -1,6 +1,7 @@
 import { createKdfDo } from '#src/core/openpgp/kdf.ts';
 import type { Transmit } from '#src/core/apdu/apdu.types.ts';
 import { errorMessage } from '#src/shared/text/error-message.ts';
+import { ApduStatusError } from '#src/core/apdu/apdu-response.ts';
 import type { DerivedKeys } from '#src/core/crypto/crypto.types.ts';
 import { SETUP_MESSAGES } from '#src/modules/setup/setup.messages.ts';
 import { fixTouchPolicies } from '#src/modules/setup/touch-protection.ts';
@@ -70,6 +71,25 @@ function describePins(pins: PinStates): string {
 }
 
 /**
+ * Says what the PINs on the card are after a step failed. A status word means the card refused the step, so nothing
+ * changed. On any other error, such as an unplugged card, its answer is lost and the step may have worked, so both
+ * outcomes are named.
+ *
+ * @param {unknown} error - What the step failed with.
+ * @param {PinStates} pins - What each PIN was before the step.
+ * @param {Partial<PinStates>} changes - What the step makes of the PINs when it works.
+ *
+ * @returns {string} The PINs, or the PINs for both outcomes.
+ */
+function describePinsAfter(error: unknown, pins: PinStates, changes: Partial<PinStates>): string {
+  const before = describePins(pins);
+  if (error instanceof ApduStatusError || Object.keys(changes).length === 0) {
+    return before;
+  }
+  return SETUP_MESSAGES.pinsUncertain(before, describePins({ ...pins, ...changes }));
+}
+
+/**
  * Builds the runner of the steps before the key step. It tracks what each PIN is, so a failure can say so.
  *
  * @param {WriteHooks['progress']} progress - Shows the progress line of each step.
@@ -84,9 +104,8 @@ function pinStepRunner(progress: WriteHooks['progress'], hasResettingCode: boole
     try {
       await work();
     } catch (error) {
-      throw new Error(SETUP_MESSAGES.stoppedAt(step.name, errorMessage(error), describePins(pins)), {
-        cause: error,
-      });
+      const state = describePinsAfter(error, pins, changes);
+      throw new Error(SETUP_MESSAGES.stoppedAt(step.name, errorMessage(error), state), { cause: error });
     }
     pins = { ...pins, ...changes };
   };
