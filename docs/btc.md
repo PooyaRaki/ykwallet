@@ -82,7 +82,8 @@ the card holds the key, no other tool can sign the replacement either.
 **Not supported:** spending an output made by a transaction larger than 1 MiB. ykwallet fetches that transaction to check
 the output, and accepts at most 2 MiB of hex. `ykwallet btc send` then stops with an error naming the transaction, and
 nothing is signed. It is rare: nodes do not relay such transactions, so a miner has to include one directly. If you have
-the seed phrase, another wallet restored from it can spend the output.
+the seed phrase, another wallet restored from it can spend the output. Until then it also blocks `max`, and any amount
+that would use it: the largest outputs are used first.
 
 ## Networks and configuration
 

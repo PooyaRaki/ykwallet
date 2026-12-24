@@ -34,9 +34,9 @@ src/
       address/       ykwallet btc address: proves the Bitcoin key with a signed random challenge, prints its address
       balance/       ykwallet btc balance: the address's balance and unspent outputs, from the Esplora server
       send/          ykwallet btc send: plan, confirm, sign each input on the card, broadcast
-      tx/            library: amounts, destinations, the spend plan, fee warnings, the transaction and its signing
-                     digests; no terminal, no network
-      api/           library: the Esplora client (unspent outputs, fee estimates, broadcast)
+      tx/            library: amounts, destinations, the spend plan, the check of each spent output, fee warnings, the
+                     transaction and its signing digests; no terminal, no network
+      api/           library: the Esplora client (unspent outputs, transactions, fee estimates, broadcast)
   core/              what the commands are built on
     yubikey/         module: discovery with the card policy, key choice, card sessions, PIN prompts and signing
     card/            library: what a YubiKey's OpenPGP card says (info, identity, policy, firmware), signing on it

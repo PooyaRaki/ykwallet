@@ -10,7 +10,8 @@ In **online mode** it can also talk to the Safe services, to an Esplora server f
 - The **Queue Service**: `ykwallet safe push`, and the question `ykwallet safe sign` asks after it prints a signature, add your
   signature to the pending transaction, so it shows in Safe{Wallet} as a confirmation.
 - An **Esplora server** (mempool.space by default): `ykwallet btc balance` and `ykwallet btc send` read the address's
-  unspent outputs and the fee estimates from it, and `btc send` broadcasts through it. See [Bitcoin](btc.md).
+  unspent outputs from it. `btc send` also reads the fee estimates and the transactions that made the outputs it spends,
+  and broadcasts through it. See [Bitcoin](btc.md).
 - The **npm registry**: `ykwallet update` looks up the latest release there, and has npm install it.
 
 ```sh
