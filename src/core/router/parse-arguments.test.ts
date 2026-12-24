@@ -39,6 +39,12 @@ describe('optionsSchema through parseArguments', () => {
     expect(() => parseOptions(path, { '--foo': true })).toThrow(ROUTER_MESSAGES.unknownOption('--foo', path));
   });
 
+  it.each(['--constructor', '--toString', '--__proto__'])('refuses %s, a name every object inherits', (flag) => {
+    const path = fakePath();
+    const options = Object.fromEntries([[flag, true] as const]);
+    expect(() => parseOptions(path, options)).toThrow(ROUTER_MESSAGES.unknownOption(flag, path));
+  });
+
   it('refuses a string flag without a value', () => {
     const path = fakePath();
     expect(() => parseOptions(path, { '--signer': true })).toThrow(ROUTER_MESSAGES.missingValue('--signer', path));
