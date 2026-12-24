@@ -71,12 +71,19 @@ export async function confirmPinTries(triesLeft: number, io: PromptIo): Promise<
  * Builds the PIN entry of a card session: each time, it shows the PIN tries left (asking for `yes` on the last one), then
  * reads the user PIN masked. A PIN of the wrong length is asked again without spending a try.
  *
- * @param {CardInfo} info - What the card reports about its PIN tries.
+ * Every user PIN goes through here, so a card without PIN hashing is refused here too, whatever the card policy checked
+ * at discovery: the PIN never crosses USB in plaintext.
+ *
+ * @param {CardInfo} info - What the card in the session reports about its PIN tries and its KDF.
  * @param {PromptIo} io - The terminal to read from and the stream to print to.
  *
  * @returns {PinEntry} The entry; the PIN it reads is zeroed by `verifyTypedPin`.
+ * @throws {Error} `CARD_MESSAGES.kdfOff` if PIN hashing is off.
  */
 export function createPinEntry(info: CardInfo, io: PromptIo): PinEntry {
+  if (info.kdf.kind === 'none') {
+    throw new Error(CARD_MESSAGES.kdfOff);
+  }
   return {
     triesLeft: info.pinTriesLeft,
     readPin: async (triesLeft: number): Promise<Buffer> => {
