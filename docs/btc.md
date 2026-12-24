@@ -72,9 +72,13 @@ ykwallet btc send bc1q… max --fee-rate 4      # everything confirmed, minus th
    transaction has its own digest.
 7. Every signature is checked, the fee is recomputed from the signed transaction and must be the one shown, and the
    transaction is broadcast. Its id is shown on stderr first, so it stays on the screen if you press Ctrl+C meanwhile.
-   The server must answer with that id, which is then printed on stdout. If the broadcast fails or is interrupted, the
-   payment may still go through: look up the id before you send it again. If it is not there after an hour, check your
-   balance first: if the first payment still goes through, sending again pays twice.
+   The server must answer with that id, which is then printed on stdout. If the server refuses the
+   payment, the error gives its reason. If the broadcast fails another way or is interrupted, the payment may still go
+   through, so look up the id in a block explorer:
+   - It is there: do not send it again.
+   - It is still missing after an hour and your balance has not changed: you can send it again. Both payments spend the
+     same bitcoin, so only one can go through.
+   - New bitcoin arrived meanwhile: do not send it again. A second payment could spend that and pay twice.
 
 Every transaction signals Replace-By-Fee. There is no command to bump the fee yet ([roadmap](roadmap.md)); since only
 the card holds the key, no other tool can sign the replacement either.

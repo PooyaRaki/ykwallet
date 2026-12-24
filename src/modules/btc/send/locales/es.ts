@@ -34,8 +34,13 @@ export const ES = {
     `Enviando el pago. Si se interrumpe, busque ${txid} en un explorador de bloques antes de volver a enviarlo`,
   maybeSent: (txid: string): string =>
     'El pago está firmado y puede haber llegado al servidor, por lo que aún puede completarse. Busque ' +
-    `${txid} en un explorador de bloques antes de volver a enviarlo. Si al cabo de una hora no aparece, ` +
-    'compruebe primero su saldo: si el primer pago llega a completarse, al volver a enviarlo pagará dos veces',
+    `${txid} en un explorador de bloques. Si aparece, no vuelva a enviarlo. Si al cabo de una hora sigue sin aparecer y ` +
+    'su saldo no ha cambiado, puede volver a enviarlo: ambos pagos gastan los mismos bitcoins, así que solo uno puede ' +
+    'completarse. Si entretanto han llegado bitcoins nuevos, no vuelva a enviarlo: un segundo pago podría gastarlos y ' +
+    'pagaría dos veces',
+  broadcastRefused: (reason: string, txid: string): string =>
+    `El servidor ha rechazado el pago: ${reason}. Es posible que aun así lo conserve; busque ${txid} en un explorador de ` +
+    'bloques antes de volver a enviarlo',
   options: {
     'fee-rate': 'Tasa de comisión en sat/vB, mínimo 1 (por defecto: la estimación del servidor a 3 bloques)',
   },

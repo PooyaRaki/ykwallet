@@ -35,8 +35,13 @@ export const DE = {
     `Die Zahlung wird gesendet. Wird dies unterbrochen, suchen Sie ${txid} in einem Block-Explorer, bevor Sie sie erneut senden`,
   maybeSent: (txid: string): string =>
     'Die Zahlung ist signiert und hat den Server möglicherweise erreicht; sie kann also noch ausgeführt werden. Suchen Sie ' +
-    `${txid} in einem Block-Explorer, bevor Sie sie erneut senden. Ist sie nach einer Stunde nicht zu finden, ` +
-    'prüfen Sie zuerst Ihr Guthaben: Wird die erste Zahlung doch noch ausgeführt, zahlen Sie mit erneutem Senden doppelt',
+    `${txid} in einem Block-Explorer. Ist sie dort, senden Sie sie nicht erneut. Fehlt sie nach einer Stunde noch und ist ` +
+    'Ihr Guthaben unverändert, können Sie sie erneut senden: Beide Zahlungen geben dieselben Bitcoin aus, also kann nur ' +
+    'eine ausgeführt werden. Sind inzwischen neue Bitcoin eingegangen, senden Sie sie nicht erneut: Eine zweite Zahlung ' +
+    'könnte diese ausgeben, und Sie zahlen doppelt',
+  broadcastRefused: (reason: string, txid: string): string =>
+    `Der Server hat die Zahlung abgelehnt: ${reason}. Er hat sie möglicherweise trotzdem behalten; suchen Sie ${txid} in ` +
+    'einem Block-Explorer, bevor Sie sie erneut senden',
   options: {
     'fee-rate': 'Gebührenrate in sat/vB, mindestens 1 (Standard: die 3-Block-Schätzung des Servers)',
   },

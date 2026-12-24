@@ -119,15 +119,6 @@ describe('runBtcSendCommand with server answers that do not add up', () => {
     expect(run.stderr).not.toContain(BTC_SEND_MESSAGES.confirmTitle);
     expect(card.verifiedPins).toStrictEqual([]);
   });
-
-  it('says a payment may still go through when the broadcast fails', async () => {
-    const reason = faker.lorem.sentence();
-    const { run, broadcast } = await runSend(smallPayment(), { ...SERVER, broadcast: { status: 400, body: reason } });
-    const { id } = Transaction.fromRaw(Buffer.from(broadcast ?? '', 'hex'));
-    expect(run.exitCode).toBe(1);
-    expect(run.stderr).toContain(reason);
-    expect(run.stderr).toContain(BTC_SEND_MESSAGES.maybeSent(id));
-  });
 });
 
 describe('runBtcSendCommand with a high fee estimate', () => {
@@ -147,6 +138,28 @@ describe('runBtcSendCommand with a high fee estimate', () => {
   it('accepts an estimate at the limit', async () => {
     const { run } = await runSend(smallPayment(), { outputs, estimates: { 3: MAX_ESTIMATED_FEE_RATE } });
     expect(run.exitCode).toBe(0);
+  });
+});
+
+describe('runBtcSendCommand when the broadcast fails', () => {
+  it.each([400, 499])('gives the reason of a refusal (HTTP %d)', async (status) => {
+    const reason = faker.lorem.sentence();
+    const { run, broadcast } = await runSend(smallPayment(), { ...SERVER, broadcast: { status, body: reason } });
+    const { id } = Transaction.fromRaw(Buffer.from(broadcast ?? '', 'hex'));
+    expect(run.exitCode).toBe(1);
+    expect(run.stderr).toContain(`answered HTTP ${status}: ${reason}`);
+    expect(run.stderr).toContain(BTC_SEND_MESSAGES.broadcastRefused('', id).split('. ').at(-1));
+    expect(run.stderr).not.toContain(BTC_SEND_MESSAGES.maybeSent(id));
+  });
+
+  it.each([399, 500])('says the payment may still go through on HTTP %d', async (status) => {
+    const { run, broadcast } = await runSend(smallPayment(), {
+      ...SERVER,
+      broadcast: { status, body: faker.lorem.sentence() },
+    });
+    const { id } = Transaction.fromRaw(Buffer.from(broadcast ?? '', 'hex'));
+    expect(run.exitCode).toBe(1);
+    expect(run.stderr).toContain(BTC_SEND_MESSAGES.maybeSent(id));
   });
 });
 

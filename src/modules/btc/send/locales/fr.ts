@@ -35,8 +35,13 @@ export const FR = {
     `Envoi du paiement. En cas d’interruption, recherchez ${txid} dans un explorateur de blocs avant de le renvoyer`,
   maybeSent: (txid: string): string =>
     'Le paiement est signé et a peut-être atteint le serveur : il peut donc encore aboutir. Recherchez ' +
-    `${txid} dans un explorateur de blocs avant de le renvoyer. S’il n’y figure pas au bout d’une heure, ` +
-    'vérifiez d’abord votre solde : si le premier paiement finit par aboutir, le renvoyer vous fera payer deux fois',
+    `${txid} dans un explorateur de blocs. S’il y figure, ne le renvoyez pas. S’il n’y figure toujours pas au bout d’une ` +
+    'heure et que votre solde n’a pas changé, vous pouvez le renvoyer : les deux paiements dépensent les mêmes bitcoins, ' +
+    'un seul peut donc aboutir. Si de nouveaux bitcoins sont arrivés entre-temps, ne le renvoyez pas : un second ' +
+    'paiement pourrait les dépenser et vous paieriez deux fois',
+  broadcastRefused: (reason: string, txid: string): string =>
+    `Le serveur a refusé le paiement : ${reason}. Il l’a peut-être tout de même conservé ; recherchez ${txid} dans un ` +
+    'explorateur de blocs avant de le renvoyer',
   options: {
     'fee-rate': 'Taux de frais en sat/vB, au moins 1 (par défaut : l’estimation du serveur à 3 blocs)',
   },

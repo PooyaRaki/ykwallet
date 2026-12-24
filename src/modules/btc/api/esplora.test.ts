@@ -7,6 +7,7 @@ import { MAX_RESPONSE_BYTES } from '#src/shared/http/http.constants.ts';
 import type { SignedTransaction } from '#src/modules/btc/tx/tx.types.ts';
 import type { FakeHttpAnswer } from '#src/testing/fake-services.types.ts';
 import { fakeTxid, fakeP2wpkhAddress } from '#src/testing/faker-bitcoin.ts';
+import { EsploraStatusError } from '#src/modules/btc/api/esplora-status-error.ts';
 import {
   fetchFeeEstimates,
   fetchRawTransaction,
@@ -168,7 +169,7 @@ describe('broadcastTransaction', () => {
     const reason = faker.string.alpha(301);
     const { http, baseUrl } = esplora({ status: 400, body: reason });
     await expect(broadcastTransaction({ http: http.fetch, baseUrl }, fakeSigned())).rejects.toThrow(
-      new Error(BTC_API_MESSAGES.refused(`${baseUrl}/tx`, 400, reason.slice(0, 300))),
+      new EsploraStatusError(BTC_API_MESSAGES.refused(`${baseUrl}/tx`, 400, reason.slice(0, 300)), { status: 400 }),
     );
   });
 });

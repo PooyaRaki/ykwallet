@@ -3,6 +3,7 @@ import { parseWith } from '#src/shared/validation/validation.ts';
 import { sendHttpRequest } from '#src/shared/http/http-request.ts';
 import type { HttpTextResponse } from '#src/shared/http/http.types.ts';
 import { BTC_API_MESSAGES } from '#src/modules/btc/api/api.messages.ts';
+import { EsploraStatusError } from '#src/modules/btc/api/esplora-status-error.ts';
 import type { UnspentOutput, SignedTransaction } from '#src/modules/btc/tx/tx.types.ts';
 import { feeEstimatesSchema, unspentOutputsSchema } from '#src/modules/btc/api/api.schemas.ts';
 import type { EsploraDependencies, TargetedFeeEstimates } from '#src/modules/btc/api/api.types.ts';
@@ -21,12 +22,12 @@ import {
  * @param {HttpTextResponse} response - The answer.
  * @param {string} url - Where it came from.
  *
- * @throws {Error} `refused`, naming the URL, the status and the server's text (cut short), if the status is not 2xx.
+ * @throws {EsploraStatusError} `refused`, naming the URL, the status and the server's text (cut short), if the status is not 2xx.
  */
 function assertOk(response: HttpTextResponse, url: string): void {
   if (!response.ok) {
     const detail = response.text.trim().slice(0, MAX_ERROR_DETAIL_LENGTH);
-    throw new Error(BTC_API_MESSAGES.refused(url, response.status, detail));
+    throw new EsploraStatusError(BTC_API_MESSAGES.refused(url, response.status, detail), { status: response.status });
   }
 }
 
