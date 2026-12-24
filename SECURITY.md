@@ -136,6 +136,17 @@ option 2), which keeps the key. A blocked admin PIN may mean someone tried to gu
 so `ykwallet safe sign` points to `ykwallet setup`, which offers it; this destroys the key. With one user PIN try left, the tool
 asks you to type `yes` right before the PIN prompt.
 
+A Resetting Code is not part of the policy. `ykwallet setup` never sets one that anyone knows, and replaces one already
+on the card, but the signing commands do not look for one: the card says only that there is a code, not whether someone
+knows it. Whoever knows the code and holds the card can set a new user PIN and sign with it: the touch stops
+someone who controls only the computer, not someone with the card in hand.
+
+If someone else may know the code on your card, replace it. The key stays: run `gpg --card-edit`, then `admin` and
+`passwd`. Change the admin PIN (option 3) and the user PIN (option 1) first, since whoever set the code may know them
+too, then set a new long random Resetting Code (option 4) and do not keep it. `ykwallet setup` replaces the code too,
+but it also replaces the key: do that only if you can restore the key from its seed phrase. A key made on the card has
+no backup and would be gone for good.
+
 | Requirement                            | Why                                                                                                                         | How to set it                                                                          |
 | -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
 | Firmware 5.7 or later                  | Earlier firmware is vulnerable to EUCLEAK (YSA-2024-03, see below).                                                         | Firmware cannot be upgraded: use a newer YubiKey.                                      |

@@ -141,7 +141,8 @@ must match exactly, in lower case, and be at most 8 letters. Nothing was written
 ## `Setup stopped at the …`
 
 **Cause:** a write to the card failed partway. The rest of the message names the step and what state the PINs are in.
+If the card did not confirm the step, for example because it was unplugged, the message gives the PINs for both cases.
 
-**Fix:** read the whole message. If the key is already on the card, see
+**Fix:** read the whole message. If the key is already on the card, or the message gives two cases, see
 [When something goes wrong](setup.md#when-something-goes-wrong). If the import or generation itself failed, see step 9
 of the [setup steps](setup.md#steps).

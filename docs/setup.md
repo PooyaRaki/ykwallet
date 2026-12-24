@@ -110,6 +110,15 @@ Ethereum then Bitcoin, one per line, so `ykwallet setup > addresses.txt` works. 
     fingerprint of a replaced key). Running setup again makes a new key and a new address with options 1 and 2, and
     puts back the same key and address with option 3.
   - Generation time failed: cosmetic only.
+- **The card is unplugged while setup changes a PIN:** setup cannot know if the change went through, so the error names
+  the PINs for both cases. After the PIN hashing step they can be the factory ones, `123456` and `12345678`. Run
+  setup again and type the admin PIN of each case once. Each wrong one uses up a try, and the last wrong try wipes the
+  card's OpenPGP app and every key on it (see step 6).
+- **Interrupted** (Ctrl+C, SIGTERM or SIGHUP) before the key step: setup exits at once and does not say which PINs are
+  set. Only a wipe runs to its end first. If setup had not started writing the card, nothing changed. Otherwise each PIN
+  is the old one, the factory one or the new one. No key was written, so a key from before is still on the card, maybe
+  with a factory PIN, and an old Resetting Code may still work. Run setup again soon and type the new admin PIN, then the
+  factory one, then the old one. If you are not sure of the last one, stop: a third wrong PIN wipes the card.
 - **Interrupted** (Ctrl+C, SIGTERM or SIGHUP) while the key is imported or generated: the signal waits until
   both keys are written and require a touch, then setup exits `130` (`143`, `129`) without printing the address. The new key is on the card, and
   `ykwallet address` proves the key and prints its address. With option 2 the old key is gone, so check that address
