@@ -4,7 +4,7 @@ import process from 'node:process';
 import { faker } from '@faker-js/faker';
 import fileSystem from 'node:fs/promises';
 import { fakeApiKey } from '#src/testing/faker.ts';
-import { expect, describe, test as it } from 'vitest';
+import { vi, expect, describe, test as it } from 'vitest';
 import { spawnProgram } from '#src/shared/process/spawn-program.ts';
 import type { ConfigSources } from '#src/core/config/config.types.ts';
 import { createSourcesModule } from '#src/core/config/sources.module.ts';
@@ -85,6 +85,19 @@ describe.runIf(process.platform !== 'win32')('createSourcesModule file modes', (
 });
 
 describe('createSourcesModule files', () => {
+  it('flushes a file to the disk, so a power cut cannot lose it once the card has its key', () =>
+    withTempFolder(async (root) => {
+      const writeFile = vi.fn(fileSystem.writeFile);
+      const { files } = createSourcesModule({
+        environment: {},
+        homeDirectory: root,
+        fileSystem: { ...fileSystem, writeFile },
+      });
+      const [file, text] = [join(root, faker.string.uuid()), faker.lorem.sentence()];
+      await files.writeText(file, text);
+      expect(writeFile).toHaveBeenCalledWith(file, text, expect.objectContaining({ flush: true }));
+    }));
+
   it('reads back what it wrote, under a new name', () =>
     withTempFolder(async (root) => {
       const { files } = realSources();
