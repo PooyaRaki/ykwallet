@@ -15,6 +15,9 @@ export const EN = {
   missingTarget: 'must include the 3-block target',
   /** The unspent outputs name one output, a txid and its index, more than once. */
   duplicateOutput: 'must not list the same output twice',
+  /** A transaction whose hex does not fit in one answer (2 MiB); its id follows. */
+  transactionTooLarge: (txid: string): string =>
+    `The transaction ${txid} is larger than 1 MiB. ykwallet does not support spending an output of such a transaction`,
   /** The server accepted the transaction under another id: ours, then theirs. */
   txidMismatch: (ours: string, theirs: string): string =>
     `The Esplora server answered the transaction ${ours} with another id (${theirs}): check it in a block explorer`,

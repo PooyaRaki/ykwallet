@@ -3,10 +3,16 @@ import { FakeHttp } from '#src/testing/fake-http.ts';
 import { expect, describe, test as it } from 'vitest';
 import { fakeServiceUrl } from '#src/testing/faker.ts';
 import { BTC_API_MESSAGES } from '#src/modules/btc/api/api.messages.ts';
+import { MAX_RESPONSE_BYTES } from '#src/shared/http/http.constants.ts';
 import type { SignedTransaction } from '#src/modules/btc/tx/tx.types.ts';
 import type { FakeHttpAnswer } from '#src/testing/fake-services.types.ts';
 import { fakeTxid, fakeP2wpkhAddress } from '#src/testing/faker-bitcoin.ts';
-import { fetchFeeEstimates, fetchUnspentOutputs, broadcastTransaction } from '#src/modules/btc/api/esplora.ts';
+import {
+  fetchFeeEstimates,
+  fetchRawTransaction,
+  fetchUnspentOutputs,
+  broadcastTransaction,
+} from '#src/modules/btc/api/esplora.ts';
 
 /**
  * An Esplora server that answers requests in order.
@@ -105,6 +111,16 @@ describe('fetchUnspentOutputs', () => {
     const address = fakeP2wpkhAddress('mainnet');
     await expect(fetchUnspentOutputs({ http: http.fetch, baseUrl }, address)).rejects.toThrow(
       BTC_API_MESSAGES.notJson(`${baseUrl}/address/${address}/utxo`),
+    );
+  });
+});
+
+describe('fetchRawTransaction', () => {
+  it('says a transaction over the size limit is not supported', async () => {
+    const txid = fakeTxid();
+    const { http, baseUrl } = esplora({ status: 200, body: 'a'.repeat(MAX_RESPONSE_BYTES + 1) });
+    await expect(fetchRawTransaction({ http: http.fetch, baseUrl }, txid)).rejects.toThrow(
+      new Error(BTC_API_MESSAGES.transactionTooLarge(txid)),
     );
   });
 });

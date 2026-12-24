@@ -83,21 +83,21 @@ async function collectChunks(
  * Reads the answer's body, stopping as soon as it grows past the limit, so a server cannot fill the memory.
  *
  * @param {HttpResponse} response - The response.
- * @param {string} url - Where it came from, named in errors.
+ * @param {HttpTextRequest} request - What it answers: the URL named in errors, and the error for a large answer.
  *
  * @returns {Promise<string>} The body, decoded as UTF-8.
  * @throws {Error} If the body is larger than 2 MiB, or fails or times out while arriving.
  */
-async function readBody(response: HttpResponse, url: string): Promise<string> {
+async function readBody(response: HttpResponse, request: HttpTextRequest): Promise<string> {
   const chunks: Uint8Array[] = [];
   let size: number;
   try {
     size = await collectChunks(response.body ?? [], chunks);
   } catch (error) {
-    throw new Error(HTTP_MESSAGES.unreachable(url, failureReason(error)), { cause: error });
+    throw new Error(HTTP_MESSAGES.unreachable(request.url, failureReason(error)), { cause: error });
   }
   if (size > MAX_RESPONSE_BYTES) {
-    throw new Error(HTTP_MESSAGES.responseTooLarge(url));
+    throw new Error(request.tooLargeMessage ?? HTTP_MESSAGES.responseTooLarge(request.url));
   }
   return Buffer.concat(chunks).toString('utf8');
 }
@@ -115,6 +115,6 @@ async function readBody(response: HttpResponse, url: string): Promise<string> {
  */
 export async function sendHttpRequest(http: HttpFetch, request: HttpTextRequest): Promise<HttpTextResponse> {
   const response = await send(http, request);
-  const text = await readBody(response, request.url);
+  const text = await readBody(response, request);
   return { status: response.status, ok: response.ok, text };
 }

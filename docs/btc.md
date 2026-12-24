@@ -77,6 +77,11 @@ ykwallet btc send bc1q… max --fee-rate 4      # everything confirmed, minus th
 Every transaction signals Replace-By-Fee. There is no command to bump the fee yet ([roadmap](roadmap.md)); since only
 the card holds the key, no other tool can sign the replacement either.
 
+**Not supported:** spending an output made by a transaction larger than 1 MiB. ykwallet fetches that transaction to check
+the output, and accepts at most 2 MiB of hex. `ykwallet btc send` then stops with an error naming the transaction, and
+nothing is signed. It is rare: nodes do not relay such transactions, so a miner has to include one directly. If you have
+the seed phrase, another wallet restored from it can spend the output.
+
 ## Networks and configuration
 
 `bitcoin.network` in the configuration file picks `mainnet` (the default) or `signet`. Each network has its own Esplora
