@@ -29,6 +29,7 @@ function activate(state: FakeSetupCardState): void {
     authFingerprint: Buffer.alloc(FINGERPRINT_LENGTH),
     authGenerationTime: undefined,
     pinValidity: 0x01,
+    resettingCode: undefined,
   } satisfies FakeSetupCardState);
 }
 

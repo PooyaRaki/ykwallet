@@ -39,7 +39,7 @@ export class FakeHttp {
     if ('error' in answer) {
       throw answer.error;
     }
-    const fixed = 'respond' in answer ? answer.respond(init) : answer;
+    const fixed = 'respond' in answer ? answer.respond(init, url) : answer;
     return await Promise.resolve({
       status: fixed.status,
       ok: fixed.status >= 200 && fixed.status <= 299,

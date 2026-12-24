@@ -20,6 +20,7 @@ import {
   verifyAdminPin,
   keyImportHeader,
   buildKeyImportData,
+  replaceResettingCode,
 } from '#src/core/openpgp/openpgp-admin-commands.ts';
 
 const none: KdfParameters = { kind: 'none' };
@@ -116,6 +117,16 @@ describe('resetUserPin', () => {
     const { transmit, copies } = answering('90 00');
     await expect(resetUserPin(transmit, fakeBytes(5), none)).rejects.toThrow('PIN must be 6');
     expect(copies).toHaveLength(0);
+  });
+});
+
+describe('replaceResettingCode', () => {
+  it.each([s2k(true), none])('writes the verifier of the code and zeroes the APDU', async (kdf) => {
+    const { transmit, live, copies } = answering('90 00');
+    const code = fakeBytes(32);
+    await replaceResettingCode(transmit, code, kdf);
+    expect(copies[0]).toStrictEqual(Buffer.concat([hexBytes('00 DA 00 D3 20'), derivePinVerifier(code, kdf)]));
+    expect(live[0]?.every((byte) => byte === 0)).toBe(true);
   });
 });
 

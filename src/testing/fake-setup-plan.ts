@@ -29,6 +29,7 @@ export function fakeSetupPlan(adminPin: Buffer, overrides: Partial<SetupPlan> = 
   return {
     pins: { adminPin, newAdminPin: Buffer.from(fakeNewPin('admin')), newUserPin: Buffer.from(fakeNewPin('user')) },
     kdf: KDF_NONE,
+    hasResettingCode: false,
     keySource: { origin: 'seed', keys: { ethereum: fakeDerivedKey(), bitcoin: fakeDerivedKey() } },
     createdAt: fakeTimestamp(),
     random: fakeBytes,

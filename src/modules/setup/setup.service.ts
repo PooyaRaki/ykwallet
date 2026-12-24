@@ -293,6 +293,7 @@ async function createAndWriteKey(
     const plan = {
       pins,
       kdf: slot.info.kdf,
+      hasResettingCode: slot.info.resettingCodeTriesLeft > 0,
       keySource,
       createdAt: Math.floor(context.now() / MILLISECONDS_PER_SECOND),
       random: context.random,
