@@ -431,6 +431,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@scure/base@npm:2.5.1":
+  version: 2.5.1
+  resolution: "@scure/base@npm:2.5.1"
+  checksum: 10c0/0ee66b843c0299aa7d13941a8e5c65d28bb0f1969a323919755406dde9f90dd2eec351d8e9ee861ddbd7f9aaa995af10448a1c4c8ebe4b0f67617a97ae73799d
+  languageName: node
+  linkType: hard
+
 "@scure/base@npm:~1.2.5":
   version: 1.2.6
   resolution: "@scure/base@npm:1.2.6"
@@ -449,14 +456,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@scure/bip32@npm:2.4.0":
-  version: 2.4.0
-  resolution: "@scure/bip32@npm:2.4.0"
+"@scure/bip32@npm:2.5.0":
+  version: 2.5.0
+  resolution: "@scure/bip32@npm:2.5.0"
   dependencies:
-    "@noble/curves": "npm:2.4.0"
-    "@noble/hashes": "npm:2.4.0"
-    "@scure/base": "npm:2.4.0"
-  checksum: 10c0/37d0fa0512b7bb71673738f5ffbb9f54ea583982c2ffbe8bfa993d0ac72a07d144dbc9407db4edc39a2ad23f3b7277d024a3df43a900e41b5e7fe3105360d582
+    "@noble/curves": "npm:2.5.0"
+    "@noble/hashes": "npm:2.5.0"
+    "@scure/base": "npm:2.5.1"
+  checksum: 10c0/412f0e0ffc9825d8477a14a09f061b1ddf7ba4c431e8593a3aa320c539019e919cf6a0723149f49ffd2ce2f45f0531dcd0c92f761a925a574729226f3dc7a48f
   languageName: node
   linkType: hard
 
@@ -1632,7 +1639,7 @@ __metadata:
     "@noble/ciphers": "npm:2.4.0"
     "@noble/curves": "npm:2.5.0"
     "@noble/hashes": "npm:2.5.0"
-    "@scure/bip32": "npm:2.4.0"
+    "@scure/bip32": "npm:2.5.0"
     "@scure/bip39": "npm:2.4.0"
     "@scure/btc-signer": "npm:2.4.1"
     "@types/node": "npm:26.6.12"
