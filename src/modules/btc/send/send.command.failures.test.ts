@@ -3,8 +3,10 @@ import { Transaction } from '@scure/btc-signer';
 import { expect, describe, test as it } from 'vitest';
 import { runSend } from '#src/testing/btc-send-run.ts';
 import { formatBtc } from '#src/modules/btc/tx/amount.ts';
+import { FakeSignals } from '#src/testing/fake-signals.ts';
 import type { UnspentOutput } from '#src/modules/btc/tx/tx.types.ts';
 import { BTC_TX_MESSAGES } from '#src/modules/btc/tx/tx.messages.ts';
+import type { HttpRequestInit } from '#src/shared/http/http.types.ts';
 import { BTC_API_MESSAGES } from '#src/modules/btc/api/api.messages.ts';
 import { BTC_SEND_MESSAGES } from '#src/modules/btc/send/send.messages.ts';
 import { MAX_ESTIMATED_FEE_RATE } from '#src/modules/btc/send/send.constants.ts';
@@ -108,6 +110,33 @@ describe('runBtcSendCommand with server answers that do not add up', () => {
     expect(run.exitCode).toBe(1);
     expect(run.stderr).toContain(reason);
     expect(run.stderr).toContain(BTC_SEND_MESSAGES.maybeSent(id));
+  });
+});
+
+/**
+ * Answers a broadcast after the user pressed Ctrl+C.
+ *
+ * @param {FakeSignals} signals - The process signals; SIGINT is raised on them.
+ * @param {HttpRequestInit} init - The broadcast request.
+ *
+ * @returns {{ status: number; body: string }} HTTP 200 with the id of the transaction posted.
+ */
+function interruptedAnswer(signals: FakeSignals, init: HttpRequestInit): { status: number; body: string } {
+  signals.raise('SIGINT');
+  return { status: 200, body: Transaction.fromRaw(Buffer.from(init.body ?? '', 'hex')).id };
+}
+
+describe('runBtcSendCommand interrupted while it broadcasts', () => {
+  it('has already shown the transaction id', async () => {
+    const signals = new FakeSignals();
+    const { run, broadcast } = await runSend(smallPayment(), {
+      ...SERVER,
+      signals,
+      broadcast: { respond: (init: HttpRequestInit) => interruptedAnswer(signals, init) },
+    });
+    const { id } = Transaction.fromRaw(Buffer.from(broadcast ?? '', 'hex'));
+    expect(signals.exitCodes).toStrictEqual([130]);
+    expect(run.stderr).toContain(BTC_SEND_MESSAGES.sending(id));
   });
 });
 
