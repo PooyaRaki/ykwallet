@@ -142,10 +142,10 @@ knows it. Whoever knows the code and holds the card can set a new user PIN and s
 someone who controls only the computer, not someone with the card in hand.
 
 If someone else may know the code on your card, replace it. The key stays: run `gpg --card-edit`, then `admin` and
-`passwd`. Change the admin PIN (option 3) and the user PIN (option 1) first, since whoever set the code may know them
-too, then set a new long random Resetting Code (option 4) and do not keep it. `ykwallet setup` replaces the code too,
-but it also replaces the key: do that only if you can restore the key from its seed phrase. A key made on the card has
-no backup and would be gone for good.
+`passwd`. Change the admin PIN first (option 3), then set a new user PIN with it (option 2), since whoever set the code
+may know both. Then set a new long random Resetting Code (option 4) and do not keep it. `ykwallet setup` replaces the
+code too, but it also replaces the key: do that only if you can restore the key from its seed phrase. A key made on the
+card has no backup and would be gone for good.
 
 | Requirement                            | Why                                                                                                                         | How to set it                                                                          |
 | -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
