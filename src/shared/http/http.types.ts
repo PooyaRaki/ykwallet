@@ -31,6 +31,8 @@ export interface HttpTextRequest {
   readonly headers: Readonly<Record<string, string>>;
   /** The body, for a POST only. */
   readonly body?: string;
+  /** The error when the answer is larger than accepted; one naming the URL by default. */
+  readonly tooLargeMessage?: string | undefined;
 }
 
 /** The answer to an {@link HttpTextRequest}, its body read whole. */

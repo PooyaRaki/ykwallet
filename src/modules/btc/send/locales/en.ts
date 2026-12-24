@@ -36,6 +36,23 @@ export const EN = {
   confirmQuestion: 'Sign and send this payment?',
   /** The user did not answer yes. */
   aborted: 'Nothing was signed or sent',
+  /** The server's fee estimate is above the ceiling: the estimate, then the ceiling, in sat/vB. */
+  estimateTooHigh: (estimate: string, maximum: string): string =>
+    `The server estimates a fee rate of ${estimate} sat/vB, above the ${maximum} sat/vB ykwallet accepts by itself. ` +
+    'Check the current rate at a source you trust and give it with --fee-rate',
+  /** Shown with the payment on signet: the card has the same key on mainnet. */
+  signetWarning:
+    'This key also holds your mainnet bitcoin, and a dishonest signet server could get a signature that spends it. ' +
+    'Use a card without mainnet funds for signet',
+  /** Progress line while the spent outputs are checked: how many there are. */
+  checkingOutputs: (count: number): string => `Checking the outputs to spend (${count})…`,
+  /** Shown before the broadcast, so the transaction id is on the screen however it ends; the id follows. */
+  sending: (txid: string): string =>
+    `Sending the payment. If this is interrupted, look up ${txid} in a block explorer before you send it again`,
+  /** Shown when the broadcast fails after signing; the transaction id follows. */
+  maybeSent: (txid: string): string =>
+    `The payment is signed and may have reached the server, so it may still go through. Look up ${txid} in a block ` +
+    'explorer before you send it again. If it is still not there after an hour, it most likely was not sent',
   /** One line on each option, for Tab completion. */
   options: {
     'fee-rate': "Fee rate in sat/vB, at least 1 (default: the server's 3-block estimate)",

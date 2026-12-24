@@ -1,9 +1,43 @@
 // Random Bitcoin test data: amounts, outputs, addresses and fee rates.
 import { faker } from '@faker-js/faker';
-import { fakeCompressedPublicKey } from '#src/testing/faker.ts';
-import { p2wpkhAddress } from '#src/core/crypto/bitcoin-address.ts';
+import { Transaction } from '@scure/btc-signer';
+import { RawTx } from '@scure/btc-signer/script.js';
 import type { UnspentOutput } from '#src/modules/btc/tx/tx.types.ts';
+import type { FundedOutput } from '#src/testing/btc-send-run.types.ts';
 import type { BitcoinNetwork } from '#src/shared/bitcoin/bitcoin.types.ts';
+import { fakeBytes, fakeCompressedPublicKey } from '#src/testing/faker.ts';
+import { p2wpkhScript, p2wpkhAddress } from '#src/core/crypto/bitcoin-address.ts';
+
+/**
+ * Makes the transaction that funds outputs: a SegWit one with a random input, and a
+ * random payment at every earlier index that none of them has.
+ *
+ * @param {readonly UnspentOutput[]} outputs - The outputs to fund, each with its own index.
+ * @param {Buffer} publicKey - The key the outputs pay, by P2WPKH.
+ *
+ * @returns {{ txid: string; rawTransaction: string }} Its id, and the transaction as raw hex.
+ */
+function fundingTransaction(
+  outputs: readonly UnspentOutput[],
+  publicKey: Buffer,
+): { txid: string; rawTransaction: string } {
+  const length = Math.max(...outputs.map((output) => output.vout)) + 1;
+  const made = Array.from({ length }, (_, index) => {
+    const own = outputs.find((output) => output.vout === index);
+    return own === undefined
+      ? { amount: fakeSats(), script: p2wpkhScript(fakeCompressedPublicKey()) }
+      : { amount: own.value, script: p2wpkhScript(publicKey) };
+  });
+  const raw = RawTx.encode({
+    version: 2,
+    segwitFlag: true,
+    inputs: [{ txid: fakeBytes(32), index: 0, finalScriptSig: Buffer.alloc(0), sequence: 0xff_ff_ff_ff }],
+    outputs: made,
+    witnesses: [[fakeBytes(71), fakeCompressedPublicKey()]],
+    lockTime: 0,
+  });
+  return { txid: Transaction.fromRaw(raw).id, rawTransaction: Buffer.from(raw).toString('hex') };
+}
 
 /**
  * A random amount in satoshis.
@@ -41,6 +75,32 @@ export function fakeUnspentOutput(overrides: Partial<UnspentOutput> = {}): Unspe
     confirmed: true,
     ...overrides,
   };
+}
+
+/**
+ * Makes the transaction that funds one output, so the server can prove it.
+ *
+ * @param {UnspentOutput} output - The output to fund; its value, index and confirmation are kept.
+ * @param {Buffer} publicKey - The key the output pays, by P2WPKH.
+ *
+ * @returns {FundedOutput} The output under the id of that transaction, and the transaction as raw hex.
+ */
+export function fundOutput(output: UnspentOutput, publicKey: Buffer): FundedOutput {
+  const { txid, rawTransaction } = fundingTransaction([output], publicKey);
+  return { output: { ...output, txid }, rawTransaction };
+}
+
+/**
+ * Makes one transaction that funds several outputs.
+ *
+ * @param {readonly UnspentOutput[]} outputs - The outputs to fund, each with its own index.
+ * @param {Buffer} publicKey - The key the outputs pay, by P2WPKH.
+ *
+ * @returns {FundedOutput[]} The outputs under the id of that transaction, each with the transaction as raw hex.
+ */
+export function fundTogether(outputs: readonly UnspentOutput[], publicKey: Buffer): FundedOutput[] {
+  const { txid, rawTransaction } = fundingTransaction(outputs, publicKey);
+  return outputs.map((output) => ({ output: { ...output, txid }, rawTransaction }));
 }
 
 /**
