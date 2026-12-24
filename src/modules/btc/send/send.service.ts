@@ -208,6 +208,25 @@ async function signPayment(
 }
 
 /**
+ * Broadcasts the signed payment. A failure warns that the payment may still go through: the server already has it.
+ *
+ * @param {EsploraDependencies} server - The network and the server's base URL.
+ * @param {SignedTransaction} signed - The signed transaction.
+ * @param {PromptIo} io - Where the warning is written.
+ *
+ * @returns {Promise<string>} The transaction id.
+ * @throws {Error} If the server refuses the transaction, does not answer, or answers another id.
+ */
+async function broadcastPayment(server: EsploraDependencies, signed: SignedTransaction, io: PromptIo): Promise<string> {
+  try {
+    return await broadcastTransaction(server, signed);
+  } catch (error) {
+    writeLine(io.stderr, `${EMOJI.alert} ${BTC_SEND_MESSAGES.maybeSent(signed.txid)}`, 'warning');
+    throw error;
+  }
+}
+
+/**
  * Sends bitcoin from a YubiKey's address, with the terminal already in raw mode. The flow:
  *
  * 1. Load the configuration, name the network on stderr, and check the recipient belongs to it, before any request.
@@ -217,7 +236,8 @@ async function signPayment(
  *    output it spends against the transaction that made it.
  * 4. Show the payment and every warning, and ask; anything but `y` stops here, before the PIN.
  * 5. Open one session (Bitcoin signing allowlist), verify the user PIN once, and sign each input (one touch each).
- * 6. Check the signatures and the fee, and broadcast; the server must answer the transaction's own id.
+ * 6. Check the signatures and the fee, and broadcast; the server must answer the transaction's own id. A failed broadcast
+ *    warns that the payment may still go through.
  *
  * @param {SendRequest} request - The payment as typed.
  * @param {InteractivePhase} phase - The raw terminal and the installed signal handlers.
@@ -243,5 +263,5 @@ export async function sendBitcoin(
 
   await confirmPayment(plan, request.destination, paymentWarnings(plan, estimates, network), io);
   const signed = await signPayment(key, { plan, recipientScript }, phase, deps);
-  return await broadcastTransaction(server, signed);
+  return await broadcastPayment(server, signed, io);
 }

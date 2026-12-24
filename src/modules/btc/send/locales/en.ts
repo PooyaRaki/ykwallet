@@ -44,6 +44,10 @@ export const EN = {
   signetWarning:
     'This key also holds your mainnet bitcoin, and a dishonest signet server could get a signature that spends it. ' +
     'Use a card without mainnet funds for signet',
+  /** Shown when the broadcast fails after signing; the transaction id follows. */
+  maybeSent: (txid: string): string =>
+    `The payment is signed and was sent to the server, so it may still go through. Look up ${txid} in a block ` +
+    'explorer before you send it again',
   /** One line on each option, for Tab completion. */
   options: {
     'fee-rate': "Fee rate in sat/vB, at least 1 (default: the server's 3-block estimate)",

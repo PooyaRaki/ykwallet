@@ -29,6 +29,9 @@ export const ES = {
   signetWarning:
     'Esta clave también guarda sus bitcoins de mainnet, y un servidor de signet deshonesto podría obtener una firma que ' +
     'los gaste. Para signet, use una tarjeta sin fondos en mainnet',
+  maybeSent: (txid: string): string =>
+    'El pago está firmado y se ha enviado al servidor, por lo que aún puede completarse. Busque ' +
+    `${txid} en un explorador de bloques antes de volver a enviarlo`,
   options: {
     'fee-rate': 'Tasa de comisión en sat/vB, mínimo 1 (por defecto: la estimación del servidor a 3 bloques)',
   },

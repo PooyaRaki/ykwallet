@@ -30,6 +30,9 @@ export const FR = {
   signetWarning:
     'Cette clé détient aussi vos bitcoins du mainnet, et un serveur signet malhonnête pourrait obtenir une signature qui ' +
     'les dépense. Pour signet, utilisez une carte sans fonds sur le mainnet',
+  maybeSent: (txid: string): string =>
+    'Le paiement est signé et a été envoyé au serveur : il peut donc encore aboutir. Recherchez ' +
+    `${txid} dans un explorateur de blocs avant de le renvoyer`,
   options: {
     'fee-rate': 'Taux de frais en sat/vB, au moins 1 (par défaut : l’estimation du serveur à 3 blocs)',
   },

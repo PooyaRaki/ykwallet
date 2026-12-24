@@ -30,6 +30,9 @@ export const DE = {
   signetWarning:
     'Dieser Schlüssel verwahrt auch Ihre Mainnet-Bitcoin, und ein unehrlicher Signet-Server könnte eine Signatur ' +
     'erhalten, die sie ausgibt. Verwenden Sie für Signet eine Karte ohne Mainnet-Guthaben',
+  maybeSent: (txid: string): string =>
+    'Die Zahlung ist signiert und wurde an den Server gesendet; sie kann also noch ausgeführt werden. Suchen Sie ' +
+    `${txid} in einem Block-Explorer, bevor Sie sie erneut senden`,
   options: {
     'fee-rate': 'Gebührenrate in sat/vB, mindestens 1 (Standard: die 3-Block-Schätzung des Servers)',
   },

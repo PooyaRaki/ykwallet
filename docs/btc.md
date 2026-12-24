@@ -72,6 +72,7 @@ ykwallet btc send bc1q… max --fee-rate 4      # everything confirmed, minus th
    transaction has its own digest.
 7. Every signature is checked, the fee is recomputed from the signed transaction and must be the one shown, and the
    transaction is broadcast. The server must answer with the transaction's own id, which is printed on stdout.
+   If the broadcast fails, the payment may still go through: look up the id shown before you send it again.
 
 Every transaction signals Replace-By-Fee. There is no command to bump the fee yet ([roadmap](roadmap.md)); since only
 the card holds the key, no other tool can sign the replacement either.
