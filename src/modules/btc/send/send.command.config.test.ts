@@ -11,8 +11,8 @@ import type { FakeConfig } from '#src/testing/fake-services.types.ts';
 import { CONFIG_MESSAGES } from '#src/core/config/config.messages.ts';
 import { YUBIKEY_MESSAGES } from '#src/core/yubikey/yubikey.messages.ts';
 import { fakePin, fakeSerial, fakeReaderName } from '#src/testing/faker.ts';
-import { feeAnswer, utxoAnswer, acceptedBroadcast } from '#src/testing/esplora-answers.ts';
-import { fakeSats, fakeFeeRate, fakeP2wpkhAddress, fakeUnspentOutput } from '#src/testing/faker-bitcoin.ts';
+import { feeAnswer, utxoAnswer, fundingAnswers, acceptedBroadcast } from '#src/testing/esplora-answers.ts';
+import { fakeSats, fundOutput, fakeFeeRate, fakeP2wpkhAddress, fakeUnspentOutput } from '#src/testing/faker-bitcoin.ts';
 
 /**
  * An encrypted online configuration and the card that holds its key.
@@ -49,8 +49,14 @@ describe('runBtcSendCommand with an encrypted configuration', () => {
   it('sends with the card holding its key, after one PIN to unlock it and one to sign', async () => {
     const { card, config } = configCard();
     const reader = new FakeReader(fakeReaderName(), { card });
-    const output = fakeUnspentOutput({ value: fakeSats(1_000_000n, 10_000_000n) });
-    const http = new FakeHttp([utxoAnswer([output]), feeAnswer({ 3: fakeFeeRate() }), acceptedBroadcast()]);
+    const value = fakeSats(1_000_000n, 10_000_000n);
+    const funded = fundOutput(fakeUnspentOutput({ value }), card.bitcoinPublicKey);
+    const http = new FakeHttp([
+      utxoAnswer([funded.output]),
+      feeAnswer({ 3: fakeFeeRate() }),
+      ...fundingAnswers([funded]),
+      acceptedBroadcast(),
+    ]);
     const typed = [`${fakePin()}\r`, 'y\r', 'y\r', `${fakePin()}\r`];
     const run = await runBtc(['send', fakeP2wpkhAddress('mainnet'), 'max'], [[reader]], typed, {
       http,

@@ -3,6 +3,7 @@ import { Transaction } from '@scure/btc-signer';
 import { expect, describe, test as it } from 'vitest';
 import { runSend } from '#src/testing/btc-send-run.ts';
 import { formatBtc } from '#src/modules/btc/tx/amount.ts';
+import type { UnspentOutput } from '#src/modules/btc/tx/tx.types.ts';
 import { BTC_TX_MESSAGES } from '#src/modules/btc/tx/tx.messages.ts';
 import { BTC_API_MESSAGES } from '#src/modules/btc/api/api.messages.ts';
 import { BTC_SEND_MESSAGES } from '#src/modules/btc/send/send.messages.ts';
@@ -29,7 +30,7 @@ describe('runBtcSendCommand refusals', () => {
     expect({ exitCode: run.exitCode, stdout: run.stdout }).toStrictEqual({ exitCode: 1, stdout: '' });
     expect(run.stderr).toContain(BTC_SEND_MESSAGES.aborted);
     expect(card.headers).not.toContain('00200082');
-    expect(http.requests.map((request) => request.init.method)).toStrictEqual(['GET', 'GET']);
+    expect(http.requests.map((request) => request.init.method)).toStrictEqual(['GET', 'GET', 'GET']);
   });
 
   it('refuses a destination of the other network before any request', async () => {
@@ -43,10 +44,40 @@ describe('runBtcSendCommand refusals', () => {
 
   it('stops when the broadcast answers another txid', async () => {
     const broadcast = { status: 200, body: fakeTxid() };
-    const { run, http } = await runSend(smallPayment(), { ...SERVER, broadcast });
-    const ours = Transaction.fromRaw(Buffer.from(http.requests[2]?.init.body ?? '', 'hex')).id;
+    const { run, broadcast: posted } = await runSend(smallPayment(), { ...SERVER, broadcast });
+    const ours = Transaction.fromRaw(Buffer.from(posted ?? '', 'hex')).id;
     expect({ exitCode: run.exitCode, stdout: run.stdout }).toStrictEqual({ exitCode: 1, stdout: '' });
     expect(run.stderr).toContain(BTC_API_MESSAGES.txidMismatch(ours, broadcast.body));
+  });
+});
+
+/**
+ * A server that lists the outputs with less value than they have.
+ *
+ * @param {readonly UnspentOutput[]} outputs - The true outputs.
+ *
+ * @returns {UnspentOutput[]} The same outputs, each one satoshi short.
+ */
+function understated(outputs: readonly UnspentOutput[]): UnspentOutput[] {
+  return outputs.map((output) => ({ ...output, value: output.value - 1n }));
+}
+
+describe('runBtcSendCommand with server answers that do not add up', () => {
+  it('refuses an output listed with another value before showing the payment', async () => {
+    const outputs = [fakeUnspentOutput(), fakeUnspentOutput()];
+    const { run, card, broadcast } = await runSend([fakeP2wpkhAddress('mainnet'), 'max'], {
+      ...SERVER,
+      outputs,
+      listed: understated,
+    });
+    expect({ exitCode: run.exitCode, stdout: run.stdout, broadcast }).toStrictEqual({
+      exitCode: 1,
+      stdout: '',
+      broadcast: undefined,
+    });
+    expect(run.stderr).toContain('does not match the transaction that made it');
+    expect(run.stderr).not.toContain(BTC_SEND_MESSAGES.confirmTitle);
+    expect(card.verifiedPins).toStrictEqual([]);
   });
 });
 

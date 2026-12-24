@@ -15,6 +15,8 @@ export const ES = {
   noFundsAfterFee:
     'Tras descontar la comisión, no queda de los bitcoins confirmados ningún importe que merezca la pena enviar',
   signatureMismatch: 'Una firma de la YubiKey no corresponde a la transacción: no se ha enviado nada',
+  outputMismatch: (outpoint: string): string =>
+    `La salida ${outpoint} que indica el servidor Esplora no coincide con la transacción que la creó: no se ha firmado nada`,
   feeMismatch: 'La transacción firmada no coincide con la comisión prevista: no se ha enviado nada',
   feeShareWarning: (fee: string, amount: string): string =>
     `La comisión de ${fee} BTC supera el 10 % de los ${amount} BTC enviados`,

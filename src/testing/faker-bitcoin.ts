@@ -1,9 +1,12 @@
 // Random Bitcoin test data: amounts, outputs, addresses and fee rates.
 import { faker } from '@faker-js/faker';
-import { fakeCompressedPublicKey } from '#src/testing/faker.ts';
-import { p2wpkhAddress } from '#src/core/crypto/bitcoin-address.ts';
+import { Transaction } from '@scure/btc-signer';
+import { RawTx } from '@scure/btc-signer/script.js';
 import type { UnspentOutput } from '#src/modules/btc/tx/tx.types.ts';
+import type { FundedOutput } from '#src/testing/btc-send-run.types.ts';
 import type { BitcoinNetwork } from '#src/shared/bitcoin/bitcoin.types.ts';
+import { fakeBytes, fakeCompressedPublicKey } from '#src/testing/faker.ts';
+import { p2wpkhScript, p2wpkhAddress } from '#src/core/crypto/bitcoin-address.ts';
 
 /**
  * A random amount in satoshis.
@@ -41,6 +44,32 @@ export function fakeUnspentOutput(overrides: Partial<UnspentOutput> = {}): Unspe
     confirmed: true,
     ...overrides,
   };
+}
+
+/**
+ * Makes the transaction that funds an output, so the server can prove it: a SegWit one with a random input and a random
+ * payment before the output.
+ *
+ * @param {UnspentOutput} output - The output to fund; its value, index and confirmation are kept.
+ * @param {Buffer} publicKey - The key the output pays, by P2WPKH.
+ *
+ * @returns {FundedOutput} The output under the id of that transaction, and the transaction as raw hex.
+ */
+export function fundOutput(output: UnspentOutput, publicKey: Buffer): FundedOutput {
+  const earlier = Array.from({ length: output.vout }, () => ({
+    amount: fakeSats(),
+    script: p2wpkhScript(fakeCompressedPublicKey()),
+  }));
+  const raw = RawTx.encode({
+    version: 2,
+    segwitFlag: true,
+    inputs: [{ txid: fakeBytes(32), index: 0, finalScriptSig: Buffer.alloc(0), sequence: 0xff_ff_ff_ff }],
+    outputs: [...earlier, { amount: output.value, script: p2wpkhScript(publicKey) }],
+    witnesses: [[fakeBytes(71), fakeCompressedPublicKey()]],
+    lockTime: 0,
+  });
+  const rawTransaction = Buffer.from(raw).toString('hex');
+  return { output: { ...output, txid: Transaction.fromRaw(raw).id }, rawTransaction };
 }
 
 /**

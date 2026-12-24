@@ -24,6 +24,9 @@ export const EN = {
   noFundsAfterFee: 'After the fee, nothing worth sending is left of the confirmed bitcoin',
   /** A signature does not verify against the key and the transaction. */
   signatureMismatch: 'A signature from the YubiKey does not match the transaction: nothing was sent',
+  /** An output the server lists differs from its transaction; the output (`txid:index`) follows. */
+  outputMismatch: (outpoint: string): string =>
+    `The output ${outpoint} the Esplora server lists does not match the transaction that made it: nothing was signed`,
   /** The signed transaction pays another fee, or is larger, than planned. */
   feeMismatch: 'The signed transaction does not match the planned fee: nothing was sent',
   /** The fee is a large share of the amount: the fee, then the amount, in BTC. */

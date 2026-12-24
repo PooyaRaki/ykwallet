@@ -31,6 +31,23 @@ function assertOk(response: HttpTextResponse, url: string): void {
 }
 
 /**
+ * Gets a text answer from the server.
+ *
+ * @param {EsploraDependencies} deps - The network and the server.
+ * @param {string} path - The path after the base URL.
+ * @param {string} mediaType - The media type asked for.
+ *
+ * @returns {Promise<string>} The answer's body, untrusted.
+ * @throws {Error} If the server cannot be reached or answers with an error.
+ */
+async function getText(deps: EsploraDependencies, path: string, mediaType: string): Promise<string> {
+  const url = `${deps.baseUrl}${path}`;
+  const response = await sendHttpRequest(deps.http, { url, method: 'GET', headers: { [HEADER.ACCEPT]: mediaType } });
+  assertOk(response, url);
+  return response.text;
+}
+
+/**
  * Gets a JSON answer from the server. The answer is untrusted: validate it before use.
  *
  * @param {EsploraDependencies} deps - The network and the server.
@@ -40,17 +57,11 @@ function assertOk(response: HttpTextResponse, url: string): void {
  * @throws {Error} If the server cannot be reached, answers with an error, or not with JSON.
  */
 async function getJson(deps: EsploraDependencies, path: string): Promise<unknown> {
-  const url = `${deps.baseUrl}${path}`;
-  const response = await sendHttpRequest(deps.http, {
-    url,
-    method: 'GET',
-    headers: { [HEADER.ACCEPT]: JSON_MEDIA_TYPE },
-  });
-  assertOk(response, url);
+  const text = await getText(deps, path, JSON_MEDIA_TYPE);
   try {
-    return JSON.parse(response.text);
+    return JSON.parse(text);
   } catch (error) {
-    throw new Error(BTC_API_MESSAGES.notJson(url), { cause: error });
+    throw new Error(BTC_API_MESSAGES.notJson(`${deps.baseUrl}${path}`), { cause: error });
   }
 }
 
@@ -66,6 +77,19 @@ async function getJson(deps: EsploraDependencies, path: string): Promise<unknown
 export async function fetchUnspentOutputs(deps: EsploraDependencies, address: string): Promise<UnspentOutput[]> {
   const answer = await getJson(deps, `/address/${encodeURIComponent(address)}/utxo`);
   return parseWith(unspentOutputsSchema, answer, BTC_API_MESSAGES.utxoContext);
+}
+
+/**
+ * Gets a transaction in full. The answer is untrusted: check that it has the id asked for.
+ *
+ * @param {EsploraDependencies} deps - The network and the server.
+ * @param {string} txid - The transaction's id, 64 hex digits.
+ *
+ * @returns {Promise<string>} The raw transaction, as the server's hex text.
+ * @throws {Error} If the request fails or the server does not know the transaction.
+ */
+export async function fetchRawTransaction(deps: EsploraDependencies, txid: string): Promise<string> {
+  return (await getText(deps, `/tx/${txid}/hex`, TEXT_MEDIA_TYPE)).trim();
 }
 
 /**

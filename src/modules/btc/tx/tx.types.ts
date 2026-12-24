@@ -10,6 +10,14 @@ export interface UnspentOutput {
   readonly confirmed: boolean;
 }
 
+/** A decoded transaction that made an output of the wallet, with its id computed here. */
+export interface FundingTransaction {
+  /** Its id, as block explorers show it. */
+  readonly txid: string;
+  /** Its outputs, in order: the satoshis and the script of each. */
+  readonly outputs: readonly { readonly amount: bigint; readonly script: Uint8Array }[];
+}
+
 /** What a payment needs to be planned. */
 export interface SpendRequest {
   /** Every output the address holds; the unconfirmed ones are left alone. */
