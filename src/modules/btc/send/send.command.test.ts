@@ -8,6 +8,7 @@ import { p2pkh, SigHash, Transaction } from '@scure/btc-signer';
 import type { UnspentOutput } from '#src/modules/btc/tx/tx.types.ts';
 import { BTC_TX_MESSAGES } from '#src/modules/btc/tx/tx.messages.ts';
 import { outputScriptFor } from '#src/modules/btc/tx/destination.ts';
+import { BTC_SEND_MESSAGES } from '#src/modules/btc/send/send.messages.ts';
 import { fakeSats, fakeFeeRate, fakeP2wpkhAddress, fakeUnspentOutput } from '#src/testing/faker-bitcoin.ts';
 
 /** Virtual size of a payment with one P2WPKH input, a P2WPKH recipient and change: ceil(10.5 + 68 + 2 × 31). */
@@ -55,6 +56,18 @@ function largeOutput(): UnspentOutput {
 }
 
 describe('runBtcSendCommand', () => {
+  it('checks two outputs of one transaction with one request, and says so', async () => {
+    const { run, http, broadcast } = await runSend([fakeP2wpkhAddress('mainnet'), 'max'], {
+      outputs: [fakeUnspentOutput({ vout: 0 }), fakeUnspentOutput({ vout: 1 })],
+      oneTransaction: true,
+      estimates: { 3: fakeFeeRate() },
+    });
+    const { inputsLength } = broadcastOf(broadcast);
+    expect({ exitCode: run.exitCode, inputsLength }).toStrictEqual({ exitCode: 0, inputsLength: 2 });
+    expect(http.requests.filter(({ url }) => url.endsWith('/hex'))).toHaveLength(1);
+    expect(run.stderr).toContain(BTC_SEND_MESSAGES.checkingOutputs(2));
+  });
+
   it('sends and prints the txid', async () => {
     const output = largeOutput();
     const destination = fakeP2wpkhAddress('mainnet');

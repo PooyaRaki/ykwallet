@@ -34,14 +34,15 @@ export function feeAnswer(estimates: FeeEstimates): FakeHttpAnswer {
 }
 
 /**
- * The answers giving the transaction behind each output, one for each output, whichever is asked for first.
+ * The answers giving the transactions behind the outputs, one for each transaction, whichever is asked for first.
  *
  * @param {readonly FundedOutput[]} funded - The outputs and their transactions.
  *
  * @returns {FakeHttpAnswer[]} HTTP 200 with the raw transaction the request's URL names; 404 for any other.
  */
 export function fundingAnswers(funded: readonly FundedOutput[]): FakeHttpAnswer[] {
-  return funded.map(() => ({
+  const ids = new Set(funded.map(({ output }) => output.txid));
+  return Array.from(ids, () => ({
     respond: (_init: HttpRequestInit, url: string): { status: number; body: string } => {
       const named = funded.find(({ output }) => url.endsWith(`/tx/${output.txid}/hex`));
       return named === undefined ? { status: 404, body: '' } : { status: 200, body: named.rawTransaction };

@@ -72,23 +72,34 @@ function pickFeeRate(typed: number | undefined, estimate: number): number {
 }
 
 /**
- * Checks every output a plan spends against the transaction that made it, so no value rests on the server's word.
+ * Checks every output a plan spends against the transaction that made it, so no value rests on the server's word. Each
+ * transaction is fetched once, however many of the outputs it made.
  *
  * @param {SpendPlan} plan - The planned payment.
  * @param {Uint8Array} script - The card's own output script.
  * @param {EsploraDependencies} esplora - The network and the server's base URL.
+ * @param {PromptIo} io - Where the progress line is written.
  *
  * @throws {Error} If a transaction cannot be fetched, or does not make the output as listed.
  */
-async function verifyInputs(plan: SpendPlan, script: Uint8Array, esplora: EsploraDependencies): Promise<void> {
+async function verifyInputs(
+  plan: SpendPlan,
+  script: Uint8Array,
+  esplora: EsploraDependencies,
+  io: PromptIo,
+): Promise<void> {
+  writeLine(io.stderr, `${EMOJI.step} ${BTC_SEND_MESSAGES.checkingOutputs(plan.inputs.length)}`, 'muted');
+  const fetched = new Map<string, string>();
   for (const input of plan.inputs) {
-    assertFundingOutput(await fetchRawTransaction(esplora, input.txid), input, script);
+    const raw = fetched.get(input.txid) ?? (await fetchRawTransaction(esplora, input.txid));
+    fetched.set(input.txid, raw);
+    assertFundingOutput(raw, input, script);
   }
 }
 
 /**
- * Plans the payment from what the Esplora server reports: the address's outputs, each one spent checked against its
- * transaction, and the fee estimates.
+ * Plans the payment from what the Esplora server reports: the address's outputs, not checked yet, and the fee
+ * estimates.
  *
  * @param {SendRequest} request - The payment as typed.
  * @param {string} address - The card's address, whose outputs are spent.
@@ -97,8 +108,8 @@ async function verifyInputs(plan: SpendPlan, script: Uint8Array, esplora: Esplor
  * @param {EsploraDependencies} esplora - The network and the server's base URL.
  *
  * @returns {Promise<{ plan: SpendPlan; estimates: FeeEstimates }>} The plan and the estimates it was judged against.
- * @throws {Error} If the server fails, gives no plausible 3-block estimate, or lists an output that does not match its
- * transaction, or the confirmed funds do not cover the payment.
+ * @throws {Error} If the server fails or gives no plausible 3-block estimate, or the confirmed funds do not cover the
+ * payment.
  */
 async function planPayment(
   request: SendRequest,
@@ -110,7 +121,6 @@ async function planPayment(
   const estimates = await fetchFeeEstimates(esplora);
   const feeRate = pickFeeRate(request.feeRate, estimates[ESPLORA_TARGET_BLOCKS]);
   const plan = planSpend({ ...scripts, outputs, amount: request.amount, feeRate });
-  await verifyInputs(plan, scripts.changeScript, esplora);
   return { plan, estimates };
 }
 
@@ -260,8 +270,8 @@ export async function sendBitcoin(
   await deps.config.requireCard(key.serial);
   const changeScript = outputScriptFor(key.address, network);
   const { plan, estimates } = await planPayment(request, key.address, { recipientScript, changeScript }, server);
+  await verifyInputs(plan, changeScript, server, io);
 
   await confirmPayment(plan, request.destination, paymentWarnings(plan, estimates, network), io);
-  const signed = await signPayment(key, { plan, recipientScript }, phase, deps);
-  return await broadcastPayment(server, signed, io);
+  return await broadcastPayment(server, await signPayment(key, { plan, recipientScript }, phase, deps), io);
 }
