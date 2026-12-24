@@ -4,6 +4,7 @@ import { createKdfDo } from '#src/core/openpgp/kdf.ts';
 import { writeSetup } from '#src/modules/setup/card-writer.ts';
 import { fakeSetupCard } from '#src/testing/fake-setup-card.ts';
 import { fakeSetupPlan } from '#src/testing/fake-setup-plan.ts';
+import { resultOrError } from '#src/testing/result-or-error.ts';
 import { recordingHooks } from '#src/testing/recording-hooks.ts';
 import { SETUP_MESSAGES } from '#src/modules/setup/setup.messages.ts';
 import { SETUP_WRITE_HEADER } from '#src/testing/testing.constants.ts';
@@ -31,7 +32,18 @@ describe('writeSetup Resetting Code', () => {
     const card = fakeSetupCard({ kdfDo: encoded, resettingCode: fakeBytes(32), failOn: PUT_RESETTING_CODE });
     const plan = fakeSetupPlan(card.adminPin, { kdf, hasResettingCode: true });
     const { name } = SETUP_MESSAGES.writeStep.resettingCode;
-    await expect(writeSetup(card.transmit, plan, recordingHooks())).rejects.toThrow(name);
+    const failure = await resultOrError(writeSetup(card.transmit, plan, recordingHooks()));
+    expect(failure).toHaveProperty('message', expect.stringContaining(name));
+    expect(failure).toHaveProperty('message', expect.stringContaining(SETUP_MESSAGES.oldResettingCode));
     expect(card.state.publicKey).toBeUndefined();
+  });
+
+  it('does not mention the old code once it is replaced', async () => {
+    const { kdf, encoded } = createKdfDo(fakeBytes);
+    const card = fakeSetupCard({ kdfDo: encoded, resettingCode: fakeBytes(32), failOn: PUT_PW_STATUS });
+    const plan = fakeSetupPlan(card.adminPin, { kdf, hasResettingCode: true });
+    const failure = await resultOrError(writeSetup(card.transmit, plan, recordingHooks()));
+    expect(failure).toHaveProperty('message', expect.stringContaining(SETUP_MESSAGES.writeStep.pinOnce.name));
+    expect(failure).toHaveProperty('message', expect.not.stringContaining(SETUP_MESSAGES.oldResettingCode));
   });
 });

@@ -54,28 +54,31 @@ function currentAdminPin(plan: SetupPlan): Buffer {
  *
  * @param {PinStates} pins - What each PIN is now.
  *
- * @returns {string} One sentence that also says no key was written. It names a factory PIN (a public default), never
- * a PIN typed in this run.
+ * @returns {string} What the PINs are and that no key was written, then whether the Resetting Code the card came with
+ * may still work. It names a factory PIN (a public default), never a PIN typed in this run.
  */
 function describePins(pins: PinStates): string {
   if (pins.user === 'unchanged' && pins.admin === 'unchanged') {
     return SETUP_MESSAGES.pinsUnchanged;
   }
-  if (pins.user === 'factory' && pins.admin === 'factory') {
-    return SETUP_MESSAGES.pinsFactory;
-  }
-  return SETUP_MESSAGES.pinsChanged(SETUP_MESSAGES.pinState.user[pins.user], SETUP_MESSAGES.pinState.admin[pins.admin]);
+  const { pinState, pinsFactory, pinsChanged, oldResettingCode } = SETUP_MESSAGES;
+  const state =
+    pins.user === 'factory' && pins.admin === 'factory'
+      ? pinsFactory
+      : pinsChanged(pinState.user[pins.user], pinState.admin[pins.admin]);
+  return pins.resettingCode === 'old' ? `${state} ${oldResettingCode}` : state;
 }
 
 /**
  * Builds the runner of the steps before the key step. It tracks what each PIN is, so a failure can say so.
  *
  * @param {WriteHooks['progress']} progress - Shows the progress line of each step.
+ * @param {boolean} hasResettingCode - Whether the card came with a usable Resetting Code.
  *
  * @returns {PinStep} Runs one step; on failure it throws an error naming the step and what the PINs are now.
  */
-function pinStepRunner(progress: WriteHooks['progress']): PinStep {
-  let pins: PinStates = { user: 'unchanged', admin: 'unchanged' };
+function pinStepRunner(progress: WriteHooks['progress'], hasResettingCode: boolean): PinStep {
+  let pins: PinStates = { user: 'unchanged', admin: 'unchanged', resettingCode: hasResettingCode ? 'old' : 'none' };
   return async (step: WriteStep, work: () => Promise<void>, changes: Partial<PinStates> = {}) => {
     progress(step.progress);
     try {
@@ -163,7 +166,9 @@ async function dropResettingCode(
   }
   const code = plan.random(RESETTING_CODE_BYTES);
   try {
-    await step(SETUP_MESSAGES.writeStep.resettingCode, () => replaceResettingCode(transmit, code, kdf));
+    await step(SETUP_MESSAGES.writeStep.resettingCode, () => replaceResettingCode(transmit, code, kdf), {
+      resettingCode: 'new',
+    });
   } finally {
     code.fill(0);
   }
@@ -373,7 +378,7 @@ async function writeKeySettings(
  */
 export async function writeSetup(transmit: Transmit, plan: SetupPlan, hooks: WriteHooks): Promise<WriteOutcome> {
   const generationTime = encodeCreationTime(plan.createdAt);
-  await preparePins(transmit, plan, pinStepRunner(hooks.progress));
+  await preparePins(transmit, plan, pinStepRunner(hooks.progress, plan.hasResettingCode));
   const firstAttempt = { left: MAX_KEY_WRITE_ATTEMPTS, written: 'none' } as const;
   const publicKeys = await attemptKeyWrite(transmit, plan, hooks, firstAttempt);
   const writes = keySettingWrites(plan, publicKeys, generationTime);

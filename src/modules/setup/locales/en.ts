@@ -69,6 +69,8 @@ export const EN = {
   /** Says what each PIN is now, for a failure once one PIN has changed: the user PIN's state, then the admin PIN's. */
   pinsChanged: (user: string, admin: string): string =>
     `The user PIN is ${user} and the admin PIN is ${admin}; no key was written.`,
+  /** Added to a failure once a PIN has changed, while the Resetting Code the card came with is not known replaced. */
+  oldResettingCode: 'The old Resetting Code may still work.',
   /** What each PIN is now, by PIN and by state. */
   pinState: {
     user: { unchanged: 'unchanged', factory: `the factory default ${DEFAULT_USER_PIN}`, new: 'the new one' },
@@ -206,6 +208,9 @@ export const EN = {
     'Touch for every signature: will be set to fixed (it cannot be turned off again without deleting the key)',
   /** Shown in the settings: setup always sets both PINs again, without asking. */
   pinsWillBeSet: 'Admin PIN and user PIN: you will set both again; the factory PINs are refused',
+  /** Shown in the settings when the card has a Resetting Code: setup always replaces it, without asking. */
+  resettingCodeWillBeReplaced:
+    'Resetting Code: the one on the card will be replaced by a random one that is not kept, so it stops working',
   /** Heading of the question that offers where the key is made. */
   keyOriginTitle: 'Where should the key be created?',
   /** Where the key can come from, shown once before the prompt; the answers are `1`, `2` and `3`. */

@@ -56,7 +56,8 @@ step 6 changes only the card's counter: each wrong PIN uses up one of its tries.
    `overwrite` to go on; anything else aborts.
 4. **Choose where the key comes from:** `1`, `2` or `3` from the table above. There is no default.
 5. **See the card settings.** Nothing is asked and nothing can be declined, for a new, restored or card-made key: setup
-   always turns on PIN hashing (KDF), always sets a new admin PIN and a new user PIN, always makes the PIN valid for one
+   always turns on PIN hashing (KDF), always sets a new admin PIN and a new user PIN, always replaces a
+   Resetting Code on the card by a random one that is not kept, always makes the PIN valid for one
    signature only, so every signature asks for the PIN, and always sets touch `fixed` on both keys, so every signature
    needs a touch (it cannot be turned off without deleting the key). Replacing a key turns its touch policy off, so setup
    sets it again even on a card that already had it.
