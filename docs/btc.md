@@ -71,8 +71,10 @@ ykwallet btc send bc1q… max --fee-rate 4      # everything confirmed, minus th
    touch** (`Touch the YubiKey to sign (2 of 3)`): the card signs one digest per touch, and each input of a SegWit
    transaction has its own digest.
 7. Every signature is checked, the fee is recomputed from the signed transaction and must be the one shown, and the
-   transaction is broadcast. The server must answer with the transaction's own id, which is printed on stdout.
-   If the broadcast fails, the payment may still go through: look up the id shown before you send it again.
+   transaction is broadcast. Its id is shown on stderr first, so it stays on the screen if you press Ctrl+C meanwhile.
+   The server must answer with that id, which is then printed on stdout. If the broadcast fails or is interrupted, the
+   payment may still go through: look up the id before you send it again. If it is not there after an hour, check your
+   balance first: if the first payment still goes through, sending again pays twice.
 
 Every transaction signals Replace-By-Fee. There is no command to bump the fee yet ([roadmap](roadmap.md)); since only
 the card holds the key, no other tool can sign the replacement either.

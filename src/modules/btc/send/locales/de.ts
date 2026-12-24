@@ -31,9 +31,12 @@ export const DE = {
     'Dieser Schlüssel verwahrt auch Ihre Mainnet-Bitcoin, und ein unehrlicher Signet-Server könnte eine Signatur ' +
     'erhalten, die sie ausgibt. Verwenden Sie für Signet eine Karte ohne Mainnet-Guthaben',
   checkingOutputs: (count: number): string => `Zu verwendende Outputs werden geprüft (${count})…`,
+  sending: (txid: string): string =>
+    `Die Zahlung wird gesendet. Wird dies unterbrochen, suchen Sie ${txid} in einem Block-Explorer, bevor Sie sie erneut senden`,
   maybeSent: (txid: string): string =>
-    'Die Zahlung ist signiert und wurde an den Server gesendet; sie kann also noch ausgeführt werden. Suchen Sie ' +
-    `${txid} in einem Block-Explorer, bevor Sie sie erneut senden`,
+    'Die Zahlung ist signiert und hat den Server möglicherweise erreicht; sie kann also noch ausgeführt werden. Suchen Sie ' +
+    `${txid} in einem Block-Explorer, bevor Sie sie erneut senden. Ist sie nach einer Stunde nicht zu finden, ` +
+    'prüfen Sie zuerst Ihr Guthaben: Wird die erste Zahlung doch noch ausgeführt, zahlen Sie mit erneutem Senden doppelt',
   options: {
     'fee-rate': 'Gebührenrate in sat/vB, mindestens 1 (Standard: die 3-Block-Schätzung des Servers)',
   },

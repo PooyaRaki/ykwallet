@@ -3,6 +3,8 @@ import { Transaction } from '@scure/btc-signer';
 import { expect, describe, test as it } from 'vitest';
 import { runSend } from '#src/testing/btc-send-run.ts';
 import { formatBtc } from '#src/modules/btc/tx/amount.ts';
+import { FakeSignals } from '#src/testing/fake-signals.ts';
+import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import type { UnspentOutput } from '#src/modules/btc/tx/tx.types.ts';
 import { BTC_TX_MESSAGES } from '#src/modules/btc/tx/tx.messages.ts';
 import { BTC_API_MESSAGES } from '#src/modules/btc/api/api.messages.ts';
@@ -108,6 +110,28 @@ describe('runBtcSendCommand with server answers that do not add up', () => {
     expect(run.exitCode).toBe(1);
     expect(run.stderr).toContain(reason);
     expect(run.stderr).toContain(BTC_SEND_MESSAGES.maybeSent(id));
+  });
+});
+
+describe('runBtcSendCommand interrupted while it broadcasts', () => {
+  it('has already shown the transaction id', async () => {
+    const [signals, terminal] = [new FakeSignals(), new FakeTerminal()];
+    let screenAtInterrupt = '';
+    const { broadcast } = await runSend(smallPayment(), {
+      ...SERVER,
+      signals,
+      terminal,
+      broadcast: {
+        respond: () => {
+          signals.raise('SIGINT');
+          screenAtInterrupt = terminal.screen.text;
+          return { status: 200, body: fakeTxid() };
+        },
+      },
+    });
+    const { id } = Transaction.fromRaw(Buffer.from(broadcast ?? '', 'hex'));
+    expect(signals.exitCodes).toStrictEqual([130]);
+    expect(screenAtInterrupt).toContain(BTC_SEND_MESSAGES.sending(id));
   });
 });
 

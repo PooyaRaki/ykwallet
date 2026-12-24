@@ -30,9 +30,12 @@ export const ES = {
     'Esta clave también guarda sus bitcoins de mainnet, y un servidor de signet deshonesto podría obtener una firma que ' +
     'los gaste. Para signet, use una tarjeta sin fondos en mainnet',
   checkingOutputs: (count: number): string => `Comprobando las salidas que se van a gastar (${count})…`,
+  sending: (txid: string): string =>
+    `Enviando el pago. Si se interrumpe, busque ${txid} en un explorador de bloques antes de volver a enviarlo`,
   maybeSent: (txid: string): string =>
-    'El pago está firmado y se ha enviado al servidor, por lo que aún puede completarse. Busque ' +
-    `${txid} en un explorador de bloques antes de volver a enviarlo`,
+    'El pago está firmado y puede haber llegado al servidor, por lo que aún puede completarse. Busque ' +
+    `${txid} en un explorador de bloques antes de volver a enviarlo. Si al cabo de una hora no aparece, ` +
+    'compruebe primero su saldo: si el primer pago llega a completarse, al volver a enviarlo pagará dos veces',
   options: {
     'fee-rate': 'Tasa de comisión en sat/vB, mínimo 1 (por defecto: la estimación del servidor a 3 bloques)',
   },

@@ -31,9 +31,12 @@ export const FR = {
     'Cette clé détient aussi vos bitcoins du mainnet, et un serveur signet malhonnête pourrait obtenir une signature qui ' +
     'les dépense. Pour signet, utilisez une carte sans fonds sur le mainnet',
   checkingOutputs: (count: number): string => `Vérification des sorties à dépenser (${count})…`,
+  sending: (txid: string): string =>
+    `Envoi du paiement. En cas d’interruption, recherchez ${txid} dans un explorateur de blocs avant de le renvoyer`,
   maybeSent: (txid: string): string =>
-    'Le paiement est signé et a été envoyé au serveur : il peut donc encore aboutir. Recherchez ' +
-    `${txid} dans un explorateur de blocs avant de le renvoyer`,
+    'Le paiement est signé et a peut-être atteint le serveur : il peut donc encore aboutir. Recherchez ' +
+    `${txid} dans un explorateur de blocs avant de le renvoyer. S’il n’y figure pas au bout d’une heure, ` +
+    'vérifiez d’abord votre solde : si le premier paiement finit par aboutir, le renvoyer vous fera payer deux fois',
   options: {
     'fee-rate': 'Taux de frais en sat/vB, au moins 1 (par défaut : l’estimation du serveur à 3 blocs)',
   },

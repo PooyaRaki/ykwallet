@@ -46,10 +46,14 @@ export const EN = {
     'Use a card without mainnet funds for signet',
   /** Progress line while the spent outputs are checked: how many there are. */
   checkingOutputs: (count: number): string => `Checking the outputs to spend (${count})…`,
+  /** Shown before the broadcast, so the transaction id is on the screen however it ends; the id follows. */
+  sending: (txid: string): string =>
+    `Sending the payment. If this is interrupted, look up ${txid} in a block explorer before you send it again`,
   /** Shown when the broadcast fails after signing; the transaction id follows. */
   maybeSent: (txid: string): string =>
-    `The payment is signed and was sent to the server, so it may still go through. Look up ${txid} in a block ` +
-    'explorer before you send it again',
+    `The payment is signed and may have reached the server, so it may still go through. Look up ${txid} in a block ` +
+    'explorer before you send it again. If it is not there after an hour, check your balance first: if the first ' +
+    'payment still goes through, sending again pays twice',
   /** One line on each option, for Tab completion. */
   options: {
     'fee-rate': "Fee rate in sat/vB, at least 1 (default: the server's 3-block estimate)",

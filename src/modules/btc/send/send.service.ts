@@ -218,16 +218,18 @@ async function signPayment(
 }
 
 /**
- * Broadcasts the signed payment. A failure warns that the payment may still go through: the server already has it.
+ * Broadcasts the signed payment. The transaction id is shown first, so it is on the screen even if the program is
+ * stopped meanwhile. A failure warns that the payment may still go through: the server may already have it.
  *
  * @param {EsploraDependencies} server - The network and the server's base URL.
  * @param {SignedTransaction} signed - The signed transaction.
- * @param {PromptIo} io - Where the warning is written.
+ * @param {PromptIo} io - Where the id and the warning are written.
  *
  * @returns {Promise<string>} The transaction id.
  * @throws {Error} If the server refuses the transaction, does not answer, or answers another id.
  */
 async function broadcastPayment(server: EsploraDependencies, signed: SignedTransaction, io: PromptIo): Promise<string> {
+  writeLine(io.stderr, `${EMOJI.step} ${BTC_SEND_MESSAGES.sending(signed.txid)}`, 'muted');
   try {
     return await broadcastTransaction(server, signed);
   } catch (error) {
@@ -246,8 +248,8 @@ async function broadcastPayment(server: EsploraDependencies, signed: SignedTrans
  *    output it spends against the transaction that made it.
  * 4. Show the payment and every warning, and ask; anything but `y` stops here, before the PIN.
  * 5. Open one session (Bitcoin signing allowlist), verify the user PIN once, and sign each input (one touch each).
- * 6. Check the signatures and the fee, and broadcast; the server must answer the transaction's own id. A failed broadcast
- *    warns that the payment may still go through.
+ * 6. Check the signatures and the fee, show the transaction id, and broadcast; the server must answer that same id. A
+ *    failed broadcast warns that the payment may still go through.
  *
  * @param {SendRequest} request - The payment as typed.
  * @param {InteractivePhase} phase - The raw terminal and the installed signal handlers.
