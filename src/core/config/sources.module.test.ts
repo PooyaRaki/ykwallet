@@ -3,12 +3,13 @@ import { tmpdir } from 'node:os';
 import process from 'node:process';
 import { faker } from '@faker-js/faker';
 import fileSystem from 'node:fs/promises';
+import { fakeApiKey } from '#src/testing/faker.ts';
 import { expect, describe, test as it } from 'vitest';
 import { spawnProgram } from '#src/shared/process/spawn-program.ts';
 import type { ConfigSources } from '#src/core/config/config.types.ts';
 import { createSourcesModule } from '#src/core/config/sources.module.ts';
 import { configText, writePlainConfig } from '#src/core/config/config-loader.ts';
-import { DEFAULT_SETTINGS, API_KEY_VARIABLE, CONFIG_HOME_VARIABLE } from '#src/core/config/config.constants.ts';
+import { API_KEY_VARIABLE, DEFAULT_SETTINGS, CONFIG_HOME_VARIABLE } from '#src/core/config/config.constants.ts';
 
 /**
  * Builds the sources over the real file system.
@@ -46,7 +47,7 @@ async function withTempFolder(work: (root: string) => Promise<void>): Promise<vo
   }
 }
 
-describe('createSourcesModule files', () => {
+describe.runIf(process.platform !== 'win32')('createSourcesModule file modes', () => {
   it('creates folders and files only their owner can read', () =>
     withTempFolder(async (root) => {
       const { files } = realSources();
@@ -81,7 +82,9 @@ describe('createSourcesModule files', () => {
       ]);
       expect(await fileSystem.readdir(root)).toHaveLength(1);
     }));
+});
 
+describe('createSourcesModule files', () => {
   it('reads back what it wrote, under a new name', () =>
     withTempFolder(async (root) => {
       const { files } = realSources();
@@ -109,14 +112,14 @@ function windowsEnvironment(variables: Record<string, string | undefined>): Reco
 
 describe('createSourcesModule environment', () => {
   it.each([API_KEY_VARIABLE, CONFIG_HOME_VARIABLE])('finds %s set in lower case on Windows', (name) => {
-    const value = faker.string.alphanumeric(32);
+    const value = fakeApiKey();
     const { environment } = realSources(windowsEnvironment({ [name.toLowerCase()]: value }));
     expect(environment[name]).toBe(value);
   });
 
   it('keeps the API key for the app and out of the environment child processes inherit', async () => {
     const before = process.env[API_KEY_VARIABLE];
-    const apiKey = faker.string.alphanumeric(32);
+    const apiKey = fakeApiKey();
     process.env[API_KEY_VARIABLE] = apiKey;
     try {
       const { environment } = realSources(process.env);
