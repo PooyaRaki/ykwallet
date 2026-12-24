@@ -7,12 +7,12 @@ import { VERSION_MESSAGES } from '#src/modules/version/version.messages.ts';
  *
  * @param {VersionModule} version - The version module.
  *
- * @returns {CommandRoute} The route reached by `-V` and `--version`.
+ * @returns {CommandRoute} The route reached by `-v` and `--version`.
  */
 export function createVersionRoute(version: VersionModule): CommandRoute {
   return {
     kind: 'command',
-    names: ['-V', '--version'],
+    names: ['-v', '--version'],
     summary: VERSION_MESSAGES.summary,
     help: VERSION_MESSAGES.help,
     check: version.check,

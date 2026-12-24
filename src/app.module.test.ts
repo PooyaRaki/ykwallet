@@ -94,7 +94,7 @@ describe('createAppModule', () => {
     ];
     const options = [
       { names: ['-h', '--help'], summary: HELP_MESSAGES.summary },
-      { names: ['-V', '--version'], summary: VERSION_MESSAGES.summary },
+      { names: ['-v', '--version'], summary: VERSION_MESSAGES.summary },
     ];
     expect(runtime.stdout.text).toBe(`${HELP_MESSAGES.overview([], commands, options)}\n`);
   });
@@ -135,9 +135,9 @@ describe('createAppModule', () => {
     expect(runtime.stdout.text).toBe(`${HELP_MESSAGES.overview(['btc'], commands, options)}\n`);
   });
 
-  it('prints the version for -V', async () => {
+  it('prints the version for -v', async () => {
     const runtime = fakeRuntime();
-    expect(await createAppModule(runtime).run(['-V'])).toBe(0);
+    expect(await createAppModule(runtime).run(['-v'])).toBe(0);
     expect(runtime.stdout.text).toBe(`${runtime.packageJson.version}\n`);
   });
 });
@@ -166,7 +166,7 @@ describe('createAppModule routing', () => {
     [['help'], ROUTER_MESSAGES.unknownCommand('help', [])],
     [['version'], ROUTER_MESSAGES.unknownCommand('version', [])],
     [['safe', 'help'], ROUTER_MESSAGES.unknownCommand('help', ['safe'])],
-    [['safe', '-V'], ROUTER_MESSAGES.unknownOption('-V', ['safe'])],
+    [['safe', '-v'], ROUTER_MESSAGES.unknownOption('-v', ['safe'])],
     [['btc', 'receive'], ROUTER_MESSAGES.unknownCommand('receive', ['btc'])],
   ])('refuses %j at its level', async (args, message) => {
     const runtime = fakeRuntime();
