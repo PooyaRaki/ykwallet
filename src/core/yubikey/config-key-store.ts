@@ -88,7 +88,7 @@ function unreadableReaders(keys: readonly DiscoveredYubiKey<SelectableYubiKey>[]
  *
  * @returns {Promise<SelectableYubiKey>} The card.
  * @throws {Error} `YUBIKEY_MESSAGES.configCardMissing` if no connected card has `serial` (none connected included),
- * with the reasons of the readers that could not be read.
+ * with the reasons of the readers that could not be read; `YUBIKEY_MESSAGES.duplicateIdentity` if several have it.
  */
 async function findCard(
   yubiKey: ConfigKeyStoreDependencies['yubiKey'],
@@ -99,11 +99,14 @@ async function findCard(
     return await yubiKey.select(await yubiKey.discoverSetupCandidates(), undefined, io);
   }
   const keys = await discoverOrNone(yubiKey);
-  const key = keys.find(
+  const [key, copy] = keys.filter(
     (candidate): candidate is SelectableYubiKey => candidate.available && candidate.serial === serial,
   );
   if (key === undefined) {
     throw new Error(`${YUBIKEY_MESSAGES.configCardMissing(serial)}${unreadableReaders(keys)}`);
+  }
+  if (copy !== undefined) {
+    throw new Error(YUBIKEY_MESSAGES.duplicateIdentity);
   }
   return key;
 }

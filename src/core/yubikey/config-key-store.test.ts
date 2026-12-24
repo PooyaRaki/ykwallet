@@ -149,6 +149,14 @@ describe('the config key store, before it asks for the PIN', () => {
     expect(() => settledValue(settled)).toThrow('is not the one selected');
     expect(other.verifiedPins).toStrictEqual([]);
   });
+
+  it('refuses two devices that report the serial it needs', async () => {
+    const card = fakeCard();
+    const copy = fakeCard({ serial: card.serial });
+    const { settled } = await openWith([card, copy], card.serial, [`${fakePin()}\r`], (slot) => slot.read());
+    expect(() => settledValue(settled)).toThrow(YUBIKEY_MESSAGES.duplicateIdentity);
+    expect([...card.verifiedPins, ...copy.verifiedPins]).toStrictEqual([]);
+  });
 });
 
 describe('the config key store, once the card is found', () => {
