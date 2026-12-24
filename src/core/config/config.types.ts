@@ -25,6 +25,19 @@ export interface ConfigSources {
   readonly files: ConfigFiles;
 }
 
+/** The functions of `node:fs/promises` the configuration files need. */
+export type FileSystem = Pick<typeof import('node:fs/promises'), 'mkdir' | 'rename' | 'readFile' | 'writeFile'>;
+
+/** The process the configuration sources are taken from. */
+export interface SourcesModuleDependencies {
+  /** The process environment itself (`process.env`): child processes inherit it, so the API key is removed from it. */
+  readonly environment: Record<string, string | undefined>;
+  /** The user's home directory. */
+  readonly homeDirectory: string;
+  /** Reads and writes files (`node:fs/promises` in production). */
+  readonly fileSystem: FileSystem;
+}
+
 /** The settings read from the environment, validated; an empty variable counts as unset. */
 export interface ConfigEnvironment {
   /** `YKWALLET_API_KEY`. */
