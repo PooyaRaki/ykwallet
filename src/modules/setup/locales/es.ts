@@ -172,7 +172,8 @@ export const ES = {
   pinsWillBeSet:
     'PIN de administrador y PIN de usuario: tendrá que volver a establecer ambos; no se aceptan los de fábrica',
   resettingCodeWillBeReplaced:
-    'Código de restablecimiento: el de la tarjeta se sustituirá por uno aleatorio que no se guarda, así que dejará de funcionar',
+    'Código de restablecimiento: el de la tarjeta se sustituirá por uno aleatorio que nadie conoce; después, solo ' +
+    'el PIN de administrador podrá desbloquear el PIN de usuario',
   keyOriginTitle: '¿Dónde se debe crear la clave?',
   keyOriginOptions:
     '  1) En este equipo: usted anota 24 palabras y puede restaurar la clave si pierde la YubiKey.\n' +
