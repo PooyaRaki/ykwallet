@@ -17,9 +17,10 @@ function privateFiles(fileSystem: FileSystem): ConfigFiles {
   return {
     readText: (path: string): Promise<string> => fileSystem.readFile(path, 'utf8'),
     writeText: async (path: string, text: string): Promise<void> => {
-      // The mode counts only for a new file, so an old one goes first.
+      // The mode counts only for a new file, so an old one goes first. The text is on the disk before this returns
+      // (`flush`): the card gets the file's key right after, and the old key is gone then.
       await fileSystem.rm(path, { force: true });
-      await fileSystem.writeFile(path, text, { encoding: 'utf8', mode: PRIVATE_MODE.FILE, flag: 'wx' });
+      await fileSystem.writeFile(path, text, { encoding: 'utf8', mode: PRIVATE_MODE.FILE, flag: 'wx', flush: true });
     },
     rename: (from: string, to: string): Promise<void> => fileSystem.rename(from, to),
     makeDirectory: async (path: string): Promise<void> => {
