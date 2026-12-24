@@ -216,10 +216,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@noble/ciphers@npm:2.4.0":
-  version: 2.4.0
-  resolution: "@noble/ciphers@npm:2.4.0"
-  checksum: 10c0/f8c0cfec0c96554a379385e0a851e4f4eb3ceb1ac645885d8f94f6e75b8d56233e4a434413cb2bf37ec08960cc05dad1ddf98d25311e990ea6505c56a1c1ca95
+"@noble/ciphers@npm:2.5.0":
+  version: 2.5.0
+  resolution: "@noble/ciphers@npm:2.5.0"
+  checksum: 10c0/8c35b67c70275ec2ce9fdf74c6c3272d85a1ccd99cb28f2e0298762666864f881aa60c183b1d4fa8a5e8cbf7d63a4daa25cbf6f5ba0d04a666ae42879242265f
   languageName: node
   linkType: hard
 
@@ -1636,7 +1636,7 @@ __metadata:
   dependencies:
     "@biomejs/biome": "npm:2.6.11"
     "@faker-js/faker": "npm:10.6.0"
-    "@noble/ciphers": "npm:2.4.0"
+    "@noble/ciphers": "npm:2.5.0"
     "@noble/curves": "npm:2.5.0"
     "@noble/hashes": "npm:2.5.0"
     "@scure/bip32": "npm:2.4.0"
