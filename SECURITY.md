@@ -138,9 +138,13 @@ asks you to type `yes` right before the PIN prompt.
 
 A Resetting Code is not part of the policy. `ykwallet setup` never sets one that anyone knows, and replaces one already
 on the card, but the signing commands do not look for one: the card says only that there is a code, not whether someone
-knows it. Whoever knows the code and has the card can set a new user PIN; each signature still needs a touch. If
-someone set a code on your card, run `ykwallet setup` again and restore the key from your seed phrase. A key made on the
-card has no backup, so setup would replace it for good.
+knows it. Whoever knows the code and holds the card can set a new user PIN and sign with it: the touch stops
+someone who controls only the computer, not someone with the card in hand.
+
+If someone else may know the code on your card, replace it. The key stays: run `gpg --card-edit`, then `admin` and
+`passwd`. Change the admin PIN first (option 3), since setting a code needs it, then set a new long random Resetting
+Code (option 4) and do not keep it. `ykwallet setup` replaces the code too, but it also replaces the key: do that only
+if you can restore the key from its seed phrase. A key made on the card has no backup and would be gone for good.
 
 | Requirement                            | Why                                                                                                                         | How to set it                                                                          |
 | -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
