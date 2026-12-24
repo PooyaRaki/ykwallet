@@ -8,6 +8,7 @@ import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import type { UnspentOutput } from '#src/modules/btc/tx/tx.types.ts';
 import { BTC_TX_MESSAGES } from '#src/modules/btc/tx/tx.messages.ts';
 import { BTC_API_MESSAGES } from '#src/modules/btc/api/api.messages.ts';
+import type { FakeHttpAnswer } from '#src/testing/fake-services.types.ts';
 import { BTC_SEND_MESSAGES } from '#src/modules/btc/send/send.messages.ts';
 import { MAX_ESTIMATED_FEE_RATE } from '#src/modules/btc/send/send.constants.ts';
 import { fakeSats, fakeTxid, fakeFeeRate, fakeP2wpkhAddress, fakeUnspentOutput } from '#src/testing/faker-bitcoin.ts';
@@ -141,6 +142,16 @@ describe('runBtcSendCommand with a high fee estimate', () => {
   });
 });
 
+/** Answers to the broadcast that do not say whether the server has the payment. */
+const UNCLEAR_ANSWERS: readonly { readonly name: string; readonly answer: FakeHttpAnswer }[] = [
+  { name: 'the connection fails', answer: { error: new Error(faker.lorem.sentence()) } },
+  {
+    name: 'the answer breaks off',
+    answer: { status: 200, body: faker.lorem.word(), bodyError: new Error(faker.lorem.sentence()) },
+  },
+  { name: 'the server answers with another id', answer: { status: 200, body: fakeTxid() } },
+];
+
 describe('runBtcSendCommand when the broadcast fails', () => {
   it.each([400, 499])('gives the reason of a refusal (HTTP %d)', async (status) => {
     const reason = faker.lorem.sentence();
@@ -150,6 +161,13 @@ describe('runBtcSendCommand when the broadcast fails', () => {
     expect(run.stderr).toContain(`answered HTTP ${status}: ${reason}`);
     expect(run.stderr).toContain(BTC_SEND_MESSAGES.broadcastRefused('', id).split('. ').at(-1));
     expect(run.stderr).not.toContain(BTC_SEND_MESSAGES.maybeSent(id));
+  });
+
+  it.each(UNCLEAR_ANSWERS)('says the payment may still go through when $name', async ({ answer }) => {
+    const { run, broadcast } = await runSend(smallPayment(), { ...SERVER, broadcast: answer });
+    const { id } = Transaction.fromRaw(Buffer.from(broadcast ?? '', 'hex'));
+    expect(run.exitCode).toBe(1);
+    expect(run.stderr).toContain(BTC_SEND_MESSAGES.maybeSent(id));
   });
 
   it.each([399, 500])('says the payment may still go through on HTTP %d', async (status) => {

@@ -36,9 +36,9 @@ export const FR = {
   maybeSent: (txid: string): string =>
     'Le paiement est signé et a peut-être atteint le serveur : il peut donc encore aboutir. Recherchez ' +
     `${txid} dans un explorateur de blocs. S’il y figure, ne le renvoyez pas. S’il n’y figure toujours pas au bout d’une ` +
-    'heure et que votre solde n’a pas changé, vous pouvez le renvoyer : les deux paiements dépensent les mêmes bitcoins, ' +
-    'un seul peut donc aboutir. Si de nouveaux bitcoins sont arrivés entre-temps, ne le renvoyez pas : un second ' +
-    'paiement pourrait les dépenser et vous paieriez deux fois',
+    'heure, ne le renvoyez pas directement non plus : les deux paiements pourraient aboutir. Envoyez d’abord tous vos ' +
+    'bitcoins à votre propre adresse (ykwallet btc send <votre adresse> max) et attendez la confirmation. Payez ensuite ' +
+    'à nouveau, mais seulement si le premier paiement ne figure toujours pas dans l’explorateur',
   broadcastRefused: (reason: string, txid: string): string =>
     `Le serveur a refusé le paiement : ${reason}. Il l’a peut-être tout de même conservé ; recherchez ${txid} dans un ` +
     'explorateur de blocs avant de le renvoyer',

@@ -52,9 +52,9 @@ export const EN = {
   /** Shown when the broadcast fails after signing; the transaction id follows. */
   maybeSent: (txid: string): string =>
     `The payment is signed and may have reached the server, so it may still go through. Look up ${txid} in a block ` +
-    'explorer. If it is there, do not send it again. If it is still missing after an hour and your balance has not ' +
-    'changed, you can send it again: both payments spend the same bitcoin, so only one can go through. If new bitcoin ' +
-    'arrived meanwhile, do not send it again: a second payment could spend that and pay twice',
+    'explorer. If it is there, do not send it again. If it is still missing after an hour, do not just send it again ' +
+    'either: both payments could go through. First send all your bitcoin to your own address (ykwallet btc send ' +
+    '<your address> max) and wait until that is confirmed. Then pay again, but only if the first payment is still missing',
   /** The server answered the broadcast with a refusal: its answer, then the transaction id. */
   broadcastRefused: (reason: string, txid: string): string =>
     `The server refused the payment: ${reason}. It may still hold it, so look up ${txid} in a block explorer before ` +

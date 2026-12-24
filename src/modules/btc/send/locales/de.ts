@@ -35,10 +35,10 @@ export const DE = {
     `Die Zahlung wird gesendet. Wird dies unterbrochen, suchen Sie ${txid} in einem Block-Explorer, bevor Sie sie erneut senden`,
   maybeSent: (txid: string): string =>
     'Die Zahlung ist signiert und hat den Server möglicherweise erreicht; sie kann also noch ausgeführt werden. Suchen Sie ' +
-    `${txid} in einem Block-Explorer. Ist sie dort, senden Sie sie nicht erneut. Fehlt sie nach einer Stunde noch und ist ` +
-    'Ihr Guthaben unverändert, können Sie sie erneut senden: Beide Zahlungen geben dieselben Bitcoin aus, also kann nur ' +
-    'eine ausgeführt werden. Sind inzwischen neue Bitcoin eingegangen, senden Sie sie nicht erneut: Eine zweite Zahlung ' +
-    'könnte diese ausgeben, und Sie zahlen doppelt',
+    `${txid} in einem Block-Explorer. Ist sie dort, senden Sie sie nicht erneut. Fehlt sie nach einer Stunde noch, senden ` +
+    'Sie sie auch dann nicht einfach erneut: Beide Zahlungen könnten ausgeführt werden. Senden Sie zuerst alle Ihre ' +
+    'Bitcoin an Ihre eigene Adresse (ykwallet btc send <Ihre Adresse> max) und warten Sie, bis das bestätigt ist. Zahlen ' +
+    'Sie dann erneut, aber nur, wenn die erste Zahlung immer noch fehlt',
   broadcastRefused: (reason: string, txid: string): string =>
     `Der Server hat die Zahlung abgelehnt: ${reason}. Er hat sie möglicherweise trotzdem behalten; suchen Sie ${txid} in ` +
     'einem Block-Explorer, bevor Sie sie erneut senden',
