@@ -103,6 +103,23 @@ describe('runBtcSendCommand with server answers that do not add up', () => {
     expect(card.verifiedPins).toStrictEqual([]);
   });
 
+  it('refuses a wrong value of the output it checks second', async () => {
+    const { run, card } = await runSend([fakeP2wpkhAddress('mainnet'), 'max'], {
+      ...SERVER,
+      outputs: [
+        fakeUnspentOutput({ vout: 0, value: fakeSats(2_000_000n, 3_000_000n) }),
+        fakeUnspentOutput({ vout: 1, value: fakeSats(100_000n, 1_000_000n) }),
+      ],
+      oneTransaction: true,
+      listed: ([first, ...rest]: readonly UnspentOutput[]) =>
+        first === undefined ? [] : [first, ...understated(rest)],
+    });
+    expect(run.exitCode).toBe(1);
+    expect(run.stderr).toContain('does not match the transaction that made it');
+    expect(run.stderr).not.toContain(BTC_SEND_MESSAGES.confirmTitle);
+    expect(card.verifiedPins).toStrictEqual([]);
+  });
+
   it('says a payment may still go through when the broadcast fails', async () => {
     const reason = faker.lorem.sentence();
     const { run, broadcast } = await runSend(smallPayment(), { ...SERVER, broadcast: { status: 400, body: reason } });
@@ -110,6 +127,26 @@ describe('runBtcSendCommand with server answers that do not add up', () => {
     expect(run.exitCode).toBe(1);
     expect(run.stderr).toContain(reason);
     expect(run.stderr).toContain(BTC_SEND_MESSAGES.maybeSent(id));
+  });
+});
+
+describe('runBtcSendCommand with a high fee estimate', () => {
+  const outputs = [fakeUnspentOutput({ value: fakeSats(5_000_000n, 10_000_000n) })];
+
+  it('goes on at the rate typed with --fee-rate', async () => {
+    const estimate = faker.number.int({ min: MAX_ESTIMATED_FEE_RATE + 1, max: 100_000 });
+    const rate = fakeFeeRate();
+    const { run } = await runSend([...smallPayment(), '--fee-rate', String(rate)], {
+      outputs,
+      estimates: { 3: estimate },
+    });
+    expect(run.exitCode).toBe(0);
+    expect(run.stderr).toContain(`(${rate}.0 sat/vB)`);
+  });
+
+  it('accepts an estimate at the limit', async () => {
+    const { run } = await runSend(smallPayment(), { outputs, estimates: { 3: MAX_ESTIMATED_FEE_RATE } });
+    expect(run.exitCode).toBe(0);
   });
 });
 

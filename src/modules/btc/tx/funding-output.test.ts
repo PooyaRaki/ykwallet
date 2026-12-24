@@ -4,7 +4,7 @@ import { BTC_TX_MESSAGES } from '#src/modules/btc/tx/tx.messages.ts';
 import type { FundedOutput } from '#src/testing/btc-send-run.types.ts';
 import { fakeWord, fakeCompressedPublicKey } from '#src/testing/faker.ts';
 import { assertFundingOutput } from '#src/modules/btc/tx/funding-output.ts';
-import { fundOutput, fakeUnspentOutput } from '#src/testing/faker-bitcoin.ts';
+import { fundOutput, fakeUnspentOutput, legacyTransaction } from '#src/testing/faker-bitcoin.ts';
 
 /**
  * An output of a random key, the transaction that made it, and the key's script.
@@ -20,6 +20,13 @@ describe('assertFundingOutput', () => {
   it('accepts an output its transaction made', () => {
     const { output, rawTransaction, script } = fundedByRandomKey();
     expect(() => assertFundingOutput(rawTransaction, output, script)).not.toThrow();
+  });
+
+  it('accepts one made by a transaction from before SegWit', () => {
+    const { output, rawTransaction, script } = fundedByRandomKey();
+    const legacy = legacyTransaction(rawTransaction);
+    expect(legacy).not.toBe(rawTransaction);
+    expect(() => assertFundingOutput(legacy, output, script)).not.toThrow();
   });
 
   it.each([1n, -1n])('refuses a value %d satoshi off', (difference) => {

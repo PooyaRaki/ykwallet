@@ -104,6 +104,18 @@ export function fundTogether(outputs: readonly UnspentOutput[], publicKey: Buffe
 }
 
 /**
+ * Rewrites a transaction in the format from before SegWit, as older wallets send it. Its id stays the same.
+ *
+ * @param {string} rawTransaction - The transaction as raw hex.
+ *
+ * @returns {string} The transaction as raw hex, without the SegWit marker and witnesses.
+ */
+export function legacyTransaction(rawTransaction: string): string {
+  const { version, inputs, outputs, lockTime } = RawTx.decode(Buffer.from(rawTransaction, 'hex'));
+  return Buffer.from(RawTx.encode({ version, segwitFlag: false, inputs, outputs, lockTime })).toString('hex');
+}
+
+/**
  * A random native SegWit (P2WPKH) address.
  *
  * @param {BitcoinNetwork} network - `bc1q…` on mainnet, `tb1q…` on signet.
