@@ -54,6 +54,7 @@ export const DE = {
       name: 'Touch-Richtlinie des Bitcoin-Schlüssels',
       progress: 'Touch-Richtlinie des Bitcoin-Schlüssels wird auf fixed gesetzt…',
     },
+    resettingCode: { name: 'Rücksetzcode', progress: 'Rücksetzcode wird durch einen unbekannten ersetzt…' },
     pinOnce: { name: 'PIN für nur eine Signatur', progress: 'PIN wird auf nur eine Signatur eingestellt…' },
   },
   stoppedAt: (step: string, reason: string, pins: string): string =>

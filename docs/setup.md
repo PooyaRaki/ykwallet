@@ -80,9 +80,9 @@ step 6 changes only the card's counter: each wrong PIN uses up one of its tries.
      case) is asked again, up to 3 attempts. Once all 24 are in, setup checks the phrase: if its checksum is wrong,
      setup stops before writing anything. Then type the passphrase you used when the key was made, twice; nothing
      you type there is shown. A different passphrase gives a different address, without an error.
-9. **Write the card.** Setup turns on the KDF and sets the PINs and the PIN rule first, so no key is written to a card
-   without them. Then it imports or generates the Ethereum key and the Bitcoin key and sets touch `fixed` on both, as one
-   step, trying again by itself if a write fails (up to 3 attempts). Last, it reads both public keys and every security
+9. **Write the card.** Setup turns on the KDF, sets the PINs, replaces a Resetting Code the card came with by a random one
+   that is not kept, and sets the PIN rule first, so no key is written to a card without them.
+   Then it imports or generates the Ethereum key and the Bitcoin key and sets touch `fixed` on both, as one step, trying again by itself if a write fails (up to 3 attempts). Last, it reads both public keys and every security
    setting back and checks them. If every import attempt fails before the Ethereum key is in, no key was
    written: with option 1, destroy the paper; with option 3, keep it, since it is still your backup. If the Ethereum
    key went in but the Bitcoin key did not, keep the paper either way and run setup again with option 3. If every generation attempt fails, the card may hold no key or a new one: run setup again before using it.

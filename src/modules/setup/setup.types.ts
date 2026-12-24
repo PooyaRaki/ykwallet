@@ -70,11 +70,13 @@ export interface SetupPlan {
   readonly pins: PinPlan;
   /** The card's KDF parameters before this run; setup turns the KDF on when there is none. */
   readonly kdf: KdfParameters;
+  /** Whether the card came with a usable Resetting Code, which setup replaces. */
+  readonly hasResettingCode: boolean;
   /** The keys to put on the card: derived keys to import, or keys the card generates. */
   readonly keySource: KeySource;
   /** Key creation time in Unix seconds (unsigned 32-bit), used for the fingerprint and the generation time. */
   readonly createdAt: number;
-  /** Source of the fresh KDF salts. */
+  /** Source of the fresh KDF salts and Resetting Code. */
   readonly random: RandomBytes;
 }
 

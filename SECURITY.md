@@ -257,6 +257,7 @@ GENERATE, TERMINATE DF and ACTIVATE FILE included: `ykwallet safe sign` can neve
 | PUT DATA: KDF-DO                                   | `DA 00 F9`                   | Turn on PIN hashing, with fresh random salts.                            |
 | CHANGE REFERENCE DATA for PW3                      | `24 00 83`                   | Set the new admin PIN.                                                   |
 | RESET RETRY COUNTER with PW3, setting PW1          | `2C 02 81`                   | Set the new user PIN without the old one.                                |
+| PUT DATA: Resetting Code                           | `DA 00 D3`                   | Replace a code the card came with by a random one that is not kept.      |
 | PUT DATA: signature, authentication key attributes | `DA 00 C1`, `DA 00 C3`       | ECDSA, secp256k1.                                                        |
 | PUT DATA (odd INS): import the private key         | `DB 3F FF`                   | The key, in an extended header list. The plaintext key crosses USB here. |
 | GENERATE ASYMMETRIC KEY PAIR                       | `47 80 00`                   | Generate a key on the card (option 2). Data exactly `B6 00` or `A4 00`.  |

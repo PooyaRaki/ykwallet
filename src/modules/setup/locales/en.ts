@@ -52,6 +52,7 @@ export const EN = {
     authGenerationTime: { name: 'Bitcoin key generation time', progress: 'Writing the Bitcoin key generation time…' },
     touch: { name: 'touch policy', progress: 'Setting the touch policy to fixed…' },
     authTouch: { name: 'Bitcoin touch policy', progress: 'Setting the Bitcoin key touch policy to fixed…' },
+    resettingCode: { name: 'Resetting Code', progress: 'Replacing the Resetting Code with an unknown one…' },
     pinOnce: { name: 'PIN once', progress: 'Making the PIN valid for one signature…' },
   },
   /** A step before the key failed: the step name, the card's error, then what the PINs are now. */

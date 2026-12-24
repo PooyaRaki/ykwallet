@@ -21,6 +21,7 @@ export const ES = {
     importKey: { signature: 'Importar la clave de firma', authentication: 'Importar la clave de autenticación' },
     internalAuthenticate: 'Firmar con la clave de autenticación',
     setUserPin: 'Establecer el PIN de usuario',
+    replaceResettingCode: 'Sustituir el código de restablecimiento',
     changeAdminPin: 'Cambiar el PIN de administrador',
     selectOpenPgp: 'Seleccionar OpenPGP',
     readPublicKey: 'Leer la clave pública',

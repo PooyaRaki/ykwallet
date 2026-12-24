@@ -59,6 +59,10 @@ export const ES = {
       name: 'política de toque de la clave de Bitcoin',
       progress: 'Estableciendo la política de toque de la clave de Bitcoin en fixed…',
     },
+    resettingCode: {
+      name: 'código de restablecimiento',
+      progress: 'Sustituyendo el código de restablecimiento por uno desconocido…',
+    },
     pinOnce: { name: 'PIN para una sola firma', progress: 'Haciendo que el PIN sea válido para una sola firma…' },
   },
   stoppedAt: (step: string, reason: string, pins: string): string =>

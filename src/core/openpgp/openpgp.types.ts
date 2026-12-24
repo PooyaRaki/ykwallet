@@ -40,6 +40,8 @@ export interface PwStatus {
   readonly pinValidForMultipleSignatures: boolean;
   /** Remaining tries of the user PIN, PW1 (PW status byte 4); 0 means the PIN is blocked. */
   readonly pinTriesLeft: number;
+  /** Remaining tries of the Resetting Code (PW status byte 5), which can set a new user PIN; 0 when there is none. */
+  readonly resettingCodeTriesLeft: number;
   /** Remaining tries of the admin PIN, PW3 (PW status byte 6); 0 means the admin PIN is blocked. */
   readonly adminPinTriesLeft: number;
 }
