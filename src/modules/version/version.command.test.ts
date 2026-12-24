@@ -62,9 +62,9 @@ describe('version command', () => {
     expect(() => createVersionModule({ stdout: new FakeOutput(), stderr: new FakeOutput(), packageJson })).toThrow();
   });
 
-  it('builds its route from -V and --version, with its summary and help', () => {
+  it('builds its route from -v and --version, with its summary and help', () => {
     const { route } = versionRun();
-    expect(route.names).toStrictEqual(['-V', '--version']);
+    expect(route.names).toStrictEqual(['-v', '--version']);
     expect(route.summary).toBe(VERSION_MESSAGES.summary);
     expect(route.help).toBe(VERSION_MESSAGES.help);
   });

@@ -21,7 +21,7 @@ export interface RouteOption {
 export interface CommandRoute {
   /** Discriminates a command from a group. */
   readonly kind: 'command';
-  /** The words that reach it: `['sign']`, or a flag's spellings, `['-V', '--version']`. */
+  /** The words that reach it: `['sign']`, or a flag's spellings, `['-v', '--version']`. */
   readonly names: readonly string[];
   /** Other spellings of the help route, accepted but never listed in a help text or suggested by Tab completion. */
   readonly aliases?: readonly string[];

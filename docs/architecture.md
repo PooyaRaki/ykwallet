@@ -108,7 +108,7 @@ choice, a session checked to be the chosen key, signing behind the PIN prompt) i
 ## Routing
 
 Each module registers itself in its `<name>.route.ts`, as Nest's `RouterModule` does: `create<Name>Route(module)`
-returns a route naming the words that reach it (`['sign']`, or a flag's spellings, `['-V', '--version']`), its
+returns a route naming the words that reach it (`['sign']`, or a flag's spellings, `['-v', '--version']`), its
 one-line summary, its help, and the module's `check` and `run`. A group route holds the routes of its sub-modules:
 `safe` holds `fetch`, `sign` and `push`, so they are typed `ykwallet safe sign`, `btc` holds `address`, `balance` and `send`, and
 `completion`, a single module, holds its one command, `install`. `app.route.ts` lists the top-level
