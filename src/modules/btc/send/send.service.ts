@@ -10,6 +10,7 @@ import { BTC_TX_MESSAGES } from '#src/modules/btc/tx/tx.messages.ts';
 import { outputScriptFor } from '#src/modules/btc/tx/destination.ts';
 import type { BitcoinYubiKey } from '#src/core/yubikey/yubikey.types.ts';
 import { BITCOIN_SIGN_COMMANDS } from '#src/core/apdu/apdu.constants.ts';
+import type { BitcoinNetwork } from '#src/shared/bitcoin/bitcoin.types.ts';
 import { BTC_SEND_MESSAGES } from '#src/modules/btc/send/send.messages.ts';
 import { assertFundingOutput } from '#src/modules/btc/tx/funding-output.ts';
 import type { EsploraDependencies } from '#src/modules/btc/api/api.types.ts';
@@ -118,7 +119,7 @@ async function planPayment(
  *
  * @param {SpendPlan} plan - The payment that will be signed.
  * @param {string} destination - The recipient's address, in full.
- * @param {readonly string[]} warnings - The warnings about the fee.
+ * @param {readonly string[]} warnings - The warnings about the fee and the network.
  * @param {PromptIo} io - Where the lines are written.
  */
 function showPayment(plan: SpendPlan, destination: string, warnings: readonly string[], io: PromptIo): void {
@@ -143,11 +144,25 @@ function showPayment(plan: SpendPlan, destination: string, warnings: readonly st
 }
 
 /**
+ * Lists what the user should know before signing: the fee warnings, and on signet that the key also holds mainnet funds.
+ *
+ * @param {SpendPlan} plan - The payment that will be signed.
+ * @param {FeeEstimates} estimates - The server's estimates, to judge the fee against.
+ * @param {BitcoinNetwork} network - The configured network.
+ *
+ * @returns {readonly string[]} The warnings; none for a normal mainnet payment.
+ */
+function paymentWarnings(plan: SpendPlan, estimates: FeeEstimates, network: BitcoinNetwork): readonly string[] {
+  const warnings = feeWarnings(plan, estimates);
+  return network === 'mainnet' ? warnings : [...warnings, BTC_SEND_MESSAGES.signetWarning];
+}
+
+/**
  * Shows the payment and its warnings, then asks to sign it; the default is No.
  *
  * @param {SpendPlan} plan - The payment that will be signed.
  * @param {string} destination - The recipient's address, in full.
- * @param {readonly string[]} warnings - The warnings about the fee.
+ * @param {readonly string[]} warnings - The warnings about the fee and the network.
  * @param {PromptIo} io - The terminal to read from and the stream to print to.
  *
  * @throws {Error} `aborted` on any answer but `y`.
@@ -226,7 +241,7 @@ export async function sendBitcoin(
   const changeScript = outputScriptFor(key.address, network);
   const { plan, estimates } = await planPayment(request, key.address, { recipientScript, changeScript }, server);
 
-  await confirmPayment(plan, request.destination, feeWarnings(plan, estimates), io);
+  await confirmPayment(plan, request.destination, paymentWarnings(plan, estimates, network), io);
   const signed = await signPayment(key, { plan, recipientScript }, phase, deps);
   return await broadcastTransaction(server, signed);
 }

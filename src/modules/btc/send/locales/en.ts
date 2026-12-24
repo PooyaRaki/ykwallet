@@ -40,6 +40,10 @@ export const EN = {
   estimateTooHigh: (estimate: string, maximum: string): string =>
     `The server estimates a fee rate of ${estimate} sat/vB, above the ${maximum} sat/vB ykwallet accepts by itself. ` +
     'Check the current rate at a source you trust and give it with --fee-rate',
+  /** Shown with the payment on signet: the card has the same key on mainnet. */
+  signetWarning:
+    'This key also holds your mainnet bitcoin, and a dishonest signet server could get a signature that spends it. ' +
+    'Use a card without mainnet funds for signet',
   /** One line on each option, for Tab completion. */
   options: {
     'fee-rate': "Fee rate in sat/vB, at least 1 (default: the server's 3-block estimate)",
