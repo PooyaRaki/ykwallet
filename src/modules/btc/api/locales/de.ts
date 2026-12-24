@@ -9,6 +9,8 @@ export const DE = {
   feeContext: 'Gebührenschätzungen vom Esplora-Server',
   missingTarget: 'muss das 3-Block-Ziel enthalten',
   duplicateOutput: 'darf denselben Output nicht zweimal enthalten',
+  transactionTooLarge: (txid: string): string =>
+    `Die Transaktion ${txid} ist größer als 1 MiB. ykwallet unterstützt es nicht, einen Output einer solchen Transaktion auszugeben`,
   txidMismatch: (ours: string, theirs: string): string =>
     `Der Esplora-Server hat auf die Transaktion ${ours} mit einer anderen ID geantwortet (${theirs}): Prüfen Sie sie in einem Block-Explorer`,
 };

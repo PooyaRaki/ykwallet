@@ -36,13 +36,20 @@ function assertOk(response: HttpTextResponse, url: string): void {
  * @param {EsploraDependencies} deps - The network and the server.
  * @param {string} path - The path after the base URL.
  * @param {string} mediaType - The media type asked for.
+ * @param {string} [tooLargeMessage] - The error when the answer is over 2 MiB; one naming the URL by default.
  *
  * @returns {Promise<string>} The answer's body, untrusted.
  * @throws {Error} If the server cannot be reached or answers with an error.
  */
-async function getText(deps: EsploraDependencies, path: string, mediaType: string): Promise<string> {
+async function getText(
+  deps: EsploraDependencies,
+  path: string,
+  mediaType: string,
+  tooLargeMessage?: string,
+): Promise<string> {
   const url = `${deps.baseUrl}${path}`;
-  const response = await sendHttpRequest(deps.http, { url, method: 'GET', headers: { [HEADER.ACCEPT]: mediaType } });
+  const headers = { [HEADER.ACCEPT]: mediaType };
+  const response = await sendHttpRequest(deps.http, { url, method: 'GET', headers, tooLargeMessage });
   assertOk(response, url);
   return response.text;
 }
@@ -86,10 +93,12 @@ export async function fetchUnspentOutputs(deps: EsploraDependencies, address: st
  * @param {string} txid - The transaction's id, 64 hex digits.
  *
  * @returns {Promise<string>} The raw transaction, as the server's hex text.
- * @throws {Error} If the request fails or the server does not know the transaction.
+ * @throws {Error} If the request fails or the server does not know the transaction; `transactionTooLarge` if its hex is
+ * over 2 MiB.
  */
 export async function fetchRawTransaction(deps: EsploraDependencies, txid: string): Promise<string> {
-  return (await getText(deps, `/tx/${txid}/hex`, TEXT_MEDIA_TYPE)).trim();
+  const hex = await getText(deps, `/tx/${txid}/hex`, TEXT_MEDIA_TYPE, BTC_API_MESSAGES.transactionTooLarge(txid));
+  return hex.trim();
 }
 
 /**
