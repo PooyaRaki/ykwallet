@@ -44,6 +44,8 @@ export const EN = {
   signetWarning:
     'This key also holds your mainnet bitcoin, and a dishonest signet server could get a signature that spends it. ' +
     'Use a card without mainnet funds for signet',
+  /** Progress line while the spent outputs are checked: how many there are. */
+  checkingOutputs: (count: number): string => `Checking the outputs to spend (${count})…`,
   /** Shown when the broadcast fails after signing; the transaction id follows. */
   maybeSent: (txid: string): string =>
     `The payment is signed and was sent to the server, so it may still go through. Look up ${txid} in a block ` +
