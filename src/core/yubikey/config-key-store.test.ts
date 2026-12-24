@@ -1,12 +1,14 @@
 import { faker } from '@faker-js/faker';
 import { asError } from '#src/testing/as-error.ts';
 import { fakeCard } from '#src/testing/fake-card.ts';
+import { hexBytes } from '#src/testing/hex-bytes.ts';
 import { expect, describe, test as it } from 'vitest';
 import { FakeSignals } from '#src/testing/fake-signals.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import { fakeYubiKeys } from '#src/testing/fake-yubikeys.ts';
 import type { FakeCard } from '#src/testing/testing.types.ts';
 import { configText } from '#src/core/config/config-loader.ts';
+import { CARD_MESSAGES } from '#src/core/card/card.messages.ts';
 import { fakeConfigSettings } from '#src/testing/config-run.ts';
 import type { ConfigKeySlot } from '#src/core/config/config.types.ts';
 import { runPrompt, withAllocations } from '#src/testing/prompt-run.ts';
@@ -93,7 +95,7 @@ describe('the config key store, opening a card', () => {
   });
 
   it('leaves no copy of the PIN in the buffers it allocated', async () => {
-    const card = fakeCard({ kdfDo: Buffer.alloc(0) });
+    const card = fakeCard();
     const pin = fakePin();
     const { buffers } = await withAllocations(() => openWith([card], card.serial, [`${pin}\r`], (slot) => slot.read()));
     expect(buffers.some((buffer) => buffer.includes(Buffer.from(pin, 'utf8')))).toBe(false);
@@ -125,6 +127,13 @@ describe('the config key store, without the card it needs', () => {
 });
 
 describe('the config key store, before it asks for the PIN', () => {
+  it('refuses a card whose PIN hashing is off, without asking for the PIN', async () => {
+    const card = fakeCard({ kdfDo: hexBytes('81 01 00') });
+    const { settled } = await openWith([card], card.serial, [`${fakePin()}\r`], (slot) => slot.read());
+    expect(() => settledValue(settled)).toThrow(CARD_MESSAGES.kdfOff);
+    expect(card.verifiedPins).toStrictEqual([]);
+  });
+
   it.each([
     ['another serial', (): FakeCard => fakeCard()],
     ['the same serial and another key', (card: FakeCard): FakeCard => fakeCard({ serial: card.serial })],

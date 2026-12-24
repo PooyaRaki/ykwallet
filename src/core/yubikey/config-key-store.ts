@@ -116,7 +116,7 @@ async function findCard(
  * @param {CardInfo} info - What the card in the session reports: its PIN tries and KDF.
  * @param {PromptIo} io - The terminal for the PIN.
  *
- * @throws {Error} If the PIN is blocked or the entry is aborted.
+ * @throws {Error} If PIN hashing is off, the PIN is blocked or the entry is aborted.
  */
 async function unlock(transmit: Transmit, info: CardInfo, io: PromptIo): Promise<void> {
   await verifyTypedPin(transmit, createPinEntry(info, io), (pin) => verifyUserPin(transmit, pin, info.kdf));
