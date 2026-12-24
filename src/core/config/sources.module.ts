@@ -1,7 +1,7 @@
 import { PRIVATE_MODE, API_KEY_VARIABLE } from '#src/core/config/config.constants.ts';
 import type {
-  ConfigFiles,
   FileSystem,
+  ConfigFiles,
   ConfigSources,
   SourcesModuleDependencies,
 } from '#src/core/config/config.types.ts';
@@ -35,7 +35,7 @@ function privateFiles(fileSystem: FileSystem): ConfigFiles {
  *
  * @returns {ConfigSources} The environment with the API key, the home directory and the files.
  */
-export function createConfigSources(deps: SourcesModuleDependencies): ConfigSources {
+export function createSourcesModule(deps: SourcesModuleDependencies): ConfigSources {
   const environment = { ...deps.environment };
   Reflect.deleteProperty(deps.environment, API_KEY_VARIABLE);
   return { environment, homeDirectory: deps.homeDirectory, files: privateFiles(deps.fileSystem) };

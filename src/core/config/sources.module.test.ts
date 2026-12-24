@@ -7,7 +7,7 @@ import { expect, describe, test as it } from 'vitest';
 import { spawnProgram } from '#src/shared/process/spawn-program.ts';
 import type { ConfigSources } from '#src/core/config/config.types.ts';
 import { API_KEY_VARIABLE } from '#src/core/config/config.constants.ts';
-import { createConfigSources } from '#src/core/config/sources.module.ts';
+import { createSourcesModule } from '#src/core/config/sources.module.ts';
 
 /**
  * Builds the sources over the real file system.
@@ -17,7 +17,7 @@ import { createConfigSources } from '#src/core/config/sources.module.ts';
  * @returns {ConfigSources} The sources.
  */
 function realSources(environment: Record<string, string | undefined> = {}): ConfigSources {
-  return createConfigSources({ environment, homeDirectory: tmpdir(), fileSystem });
+  return createSourcesModule({ environment, homeDirectory: tmpdir(), fileSystem });
 }
 
 /**
@@ -45,7 +45,7 @@ async function withTempFolder(work: (root: string) => Promise<void>): Promise<vo
   }
 }
 
-describe('createConfigSources files', () => {
+describe('createSourcesModule files', () => {
   it('creates folders and files only their owner can read', () =>
     withTempFolder(async (root) => {
       const { files } = realSources();
@@ -67,7 +67,7 @@ describe('createConfigSources files', () => {
     }));
 });
 
-describe('createConfigSources environment', () => {
+describe('createSourcesModule environment', () => {
   it('keeps the API key for the app and out of the environment child processes inherit', async () => {
     const before = process.env[API_KEY_VARIABLE];
     const apiKey = faker.string.alphanumeric(32);
