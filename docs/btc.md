@@ -57,7 +57,7 @@ ykwallet btc send bc1q… max --fee-rate 4      # everything confirmed, minus th
    is refused. Any standard address type of the network can receive.
 2. The unspent outputs and fee estimates come from the Esplora server. Only **confirmed** outputs are spent.
    Each output the payment spends is checked against the transaction that made it, also fetched from the server: its id,
-   amount and address must match, or nothing is signed.
+   amount and address must match, or nothing is signed. A list that names an output twice is refused.
 3. The fee rate is `--fee-rate` (a number of sat/vB, at least 1) or the server's estimate for the 3-block target
    (about 30 minutes). An estimate above 1000 sat/vB is refused: give the rate with `--fee-rate`.
    The amount is in BTC with at most 8 decimals; `max` sends everything confirmed minus the fee, with no change. An amount below the dust limit of the recipient's address type is refused, and change too small to spend goes

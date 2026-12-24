@@ -13,6 +13,8 @@ export const EN = {
   feeContext: 'fee estimates from the Esplora server',
   /** The fee estimates lack the 3-block target. */
   missingTarget: 'must include the 3-block target',
+  /** The unspent outputs name one output, a txid and its index, more than once. */
+  duplicateOutput: 'must not list the same output twice',
   /** The server accepted the transaction under another id: ours, then theirs. */
   txidMismatch: (ours: string, theirs: string): string =>
     `The Esplora server answered the transaction ${ours} with another id (${theirs}): check it in a block explorer`,

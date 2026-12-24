@@ -8,6 +8,7 @@ export const FR = {
   utxoContext: 'sorties non dépensées du serveur Esplora',
   feeContext: 'estimations de frais du serveur Esplora',
   missingTarget: 'doit inclure la cible de 3 blocs',
+  duplicateOutput: 'ne doit pas contenir deux fois la même sortie',
   txidMismatch: (ours: string, theirs: string): string =>
     `Le serveur Esplora a répondu à la transaction ${ours} avec un autre identifiant (${theirs}) : vérifiez-la dans un explorateur de blocs`,
 };

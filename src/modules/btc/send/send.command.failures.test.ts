@@ -82,6 +82,17 @@ describe('runBtcSendCommand with server answers that do not add up', () => {
     expect(card.verifiedPins).toStrictEqual([]);
   });
 
+  it('refuses an output listed twice before showing the payment', async () => {
+    const { run, card } = await runSend([fakeP2wpkhAddress('mainnet'), 'max'], {
+      ...SERVER,
+      listed: (outputs: readonly UnspentOutput[]) => [...outputs, ...outputs],
+    });
+    expect(run.exitCode).toBe(1);
+    expect(run.stderr).toContain(BTC_API_MESSAGES.duplicateOutput);
+    expect(run.stderr).not.toContain(BTC_SEND_MESSAGES.confirmTitle);
+    expect(card.verifiedPins).toStrictEqual([]);
+  });
+
   it('refuses an implausible estimate, naming --fee-rate', async () => {
     const estimate = faker.number.int({ min: MAX_ESTIMATED_FEE_RATE + 1, max: 100_000 });
     const { run, card } = await runSend(smallPayment(), { ...SERVER, estimates: { 1: estimate, 3: estimate } });
