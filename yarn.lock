@@ -431,6 +431,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@scure/base@npm:2.5.1":
+  version: 2.5.1
+  resolution: "@scure/base@npm:2.5.1"
+  checksum: 10c0/0ee66b843c0299aa7d13941a8e5c65d28bb0f1969a323919755406dde9f90dd2eec351d8e9ee861ddbd7f9aaa995af10448a1c4c8ebe4b0f67617a97ae73799d
+  languageName: node
+  linkType: hard
+
 "@scure/base@npm:~1.2.5":
   version: 1.2.6
   resolution: "@scure/base@npm:1.2.6"
@@ -479,15 +486,15 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@scure/btc-signer@npm:2.4.1":
-  version: 2.4.1
-  resolution: "@scure/btc-signer@npm:2.4.1"
+"@scure/btc-signer@npm:2.5.0":
+  version: 2.5.0
+  resolution: "@scure/btc-signer@npm:2.5.0"
   dependencies:
-    "@noble/curves": "npm:2.4.0"
-    "@noble/hashes": "npm:2.4.0"
-    "@scure/base": "npm:2.4.0"
-    micro-packed: "npm:0.11.1"
-  checksum: 10c0/f469e94f714bdc24ef42afd6226eceeb417d1ef36be7d0008c2c78c1fc58f40bd48b132c32dbbe408da3b5da584033791397223e48a3bbfeab671bb967fdb7ce
+    "@noble/curves": "npm:2.5.0"
+    "@noble/hashes": "npm:2.5.0"
+    "@scure/base": "npm:2.5.1"
+    micro-packed: "npm:0.12.0"
+  checksum: 10c0/2085aca92c831709aeaf475798d943c5e1eabb2a8a23ae2e1a421b99291e346503290b1a85c8df79a9f4ee9b46cb1588768e8b87b218683f0b6f06fe0483b183
   languageName: node
   linkType: hard
 
@@ -1045,12 +1052,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"micro-packed@npm:0.11.1":
-  version: 0.11.1
-  resolution: "micro-packed@npm:0.11.1"
+"micro-packed@npm:0.12.0":
+  version: 0.12.0
+  resolution: "micro-packed@npm:0.12.0"
   dependencies:
-    "@scure/base": "npm:2.4.0"
-  checksum: 10c0/2927f70acfe2c4bcb3eb84a44a23e3188b04bca6cf0c72f4254f63c19ffe25b40ea9e72ef2995bb64e058dcfb94373361d264fdcc84741c84839b315190f24b6
+    "@scure/base": "npm:2.5.1"
+  checksum: 10c0/bc51184a3b5ad0af8dfac210d1ff9c110a7b9f4231adc6bc42a33716b41d41f97f23e06ab800d9cf52fe4915999dfc67840b28418658b9186deb1fba35b1b218
   languageName: node
   linkType: hard
 
@@ -1634,7 +1641,7 @@ __metadata:
     "@noble/hashes": "npm:2.5.0"
     "@scure/bip32": "npm:2.4.0"
     "@scure/bip39": "npm:2.4.0"
-    "@scure/btc-signer": "npm:2.4.1"
+    "@scure/btc-signer": "npm:2.5.0"
     "@types/node": "npm:26.6.12"
     "@vitest/coverage-istanbul": "npm:5.1.2"
     typescript: "npm:7.0.2"
