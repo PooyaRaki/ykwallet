@@ -7,7 +7,10 @@ import type { ConnectivityMode } from '#src/shared/connectivity/connectivity.typ
 export interface ConfigFiles {
   /** Reads a file as UTF-8 text; rejects with `code` `ENOENT` when there is no such file. */
   readonly readText: (path: string) => Promise<string>;
-  /** Writes a file as UTF-8 text, replacing it. */
+  /**
+   * Writes a new file of UTF-8 text, deleting an old one first. A failure can leave neither, so write to a temporary
+   * file and rename it.
+   */
   readonly writeText: (path: string, text: string) => Promise<void>;
   /** Creates a folder and its missing parents; does nothing when it exists. */
   readonly makeDirectory: (path: string) => Promise<void>;
@@ -26,7 +29,7 @@ export interface ConfigSources {
 }
 
 /** The functions of `node:fs/promises` the configuration files need. */
-export type FileSystem = Pick<typeof import('node:fs/promises'), 'mkdir' | 'rename' | 'readFile' | 'writeFile'>;
+export type FileSystem = Pick<typeof import('node:fs/promises'), 'rm' | 'mkdir' | 'rename' | 'readFile' | 'writeFile'>;
 
 /** The process the configuration sources are taken from. */
 export interface SourcesModuleDependencies {

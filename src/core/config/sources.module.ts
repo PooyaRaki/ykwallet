@@ -16,8 +16,11 @@ import type {
 function privateFiles(fileSystem: FileSystem): ConfigFiles {
   return {
     readText: (path: string): Promise<string> => fileSystem.readFile(path, 'utf8'),
-    writeText: (path: string, text: string): Promise<void> =>
-      fileSystem.writeFile(path, text, { encoding: 'utf8', mode: PRIVATE_MODE.FILE }),
+    writeText: async (path: string, text: string): Promise<void> => {
+      // The mode counts only for a new file, so an old one goes first.
+      await fileSystem.rm(path, { force: true });
+      await fileSystem.writeFile(path, text, { encoding: 'utf8', mode: PRIVATE_MODE.FILE, flag: 'wx' });
+    },
     rename: (from: string, to: string): Promise<void> => fileSystem.rename(from, to),
     makeDirectory: async (path: string): Promise<void> => {
       await fileSystem.mkdir(path, { recursive: true, mode: PRIVATE_MODE.FOLDER });

@@ -6,8 +6,9 @@ import fileSystem from 'node:fs/promises';
 import { expect, describe, test as it } from 'vitest';
 import { spawnProgram } from '#src/shared/process/spawn-program.ts';
 import type { ConfigSources } from '#src/core/config/config.types.ts';
-import { API_KEY_VARIABLE } from '#src/core/config/config.constants.ts';
 import { createSourcesModule } from '#src/core/config/sources.module.ts';
+import { configText, writePlainConfig } from '#src/core/config/config-loader.ts';
+import { DEFAULT_SETTINGS, API_KEY_VARIABLE } from '#src/core/config/config.constants.ts';
 
 /**
  * Builds the sources over the real file system.
@@ -54,6 +55,31 @@ describe('createSourcesModule files', () => {
       await files.makeDirectory(folder);
       await files.writeText(file, faker.lorem.sentence());
       expect([await permissionsOf(folder), await permissionsOf(file)]).toStrictEqual([0o700, 0o600]);
+    }));
+
+  it('replaces a file others can read by a private one', () =>
+    withTempFolder(async (root) => {
+      const { files } = realSources();
+      const file = join(root, faker.string.uuid());
+      const text = faker.lorem.sentence();
+      await fileSystem.writeFile(file, faker.lorem.sentence());
+      await fileSystem.chmod(file, 0o644);
+      await files.writeText(file, text);
+      expect([await permissionsOf(file), await files.readText(file)]).toStrictEqual([0o600, text]);
+    }));
+
+  it('leaves a plain configuration private when the old file was not', () =>
+    withTempFolder(async (root) => {
+      const { files } = realSources();
+      const file = join(root, faker.string.uuid());
+      await fileSystem.writeFile(file, faker.lorem.sentence());
+      await fileSystem.chmod(file, 0o644);
+      await writePlainConfig(files, file, DEFAULT_SETTINGS);
+      expect([await permissionsOf(file), await files.readText(file)]).toStrictEqual([
+        0o600,
+        configText(DEFAULT_SETTINGS),
+      ]);
+      expect(await fileSystem.readdir(root)).toHaveLength(1);
     }));
 
   it('reads back what it wrote, under a new name', () =>
