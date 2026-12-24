@@ -89,6 +89,15 @@ describe('runBtcSendCommand with server answers that do not add up', () => {
     expect(run.stderr).toContain(BTC_SEND_MESSAGES.estimateTooHigh(String(estimate), String(MAX_ESTIMATED_FEE_RATE)));
     expect(card.verifiedPins).toStrictEqual([]);
   });
+
+  it('says a payment may still go through when the broadcast fails', async () => {
+    const reason = faker.lorem.sentence();
+    const { run, broadcast } = await runSend(smallPayment(), { ...SERVER, broadcast: { status: 400, body: reason } });
+    const { id } = Transaction.fromRaw(Buffer.from(broadcast ?? '', 'hex'));
+    expect(run.exitCode).toBe(1);
+    expect(run.stderr).toContain(reason);
+    expect(run.stderr).toContain(BTC_SEND_MESSAGES.maybeSent(id));
+  });
 });
 
 describe('runBtcSendCommand arguments', () => {
