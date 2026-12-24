@@ -68,6 +68,29 @@ describe('fetchUnspentOutputs', () => {
     );
   });
 
+  it('refuses a list that names one output twice', async () => {
+    const utxo = {
+      txid: fakeTxid(),
+      vout: 0,
+      value: faker.number.int({ min: 1, max: 1e9 }),
+      status: { confirmed: true },
+    };
+    const { http, baseUrl } = esplora({ status: 200, body: JSON.stringify([utxo, { ...utxo, value: 1 }]) });
+    await expect(fetchUnspentOutputs({ http: http.fetch, baseUrl }, fakeP2wpkhAddress('mainnet'))).rejects.toThrow(
+      BTC_API_MESSAGES.duplicateOutput,
+    );
+  });
+
+  it('accepts two outputs of one transaction', async () => {
+    const utxo = { txid: fakeTxid(), value: faker.number.int({ min: 1, max: 1e9 }), status: { confirmed: true } };
+    const [first, second] = [
+      { ...utxo, vout: 0 },
+      { ...utxo, vout: 1 },
+    ];
+    const { http, baseUrl } = esplora({ status: 200, body: JSON.stringify([first, second]) });
+    expect(await fetchUnspentOutputs({ http: http.fetch, baseUrl }, fakeP2wpkhAddress('mainnet'))).toHaveLength(2);
+  });
+
   it('shows the status and reason of an error answer', async () => {
     const reason = faker.lorem.sentence();
     const { http, baseUrl } = esplora({ status: 400, body: reason });
