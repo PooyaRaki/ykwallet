@@ -101,6 +101,7 @@ export YKWALLET_API_KEY=…
 It is sent to both Safe services (never to Esplora) as `Authorization: Bearer <key>`, and must be visible ASCII without spaces. Safe's hosted
 services need one from Safe's developer portal; a self-hosted service may need none. The key only grants access to the
 services' API: it cannot sign or move funds. `YKWALLET_API_KEY`, when set, wins over a stored key.
+`ykwallet` does not pass it on to npm.
 
 ## The encrypted configuration
 
