@@ -36,6 +36,10 @@ export const EN = {
   confirmQuestion: 'Sign and send this payment?',
   /** The user did not answer yes. */
   aborted: 'Nothing was signed or sent',
+  /** The server's fee estimate is above the ceiling: the estimate, then the ceiling, in sat/vB. */
+  estimateTooHigh: (estimate: string, maximum: string): string =>
+    `The server estimates a fee rate of ${estimate} sat/vB, above the ${maximum} sat/vB ykwallet accepts by itself. ` +
+    'Check the current rate at a source you trust and give it with --fee-rate',
   /** One line on each option, for Tab completion. */
   options: {
     'fee-rate': "Fee rate in sat/vB, at least 1 (default: the server's 3-block estimate)",

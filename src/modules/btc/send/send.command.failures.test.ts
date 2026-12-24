@@ -7,6 +7,7 @@ import type { UnspentOutput } from '#src/modules/btc/tx/tx.types.ts';
 import { BTC_TX_MESSAGES } from '#src/modules/btc/tx/tx.messages.ts';
 import { BTC_API_MESSAGES } from '#src/modules/btc/api/api.messages.ts';
 import { BTC_SEND_MESSAGES } from '#src/modules/btc/send/send.messages.ts';
+import { MAX_ESTIMATED_FEE_RATE } from '#src/modules/btc/send/send.constants.ts';
 import { fakeSats, fakeTxid, fakeFeeRate, fakeP2wpkhAddress, fakeUnspentOutput } from '#src/testing/faker-bitcoin.ts';
 
 /**
@@ -77,6 +78,14 @@ describe('runBtcSendCommand with server answers that do not add up', () => {
     });
     expect(run.stderr).toContain('does not match the transaction that made it');
     expect(run.stderr).not.toContain(BTC_SEND_MESSAGES.confirmTitle);
+    expect(card.verifiedPins).toStrictEqual([]);
+  });
+
+  it('refuses an implausible estimate, naming --fee-rate', async () => {
+    const estimate = faker.number.int({ min: MAX_ESTIMATED_FEE_RATE + 1, max: 100_000 });
+    const { run, card } = await runSend(smallPayment(), { ...SERVER, estimates: { 1: estimate, 3: estimate } });
+    expect(run.exitCode).toBe(1);
+    expect(run.stderr).toContain(BTC_SEND_MESSAGES.estimateTooHigh(String(estimate), String(MAX_ESTIMATED_FEE_RATE)));
     expect(card.verifiedPins).toStrictEqual([]);
   });
 });

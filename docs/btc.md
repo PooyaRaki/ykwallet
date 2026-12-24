@@ -59,7 +59,8 @@ ykwallet btc send bc1q… max --fee-rate 4      # everything confirmed, minus th
    Each output the payment spends is checked against the transaction that made it, also fetched from the server: its id,
    amount and address must match, or nothing is signed.
 3. The fee rate is `--fee-rate` (a number of sat/vB, at least 1) or the server's estimate for the 3-block target
-   (about 30 minutes). The amount is in BTC with at most 8 decimals; `max` sends everything confirmed minus the fee, with no change. An amount below the dust limit of the recipient's address type is refused, and change too small to spend goes
+   (about 30 minutes). An estimate above 1000 sat/vB is refused: give the rate with `--fee-rate`.
+   The amount is in BTC with at most 8 decimals; `max` sends everything confirmed minus the fee, with no change. An amount below the dust limit of the recipient's address type is refused, and change too small to spend goes
    to the fee.
 4. The payment is shown on stderr: the recipient in full, the amount, the fee in sat and sat/vB, the change, and the
    number of inputs. A fee that is a large share of the amount, or a rate far above the server's fastest estimate,
@@ -101,7 +102,7 @@ Esplora.
   spends against the transaction that made it, whose hash must be the output's id, so the server cannot change an
   amount. The fee shown is computed by ykwallet from those amounts and checked again after signing.
 - **Fee estimates come from the same server.** The rate warning compares the fee with that server's own estimates,
-  so a server that inflates every estimate raises the default fee without tripping it;
+  so a server that inflates every estimate raises the default fee without tripping it, up to the 1000 sat/vB limit;
   only the warning for a fee that is a large share of the amount still fires. Read the sat/vB on the confirm screen
   against a source you trust, or set it yourself with `--fee-rate`.
 - **The server sees your address**, and the IP address you ask from, like any block explorer you look it up on.

@@ -24,6 +24,9 @@ export const DE = {
   inputsLine: (count: number): string => `Inputs       ${count} (je eine Berührung)`,
   confirmQuestion: 'Diese Zahlung signieren und senden?',
   aborted: 'Es wurde nichts signiert oder gesendet',
+  estimateTooHigh: (estimate: string, maximum: string): string =>
+    `Der Server schätzt eine Gebührenrate von ${estimate} sat/vB, mehr als die ${maximum} sat/vB, die ykwallet von sich ` +
+    'aus akzeptiert. Prüfen Sie die aktuelle Rate bei einer vertrauenswürdigen Quelle und geben Sie sie mit --fee-rate an',
   options: {
     'fee-rate': 'Gebührenrate in sat/vB, mindestens 1 (Standard: die 3-Block-Schätzung des Servers)',
   },
