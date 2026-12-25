@@ -52,6 +52,12 @@ describe('runBtcBalanceCommand', () => {
     expect(run.stderr).toStartWith(BTC_TX_MESSAGES.networkNotice('mainnet'));
   });
 
+  it('names the network and the server it asks', async () => {
+    const { run, esplora } = await balanceOf([], 'signet');
+    const { networkNotice, serverNotice } = BTC_TX_MESSAGES;
+    expect(run.stderr).toStartWith(`${networkNotice('signet')}\n${serverNotice(new URL(esplora).host)}\n`);
+  });
+
   it('lists outputs largest first with their outpoint', async () => {
     const outputs = faker.helpers.multiple(() => fakeUnspentOutput({ confirmed: faker.datatype.boolean() }), {
       count: 4,

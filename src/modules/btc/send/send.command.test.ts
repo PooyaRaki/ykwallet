@@ -85,6 +85,14 @@ describe('runBtcSendCommand', () => {
     expect(isWitnessValid(tx, 0, output.value, card)).toBe(true);
   });
 
+  it('names the network and the server it asks', async () => {
+    const options = { outputs: [largeOutput()], estimates: { 3: fakeFeeRate() } };
+    const { run, http } = await runSend([fakeP2wpkhAddress('mainnet'), 'max'], options);
+    const { networkNotice, serverNotice } = BTC_TX_MESSAGES;
+    const { host } = new URL(http.requests[0]?.url ?? '');
+    expect(run.stderr).toStartWith(`${networkNotice('mainnet')}\n${serverNotice(host)}\n`);
+  });
+
   it('asks one PIN and one touch per input', async () => {
     const outputs = [fakeUnspentOutput(), fakeUnspentOutput(), fakeUnspentOutput()];
     const { run, card } = await runSend([fakeP2wpkhAddress('mainnet'), 'max'], { outputs, estimates: { 3: 1 } });

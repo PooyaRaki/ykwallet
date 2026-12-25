@@ -11,7 +11,7 @@
 | `ykwallet btc send <address> <amount\|max> [--fee-rate <sat/vB>]` | Builds, shows, signs on the card and broadcasts a payment        | Online only |
 
 Every `btc` command names the network on its first line of stderr, and puts only its result on stdout: the address,
-the balance report, or the transaction id.
+the balance report, or the transaction id. `balance` and `send` name the server they contact on the next line.
 
 ## One address per card
 
