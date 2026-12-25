@@ -6,8 +6,7 @@ import type { FetchModuleDependencies } from '#src/modules/safe/fetch/fetch.type
 import type { TransactionJson, TransactionRequest } from '#src/modules/safe/api/api.types.ts';
 
 /**
- * Fetches and checks the pending transaction from the Transaction Service, online only (see
- * `fetchUpstreamTransaction`).
+ * Fetches and checks the pending transaction from the Transaction Service (see `fetchUpstreamTransaction`).
  *
  * @param {TransactionRequest} args - The safeTxHash and the chain.
  * @param {FetchModuleDependencies} deps - The configuration and the network.
@@ -15,7 +14,7 @@ import type { TransactionJson, TransactionRequest } from '#src/modules/safe/api/
  * configuration; `undefined` without a terminal.
  *
  * @returns {Promise<TransactionJson>} The transaction JSON for `ykwallet safe sign`.
- * @throws {Error} In offline mode, if the configuration is invalid, or the transaction cannot be fetched or is refused.
+ * @throws {Error} If the configuration is invalid, or the transaction cannot be fetched or is refused.
  */
 export async function fetchPendingTransaction(
   args: TransactionRequest,

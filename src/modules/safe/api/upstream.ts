@@ -1,16 +1,15 @@
-// The way to the Safe services: refused in offline mode, and asking for a service the configuration lacks the first
-// time it is needed, when there is a terminal to ask on.
+// The way to the Safe services, asking for a service the configuration lacks the first time it is needed, when there is
+// a terminal to ask on.
 import type { Address } from 'viem';
 import { writeLine } from '#src/core/terminal/painter.ts';
-import { MODE } from '#src/core/config/config.constants.ts';
 import { readTextLine } from '#src/core/terminal/tty-input.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
 import { serviceUrlSchema } from '#src/core/config/config.schemas.ts';
 import { fetchTransaction } from '#src/modules/safe/api/tx-service.ts';
 import { postSignature } from '#src/modules/safe/api/queue-service.ts';
 import { SAFE_API_MESSAGES } from '#src/modules/safe/api/api.messages.ts';
-import type { PromptIo, PromptContext } from '#src/core/terminal/terminal.types.ts';
-import type { AppConfig, ConfigModule, ConfigSettings } from '#src/core/config/config.types.ts';
+import type { PromptIo } from '#src/core/terminal/terminal.types.ts';
+import type { AppConfig, ConfigSettings } from '#src/core/config/config.types.ts';
 import {
   MAX_URL_LENGTH,
   HOSTED_CHAIN_NAMES,
@@ -110,42 +109,20 @@ async function askAndSave(deps: UpstreamDependencies, service: MissingService): 
 }
 
 /**
- * Loads the configuration, refusing in offline mode. A command can call it before asking for anything that needs a
- * Safe service, so the user learns the mode first.
- *
- * @param {ConfigModule<PromptContext>} config - The configuration.
- * @param {PromptContext} [prompts] - The open interactive phase, for the PIN of an encrypted configuration.
- *
- * @returns {Promise<AppConfig>} The configuration, online.
- * @throws {Error} In offline mode (naming `ykwallet mode online`), or if the configuration is invalid.
- */
-export async function loadOnlineConfig(
-  config: ConfigModule<PromptContext>,
-  prompts?: PromptContext,
-): Promise<AppConfig> {
-  const loaded = await config.load(prompts);
-  if (loaded.mode !== MODE.ONLINE) {
-    throw new Error(SAFE_API_MESSAGES.offline);
-  }
-  return loaded;
-}
-
-/**
- * Fetches and checks a pending transaction from the Transaction Service of its chain (see `fetchTransaction`), online
- * only. A chain without a service is asked for and saved first, when there is a terminal.
+ * Fetches and checks a pending transaction from the Transaction Service of its chain (see `fetchTransaction`). A
+ * chain without a service is asked for and saved first, when there is a terminal.
  *
  * @param {UpstreamDependencies} deps - The configuration, the network and the terminal.
  * @param {TransactionRequest} request - The safeTxHash and the chain.
  *
  * @returns {Promise<TransactionJson>} The transaction JSON for `ykwallet safe sign`.
- * @throws {Error} In offline mode, without a service and a terminal, or if the transaction cannot be fetched or is
- * refused.
+ * @throws {Error} Without a service and a terminal, or if the transaction cannot be fetched or is refused.
  */
 export async function fetchUpstreamTransaction(
   deps: UpstreamDependencies,
   request: TransactionRequest,
 ): Promise<TransactionJson> {
-  const config = await loadOnlineConfig(deps.config, deps.prompts);
+  const config = await deps.config.load(deps.prompts);
   const ready =
     config.txServices[String(request.chainId)] === undefined
       ? await askAndSave(deps, { kind: 'txService', chainId: request.chainId })
@@ -154,20 +131,20 @@ export async function fetchUpstreamTransaction(
 }
 
 /**
- * Adds a signature on the Queue Service (see `postSignature`), online only. Without a Queue Service, one is asked for
- * and saved first, when there is a terminal.
+ * Adds a signature on the Queue Service (see `postSignature`). Without a Queue Service, one is asked for and saved
+ * first, when there is a terminal.
  *
  * @param {UpstreamDependencies} deps - The configuration, the network and the terminal.
  * @param {SignatureRequest} request - The safeTxHash and the signature.
  *
  * @returns {Promise<readonly Address[]>} The owners whose confirmations the service added.
- * @throws {Error} In offline mode, without a service and a terminal, or if the service refuses the signature.
+ * @throws {Error} Without a service and a terminal, or if the service refuses the signature.
  */
 export async function postUpstreamSignature(
   deps: UpstreamDependencies,
   request: SignatureRequest,
 ): Promise<readonly Address[]> {
-  const config = await loadOnlineConfig(deps.config, deps.prompts);
+  const config = await deps.config.load(deps.prompts);
   const ready = config.queueService === undefined ? await askAndSave(deps, { kind: 'queueService' }) : config;
   return await postSignature(ready, deps.http, request);
 }

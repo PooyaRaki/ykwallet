@@ -36,7 +36,7 @@ const fixture = fakeSafeTxFixture();
  *
  * @param {readonly string[]} args - The arguments after `fetch`.
  * @param {readonly FakeHttpAnswer[]} answers - The services' answers, in order.
- * @param {Readonly<Record<string, unknown>>} [config] - The configuration file, online unless it sets `mode` (default: online, no service).
+ * @param {Readonly<Record<string, unknown>>} [config] - The configuration file (default: no service).
  * @param {string} [apiKey] - `YKWALLET_API_KEY`, if set.
  *
  * @returns {Promise<{ exitCode: number; stdout: string; stderr: string; urls: string[] }>} The exit code, the
@@ -51,7 +51,7 @@ async function runFetch(
   const stdout = new FakeOutput();
   const stderr = new FakeOutput();
   const environment = apiKey === undefined ? {} : { YKWALLET_API_KEY: apiKey };
-  const files = fakeConfig({ config: { mode: 'online', ...config }, environment });
+  const files = fakeConfig({ config: { ...config }, environment });
   const http = new FakeHttp(answers);
   const exitCode = await runFetchCommand(args, {
     terminal: new FakeTerminal(false),
@@ -155,15 +155,6 @@ describe('runFetchCommand refusals', () => {
     expect(stdout).toBe('');
     expect(stderr).toBe(errorLine(SAFE_API_MESSAGES.executed(hash)));
     expect(urls).toHaveLength(1);
-  });
-
-  it('refuses in offline mode, naming the command that goes online', async () => {
-    const chainId = fakeChainId();
-    const config = { mode: 'offline', txServices: { [chainId]: fakeServiceUrl() } };
-    const { exitCode, stderr, urls } = await runFetch([fakeHash(), '--chain-id', String(chainId)], [], config);
-    expect(exitCode).toBe(1);
-    expect(stderr).toBe(errorLine(SAFE_API_MESSAGES.offline));
-    expect(urls).toStrictEqual([]);
   });
 
   it('refuses a chain without a Transaction Service', async () => {

@@ -1,7 +1,6 @@
 import type { BtcModule } from '#src/modules/btc/btc.types.ts';
 import type { HttpFetch } from '#src/shared/http/http.types.ts';
 import type { HelpModule } from '#src/modules/help/help.types.ts';
-import type { ModeModule } from '#src/modules/mode/mode.types.ts';
 import type { SafeModule } from '#src/modules/safe/safe.types.ts';
 import type { SetupModule } from '#src/modules/setup/setup.types.ts';
 import type { CommandIo } from '#src/core/terminal/terminal.types.ts';
@@ -29,8 +28,7 @@ export interface AppRuntime extends CommandIo {
   readonly now: () => number;
   /** The environment, the home directory and the files the configuration is read from and written to. */
   readonly configSources: ConfigSources;
-  /** The network (`fetch` in production), for the Safe services, the Esplora server and the npm registry in online
-   * mode. */
+  /** The network (`fetch` in production), for the Safe services, the Esplora server and the npm registry. */
   readonly http: HttpFetch;
   /** The operating system, as `process.platform` names it. */
   readonly platform: string;
@@ -48,8 +46,6 @@ export interface AppRuntime extends CommandIo {
 export interface AppModules {
   /** `ykwallet setup`. */
   readonly setup: SetupModule;
-  /** `ykwallet mode`. */
-  readonly mode: ModeModule;
   /** `ykwallet config …`. */
   readonly config: ConfigCommandsModule;
   /** `ykwallet update`. */

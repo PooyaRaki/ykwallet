@@ -27,9 +27,6 @@ export const EN = {
   signatureFormat: 'must be 0x and 130 hex digits ending in 1b or 1c, as ykwallet safe sign prints it',
   /** No Queue Service is configured. */
   noQueueService: 'No Queue Service is set: run the command in a terminal to be asked for it',
-  /** A Safe service was needed in offline mode. */
-  offline:
-    'ykwallet is in offline mode and does not contact the Safe services. Switch to online mode with: ykwallet mode online',
   /** No Transaction Service is set for the chain yet, before asking for one; its id follows. */
   txServiceMissing: (chainId: number): string => `No Transaction Service is set for chain ${chainId} yet.`,
   /** Asks for the Transaction Service of a chain; its id follows. */

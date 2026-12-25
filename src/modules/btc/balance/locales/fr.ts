@@ -6,7 +6,7 @@ export const FR = {
     '\n' +
     'Affiche l’adresse Bitcoin de la YubiKey, son solde confirmé et non confirmé, et ses sorties non dépensées, de la\n' +
     'plus grande à la plus petite, telles que les indique le serveur Esplora de bitcoin.network. Aucun code PIN n’est\n' +
-    'demandé. Mode en ligne uniquement.\n' +
+    'demandé.\n' +
     '\n' +
     'Options :\n' +
     '  -h, --help   Afficher cette aide',
@@ -16,5 +16,5 @@ export const FR = {
   output: (amount: string, outpoint: string, isUnconfirmed: boolean): string =>
     `${amount}  ${outpoint}${isUnconfirmed ? '  [non confirmée]' : ''}`,
   noOutputs: 'Aucune sortie non dépensée',
-  summary: 'Afficher le solde Bitcoin et les sorties non dépensées d’une YubiKey (en ligne)',
+  summary: 'Afficher le solde Bitcoin et les sorties non dépensées d’une YubiKey',
 };

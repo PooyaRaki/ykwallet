@@ -2,7 +2,7 @@
 
 ```sh
 ykwallet safe sign '<safe-tx-json>' [options]                # the transaction JSON
-ykwallet safe sign <safeTxHash> --chain-id <id> [options]    # fetch it (online mode)
+ykwallet safe sign <safeTxHash> --chain-id <id> [options]    # fetch it
 ykwallet safe sign [options]                                 # choose, or build it here
 ```
 
@@ -11,18 +11,17 @@ Run it in an interactive terminal. There are three ways to give the transaction:
 - **The JSON.** Pass the [transaction JSON](transaction-json.md), in single quotes so the shell leaves it alone (it may
   span several lines), or from a file with `ykwallet safe sign "$(cat tx.json)"`. No network is used, so this works on an
   air-gapped machine.
-- **Its hash.** Pass the `safeTxHash` from Safe{Wallet} and the chain id. In [online mode](services.md) the pending
-  transaction is fetched from the Transaction Service, and refused unless its fields hash to that `safeTxHash`. In
-  offline mode this is refused with the command that goes online.
-- **Nothing.** It asks how to give the transaction: fetch it by its `safeTxHash` (online mode), enter its fields one by
-  one, or fill in a form, moving between the fields with ↑ and ↓ and pressing Enter to edit one. Each field is checked
+- **Its hash.** Pass the `safeTxHash` from Safe{Wallet} and the chain id. The pending transaction is fetched
+  from the [Transaction Service](services.md), and refused unless its fields hash to that `safeTxHash`.
+- **Nothing.** It asks how to give the transaction: fetch it by its `safeTxHash`, enter its fields one by one, or
+  fill in a form, moving between the fields with ↑ and ↓ and pressing Enter to edit one. Each field is checked
   as you enter it, and the ones most transactions leave alone (`value`, `data`, `operation` and the gas fields) start
-  at their usual defaults. Building works offline.
+  at their usual defaults. Building uses no network.
 
 | Option                    | Meaning                                                                                                                                           |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `'<safe-tx-json>'`        | The transaction as JSON text. At most one of it or a `safeTxHash`; without either, you are asked.                                                 |
-| `<safeTxHash>`            | The hash of a pending transaction to fetch (online mode). Needs `--chain-id`.                                                                     |
+| `<safeTxHash>`            | The hash of a pending transaction to fetch. Needs `--chain-id`.                                                                                   |
 | `--chain-id <id>`         | The chain of the Safe, with a `safeTxHash` only: the JSON carries its own.                                                                        |
 | `--signer 0x<address>`    | Use the YubiKey whose key has this address instead of asking. All lower case or a valid EIP-55 checksum.                                          |
 | `--i-accept-old-firmware` | Sign with firmware older than 5.7 (EUCLEAK). Every other part of the [card policy](../SECURITY.md#card-policy) still applies. ⚠️ Not recommended. |
@@ -46,9 +45,9 @@ Run it in an interactive terminal. There are three ways to give the transaction:
    YubiKey. 👆 A wrong PIN is asked again until the card has no tries left, which blocks the PIN. An entry of the wrong
    length is asked again too, without using up a try.
 6. **Push.** It closes the card session, prints the signature, then asks whether to push it to the Queue Service; no,
-   the default, ends there. In offline mode a yes is refused with the command that goes online; in online mode a Queue
-   Service not set yet is asked for first. A failed push, an answer other than yes or no, or Ctrl+C there, is a warning
-   with the `ykwallet safe push` command to retry with, and the exit code stays 0: the signature is already printed.
+   the default, ends there. After a yes, a Queue Service not set yet is asked for first. A failed push, an answer other
+   than yes or no, or Ctrl+C there, is a warning with the `ykwallet safe push` command to retry with, and the exit code
+   stays 0: the signature is already printed.
 
 Only the signature (`0x` and 130 hex digits) goes to stdout; prompts, the transaction details and errors go to stderr,
 so `ykwallet safe sign '<safe-tx-json>' > signature.txt` works.

@@ -1,9 +1,10 @@
-# Offline and online mode
+# Network services
 
-`ykwallet` starts in **offline mode**: it never contacts anything over the network. You give `ykwallet safe sign` the
-transaction yourself, as JSON or by building it in the terminal, and carry the signature to Safe{Wallet} yourself.
+`ykwallet` uses the network only for a command that needs it. `ykwallet setup`, `ykwallet address` and
+`ykwallet btc address` never do. `ykwallet safe sign` does not either when you give it the transaction as JSON or build
+it in the terminal, and answer no to pushing the signature: you carry it to Safe{Wallet} yourself.
 
-In **online mode** it can also talk to the Safe services, to an Esplora server for Bitcoin, and to npm for updates:
+These are the services it talks to, and the commands that do:
 
 - The **Transaction Service**: `ykwallet safe fetch`, and `ykwallet safe sign <safeTxHash>`, get a pending transaction from it, so you
   do not have to copy its fields by hand.
@@ -14,35 +15,15 @@ In **online mode** it can also talk to the Safe services, to an Esplora server f
   and broadcasts through it. See [Bitcoin](btc.md).
 - The **npm registry**: `ykwallet update` looks up the latest release there, and has npm install it.
 
-```sh
-ykwallet mode            # shows the mode
-ykwallet mode online     # allows the Safe services, Esplora and npm
-ykwallet mode offline    # back to no network at all
-```
-
-Some commands run only online, and are refused offline with an error that names the command that switches:
-
-| Command                | Runs in                                                                     |
-| ---------------------- | --------------------------------------------------------------------------- |
-| `ykwallet safe fetch`  | Online mode only                                                            |
-| `ykwallet safe push`   | Online mode only                                                            |
-| `ykwallet update`      | Online mode only                                                            |
-| `ykwallet btc balance` | Online mode only                                                            |
-| `ykwallet btc send`    | Online mode only                                                            |
-| everything else        | Both modes; `ykwallet safe sign` needs online mode only to use the services |
-
-The check is the mode in the configuration file, made once by the CLI before any of these commands runs; it does not
-probe the network. `--help` works in either mode.
-
 ## The configuration file
 
-The mode and the services live in `ykwallet/config.json` in `$XDG_CONFIG_HOME` (when it is an absolute path), or in
+The services live in `ykwallet/config.json` in `$XDG_CONFIG_HOME` (when it is an absolute path), or in
 `~/.config`. The file is always [encrypted with a key on your YubiKey](#the-encrypted-configuration): `ykwallet`
 refuses a plain one, and no command decrypts it to the disk. It is never written by hand:
 
-- `ykwallet mode` writes the mode. Without a file, `ykwallet` is offline.
-- In online mode, a service that is not set yet is asked for **the first time a command needs it**, and saved. For the
-  Transaction Service of a chain Safe hosts one for, and for the Queue Service, Enter takes Safe's hosted one.
+- A Safe service that is not set yet is asked for **the first time a command needs it**, and saved. For the Transaction
+  Service of a chain Safe hosts one for, and for the Queue Service, Enter takes Safe's hosted one.
+- `ykwallet config api-key` stores [the API key](#the-api-key).
 
 The first save asks which YubiKey keeps the key; every save, and the first read of a command, asks for its user PIN.
 
@@ -51,7 +32,6 @@ settings inside the encrypted file look like this:
 
 ```json
 {
-  "mode": "online",
   "txServices": {
     "1": "https://api.safe.global/tx-service/eth",
     "11155111": "https://api.safe.global/tx-service/sep"
@@ -66,7 +46,6 @@ settings inside the encrypted file look like this:
 
 | Key            | Meaning                                                                                                                                                                              |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `mode`         | `offline` (the default) or `online`.                                                                                                                                                 |
 | `txServices`   | The Transaction Service of each chain, keyed by chain id. Safe's hosted one is `https://api.safe.global/tx-service/<chain>`, with the chain's EIP-3770 short name (`eth`, `sep`, …). |
 | `queueService` | The Queue Service. Safe's hosted one serves every chain.                                                                                                                             |
 | `bitcoin`      | The Bitcoin network (`mainnet` or `signet`) and the Esplora server of each. Written with its defaults, which no command changes; see [Bitcoin](btc.md).                              |
@@ -133,7 +112,7 @@ How it works:
   you review and confirm the transaction, to sign. They sign only with the card that holds the configuration's key.
 - A save writes `config.json.tmp` first, then the card, then moves the file into place. If the move fails, the next run
   finishes it once the temporary file matches the card.
-- `ykwallet setup` never unlocks the configuration, so it runs in either mode (it never uses the network) and prints
+- `ykwallet setup` never unlocks the configuration or uses the network, and prints
   the mainnet Bitcoin address; `ykwallet btc address` prints the one of your network. It warns before it wipes the card that holds the configuration's key.
 
 Its limits:
@@ -144,7 +123,8 @@ Its limits:
   switch cards, delete `config.json` and set the services and the API key again: the first save asks which card to use.
 - **Not against code running as you.** Such code can read the PIN as you type it, read the settings from memory during
   a run, or replace `ykwallet` itself.
-- **Deleting it goes unnoticed.** Without the file, `ykwallet` is offline with no services, as on a new machine.
+- **Deleting it goes unnoticed.** Without the file, `ykwallet` has its defaults and no Safe service, as on a new
+  machine.
 
 `--help`, `--version` and commands that do not read the configuration never ask for the card.
 
@@ -160,8 +140,8 @@ ykwallet safe sign 0x<safeTxHash> --chain-id 1
 signature, it asks whether to push it to the Queue Service; no ends there. `ykwallet safe sign` without an argument offers the
 same fetch among its choices.
 
-`ykwallet safe fetch` and `ykwallet safe push` do the two halves on their own, for an offline signing machine: run
-`ykwallet safe fetch 0x<safeTxHash> --chain-id 1 > tx.json` on a connected one, carry `tx.json` over, run
+`ykwallet safe fetch` and `ykwallet safe push` do the two halves on their own, for a signing machine without a network: run
+`ykwallet safe fetch 0x<safeTxHash> --chain-id 1 > tx.json` on a connected machine, carry `tx.json` over, run
 `ykwallet safe sign "$(cat tx.json)"` there, and carry the signature back for `ykwallet safe push 0x<safeTxHash> <signature>`.
 
 ## What the commands trust
@@ -180,5 +160,5 @@ same fetch among its choices.
 - **No redirects.** A redirect is refused rather than followed, so the API key never goes to another host. Each request
   times out after 30 seconds, and an answer over 2 MiB is refused.
 
-`ykwallet safe fetch`, `ykwallet safe push` and `ykwallet mode` need the YubiKey only to unlock the configuration, and exit with `0` on success, `1` with one `Error: …`
+`ykwallet safe fetch` and `ykwallet safe push` need the YubiKey only to unlock the configuration, and exit with `0` on success, `1` with one `Error: …`
 line on stderr otherwise, and `130` when a question is cancelled with Ctrl+C or Ctrl+D.

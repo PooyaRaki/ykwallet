@@ -2,7 +2,6 @@ import type { AppRuntime } from '#src/app.types.ts';
 import { FakeHttp } from '#src/testing/fake-http.ts';
 import { createAppModule } from '#src/app.module.ts';
 import { expect, describe, test as it } from 'vitest';
-import { CLI_MESSAGES } from '#src/cli/cli.messages.ts';
 import { errorLine } from '#src/testing/screen-text.ts';
 import { FakeOutput } from '#src/testing/fake-output.ts';
 import { fakeConfig } from '#src/testing/fake-config.ts';
@@ -11,9 +10,7 @@ import { FakePrograms } from '#src/testing/fake-programs.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import { formatVersion } from '#src/shared/version/version.ts';
 import { BTC_MESSAGES } from '#src/modules/btc/btc.messages.ts';
-import { fakeP2wpkhAddress } from '#src/testing/faker-bitcoin.ts';
 import { HELP_MESSAGES } from '#src/modules/help/help.messages.ts';
-import { MODE_MESSAGES } from '#src/modules/mode/mode.messages.ts';
 import { SAFE_MESSAGES } from '#src/modules/safe/safe.messages.ts';
 import type { FakePackageJson } from '#src/testing/testing.types.ts';
 import { CONFIG_MESSAGES } from '#src/core/config/config.messages.ts';
@@ -84,7 +81,6 @@ describe('createAppModule', () => {
     expect(await createAppModule(runtime).run(['--help'])).toBe(0);
     const commands = [
       { name: 'setup', summary: SETUP_MESSAGES.summary },
-      { name: 'mode', summary: MODE_MESSAGES.summary },
       { name: 'config', summary: CONFIG_COMMAND_MESSAGES.summary },
       { name: 'update', summary: UPDATE_MESSAGES.summary },
       { name: 'completion', summary: COMPLETION_MESSAGES.summary },
@@ -166,6 +162,7 @@ describe('createAppModule routing', () => {
     [['sign'], ROUTER_MESSAGES.unknownCommand('sign', [])],
     [['fetch'], ROUTER_MESSAGES.unknownCommand('fetch', [])],
     [['push'], ROUTER_MESSAGES.unknownCommand('push', [])],
+    [['mode'], ROUTER_MESSAGES.unknownCommand('mode', [])],
     [['help'], ROUTER_MESSAGES.unknownCommand('help', [])],
     [['version'], ROUTER_MESSAGES.unknownCommand('version', [])],
     [['safe', 'help'], ROUTER_MESSAGES.unknownCommand('help', ['safe'])],
@@ -179,47 +176,33 @@ describe('createAppModule routing', () => {
   });
 });
 
-describe('createAppModule mode', () => {
-  it.each([
-    [['safe', 'fetch', fakeHash(), '--chain-id', String(fakeChainId())], CLI_MESSAGES.onlineOnly(['safe', 'fetch'])],
-    [['safe', 'push', fakeHash(), fakeOwnerSignature()], CLI_MESSAGES.onlineOnly(['safe', 'push'])],
-    [['btc', 'balance'], CLI_MESSAGES.onlineOnly(['btc', 'balance'])],
-    [['btc', 'send', fakeP2wpkhAddress('mainnet'), 'max'], CLI_MESSAGES.onlineOnly(['btc', 'send'])],
-  ])('refuses %j offline before anything is sent', async (args, message) => {
-    const runtime = fakeRuntime();
-    expect(await createAppModule(runtime).run(args)).toBe(1);
-    expect(runtime.stderr.text).toBe(errorLine(message));
-  });
-
+describe('createAppModule configuration', () => {
   it.each([
     [['safe', 'fetch', fakeHash(), '--chain-id', String(fakeChainId())]],
     [['safe', 'push', fakeHash(), fakeOwnerSignature()]],
-    [['btc', 'balance']],
-    [['update']],
-    [['mode']],
   ])('needs a terminal for the PIN of an encrypted configuration before %j', async (args) => {
-    const configSources = fakeConfig({ config: { mode: 'online' } }).sources;
+    const configSources = fakeConfig({ config: {} }).sources;
     const runtime = { ...fakeRuntime(), terminal: new FakeTerminal(false), configSources };
     expect(await createAppModule(runtime).run(args)).toBe(1);
     expect(runtime.stderr.text).toBe(errorLine(YUBIKEY_MESSAGES.configNeedsTerminal));
   });
 
   it('refuses a plain configuration', async () => {
-    const config = fakeConfig({ text: JSON.stringify({ mode: 'online' }) });
+    const config = fakeConfig({ text: JSON.stringify({}) });
     const runtime = { ...fakeRuntime(), configSources: config.sources };
-    expect(await createAppModule(runtime).run(['update'])).toBe(1);
+    expect(await createAppModule(runtime).run(['btc', 'balance'])).toBe(1);
     expect(runtime.stderr.text).toBe(errorLine(CONFIG_MESSAGES.configPlain(config.configPath)));
   });
 });
 
 describe('createAppModule update', () => {
-  it('refuses update offline without a request or a program', async () => {
-    const http = new FakeHttp([]);
-    const programs = new FakePrograms();
-    const runtime = { ...fakeRuntime(), http: http.fetch, runProgram: programs.run };
+  it('asks npm for the latest release without unlocking the encrypted configuration', async () => {
+    const http = new FakeHttp([{ status: 404, body: '' }]);
+    const configSources = fakeConfig({ config: {} }).sources;
+    const runtime = { ...fakeRuntime(), configSources, http: http.fetch };
     expect(await createAppModule(runtime).run(['update'])).toBe(1);
-    expect(runtime.stderr.text).toBe(errorLine(CLI_MESSAGES.onlineOnly(['update'])));
-    expect([...http.requests, ...programs.requests]).toStrictEqual([]);
+    expect(runtime.stderr.text).toBe(errorLine(UPDATE_MESSAGES.notPublished));
+    expect(http.requests).toHaveLength(1);
   });
 });
 
@@ -249,7 +232,6 @@ describe('createAppModule help text', () => {
   it.each([
     [[]],
     [['setup']],
-    [['mode']],
     [['config']],
     [['config', 'api-key']],
     [['address']],

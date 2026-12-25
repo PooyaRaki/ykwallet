@@ -19,8 +19,6 @@ export const DE = {
     'muss aus 0x und 130 Hex-Ziffern bestehen, die auf 1b oder 1c enden, wie ykwallet safe sign sie ausgibt',
   noQueueService:
     'Es ist kein Queue Service eingestellt: Führen Sie den Befehl in einem Terminal aus, um danach gefragt zu werden',
-  offline:
-    'ykwallet ist im Offline-Modus und kontaktiert die Safe-Dienste nicht. In den Online-Modus wechseln Sie mit: ykwallet mode online',
   txServiceMissing: (chainId: number): string => `Für Chain ${chainId} ist noch kein Transaction Service eingestellt.`,
   txServicePrompt: (chainId: number): string => `URL des Transaction Service für Chain ${chainId}`,
   queueServiceMissing: 'Es ist noch kein Queue Service eingestellt.',

@@ -1,7 +1,6 @@
 import { z } from 'zod';
 import { CONFIG_MESSAGES } from '#src/core/config/config.messages.ts';
 import { BITCOIN_NETWORK } from '#src/shared/bitcoin/bitcoin.constants.ts';
-import type { ConnectivityMode } from '#src/shared/connectivity/connectivity.types.ts';
 import type {
   BitcoinConfig,
   ConfigSettings,
@@ -10,7 +9,6 @@ import type {
   EncryptedConfigFile,
 } from '#src/core/config/config.types.ts';
 import {
-  MODE,
   URL_SCHEME,
   LOOPBACK_HOSTS,
   API_KEY_PATTERN,
@@ -45,11 +43,6 @@ const serviceUrl: z.ZodType<string, string> = z
   )
   .transform((value) => value.replace(TRAILING_SLASHES, ''));
 
-/** The connectivity mode, in the file and on the command line. */
-const mode: z.ZodType<ConnectivityMode, unknown> = z.enum([MODE.OFFLINE, MODE.ONLINE], {
-  message: CONFIG_MESSAGES.modeFormat,
-});
-
 /** An API key, from the environment or typed: it goes into an HTTP header as it is. */
 const apiKey: z.ZodType<string, string> = z.string().regex(API_KEY_PATTERN, { message: CONFIG_MESSAGES.apiKeyFormat });
 
@@ -71,7 +64,6 @@ const bitcoin: z.ZodType<BitcoinConfig, unknown> = z.strictObject({
 
 /** The settings every configuration holds, with their defaults. */
 const settingsShape = {
-  mode: mode.default(MODE.OFFLINE),
   txServices: z.record(z.string().regex(CHAIN_ID_PATTERN), serviceUrl).default({}),
   queueService: serviceUrl.optional(),
   bitcoin: bitcoin.prefault({}),
@@ -95,9 +87,6 @@ function base64Field(field: string, bytes?: number): z.ZodType<string, unknown> 
 /** A service base URL: https, or plain http to this machine only; transformed to have no final `/`. */
 export const serviceUrlSchema: z.ZodType<string, string> = serviceUrl;
 
-/** The connectivity mode, in the file and on the command line. */
-export const modeSchema: z.ZodType<ConnectivityMode, unknown> = mode;
-
 /** An API key, from the environment or typed: it goes into an HTTP header as it is. */
 export const apiKeySchema: z.ZodType<string, string> = apiKey;
 
@@ -112,7 +101,6 @@ export const chainIdSchema: z.ZodType<number, unknown> = z
 export const configSettingsSchema: z.ZodType<ConfigSettings, unknown> = z
   .strictObject(settingsShape)
   .transform((config) => ({
-    mode: config.mode,
     txServices: config.txServices,
     queueService: config.queueService,
     bitcoin: config.bitcoin,
@@ -122,7 +110,6 @@ export const configSettingsSchema: z.ZodType<ConfigSettings, unknown> = z
 export const protectedSettingsSchema: z.ZodType<ProtectedSettings, unknown> = z
   .strictObject({ ...settingsShape, apiKey: apiKey.optional() })
   .transform((settings) => ({
-    mode: settings.mode,
     txServices: settings.txServices,
     queueService: settings.queueService,
     bitcoin: settings.bitcoin,

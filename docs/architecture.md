@@ -11,12 +11,11 @@ src/
   main.ts            reads the process and runs the app (Nest's main.ts)
   app.module.ts      builds every module and wires them; no logic of its own (Nest's AppModule)
   app.route.ts       registers each feature module's route at the top level (Nest's RouterModule)
-  cli/               the router: an old Node.js refused, the words walked down the route tree, the mode guard
+  cli/               the router: an old Node.js refused, the words walked down the route tree
   completion/        generates the zsh and bash completion scripts from the route tree; only the build uses it, and it
                      writes them into dist/share/
   modules/           the commands; they never import each other
     setup/           ykwallet setup: prompts, seed phrase entry and display, card writer, card reset, the check after
-    mode/            ykwallet mode: shows or switches between offline and online mode
     config/          ykwallet config: api-key, which stores the Safe API key in the encrypted configuration
     update/          ykwallet update: looks up the latest release on npm, asks, and has npm install it
     completion/      ykwallet completion install: adds the line that loads Tab completion to the shell's startup file
@@ -29,7 +28,7 @@ src/
                      policy); builder/: the transaction asked for in the terminal, field by field or in a form
       push/          ykwallet safe push: a signature added to a pending transaction on the Queue Service
       tx/            library: the Safe transaction (schema, types, EIP-712 hash), shared by fetch and sign
-      api/           library: the Safe services, refused offline, asking for a service the first time it is needed
+      api/           library: the Safe services, asking for a service the first time it is needed
     btc/             ykwallet btc: a module grouping the Bitcoin commands; nothing outside it imports its folders
       address/       ykwallet btc address: proves the Bitcoin key with a signed random challenge, prints its address
       balance/       ykwallet btc balance: the address's balance and unspent outputs, from the Esplora server
@@ -47,10 +46,10 @@ src/
     pcsc/            module: the system PC/SC library through node:ffi, run by a worker thread behind an adapter
     npm/             module: this package's global npm install
     terminal/        library: raw mode, prompts and forms, styling, signals, failure reporting, the command runner
-    config/          module: the configuration file (~/.config/ykwallet/config.json): the mode, the services and
-                     the Bitcoin network, encrypted with a key held by the card through the ConfigKeyStore port, and
+    config/          module: the configuration file (~/.config/ykwallet/config.json): the services and the
+                     Bitcoin network, encrypted with a key held by the card through the ConfigKeyStore port, and
                      the language, in a plain file of its own (language.json)
-  shared/            plain helpers: async, Bitcoin network names, connectivity mode, encoding, files, HTTP (one bounded
+  shared/            plain helpers: async, Bitcoin network names, encoding, files, HTTP (one bounded
                      request, shared by the Safe services and Esplora), i18n, printable and shell-quoted text, running a
                      program, validation, sealed secrets, versions
   testing/           fakes and fixtures for the tests; production code never imports it
@@ -122,14 +121,8 @@ command was given. An unknown word names itself and the `--help` of the level it
 arguments with `readArguments`, which refuses repeated flags, `--`, grouped short flags and a flag missing its value,
 and validates them with one zod schema in its `<name>.schemas.ts`: without a help flag, nothing typed is ignored.
 
-A route also names its command's `options` and the fixed `words` of its positionals (`offline` and `online` for `mode`).
-Only [`src/completion/`](../src/completion/) reads them, to generate the scripts Tab completion runs.
-
-A command that runs only online says so on its route (`mode: MODE.ONLINE` on
-`safe fetch`, `safe push`, `btc balance`, `btc send` and `update`). Before running it, the CLI checks its arguments, reads the mode from the configuration
-and refuses it offline, naming `ykwallet mode online`
-([`cli/mode-guard.ts`](../src/cli/mode-guard.ts), a Nest guard reading route metadata). No command checks the mode
-itself; `safe sign` runs in both, and the Safe services library still refuses itself offline.
+A route also names its command's `options` and the fixed `words` of its positionals (`zsh` and `bash` for
+`completion install`). Only [`src/completion/`](../src/completion/) reads them, to generate the scripts Tab completion runs.
 
 ## Layers
 
@@ -145,7 +138,7 @@ import each other, so the feature modules cannot see one another.
   │
  modules/safe  modules/btc
   │
- modules/setup  modules/mode  modules/config  modules/update  modules/completion  modules/address  modules/help
+ modules/setup  modules/config  modules/update  modules/completion  modules/address  modules/help
  modules/version
  modules/safe/fetch  modules/safe/sign  modules/safe/push
  modules/btc/address  modules/btc/balance  modules/btc/send

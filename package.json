@@ -55,7 +55,6 @@
     "address": "node src/main.ts address",
     "fetch": "node src/main.ts safe fetch",
     "push": "node src/main.ts safe push",
-    "mode": "node src/main.ts mode",
     "build": "YKWALLET_LANGUAGE= LC_ALL=C vite build --config vite.build.config.ts",
     "prepack": "yarn build",
     "typecheck": "tsc --noEmit",

@@ -4,7 +4,7 @@ export const EN = {
   methodTitle: 'How do you want to give the transaction?',
   /** The choices, in the order of `BUILD_METHOD`. */
   methods: [
-    'Fetch it from the Transaction Service by its safeTxHash (online mode)',
+    'Fetch it from the Transaction Service by its safeTxHash',
     'Enter its fields one by one',
     'Fill in a form, moving between the fields with the arrow keys',
   ],

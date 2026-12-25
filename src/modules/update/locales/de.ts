@@ -5,12 +5,11 @@ export const DE = {
     'Aufruf: ykwallet update\n' +
     '\n' +
     'Zeigt das neueste Release von ykwallet auf npm und installiert es mit npm install --global, nachdem Sie mit y\n' +
-    'geantwortet haben. Eine anders installierte Kopie bleibt unverändert. Der YubiKey wird nicht verwendet. Nur im\n' +
-    'Online-Modus.\n' +
+    'geantwortet haben. Eine anders installierte Kopie bleibt unverändert. Der YubiKey wird nicht verwendet.\n' +
     '\n' +
     'Optionen:\n' +
     '  -h, --help   Diese Hilfe anzeigen',
-  summary: 'ykwallet auf das neueste Release aktualisieren (online)',
+  summary: 'ykwallet auf das neueste Release aktualisieren',
   noArguments: (usage: string): string => `ykwallet update nimmt keine Argumente an. ${usage}`,
   notPublished: 'ykwallet hat noch kein Release auf npm',
   refused: (status: number): string =>

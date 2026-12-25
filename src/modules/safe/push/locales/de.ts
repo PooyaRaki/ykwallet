@@ -8,7 +8,7 @@ export const DE = {
     'sie in Safe{Wallet} als Bestätigung erscheint. Der Dienst prüft, dass die Signatur von einem Eigentümer des Safe\n' +
     'stammt; dessen Adresse wird auf stdout ausgegeben.\n' +
     '\n' +
-    'Nur im Online-Modus (siehe ykwallet mode). Beim ersten Mal werden Sie nach dem Queue Service gefragt; er wird\n' +
+    'Beim ersten Mal werden Sie nach dem Queue Service gefragt; er wird\n' +
     'in ~/.config/ykwallet/config.json gespeichert (siehe docs/services.md).\n' +
     '\n' +
     'Optionen:\n' +

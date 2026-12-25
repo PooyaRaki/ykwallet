@@ -60,8 +60,8 @@ export function parseConfigJson(text: string, path: string): unknown {
  *
  * @param {ConfigSources} sources - The environment, the home directory and the file system.
  *
- * @returns {Promise<ConfigDisk>} The environment, the path of the file, and what it holds (the defaults, offline, when
- * there is none).
+ * @returns {Promise<ConfigDisk>} The environment, the path of the file, and what it holds (the defaults when there is
+ * none).
  * @throws {Error} If an environment variable is invalid, or the file is not JSON or invalid.
  */
 export async function readConfigDisk(sources: ConfigSources): Promise<ConfigDisk> {

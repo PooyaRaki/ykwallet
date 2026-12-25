@@ -25,7 +25,6 @@ export function configRun(files: FakeConfig, store: FakeConfigKeyStore): ConfigM
  */
 export function fakeConfigSettings(): FakeConfigSettings {
   return {
-    mode: 'online',
     txServices: { [String(fakeChainId())]: fakeServiceUrl() },
     queueService: fakeServiceUrl(),
     bitcoin: { network: 'signet', esplora: { mainnet: fakeServiceUrl(), signet: fakeServiceUrl() } },

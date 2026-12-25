@@ -5,6 +5,7 @@ import { fakeConfig } from '#src/testing/fake-config.ts';
 import { configRun, encryptedRun } from '#src/testing/config-run.ts';
 import type { FakeConfig } from '#src/testing/fake-services.types.ts';
 import { CONFIG_MESSAGES } from '#src/core/config/config.messages.ts';
+import { DEFAULT_SETTINGS } from '#src/core/config/config.constants.ts';
 import { createConfigModule } from '#src/core/config/config.module.ts';
 import { FakeConfigKeyStore } from '#src/testing/fake-config-key-store.ts';
 import type { ConfigKeySlot, ConfigKeyStore } from '#src/core/config/config.types.ts';
@@ -52,14 +53,13 @@ describe('config.load', () => {
     const text = files.text() ?? '';
     expect(Object.keys(JSON.parse(text))).toStrictEqual(['encrypted']);
     expect(text).not.toContain(settings.queueService);
-    expect(text).not.toContain(settings.mode);
     expect(text).not.toContain(settings.bitcoin.esplora.signet);
   });
 
   it('tells which card the first save picked', async () => {
     const files = fakeConfig();
     const { store } = files;
-    await configRun(files, store).update((settings) => ({ ...settings, mode: 'online' }));
+    await configRun(files, store).update((settings) => settings);
     expect(await configRun(files, store).state()).toStrictEqual({ kind: 'encrypted', card: store.serial });
   });
 
@@ -138,11 +138,12 @@ describe('config.load refusals', () => {
 describe('config.update on an encrypted file', () => {
   it('writes a new key to the card on every save', async () => {
     const { files, store } = encryptedRun();
-    await configRun(files, store).update((settings) => ({ ...settings, mode: 'offline' }));
-    await configRun(files, store).update((settings) => ({ ...settings, mode: 'online' }));
+    const queueService = fakeServiceUrl();
+    await configRun(files, store).update((settings) => ({ ...settings, queueService: fakeServiceUrl() }));
+    await configRun(files, store).update((settings) => ({ ...settings, queueService }));
     const keys = store.writes.map((record) => record.subarray(0, 32).toString('hex'));
     expect(new Set(keys).size).toBe(keys.length);
-    expect((await configRun(files, store).load()).mode).toBe('online');
+    expect((await configRun(files, store).load()).queueService).toBe(queueService);
   });
 
   it('keeps a change another run saved in between', async () => {
@@ -151,8 +152,9 @@ describe('config.update on an encrypted file', () => {
     await first.load();
     const queueService = fakeServiceUrl();
     await configRun(files, store).update((saved) => ({ ...saved, queueService }));
-    const config = await first.update((saved) => ({ ...saved, mode: 'offline' }));
+    const config = await first.update((saved) => ({ ...saved, bitcoin: DEFAULT_SETTINGS.bitcoin }));
     expect(config.queueService).toBe(queueService);
+    expect(config.bitcoin).toStrictEqual(DEFAULT_SETTINGS.bitcoin);
     expect(config.txServices).toStrictEqual(settings.txServices);
   });
 
@@ -167,8 +169,11 @@ describe('config.update on an encrypted file', () => {
     const { files, store } = encryptedRun();
     const queueService = fakeServiceUrl();
     const config = createConfigModule(files.sources, racedBy(files, store, queueService), randomBytes);
-    await config.update((settings) => ({ ...settings, mode: 'offline' }));
-    expect(await configRun(files, store).load()).toMatchObject({ queueService, mode: 'offline' });
+    await config.update((settings) => ({ ...settings, bitcoin: DEFAULT_SETTINGS.bitcoin }));
+    expect(await configRun(files, store).load()).toMatchObject({
+      queueService,
+      bitcoin: DEFAULT_SETTINGS.bitcoin,
+    });
   });
 
   it('finishes a save whose last step failed, on the next load', async () => {
