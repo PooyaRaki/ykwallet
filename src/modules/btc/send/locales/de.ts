@@ -24,6 +24,19 @@ export const DE = {
   inputsLine: (count: number): string => `Inputs       ${count} (je eine Berührung)`,
   confirmQuestion: 'Diese Zahlung signieren und senden?',
   aborted: 'Es wurde nichts signiert oder gesendet',
+  estimateTooHigh: (estimate: string, maximum: string): string =>
+    `Der Server schätzt eine Gebührenrate von ${estimate} sat/vB, mehr als die ${maximum} sat/vB, die ykwallet von sich ` +
+    'aus akzeptiert. Prüfen Sie die aktuelle Rate bei einer vertrauenswürdigen Quelle und geben Sie sie mit --fee-rate an',
+  signetWarning:
+    'Dieser Schlüssel verwahrt auch Ihre Mainnet-Bitcoin, und ein unehrlicher Signet-Server könnte eine Signatur ' +
+    'erhalten, die sie ausgibt. Verwenden Sie für Signet eine Karte ohne Mainnet-Guthaben',
+  checkingOutputs: (count: number): string => `Zu verwendende Outputs werden geprüft (${count})…`,
+  sending: (txid: string): string =>
+    `Die Zahlung wird gesendet. Wird dies unterbrochen, suchen Sie ${txid} in einem Block-Explorer, bevor Sie sie erneut senden`,
+  maybeSent: (txid: string): string =>
+    'Die Zahlung ist signiert und hat den Server möglicherweise erreicht; sie kann also noch ausgeführt werden. Suchen Sie ' +
+    `${txid} in einem Block-Explorer, bevor Sie sie erneut senden. Ist sie nach einer Stunde noch nicht zu finden, ` +
+    'wurde sie höchstwahrscheinlich nicht gesendet',
   options: {
     'fee-rate': 'Gebührenrate in sat/vB, mindestens 1 (Standard: die 3-Block-Schätzung des Servers)',
   },

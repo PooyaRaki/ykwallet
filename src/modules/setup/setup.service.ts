@@ -293,6 +293,7 @@ async function createAndWriteKey(
     const plan = {
       pins,
       kdf: slot.info.kdf,
+      hasResettingCode: slot.info.resettingCodeTriesLeft > 0,
       keySource,
       createdAt: Math.floor(context.now() / MILLISECONDS_PER_SECOND),
       random: context.random,
@@ -354,15 +355,15 @@ async function setUpInSession(transmit: Transmit, context: SetupSessionContext):
  *    the authentication slot) and require the user to type `overwrite`.
  * 4. Ask where the key comes from: on this computer from a new seed (`1`, it can be backed up), on the YubiKey (`2`,
  *    it cannot), or restored from an existing seed phrase (`3`). There is no default.
- * 5. List the security settings the card will have (KDF, new PINs, touch `fixed`, PIN valid for one signature). None can
- *    be declined; nothing is written yet.
+ * 5. List the security settings the card will have (KDF, new PINs, a replaced Resetting Code if the card has one, touch
+ *    `fixed`, PIN valid for one signature). None can be declined; nothing is written yet.
  * 6. Read the admin PIN, then a new admin PIN and a new user PIN (both always required).
  * 7. For a new seed: read the required passphrase, make the 24-word mnemonic, derive the Ethereum and Bitcoin keys
  *    (sealed in memory), and show the words until the user types `done`, then clear the screen and the scrollback.
  *    For a restore: read the 24 words (masked, checksum checked) and then the passphrase, and derive both keys. For the
  *    YubiKey: confirm once more that the keys have no backup.
- * 8. Write the card: KDF, PINs and PIN policy, both keys with their touch policy as one step (imported, or generated on
- *    the card; signals held back, up to 3 tries), their fingerprints and times.
+ * 8. Write the card: KDF, PINs, a new random Resetting Code in place of one the card came with, PIN policy, then both
+ *    keys with their touch policy as one step (imported, or generated on the card; signals held back, up to 3 tries), their fingerprints and times.
  * 9. Check both keys and every security setting read back from the card (another key or a setting that is off is fatal:
  *    no address), and close the session with a card reset.
  * 10. Zero every PIN and passphrase buffer and destroy the sealed keys, on every path that returns or throws (a signal

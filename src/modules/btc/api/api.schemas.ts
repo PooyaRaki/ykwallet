@@ -21,22 +21,35 @@ function feeRateSchema(message?: string): z.ZodNumber {
     .finite();
 }
 
-/** The unspent outputs of an address, as Esplora lists them; the other fields are ignored. */
-export const unspentOutputsSchema: z.ZodType<UnspentOutput[], unknown> = z.array(
-  z
-    .object({
-      txid: txidSchema,
-      vout: z.int().nonnegative(),
-      value: z.int().nonnegative(),
-      status: z.object({ confirmed: z.boolean() }),
-    })
-    .transform((output) => ({
-      txid: output.txid,
-      vout: output.vout,
-      value: BigInt(output.value),
-      confirmed: output.status.confirmed,
-    })),
-);
+/**
+ * Tells whether every output is listed once, so none is counted twice.
+ *
+ * @param {readonly UnspentOutput[]} outputs - The outputs the server listed.
+ *
+ * @returns {boolean} `false` when two have the same transaction id and index.
+ */
+function areDistinct(outputs: readonly UnspentOutput[]): boolean {
+  return new Set(outputs.map(({ txid, vout }) => `${txid}:${vout}`)).size === outputs.length;
+}
+
+/** The unspent outputs of an address, as Esplora lists them, each once; the other fields are ignored. */
+export const unspentOutputsSchema: z.ZodType<UnspentOutput[], unknown> = z
+  .array(
+    z
+      .object({
+        txid: txidSchema,
+        vout: z.int().nonnegative(),
+        value: z.int().nonnegative(),
+        status: z.object({ confirmed: z.boolean() }),
+      })
+      .transform((output) => ({
+        txid: output.txid,
+        vout: output.vout,
+        value: BigInt(output.value),
+        confirmed: output.status.confirmed,
+      })),
+  )
+  .refine(areDistinct, { error: BTC_API_MESSAGES.duplicateOutput });
 
 /** Fee rate estimates by confirmation target; the 3-block target must be there. */
 export const feeEstimatesSchema: z.ZodType<TargetedFeeEstimates, unknown> = z

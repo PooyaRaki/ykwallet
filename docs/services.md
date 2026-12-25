@@ -101,6 +101,7 @@ export YKWALLET_API_KEY=…
 It is sent to both Safe services (never to Esplora) as `Authorization: Bearer <key>`, and must be visible ASCII without spaces. Safe's hosted
 services need one from Safe's developer portal; a self-hosted service may need none. The key only grants access to the
 services' API: it cannot sign or move funds. `YKWALLET_API_KEY`, when set, wins over a stored key.
+`ykwallet` does not pass it on to npm.
 
 ## The encrypted configuration
 
@@ -120,12 +121,13 @@ How it works:
   OpenPGP application, readable and writable only after the user PIN. The file holds only the encrypted settings
   (AES-256-GCM), the version and the card's serial, so `ykwallet` knows which card to ask for. Changing any of them is
   refused too.
-- The card needs PIN hashing (KDF), which `ykwallet setup` always turns on. With it off, `ykwallet` refuses to ask for
-  the PIN, so the configuration cannot be encrypted or opened with that card. The error says how to turn it on with
-  `gpg`. `ykwallet setup` does it too, but it also replaces the Ethereum and Bitcoin keys on the card.
+- A new configuration file and its folder are readable by your user only.
 - A plain file is refused everywhere but in `ykwallet config encrypt`, which shows every setting in it and encrypts
   them only once you say yes. If `ykwallet` refuses a plain file you did not write, someone replaced yours: check the
   settings before you say yes.
+- The card needs PIN hashing (KDF), which `ykwallet setup` always turns on. With it off, `ykwallet` refuses to ask for
+  the PIN, so the configuration cannot be encrypted or opened with that card. The error says how to turn it on with
+  `gpg`. `ykwallet setup` does it too, but it also replaces the Ethereum and Bitcoin keys on the card.
 - Every read checks the file against the hash on the card before decrypting it, so a changed file, or an older copy
   put back, is refused. Every save writes a new key and hash to the card.
 - The configuration is unlocked once per run, when a command first needs it. A wrong PIN is asked again, as for

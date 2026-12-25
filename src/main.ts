@@ -6,27 +6,21 @@
 import { homedir } from 'node:os';
 import process from 'node:process';
 import { dirname } from 'node:path';
+import fileSystem from 'node:fs/promises';
 import { randomBytes } from 'node:crypto';
 import type { Locale } from '#src/shared/i18n/i18n.types.ts';
 import packageJson from '../package.json' with { type: 'json' };
 import type { ConfigSources } from '#src/core/config/config.types.ts';
 import { LANGUAGE_VARIABLE } from '#src/shared/i18n/i18n.constants.ts';
+import { createConfigSources } from '#src/core/config/sources.module.ts';
 import { createLanguageModule } from '#src/core/config/language.module.ts';
 import { createProcessSignals } from '#src/core/terminal/process-signals.ts';
-import { mkdir, rename, readFile, realpath, writeFile, appendFile } from 'node:fs/promises';
 
-const configSources: ConfigSources = {
+const configSources: ConfigSources = createConfigSources({
   environment: process.env,
   homeDirectory: homedir(),
-  files: {
-    readText: (path: string): Promise<string> => readFile(path, 'utf8'),
-    writeText: (path: string, text: string): Promise<void> => writeFile(path, text, 'utf8'),
-    rename: (from: string, to: string): Promise<void> => rename(from, to),
-    makeDirectory: async (path: string): Promise<void> => {
-      await mkdir(path, { recursive: true });
-    },
-  },
-};
+  fileSystem,
+});
 
 const language: Locale | undefined = await createLanguageModule(configSources).load();
 if (language !== undefined) {
@@ -54,8 +48,8 @@ const app = createAppModule({
   // This file runs from src/ in a clone and from dist/ in an install: either way package.json is one folder up.
   packageFolder: dirname(import.meta.dirname),
   runProgram: spawnProgram,
-  appendText: (path: string, text: string): Promise<void> => appendFile(path, text, 'utf8'),
-  realPath: (path: string): Promise<string> => realpath(path),
+  appendText: (path: string, text: string): Promise<void> => fileSystem.appendFile(path, text, 'utf8'),
+  realPath: (path: string): Promise<string> => fileSystem.realpath(path),
 });
 
 process.exitCode = await app.run(process.argv.slice(2));

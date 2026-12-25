@@ -18,7 +18,9 @@ function flagIssue(
   types: OptionTypes,
   path: readonly string[],
 ): string | undefined {
-  const type = flag.startsWith('--') ? types[flag.slice(2)] : undefined;
+  const name = flag.slice(2);
+  // Only the table's own names: `types.constructor` is inherited, not declared.
+  const type = flag.startsWith('--') && Object.hasOwn(types, name) ? types[name] : undefined;
   if (type === undefined) {
     return ROUTER_MESSAGES.unknownOption(flag, path);
   }

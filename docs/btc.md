@@ -56,22 +56,33 @@ ykwallet btc send bc1q… max --fee-rate 4      # everything confirmed, minus th
 1. The recipient is checked against the configured network before anything is sent: an address of another network
    is refused. Any standard address type of the network can receive.
 2. The unspent outputs and fee estimates come from the Esplora server. Only **confirmed** outputs are spent.
+   Each output the payment spends is checked against the transaction that made it, also fetched from the server: its id,
+   amount and address must match, or nothing is signed. A list that names an output twice is refused.
 3. The fee rate is `--fee-rate` (a number of sat/vB, at least 1) or the server's estimate for the 3-block target
-   (about 30 minutes). The amount is in BTC with at most 8 decimals; `max` sends everything confirmed minus the fee,
-   with no change. An amount below the dust limit of the recipient's address type is refused, and change too small to spend goes
+   (about 30 minutes). An estimate above 1000 sat/vB is refused: give the rate with `--fee-rate`.
+   The amount is in BTC with at most 8 decimals; `max` sends everything confirmed minus the fee, with no change. An amount below the dust limit of the recipient's address type is refused, and change too small to spend goes
    to the fee.
 4. The payment is shown on stderr: the recipient in full, the amount, the fee in sat and sat/vB, the change, and the
    number of inputs. A fee that is a large share of the amount, or a rate far above the server's fastest estimate,
-   adds a warning line. A warning never refuses: a high fee can be what you want.
+   adds a warning line. On signet, a line warns that the key also holds your mainnet bitcoin. A warning never refuses:
+   a high fee can be what you want.
 5. `Sign and send this payment? (y/N)`: only `y` goes on. Anything else stops before the PIN, with nothing signed.
 6. The user PIN is asked once (again after a wrong one, while the card has tries left). Then **each input needs its own
    touch** (`Touch the YubiKey to sign (2 of 3)`): the card signs one digest per touch, and each input of a SegWit
    transaction has its own digest.
 7. Every signature is checked, the fee is recomputed from the signed transaction and must be the one shown, and the
-   transaction is broadcast. The server must answer with the transaction's own id, which is printed on stdout.
+   transaction is broadcast. Its id is shown on stderr first, so it stays on the screen if you press Ctrl+C meanwhile.
+   The server must answer with that id, which is then printed on stdout. If the broadcast fails or is interrupted, the
+   payment may still go through: look up the id before you send it again. If it is still not there after an hour, it most
+   likely was not sent.
 
 Every transaction signals Replace-By-Fee. There is no command to bump the fee yet ([roadmap](roadmap.md)); since only
 the card holds the key, no other tool can sign the replacement either.
+
+**Not supported:** spending an output made by a transaction larger than 1 MiB. ykwallet fetches that transaction to check
+the output, and accepts at most 2 MiB of hex. `ykwallet btc send` then stops with an error naming the transaction, and
+nothing is signed. It is rare: nodes do not relay such transactions, so a miner has to include one directly. If you have
+the seed phrase, another wallet restored from it can spend the output.
 
 ## Networks and configuration
 
@@ -96,12 +107,12 @@ Esplora.
 
 ## What the commands trust
 
-- **The Esplora server can lie, but not make you overpay unseen.** Each SegWit signature commits to the amount of the
-  output it spends, so a server that reports a wrong amount gets a transaction the network refuses, not one that pays
-  a hidden fee. The fee shown is computed by ykwallet from those amounts and checked again after signing.
+- **The Esplora server can lie, but not make you overpay unseen.** ykwallet checks the amount of each output it
+  spends against the transaction that made it, whose hash must be the output's id, so the server cannot change an
+  amount. The fee shown is computed by ykwallet from those amounts and checked again after signing.
 - **Fee estimates come from the same server.** The rate warning compares the fee with that server's own estimates,
-  so a server that inflates every estimate raises the default fee without tripping it; only the warning for a fee
-  that is a large share of the amount still fires. Read the sat/vB on the confirm screen against a source you trust,
-  or set it yourself with `--fee-rate`.
+  so a server that inflates every estimate raises the default fee without tripping it, up to the 1000 sat/vB limit;
+  only the warning for a fee that is a large share of the amount still fires. Read the sat/vB on the confirm screen
+  against a source you trust, or set it yourself with `--fee-rate`.
 - **The server sees your address**, and the IP address you ask from, like any block explorer you look it up on.
 - **What is shown is what is signed.** The confirm screen is drawn from the same plan the transaction is built from.

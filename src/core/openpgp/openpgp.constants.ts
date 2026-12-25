@@ -131,6 +131,8 @@ export const DATA_OBJECT_TAG = {
   PW_STATUS: 0xc4,
   /** User interaction flag (touch policy) of the signature key. */
   UIF_SIGNATURE: 0xd6,
+  /** Resetting Code: whoever knows it can set a new user PIN without the admin PIN. */
+  RESETTING_CODE: 0xd3,
   /** KDF-DO. */
   KDF: 0xf9,
   /** Algorithm attributes of the signature key. */
@@ -189,9 +191,14 @@ export const PW_STATUS_LAYOUT = {
   PW1_VALIDITY_INDEX: 0,
   /** Remaining tries of PW1 (the user PIN). */
   PW1_RETRIES_INDEX: 4,
+  /** Remaining tries of the Resetting Code; 0 when there is none. */
+  RESETTING_CODE_RETRIES_INDEX: 5,
   /** Remaining tries of PW3 (the admin PIN). */
   PW3_RETRIES_INDEX: 6,
 } as const;
+
+/** Random bytes of the Resetting Code setup writes: as many as a SHA-256 PIN hash. */
+export const RESETTING_CODE_BYTES = 32;
 
 /** First PW status byte values. */
 export const PW1_VALIDITY = {

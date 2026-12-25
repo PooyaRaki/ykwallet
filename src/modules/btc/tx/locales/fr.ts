@@ -15,6 +15,8 @@ export const FR = {
   noFundsAfterFee:
     'Une fois les frais déduits, il ne reste des bitcoins confirmés aucun montant qui vaille d’être envoyé',
   signatureMismatch: 'Une signature de la YubiKey ne correspond pas à la transaction : rien n’a été envoyé',
+  outputMismatch: (outpoint: string): string =>
+    `La sortie ${outpoint} indiquée par le serveur Esplora ne correspond pas à la transaction qui l’a créée : rien n’a été signé`,
   feeMismatch: 'La transaction signée ne correspond pas aux frais prévus : rien n’a été envoyé',
   feeShareWarning: (fee: string, amount: string): string =>
     `Les frais de ${fee} BTC dépassent 10 % des ${amount} BTC envoyés`,

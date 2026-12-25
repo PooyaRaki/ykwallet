@@ -10,6 +10,7 @@ const compliant: CardInfo = {
   signatureTouchPolicy: 'fixed',
   authenticationTouchPolicy: 'fixed',
   pinValidForMultipleSignatures: false,
+  resettingCodeTriesLeft: 0,
   adminPinTriesLeft: 3,
   pinTriesLeft: 3,
   kdf: {
