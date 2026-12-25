@@ -17,8 +17,6 @@ export const ES = {
   signatureFormat:
     'debe ser 0x y 130 dígitos hexadecimales terminados en 1b o 1c, tal como la muestra ykwallet safe sign',
   noQueueService: 'No hay ningún Queue Service configurado: ejecute el comando en un terminal para que se le pida',
-  offline:
-    'ykwallet está en modo sin conexión y no contacta con los servicios de Safe. Cambie al modo en línea con: ykwallet mode online',
   txServiceMissing: (chainId: number): string =>
     `Aún no hay ningún Transaction Service configurado para la cadena ${chainId}.`,
   txServicePrompt: (chainId: number): string => `URL del Transaction Service para la cadena ${chainId}`,

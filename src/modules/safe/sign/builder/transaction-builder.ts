@@ -4,13 +4,11 @@ import { parseWith } from '#src/shared/validation/validation.ts';
 import { hash32Schema } from '#src/core/crypto/crypto.schemas.ts';
 import { readVisibleLine } from '#src/core/terminal/tty-input.ts';
 import { chainIdSchema } from '#src/core/config/config.schemas.ts';
-import type { ConfigModule } from '#src/core/config/config.types.ts';
-import { loadOnlineConfig } from '#src/modules/safe/api/upstream.ts';
+import type { TerminalIo } from '#src/core/terminal/terminal.types.ts';
 import type { TransactionSource } from '#src/modules/safe/sign/sign.types.ts';
 import { editForm, askFieldByField } from '#src/core/terminal/form-prompt.ts';
 import { BUILD_METHOD } from '#src/modules/safe/sign/builder/builder.constants.ts';
 import { BUILDER_MESSAGES } from '#src/modules/safe/sign/builder/builder.messages.ts';
-import type { TerminalIo, SessionGuard, PromptContext } from '#src/core/terminal/terminal.types.ts';
 import { transactionFields, pendingTransactionFields } from '#src/modules/safe/sign/builder/transaction-fields.ts';
 
 /**
@@ -51,20 +49,12 @@ async function askMethod(io: TerminalIo): Promise<string> {
  * Asks for the safeTxHash and chain of a pending transaction to fetch.
  *
  * @param {TerminalIo} io - The terminal and stderr.
- * @param {ConfigModule<PromptContext>} config - The configuration: a fetch is refused in offline mode before the hash
- * is asked for.
- * @param {SessionGuard} guard - The phase's session guard, for the card that unlocks an encrypted configuration.
  *
  * @returns {Promise<TransactionSource>} The hash to fetch, and its chain.
- * @throws {Error} In offline mode, or if a value is invalid.
+ * @throws {Error} If a value is invalid.
  * @throws {InputCancelledError} On Ctrl+C or Ctrl+D.
  */
-async function askPendingTransaction(
-  io: TerminalIo,
-  config: ConfigModule<PromptContext>,
-  guard: SessionGuard,
-): Promise<TransactionSource> {
-  await loadOnlineConfig(config, { io, guard });
+async function askPendingTransaction(io: TerminalIo): Promise<TransactionSource> {
   const { safeTxHash, chainId } = await askFieldByField(pendingTransactionFields(), io);
   const request = {
     safeTxHash: parseWith(hash32Schema, safeTxHash, 'safeTxHash'),
@@ -78,22 +68,15 @@ async function askPendingTransaction(
  * transaction built here (one by one, or in a form).
  *
  * @param {TerminalIo} io - The terminal and stderr.
- * @param {ConfigModule<PromptContext>} config - The configuration: a fetch is refused in offline mode before the hash
- * is asked for.
- * @param {SessionGuard} guard - The phase's session guard, for the card that unlocks an encrypted configuration.
  *
  * @returns {Promise<TransactionSource>} The hash to fetch, or the transaction JSON.
- * @throws {Error} If no choice is made, or the fetch is chosen in offline mode.
+ * @throws {Error} If no choice is made, or a value of the fetch is invalid.
  * @throws {InputCancelledError} On Ctrl+C or Ctrl+D.
  */
-export async function askTransactionSource(
-  io: TerminalIo,
-  config: ConfigModule<PromptContext>,
-  guard: SessionGuard,
-): Promise<TransactionSource> {
+export async function askTransactionSource(io: TerminalIo): Promise<TransactionSource> {
   const answer = await askMethod(io);
   if (answer === BUILD_METHOD.FETCH) {
-    return await askPendingTransaction(io, config, guard);
+    return await askPendingTransaction(io);
   }
   if (answer === BUILD_METHOD.FIELDS) {
     return jsonSource(await askFieldByField(transactionFields(), io));

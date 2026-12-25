@@ -21,7 +21,7 @@ import { fakeFlag, fakeHash, fakeApiKey, fakeAddress, fakeServiceUrl, fakeOwnerS
  *
  * @param {readonly string[]} args - The arguments after `push`.
  * @param {readonly FakeHttpAnswer[]} answers - The service's answers, in order.
- * @param {Readonly<Record<string, unknown>>} [config] - The configuration file, online unless it sets `mode` (default: online, no service).
+ * @param {Readonly<Record<string, unknown>>} [config] - The configuration file (default: no service).
  * @param {string} [apiKey] - `YKWALLET_API_KEY`, if set.
  *
  * @returns {Promise<{ exitCode: number; stdout: string; stderr: string; requests: RecordedRequest[] }>} The exit code,
@@ -36,7 +36,7 @@ async function runPush(
   const stdout = new FakeOutput();
   const stderr = new FakeOutput();
   const environment = apiKey === undefined ? {} : { YKWALLET_API_KEY: apiKey };
-  const files = fakeConfig({ config: { mode: 'online', ...config }, environment });
+  const files = fakeConfig({ config: { ...config }, environment });
   const http = new FakeHttp(answers);
   const exitCode = await runPushCommand(args, {
     terminal: new FakeTerminal(false),
@@ -105,14 +105,6 @@ describe('runPushCommand without the Queue Service', () => {
     });
     expect(exitCode).toBe(1);
     expect(stderr).toBe(errorLine(SAFE_API_MESSAGES.noQueueService));
-    expect(requests).toStrictEqual([]);
-  });
-
-  it('refuses in offline mode, naming the command that goes online', async () => {
-    const config = { mode: 'offline', queueService: fakeServiceUrl() };
-    const { exitCode, stderr, requests } = await runPush([fakeHash(), fakeOwnerSignature()], [], config);
-    expect(exitCode).toBe(1);
-    expect(stderr).toBe(errorLine(SAFE_API_MESSAGES.offline));
     expect(requests).toStrictEqual([]);
   });
 });

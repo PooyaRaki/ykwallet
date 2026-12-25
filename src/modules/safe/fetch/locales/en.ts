@@ -10,8 +10,8 @@ export const EN = {
     'transaction JSON ykwallet safe sign takes. The service is not trusted: the transaction is validated, and refused\n' +
     'unless its fields hash to the safeTxHash you asked for.\n' +
     '\n' +
-    'Online mode only (see ykwallet mode). The first time a chain is used, its Transaction Service is asked for and\n' +
-    'saved in ~/.config/ykwallet/config.json (see docs/services.md).\n' +
+    'The first time a chain is used, its Transaction Service is asked for and saved in\n' +
+    '~/.config/ykwallet/config.json (see docs/services.md).\n' +
     '\n' +
     'Options:\n' +
     '  --chain-id <id>   The chain of the Safe, e.g. 1 for Ethereum\n' +

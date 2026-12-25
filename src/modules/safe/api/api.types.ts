@@ -71,7 +71,7 @@ export type MissingService =
 
 /** What a call to the Safe services needs: the configuration, the network, and a terminal to ask for a service. */
 export interface UpstreamDependencies {
-  /** Says whether `ykwallet` is online and where the services are; saves a service the user gives. */
+  /** Says where the services are; saves a service the user gives. */
   readonly config: ConfigModule<PromptContext>;
   readonly http: HttpFetch;
   /**

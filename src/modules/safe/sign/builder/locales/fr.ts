@@ -2,7 +2,7 @@
 export const FR = {
   methodTitle: 'Comment souhaitez-vous fournir la transaction ?',
   methods: [
-    'La récupérer auprès du Transaction Service à partir de son safeTxHash (mode en ligne)',
+    'La récupérer auprès du Transaction Service à partir de son safeTxHash',
     'Saisir ses champs un par un',
     'Remplir un formulaire, en passant d’un champ à l’autre avec les touches fléchées',
   ],

@@ -5,7 +5,6 @@ export const FR = {
   serviceUrl: 'doit être une URL https (http non chiffré uniquement pour localhost)',
   apiKeyFormat: 'doit contenir uniquement des caractères ASCII visibles, sans espace',
   environmentContext: 'variables d’environnement',
-  modeFormat: 'doit être offline ou online',
   bitcoinNetworkFormat: 'doit être mainnet ou signet',
   chainIdFormat: 'doit être un identifiant de chaîne : un nombre décimal positif',
   noConfigKeyOnCard:

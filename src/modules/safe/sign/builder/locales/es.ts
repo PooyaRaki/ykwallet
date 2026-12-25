@@ -2,7 +2,7 @@
 export const ES = {
   methodTitle: '¿Cómo quiere indicar la transacción?',
   methods: [
-    'Obtenerla del Transaction Service mediante su safeTxHash (modo en línea)',
+    'Obtenerla del Transaction Service mediante su safeTxHash',
     'Introducir sus campos uno por uno',
     'Rellenar un formulario, moviéndose entre los campos con las teclas de flecha',
   ],

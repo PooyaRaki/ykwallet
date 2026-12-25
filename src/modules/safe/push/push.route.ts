@@ -1,4 +1,3 @@
-import { MODE } from '#src/core/config/config.constants.ts';
 import type { CommandRoute } from '#src/core/router/router.types.ts';
 import type { PushModule } from '#src/modules/safe/push/push.types.ts';
 import { PUSH_MESSAGES } from '#src/modules/safe/push/push.messages.ts';
@@ -8,7 +7,7 @@ import { PUSH_MESSAGES } from '#src/modules/safe/push/push.messages.ts';
  *
  * @param {PushModule} module - The `push` module.
  *
- * @returns {CommandRoute} The route, with its summary, its help and the mode it runs in (online only).
+ * @returns {CommandRoute} The route, with its summary and its help.
  */
 export function createPushRoute(module: PushModule): CommandRoute {
   return {
@@ -16,7 +15,6 @@ export function createPushRoute(module: PushModule): CommandRoute {
     names: ['push'],
     summary: PUSH_MESSAGES.summary,
     help: PUSH_MESSAGES.help,
-    mode: MODE.ONLINE,
     check: module.check,
     run: module.run,
   };

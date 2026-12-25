@@ -29,18 +29,14 @@ export const API_KEY_PATTERN = /^[\x21-\x7e]+$/u;
 /** The environment variable holding the API key; the configuration file refuses one. */
 export const API_KEY_VARIABLE = 'YKWALLET_API_KEY';
 
-/** The connectivity modes. */
-export const MODE = { OFFLINE: 'offline', ONLINE: 'online' } as const;
-
 /** The Esplora server of each Bitcoin network when the configuration names none. */
 export const DEFAULT_ESPLORA: Readonly<Record<BitcoinNetwork, string>> = {
   mainnet: 'https://mempool.space/api',
   signet: 'https://mempool.space/signet/api',
 };
 
-/** The configuration when there is no file: offline, no Safe service, Bitcoin mainnet on the default Esplora. */
+/** The configuration when there is no file: no Safe service, Bitcoin mainnet on the default Esplora. */
 export const DEFAULT_SETTINGS: ConfigSettings = {
-  mode: MODE.OFFLINE,
   txServices: {},
   queueService: undefined,
   bitcoin: { network: BITCOIN_NETWORK.MAINNET, esplora: DEFAULT_ESPLORA },

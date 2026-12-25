@@ -34,9 +34,8 @@ export interface FakeConfigOptions {
   readonly environment?: Readonly<Record<string, string | undefined>>;
 }
 
-/** A configuration with every setting filled in, online. */
-export type FakeConfigSettings = Omit<ConfigSettings, 'mode' | 'queueService'> & {
-  readonly mode: 'online';
+/** A configuration with every setting filled in. */
+export type FakeConfigSettings = Omit<ConfigSettings, 'queueService'> & {
   readonly queueService: string;
 };
 

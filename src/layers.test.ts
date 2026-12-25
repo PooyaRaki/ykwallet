@@ -132,9 +132,9 @@ describe('layers', () => {
     const module = faker.system.commonFileName('ts');
     expect(violations(`core/apdu/${module}`, ['core/yubikey/yubikey.module.ts'])).toHaveLength(1);
     expect(
-      violations(`modules/setup/${module}`, ['modules/safe/safe.module.ts', 'modules/mode/mode.module.ts']),
+      violations(`modules/setup/${module}`, ['modules/safe/safe.module.ts', 'modules/config/config.module.ts']),
     ).toHaveLength(2);
-    expect(violations(`modules/address/${module}`, ['modules/mode/mode.types.ts'])).toHaveLength(1);
+    expect(violations(`modules/address/${module}`, ['modules/config/config.types.ts'])).toHaveLength(1);
     expect(violations(`core/yubikey/${module}`, [`testing/${module}`])).toHaveLength(1);
     expect(violations(module, [`testing/${module}`])).toHaveLength(1);
   });

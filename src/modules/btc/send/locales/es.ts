@@ -7,7 +7,7 @@ export const ES = {
     'Envía bitcoins desde la dirección de la YubiKey. El importe se indica en BTC con punto decimal (como 0.015), o\n' +
     'max para enviar todo lo confirmado menos la comisión. Solo se gastan salidas confirmadas, el cambio vuelve a la\n' +
     'misma dirección y la transacción señala replace-by-fee. El pago se muestra antes de firmar nada y solo se envía\n' +
-    'si responde y. Se pide el PIN de usuario una vez y, después, un toque por entrada. Solo en modo en línea.\n' +
+    'si responde y. Se pide el PIN de usuario una vez y, después, un toque por entrada.\n' +
     '\n' +
     'Opciones:\n' +
     '  --fee-rate <sat/vB>   Tasa de comisión, mínimo 1 (por defecto: la estimación del servidor a 3 bloques)\n' +
@@ -44,5 +44,5 @@ export const ES = {
   options: {
     'fee-rate': 'Tasa de comisión en sat/vB, mínimo 1 (por defecto: la estimación del servidor a 3 bloques)',
   },
-  summary: 'Enviar bitcoins desde una YubiKey (en línea)',
+  summary: 'Enviar bitcoins desde una YubiKey',
 };

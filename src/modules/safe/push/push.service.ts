@@ -7,7 +7,7 @@ import type { SignatureRequest } from '#src/modules/safe/api/api.types.ts';
 import type { PushModuleDependencies } from '#src/modules/safe/push/push.types.ts';
 
 /**
- * Adds the signature on the Queue Service, online only (see `postUpstreamSignature`).
+ * Adds the signature on the Queue Service (see `postUpstreamSignature`).
  *
  * @param {SignatureRequest} args - The safeTxHash and the signature.
  * @param {PushModuleDependencies} deps - The configuration and the network.
@@ -15,7 +15,7 @@ import type { PushModuleDependencies } from '#src/modules/safe/push/push.types.t
  * configuration; `undefined` without a terminal.
  *
  * @returns {Promise<readonly Address[]>} The owners whose confirmations the service added.
- * @throws {Error} In offline mode, if the configuration is invalid, without a Queue Service, or if the service refuses.
+ * @throws {Error} If the configuration is invalid, without a Queue Service, or if the service refuses.
  */
 export async function pushSignature(
   args: SignatureRequest,

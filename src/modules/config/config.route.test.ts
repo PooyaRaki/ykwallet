@@ -18,12 +18,12 @@ describe('createConfigRoute', () => {
   });
   const route = createConfigRoute(module);
 
-  it('creates the config group with api-key only, in either mode', () => {
+  it('creates the config group with api-key only', () => {
     expect(route.kind).toBe('group');
     expect(route.names).toStrictEqual(['config']);
     expect(route.summary).toBe(CONFIG_COMMAND_MESSAGES.summary);
-    expect(route.children.map((child) => [child.names, child.summary, 'mode' in child])).toStrictEqual([
-      [['api-key'], CONFIG_COMMAND_MESSAGES.apiKeySummary, false],
+    expect(route.children.map((child) => [child.names, child.summary])).toStrictEqual([
+      [['api-key'], CONFIG_COMMAND_MESSAGES.apiKeySummary],
     ]);
   });
 

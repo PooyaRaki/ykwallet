@@ -34,11 +34,11 @@ export function ioOf<Context>(deps: ConfigDependencies<Context>, path: string): 
  *
  * @param {ConfigSettings} settings - Protected settings.
  *
- * @returns {ConfigSettings} The mode, the services and the Bitcoin section, nothing else.
+ * @returns {ConfigSettings} The services and the Bitcoin section, nothing else.
  */
 export function settingsOf(settings: ConfigSettings): ConfigSettings {
-  const { mode, txServices, queueService, bitcoin } = settings;
-  return { mode, txServices, queueService, bitcoin };
+  const { txServices, queueService, bitcoin } = settings;
+  return { txServices, queueService, bitcoin };
 }
 
 /**

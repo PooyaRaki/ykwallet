@@ -20,5 +20,5 @@ and new fee, and broadcast it.
 
 Bitcoin lives under `ykwallet btc`. Ethereum should get the same shape: an `ykwallet eth` group holding what is
 Ethereum-only today, such as `ykwallet eth address` and `ykwallet eth safe sign|fetch|push`, so the top level keeps only
-what every chain shares (`setup`, `mode`, `--help`, `--version`). It is a move of routes and folders, with old
+what every chain shares (`setup`, `config`, `--help`, `--version`). It is a move of routes and folders, with old
 spellings refused and pointing to the new ones.

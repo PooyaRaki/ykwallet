@@ -1,4 +1,3 @@
-import { MODE } from '#src/core/config/config.constants.ts';
 import type { CommandRoute } from '#src/core/router/router.types.ts';
 import type { BtcBalanceModule } from '#src/modules/btc/balance/balance.types.ts';
 import { BTC_BALANCE_MESSAGES } from '#src/modules/btc/balance/balance.messages.ts';
@@ -8,7 +7,7 @@ import { BTC_BALANCE_MESSAGES } from '#src/modules/btc/balance/balance.messages.
  *
  * @param {BtcBalanceModule} module - The `btc balance` module.
  *
- * @returns {CommandRoute} The route, with its summary, its help and the mode it runs in (online only).
+ * @returns {CommandRoute} The route, with its summary and its help.
  */
 export function createBtcBalanceRoute(module: BtcBalanceModule): CommandRoute {
   return {
@@ -16,7 +15,6 @@ export function createBtcBalanceRoute(module: BtcBalanceModule): CommandRoute {
     names: ['balance'],
     summary: BTC_BALANCE_MESSAGES.summary,
     help: BTC_BALANCE_MESSAGES.help,
-    mode: MODE.ONLINE,
     check: module.check,
     run: module.run,
   };

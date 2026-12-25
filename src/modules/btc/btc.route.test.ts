@@ -8,6 +8,7 @@ import type { BtcModule } from '#src/modules/btc/btc.types.ts';
 import { createBtcRoute } from '#src/modules/btc/btc.route.ts';
 import { BTC_MESSAGES } from '#src/modules/btc/btc.messages.ts';
 import { createBtcModule } from '#src/modules/btc/btc.module.ts';
+import { fakeP2wpkhAddress } from '#src/testing/faker-bitcoin.ts';
 import { createYubiKeyModule } from '#src/core/yubikey/yubikey.module.ts';
 import { BTC_SEND_MESSAGES } from '#src/modules/btc/send/send.messages.ts';
 import { fakeConfig, fakeConfigModule } from '#src/testing/fake-config.ts';
@@ -62,5 +63,14 @@ describe('createBtcRoute', () => {
     expect(() => address.check([faker.string.alpha(8)])).toThrow(
       BTC_ADDRESS_MESSAGES.noArguments(BTC_ADDRESS_MESSAGES.usage),
     );
+  });
+
+  it('checks the arguments of btc balance and btc send without running them', () => {
+    const { balance, send } = idleBtcModule();
+    const word = faker.string.alpha(8);
+    expect(() => balance.check([])).not.toThrow();
+    expect(() => balance.check([word])).toThrow(BTC_BALANCE_MESSAGES.noArguments(BTC_BALANCE_MESSAGES.usage));
+    expect(() => send.check([fakeP2wpkhAddress('mainnet'), 'max'])).not.toThrow();
+    expect(() => send.check([word])).toThrow(BTC_SEND_MESSAGES.twoArguments(BTC_SEND_MESSAGES.usage));
   });
 });

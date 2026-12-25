@@ -50,7 +50,6 @@ describe('loadConfig', () => {
     const config = { txServices: { [chainId]: `${txService}/` }, queueService: `${queueService}//` };
     const files = fakeConfig({ config, environment: { YKWALLET_API_KEY: apiKey } });
     expect(await loadConfig(files)).toStrictEqual({
-      mode: 'offline',
       txServices: { [chainId]: txService },
       queueService,
       bitcoin: { network: 'mainnet', esplora: DEFAULT_ESPLORA },
@@ -59,23 +58,13 @@ describe('loadConfig', () => {
     });
   });
 
-  it('accepts an empty configuration, offline and without an API key', async () => {
+  it('accepts an empty configuration, without an API key', async () => {
     const files = fakeConfig({ config: {} });
     expect(await loadConfig(files)).toStrictEqual({
       ...DEFAULT_SETTINGS,
       apiKey: undefined,
       path: files.configPath,
     });
-  });
-
-  it.each(['offline', 'online'])('reads the mode %s', async (mode) => {
-    const files = fakeConfig({ config: { mode } });
-    expect((await loadConfig(files)).mode).toBe(mode);
-  });
-
-  it.each(['Online', '', true])('refuses the mode %j', async (mode) => {
-    const files = fakeConfig({ config: { mode } });
-    await expect(loadConfig(files)).rejects.toThrow(CONFIG_MESSAGES.modeFormat);
   });
 
   it.each(['localhost', '127.0.0.1', '[::1]'])('accepts plain http to %s', async (host) => {
@@ -129,10 +118,9 @@ describe('loadConfig refusals', () => {
 });
 
 describe('loadConfig file', () => {
-  it('is offline without services when there is no file', async () => {
+  it('has no services when there is no file', async () => {
     const files = fakeConfig();
     expect(await loadConfig(files)).toStrictEqual({
-      mode: 'offline',
       txServices: {},
       queueService: undefined,
       bitcoin: { network: 'mainnet', esplora: DEFAULT_ESPLORA },
@@ -186,10 +174,9 @@ describe('updateConfig', () => {
   it('encrypts the change over the defaults when there is no file, on a card the person picks', async () => {
     const files = fakeConfig();
     const queueService = fakeServiceUrl();
-    const config = await updateConfig(files, (settings) => ({ ...settings, mode: 'online', queueService }));
+    const config = await updateConfig(files, (settings) => ({ ...settings, queueService }));
     const bitcoin = { network: 'mainnet', esplora: DEFAULT_ESPLORA };
     expect(config).toStrictEqual({
-      mode: 'online',
       txServices: {},
       queueService,
       bitcoin,
@@ -197,20 +184,20 @@ describe('updateConfig', () => {
       path: files.configPath,
     });
     expect(await loadConfig(files)).toStrictEqual(config);
-    expect(files.settings()).toStrictEqual({ mode: 'online', txServices: {}, queueService, bitcoin });
+    expect(files.settings()).toStrictEqual({ txServices: {}, queueService, bitcoin });
   });
 
   it('keeps what the change leaves alone', async () => {
     const chainId = String(fakeChainId());
     const txService = fakeServiceUrl();
-    const files = fakeConfig({ config: { mode: 'online', txServices: { [chainId]: txService } } });
-    const config = await updateConfig(files, (settings) => ({ ...settings, mode: 'offline' }));
+    const files = fakeConfig({ config: { txServices: { [chainId]: txService } } });
+    const config = await updateConfig(files, (settings) => ({ ...settings, queueService: fakeServiceUrl() }));
     expect(config.txServices).toStrictEqual({ [chainId]: txService });
     expect(await loadConfig(files)).toStrictEqual(config);
   });
 
   it('writes nothing when the change is invalid', async () => {
-    const original = { mode: 'online' };
+    const original = { queueService: fakeServiceUrl() };
     const files = fakeConfig({ config: original });
     const queueService = `ftp://${faker.internet.domainName()}`;
     await expect(updateConfig(files, (settings) => ({ ...settings, queueService }))).rejects.toThrow(
@@ -220,8 +207,8 @@ describe('updateConfig', () => {
   });
 
   it('refuses to change a file that is already invalid', async () => {
-    const files = fakeConfig({ config: { mode: faker.lorem.word() } });
-    await expect(updateConfig(files, (settings) => settings)).rejects.toThrow(CONFIG_MESSAGES.modeFormat);
+    const files = fakeConfig({ config: { queueService: faker.lorem.word() } });
+    await expect(updateConfig(files, (settings) => settings)).rejects.toThrow(CONFIG_MESSAGES.serviceUrl);
   });
 });
 

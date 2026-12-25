@@ -8,7 +8,7 @@ export const DE = {
     'Transaktions-JSON aus, das ykwallet safe sign annimmt. Dem Dienst wird nicht vertraut: Die Transaktion wird\n' +
     'geprüft und abgelehnt, wenn ihre Felder nicht den angefragten safeTxHash ergeben.\n' +
     '\n' +
-    'Nur im Online-Modus (siehe ykwallet mode). Bei der ersten Verwendung einer Chain werden Sie nach ihrem\n' +
+    'Bei der ersten Verwendung einer Chain werden Sie nach ihrem\n' +
     'Transaction Service gefragt; er wird in ~/.config/ykwallet/config.json gespeichert (siehe docs/services.md).\n' +
     '\n' +
     'Optionen:\n' +

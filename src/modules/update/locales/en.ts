@@ -7,12 +7,12 @@ export const EN = {
     'Usage: ykwallet update\n' +
     '\n' +
     'Shows the latest release of ykwallet on npm and, after you answer y, installs it with npm install --global.\n' +
-    'A copy that was not installed that way is left alone. The YubiKey is not used. Online mode only.\n' +
+    'A copy that was not installed that way is left alone. The YubiKey is not used.\n' +
     '\n' +
     'Options:\n' +
     '  -h, --help   Show this help',
   /** One line on `ykwallet update`, for the overview. */
-  summary: 'Update ykwallet to its latest release (online)',
+  summary: 'Update ykwallet to its latest release',
   /** Arguments were given; the usage line follows. */
   noArguments: (usage: string): string => `ykwallet update takes no arguments. ${usage}`,
   /** The npm registry does not know the package. */

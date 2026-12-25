@@ -268,7 +268,7 @@ describe('update command failures of npm', () => {
 });
 
 describe('update route', () => {
-  it('is the word update, online only, and checks its arguments without running', () => {
+  it('is the word update, and checks its arguments without running', () => {
     const module = {
       run: (): Promise<number> => Promise.resolve(0),
       check: (): void => {
@@ -279,7 +279,6 @@ describe('update route', () => {
     expect(route).toMatchObject({
       kind: 'command',
       names: ['update'],
-      mode: 'online',
       summary: UPDATE_MESSAGES.summary,
       help: UPDATE_MESSAGES.help,
     });

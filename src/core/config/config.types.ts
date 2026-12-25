@@ -1,7 +1,6 @@
 import type { Locale } from '#src/shared/i18n/i18n.types.ts';
 import type { RandomBytes } from '#src/shared/secrets/secrets.types.ts';
 import type { BitcoinNetwork } from '#src/shared/bitcoin/bitcoin.types.ts';
-import type { ConnectivityMode } from '#src/shared/connectivity/connectivity.types.ts';
 
 /** Reads and writes the configuration file (`node:fs/promises` in production, a fake in tests). */
 export interface ConfigFiles {
@@ -57,8 +56,6 @@ export interface BitcoinConfig {
 
 /** The settings a person changes, as the encrypted file holds them next to the API key. */
 export interface ConfigSettings {
-  /** Whether the Safe services may be contacted. */
-  readonly mode: ConnectivityMode;
   /** Base URL of the Safe Transaction Service of each chain, keyed by the chain id in decimal, without a final `/`. */
   readonly txServices: Readonly<Record<string, string>>;
   /** Base URL of the Safe Queue Service, without a final `/`. */

@@ -4,11 +4,11 @@
 **authentication** slot. The Ethereum key stays in the signature slot; both come from the same seed phrase (see
 [Setting up a YubiKey](setup.md)).
 
-| Command                                                           | Does                                                             | Mode        |
-| ----------------------------------------------------------------- | ---------------------------------------------------------------- | ----------- |
-| `ykwallet btc address`                                            | Proves the key with the user PIN and a touch, prints the address | Both        |
-| `ykwallet btc balance`                                            | Prints the balance and every unspent output                      | Online only |
-| `ykwallet btc send <address> <amount\|max> [--fee-rate <sat/vB>]` | Builds, shows, signs on the card and broadcasts a payment        | Online only |
+| Command                                                           | Does                                                             |
+| ----------------------------------------------------------------- | ---------------------------------------------------------------- |
+| `ykwallet btc address`                                            | Proves the key with the user PIN and a touch, prints the address |
+| `ykwallet btc balance`                                            | Prints the balance and every unspent output                      |
+| `ykwallet btc send <address> <amount\|max> [--fee-rate <sat/vB>]` | Builds, shows, signs on the card and broadcasts a payment        |
 
 Every `btc` command names the network on its first line of stderr, and puts only its result on stdout: the address,
 the balance report, or the transaction id.
@@ -107,7 +107,7 @@ settings yet, so they are the defaults, mainnet and mempool.space:
 }
 ```
 
-The URL rules, the timeout and the response size limit are the ones [Offline and online mode](services.md) describes
+The URL rules, the timeout and the response size limit are the ones [Network services](services.md) describes
 for the Safe services; no API key is sent to Esplora.
 
 ## What the commands trust

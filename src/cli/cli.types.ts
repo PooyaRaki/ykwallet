@@ -19,8 +19,6 @@ export interface CliDependencies {
   readonly stderr: TextOutput;
   /** The top-level routes; one of them is the help route. */
   readonly routes: readonly Route[];
-  /** Holds the mode, read before a command that runs in one mode only. */
-  readonly config: ConfigModule<PromptContext>;
 }
 
 /** What the CLI module is built from. */
@@ -33,7 +31,7 @@ export interface CliModuleDependencies {
   readonly stderr: TextOutput;
   /** The top-level routes; one of them is the help route. */
   readonly routes: readonly Route[];
-  /** Holds the mode, read before a command that runs in one mode only. */
+  /** Destroyed when the command ends, with the decrypted settings it keeps sealed. */
   readonly config: ConfigModule<PromptContext>;
 }
 
