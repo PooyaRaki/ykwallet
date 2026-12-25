@@ -11,6 +11,7 @@ import { runConfigModule } from '#src/testing/fake-config.ts';
 import type { BtcModule } from '#src/modules/btc/btc.types.ts';
 import { createBtcModule } from '#src/modules/btc/btc.module.ts';
 import type { RandomRunFakes } from '#src/testing/run-fakes.types.ts';
+import { recordingSessions } from '#src/testing/recording-sessions.ts';
 import { createYubiKeyModule } from '#src/core/yubikey/yubikey.module.ts';
 
 /**
@@ -37,7 +38,7 @@ export async function runBtc(
   const stdout = new FakeOutput();
   const { factory, contexts } = fakePcsc(...readerSets);
   const io = { terminal, stdout, stderr: terminal.screen, signals };
-  const yubiKey = createYubiKeyModule({ createPcscContext: factory, timing });
+  const { yubiKey, allowlists } = recordingSessions(createYubiKeyModule({ createPcscContext: factory, timing }));
   const [command, ...args] = words;
   const exitCode = await createBtcModule({
     ...io,
@@ -46,5 +47,5 @@ export async function runBtc(
     http: (fakes.http ?? new FakeHttp([])).fetch,
     yubiKey,
   })[command].run(args);
-  return { exitCode, stdout: stdout.text, stderr: terminal.screen.text, terminal, contexts, signals };
+  return { exitCode, stdout: stdout.text, stderr: terminal.screen.text, terminal, contexts, signals, allowlists };
 }

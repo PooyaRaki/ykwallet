@@ -4,6 +4,7 @@ import type { FakeReader } from '#src/testing/fake-reader.ts';
 import type { FakeContext } from '#src/testing/fake-context.ts';
 import type { FakeSignals } from '#src/testing/fake-signals.ts';
 import type { FakeTerminal } from '#src/testing/fake-terminal.ts';
+import type { AllowedCommand } from '#src/core/apdu/apdu.types.ts';
 import type { WriteHooks } from '#src/modules/setup/setup.types.ts';
 import type { KdfParameters } from '#src/core/openpgp/openpgp.types.ts';
 
@@ -131,6 +132,8 @@ export interface Run {
   readonly terminal: FakeTerminal;
   readonly contexts: FakeContext[];
   readonly signals: FakeSignals;
+  /** The commands each card session of the run was allowed to send, in order. */
+  readonly allowlists: readonly (readonly AllowedCommand[])[];
 }
 
 /** What a fake card remembers while it answers. */

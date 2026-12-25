@@ -203,8 +203,9 @@ describe('withVerifiedBitcoinKeySession', () => {
   });
 
   it('refuses a bitcoin session when the serial changed', async () => {
-    const listed = fakeCard();
-    const swapped = fakeCard({ authPrivateKey: fakeScalar() });
+    const authPrivateKey = fakeScalar();
+    const listed = fakeCard({ authPrivateKey });
+    const swapped = fakeCard({ authPrivateKey });
     const { session, ran } = startBitcoinSession(listedBitcoinKey(listed, readerA), swapped);
 
     await expect(session).rejects.toThrow(YUBIKEY_MESSAGES.keyChanged(readerA));

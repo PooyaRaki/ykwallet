@@ -3,7 +3,9 @@ import { createKdfDo } from '#src/core/openpgp/kdf.ts';
 import { FakeReader } from '#src/testing/fake-reader.ts';
 import { FakeSignals } from '#src/testing/fake-signals.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
+import { withAllocations } from '#src/testing/prompt-run.ts';
 import { fakeSetupCard } from '#src/testing/fake-setup-card.ts';
+import { SETUP_COMMANDS } from '#src/core/apdu/apdu.constants.ts';
 import { areAllResetAndReleased } from '#src/testing/sign-run.ts';
 import { fakeBytes, fakeReaderName } from '#src/testing/faker.ts';
 import { isStillPending } from '#src/testing/is-still-pending.ts';
@@ -82,5 +84,24 @@ describe('runSetupCommand session', () => {
     expect(card.state.publicKey).toBeDefined();
     expect(reader.disconnectCount).toBe(2);
     expect(terminal.rawModes).toStrictEqual([true, false]);
+  });
+});
+
+describe('runSetupCommand session limits', () => {
+  it('may send only the setup commands', async () => {
+    const card = fakeSetupCard();
+    const reader = new FakeReader(fakeReaderName(), { card });
+    const { allowlists } = await runSetup([], [[reader]], plainSetupAnswers(card.adminPin));
+    expect(allowlists).toStrictEqual([SETUP_COMMANDS]);
+  });
+
+  it('leaves no PIN in the buffers it allocated', async () => {
+    const card = fakeSetupCard();
+    const reader = new FakeReader(fakeReaderName(), { card });
+    const typed = plainSetupAnswers(card.adminPin);
+    const pins = [typed[2], typed[3], typed[5]].map((answer = '') => Buffer.from(answer.slice(0, -1)));
+    const { value, buffers } = await withAllocations(() => runSetup([], [[reader]], typed));
+    expect(value.exitCode).toBe(0);
+    expect(pins.filter((pin) => buffers.some((buffer) => buffer.includes(pin)))).toStrictEqual([]);
   });
 });

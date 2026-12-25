@@ -304,18 +304,28 @@ card.
 
 A key import or generation replaces whatever key the slot held, so `ykwallet setup` asks you to type `overwrite` first when
 the slot is not empty, and it writes nothing until you have confirmed the seed backup (option 1), typed a seed phrase
-with a valid checksum and its passphrase (option 3), or confirmed that the key has no backup (option 2). From the key attributes to the end of the key import or generation, SIGINT, SIGTERM and
-SIGHUP are deferred, not ignored, and handled right after, so a Ctrl+C cannot leave the slot half-written by itself.
-A signal held back this way exits once the key is on the card, before the fingerprint is written and the address is
-printed; `ykwallet safe sign` lists the card with the new key's address.
+with a valid checksum and its passphrase (option 3), or confirmed that the key has no backup (option 2). From the key
+attributes until both keys and their touch policy are written, SIGINT, SIGTERM and SIGHUP are deferred, not ignored,
+and handled right after, so a Ctrl+C cannot leave a key without its touch policy. A signal held back this way exits
+before the fingerprints are written and the addresses are printed; `ykwallet safe sign` lists the card with the new
+key's address.
 
-After the write, setup reads the public key back and requires its address to equal the key it put there (the derived
-one, or the one the card returned from GENERATE); if not, it exits with `1`, prints no address, and tells you not to
-use the card (and, with option 1, to destroy the backup you wrote; with option 3, to keep it). If the import or
-generation fails it offers to retry in the same run. If you stop after a failed import, it says that no key was written:
-with option 1 the seed you wrote down is on no card, with option 3 the paper is still the backup of the key. If you stop after a failed generation, it says the generation did not finish: a generation whose answer
-was lost (for example, the card was unplugged) may still have replaced the key, so it does not claim the slot is
-empty.
+The two keys and their touch policy are written as one step. If any part of it fails, setup shows why and tries the
+whole step again by itself, up to 3 attempts. When the last one fails, it exits with `1`, prints no address, and says
+what may be on the card:
+
+- **No import went through:** no key was written. With option 1 the seed you wrote down is on no card, so destroy it;
+  with option 3 the paper is still the backup of the key.
+- **The Ethereum key was imported, the Bitcoin key was not:** the Ethereum key may be on the card. Keep the paper and run
+  setup again with option 3.
+- **A generation failed** (option 2): the card may hold no key or a new one, since an answer can be lost (for example,
+  when the card is unplugged). Do not use it until setup is run again.
+- **Both keys were written, the touch policy was not:** the keys may be on the card. Do not use it: keep the seed phrase,
+  if you have one, and run setup again.
+
+After the write, setup reads both public keys back and requires them to be the keys it put there (the derived ones, or
+the ones the card returned from GENERATE). If either differs, it exits with `1`, prints no address, and tells you not to
+use the card (and, with option 1, to destroy the backup you wrote; with option 3, to keep it).
 
 ## Seed-backed keys
 
@@ -372,16 +382,15 @@ exchange is a backup: if the YubiKey is lost, the owner key can be restored.
   When a step fails after the KDF write and before a new PIN is set, setup says the PINs are now the factory defaults
   (user `123456`, admin `12345678`, public protocol defaults); after that, it names which PIN is new. Do not use
   `ykwallet setup` for a real key until item 1 of the [hardware checklist](docs/setup-hardware-checklist.md) has passed.
-- **Partial failures.** If the key is on the card but a later step fails (fingerprint, generation time, touch
-  policy, PIN once), or a chosen setting reads back off, the address is still printed, one `Error:` line names the
-  step, and the exit code is `1`. After a failed fingerprint or generation time, the touch and PIN-once writes were not
-  attempted; setup reminds you of every `ykwallet safe sign` policy item still off. A touch policy or PIN-once setting that is off
-  is caught by the card policy: `ykwallet safe sign` refuses the card until it is fixed with `gpg` or `ykman`. A failed
-  fingerprint does not stop `ykwallet safe sign`, which reads the public key itself, but the slot then shows in `gpg` and `ykman`
-  as empty (all-zero fingerprint) or, if setup replaced a key whose fingerprint was set, with that old fingerprint.
-  Running `ykwallet setup` again does not repair this: it makes a new key and a new address. A failed generation time is
-  cosmetic. A key whose read-back address differs from the key setup put there is the only fatal case: no address is
-  printed.
+- **Partial failures.** Setup turns on the KDF and makes the PIN valid for one signature before it writes a key, and sets
+  touch `fixed` together with the keys. So a failed step never leaves a card that setup calls ready with one of them off.
+  At the end it reads every security setting back. If one is off, it prints no address, one `Error:` line names the
+  setting, and the exit code is `1`: do not use the card, keep the seed phrase, if you have one, and run setup again.
+  Only the fingerprints and generation times are written after that step. If one fails, the later ones are not attempted;
+  the addresses are still printed, one `Error:` line names the step, and the exit code is `1`. A failed fingerprint does
+  not stop `ykwallet`, which reads the public key itself, but the slot then shows in `gpg` and `ykman` as empty (all-zero
+  fingerprint) or, if setup replaced a key, with the old fingerprint. Running setup again makes new keys and addresses
+  with options 1 and 2, and puts the same ones back with option 3. A failed generation time is cosmetic.
 
 ## Supply chain
 

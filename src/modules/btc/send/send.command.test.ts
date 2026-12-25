@@ -8,6 +8,7 @@ import { p2pkh, SigHash, Transaction } from '@scure/btc-signer';
 import type { UnspentOutput } from '#src/modules/btc/tx/tx.types.ts';
 import { BTC_TX_MESSAGES } from '#src/modules/btc/tx/tx.messages.ts';
 import { outputScriptFor } from '#src/modules/btc/tx/destination.ts';
+import { BITCOIN_SIGN_COMMANDS } from '#src/core/apdu/apdu.constants.ts';
 import { BTC_SEND_MESSAGES } from '#src/modules/btc/send/send.messages.ts';
 import { fakeSats, fakeFeeRate, fakeP2wpkhAddress, fakeUnspentOutput } from '#src/testing/faker-bitcoin.ts';
 
@@ -128,6 +129,43 @@ describe('runBtcSendCommand', () => {
     const { broadcast } = await runSend(args, { outputs: [output], estimates: { 3: feeRate + 1 } });
     const change = output.value - amount - BigInt(ONE_INPUT_WITH_CHANGE * feeRate);
     expect(broadcastOf(broadcast).getOutput(1).amount).toBe(change);
+  });
+});
+
+describe('runBtcSendCommand session', () => {
+  it('may send only the Bitcoin signing commands', async () => {
+    const options = { outputs: [largeOutput()], estimates: { 3: fakeFeeRate() } };
+    const { run } = await runSend([fakeP2wpkhAddress('mainnet'), 'max'], options);
+    expect(run.allowlists).toStrictEqual([BITCOIN_SIGN_COMMANDS]);
+  });
+});
+
+describe('runBtcSendCommand payment screen', () => {
+  it('shows the recipient, amount, fee, change and inputs of the payment it signs, before asking', async () => {
+    const output = largeOutput();
+    const destination = fakeP2wpkhAddress('mainnet');
+    const [amount, feeRate] = [fakeSats(10_000n, 100_000n), fakeFeeRate()];
+    const options = { outputs: [output], estimates: { 3: feeRate } };
+    const { run, broadcast } = await runSend([destination, formatBtc(amount)], options);
+    const change = broadcastOf(broadcast).getOutput(1).amount ?? 0n;
+    const screen = [
+      BTC_SEND_MESSAGES.confirmTitle,
+      BTC_SEND_MESSAGES.toLine(destination),
+      BTC_SEND_MESSAGES.amountLine(formatBtc(amount)),
+      BTC_SEND_MESSAGES.feeLine(String(output.value - amount - change), feeRate.toFixed(1)),
+      BTC_SEND_MESSAGES.changeLine(formatBtc(change)),
+      BTC_SEND_MESSAGES.inputsLine(1),
+    ].join('\n');
+    expect(run.stderr).toContain(screen);
+    expect(run.stderr.indexOf(screen)).toBeLessThan(run.stderr.indexOf(BTC_SEND_MESSAGES.confirmQuestion));
+  });
+
+  it('says there is no change when max is sent, and shows what the recipient gets', async () => {
+    const options = { outputs: [fakeUnspentOutput(), fakeUnspentOutput()], estimates: { 3: fakeFeeRate() } };
+    const { run, broadcast } = await runSend([fakeP2wpkhAddress('mainnet'), 'max'], options);
+    const received = broadcastOf(broadcast).getOutput(0).amount ?? 0n;
+    expect(run.stderr).toContain(`${BTC_SEND_MESSAGES.amountLine(formatBtc(received))}\n`);
+    expect(run.stderr).toContain(`${BTC_SEND_MESSAGES.noChangeLine}\n${BTC_SEND_MESSAGES.inputsLine(2)}\n`);
   });
 });
 

@@ -26,11 +26,8 @@ function smallPayment(): string[] {
 const SERVER = { outputs: [fakeUnspentOutput()], estimates: { 3: 2 } };
 
 describe('runBtcSendCommand refusals', () => {
-  it('does nothing on No', async () => {
-    const { run, card, http } = await runSend(smallPayment(), {
-      ...SERVER,
-      confirm: faker.helpers.arrayElement(['n', '']),
-    });
+  it.each(['n', ''])('does nothing on No, the default (%j)', async (confirm) => {
+    const { run, card, http } = await runSend(smallPayment(), { ...SERVER, confirm });
     expect({ exitCode: run.exitCode, stdout: run.stdout }).toStrictEqual({ exitCode: 1, stdout: '' });
     expect(run.stderr).toContain(BTC_SEND_MESSAGES.aborted);
     expect(run.stderr).not.toContain(BTC_SEND_MESSAGES.signetWarning);

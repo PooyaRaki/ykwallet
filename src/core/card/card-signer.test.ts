@@ -4,12 +4,13 @@ import { expect, describe, test as it } from 'vitest';
 import { fakePin, fakeHash } from '#src/testing/faker.ts';
 import { pinEntryOf } from '#src/testing/pin-entry-of.ts';
 import { signWithCard } from '#src/core/card/card-signer.ts';
+import { SECP256K1_HALF_N } from '#src/core/crypto/crypto.constants.ts';
 
 const hash: Hex = fakeHash();
 
 describe('signWithCard', () => {
-  it('returns a low-s signature recovering to the signer', async () => {
-    const card = fakeCard();
+  it('returns a low-s signature recovering to the signer when the card answers high-s', async () => {
+    const card = fakeCard({ highS: true });
     const signature = await signWithCard({
       transmit: card.transmit,
       hash,
@@ -19,7 +20,7 @@ describe('signWithCard', () => {
       onAwaitingTouch: () => undefined,
     });
     expect(await recoverAddress({ hash, signature })).toBe(card.address);
-    expect(BigInt(`0x${signature.slice(66, 130)}`) <= 2n ** 255n).toBe(true);
+    expect(BigInt(`0x${signature.slice(66, 130)}`) <= SECP256K1_HALF_N).toBe(true);
   });
 
   it('reads the PIN, verifies it and zeroes it, then waits for the touch and signs', async () => {

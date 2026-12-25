@@ -11,6 +11,7 @@ import { p2wpkhAddress } from '#src/core/crypto/bitcoin-address.ts';
 import type { SetupRunFakes } from '#src/testing/run-fakes.types.ts';
 import { CLEAR_SCREEN } from '#src/modules/setup/setup.constants.ts';
 import { createSetupModule } from '#src/modules/setup/setup.module.ts';
+import { recordingSessions } from '#src/testing/recording-sessions.ts';
 import { createYubiKeyModule } from '#src/core/yubikey/yubikey.module.ts';
 import type { BitcoinNetwork } from '#src/shared/bitcoin/bitcoin.types.ts';
 import { BITCOIN_NETWORK } from '#src/shared/bitcoin/bitcoin.constants.ts';
@@ -59,6 +60,7 @@ export async function runSetup(
   stdout.isTTY = fakes.isStdoutTty ?? false;
   const { factory, contexts } = fakePcsc(...readerSets);
   const now = faker.date.past().getTime();
+  const { yubiKey, allowlists } = recordingSessions(createYubiKeyModule({ createPcscContext: factory, timing }));
   const exitCode = await createSetupModule({
     terminal,
     stdout,
@@ -66,10 +68,10 @@ export async function runSetup(
     signals,
     random,
     now: () => now,
-    yubiKey: createYubiKeyModule({ createPcscContext: factory, timing }),
+    yubiKey,
     config: fakeConfigModule(fakeConfig(fakes.config)),
   }).run(args);
-  return { exitCode, stdout: stdout.text, stderr: terminal.screen.text, terminal, contexts, signals };
+  return { exitCode, stdout: stdout.text, stderr: terminal.screen.text, terminal, contexts, signals, allowlists };
 }
 
 /**

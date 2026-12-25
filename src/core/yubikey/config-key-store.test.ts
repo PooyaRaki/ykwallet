@@ -5,15 +5,18 @@ import { hexBytes } from '#src/testing/hex-bytes.ts';
 import { expect, describe, test as it } from 'vitest';
 import { FakeSignals } from '#src/testing/fake-signals.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
+import { derivePinVerifier } from '#src/core/openpgp/kdf.ts';
 import { fakeYubiKeys } from '#src/testing/fake-yubikeys.ts';
 import type { FakeCard } from '#src/testing/testing.types.ts';
 import { CARD_MESSAGES } from '#src/core/card/card.messages.ts';
 import type { ConfigKeySlot } from '#src/core/config/config.types.ts';
+import { CONFIG_KEY_COMMANDS } from '#src/core/apdu/apdu.constants.ts';
+import { recordingSessions } from '#src/testing/recording-sessions.ts';
 import { runPrompt, withAllocations } from '#src/testing/prompt-run.ts';
 import { YUBIKEY_MESSAGES } from '#src/core/yubikey/yubikey.messages.ts';
 import { createConfigKeyStore } from '#src/core/yubikey/config-key-store.ts';
-import { fakePin, fakeSerial, fakeConfigKeyRecord } from '#src/testing/faker.ts';
 import type { PromptIo, PromptContext } from '#src/core/terminal/terminal.types.ts';
+import { fakePin, fakeScalar, fakeSerial, fakeConfigKeyRecord } from '#src/testing/faker.ts';
 
 /** VERIFY PW1 in mode 82, as the fake card records the header. */
 const VERIFY_82 = '00200082';
@@ -77,6 +80,25 @@ describe('the config key store, opening a card', () => {
     expect(card.headers.filter((header) => header === VERIFY_82)).toHaveLength(1);
   });
 
+  it('sends the PIN hashed, never as typed', async () => {
+    const card = fakeCard();
+    const pin = fakePin();
+    const { settled } = await openWith([card], card.serial, [`${pin}\r`], (slot) => slot.read());
+    settledValue(settled);
+    expect(card.verifiedPins).toStrictEqual([derivePinVerifier(Buffer.from(pin), card.kdf)]);
+  });
+
+  it('may send only the configuration key commands', async () => {
+    const card = fakeCard();
+    const { yubiKey, allowlists } = recordingSessions(fakeYubiKeys([card]));
+    const io = { terminal: new FakeTerminal(false), stderr: new FakeTerminal().screen, signals: new FakeSignals() };
+    const store = createConfigKeyStore({ yubiKey, io });
+    await runPrompt([`${fakePin()}\r`], (prompts) =>
+      store.open(card.serial, contextOf(prompts), (slot) => slot.read()),
+    );
+    expect(allowlists).toStrictEqual([CONFIG_KEY_COMMANDS]);
+  });
+
   it('writes DO 0103 through the slot', async () => {
     const card = fakeCard();
     const record = fakeConfigKeyRecord();
@@ -125,6 +147,8 @@ describe('the config key store, without the card it needs', () => {
 });
 
 describe('the config key store, before it asks for the PIN', () => {
+  const [privateKey, serial] = [fakeScalar(), fakeSerial()];
+
   it('refuses a card whose PIN hashing is off, without asking for the PIN', async () => {
     const card = fakeCard({ kdfDo: hexBytes('81 01 00') });
     const { settled, screen } = await openWith([card], card.serial, [`${fakePin()}\r`], (slot) => slot.read());
@@ -134,11 +158,11 @@ describe('the config key store, before it asks for the PIN', () => {
   });
 
   it.each([
-    ['another serial', (): FakeCard => fakeCard()],
-    ['the same serial and another key', (card: FakeCard): FakeCard => fakeCard({ serial: card.serial })],
-  ])('refuses a card swapped in after discovery with %s', async (_name, swapIn) => {
-    const card = fakeCard();
-    const other = swapIn(card);
+    ['another serial and the same key', { privateKey }],
+    ['the same serial and another key', { serial }],
+  ])('refuses a card swapped in after discovery with %s', async (_name, same) => {
+    const card = fakeCard({ privateKey, serial });
+    const other = fakeCard(same);
     const io = { terminal: new FakeTerminal(false), stderr: new FakeTerminal().screen, signals: new FakeSignals() };
     const store = createConfigKeyStore({ yubiKey: fakeYubiKeys([card], [], [other]), io });
     const { settled } = await runPrompt([`${fakePin()}\r`], (prompts) =>

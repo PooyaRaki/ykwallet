@@ -6,6 +6,7 @@ import { expect, describe, test as it } from 'vitest';
 import { runPrompt } from '#src/testing/prompt-run.ts';
 import { fakePin, fakeBytes } from '#src/testing/faker.ts';
 import { visiblePrompt } from '#src/testing/screen-text.ts';
+import { derivePinVerifier } from '#src/core/openpgp/kdf.ts';
 import type { FakeCard } from '#src/testing/testing.types.ts';
 import { CARD_MESSAGES } from '#src/core/card/card.messages.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
@@ -133,6 +134,15 @@ describe('signDigestsWithPin', () => {
     expect(screen.indexOf(visiblePrompt(lastTryPrompt))).toBeLessThan(
       screen.indexOf(YUBIKEY_MESSAGES.touchRequestOf(1, 2)),
     );
+  });
+
+  it('sends the PIN hashed, never as typed', async () => {
+    const card = fakeCard();
+    const pin = fakePin();
+
+    await signDigests(card, 1, [`${pin}\r`]);
+
+    expect(card.verifiedPins).toStrictEqual([derivePinVerifier(Buffer.from(pin), card.kdf)]);
   });
 
   it('verifies the PIN in mode 82, once', async () => {

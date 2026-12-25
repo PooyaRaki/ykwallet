@@ -7,6 +7,7 @@ import { runAddress } from '#src/testing/address-run.ts';
 import { derivePinVerifier } from '#src/core/openpgp/kdf.ts';
 import { CARD_MESSAGES } from '#src/core/card/card.messages.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
+import { SIGN_COMMANDS } from '#src/core/apdu/apdu.constants.ts';
 import { areAllResetAndReleased } from '#src/testing/sign-run.ts';
 import type { Run, FakeCard } from '#src/testing/testing.types.ts';
 import { DISCOVERY_HEADERS } from '#src/testing/testing.constants.ts';
@@ -54,6 +55,7 @@ describe('runAddressCommand', () => {
     expect(lengths).toStrictEqual([32]);
     expect(card.verifiedPins).toStrictEqual([derivePinVerifier(Buffer.from(pin), card.kdf)]);
     expect(card.headers).toStrictEqual([...DISCOVERY_HEADERS, ...DISCOVERY_HEADERS, '00200081', '002A9E9A']);
+    expect(run.allowlists).toStrictEqual([SIGN_COMMANDS]);
   });
 
   it('asks to use the key, explains the proof, asks for the PIN and the touch, and never shows the PIN', async () => {

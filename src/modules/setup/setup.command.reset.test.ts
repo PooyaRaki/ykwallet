@@ -1,12 +1,16 @@
 import { faker } from '@faker-js/faker';
 import { expect, describe, test as it } from 'vitest';
 import { FakeReader } from '#src/testing/fake-reader.ts';
+import { FakeSignals } from '#src/testing/fake-signals.ts';
+import { FakeTerminal } from '#src/testing/fake-terminal.ts';
+import { isStillPending } from '#src/testing/is-still-pending.ts';
 import { SETUP_MESSAGES } from '#src/modules/setup/setup.messages.ts';
 import { blockingOnWrongAdminPin } from '#src/testing/fake-transmits.ts';
 import { runSetup, errorLines, cardInReader } from '#src/testing/setup-run.ts';
 import { fakeNewPin, fakeSerial, fakePublicKey, fakeReaderName } from '#src/testing/faker.ts';
 
 const TERMINATE = '00E60000';
+const ACTIVATE = '00440000';
 
 /** The answers up to the admin PIN on an empty card: confirm the only key, then the seed origin. */
 const UNTIL_ADMIN_PIN: readonly string[] = ['y\r', '1\r'];
@@ -119,6 +123,27 @@ describe('runSetupCommand admin PIN blocked at the start', () => {
     expect(errorLines(stderr)).toStrictEqual([`Error: ${SETUP_MESSAGES.aborted}`]);
     expect(card.headers).not.toContain(TERMINATE);
     expect(card.state.publicKey).toStrictEqual(publicKey);
+  });
+});
+
+describe('runSetupCommand interrupted while it wipes the card', () => {
+  it('holds a Ctrl+C back until the card is blank again, then exits 130', async () => {
+    const { card } = cardInReader({ adminPinTries: 0, publicKey: fakePublicKey() });
+    const [signals, terminal] = [new FakeSignals(), new FakeTerminal()];
+    const interruptingCard = {
+      transmit: (apdu: Buffer): Promise<Buffer> => {
+        if (apdu.subarray(0, 4).toString('hex').toUpperCase() === TERMINATE) {
+          terminal.type('\u0003');
+        }
+        return card.transmit(apdu);
+      },
+    };
+    const reader = new FakeReader(fakeReaderName(), { card: interruptingCard });
+    const run = runSetup([], [[reader]], ['y\r', 'y\r'], { signals, terminal });
+    expect(await signals.exited).toBe(130);
+    expect(await isStillPending(run)).toBe(true);
+    expect(card.headers.lastIndexOf(ACTIVATE)).toBeGreaterThan(card.headers.indexOf(TERMINATE));
+    expect(card.state).toMatchObject({ publicKey: undefined, adminPinTries: 3, userPinTries: 3 });
   });
 });
 
