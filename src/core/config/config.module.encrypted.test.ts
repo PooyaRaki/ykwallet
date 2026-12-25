@@ -123,6 +123,16 @@ describe('config.load refusals', () => {
     expect(store.held()).toStrictEqual(record);
     expect(await configRun(files, store).state()).toStrictEqual({ kind: 'none' });
   });
+
+  it('replaces a key already on the card on yes, and saves with the new one', async () => {
+    const files = fakeConfig();
+    const record = fakeConfigKeyRecord();
+    const store = new FakeConfigKeyStore({ replace: true }, record);
+    const apiKey = fakeApiKey();
+    await configRun(files, store).setApiKey(apiKey);
+    expect(store.held()).not.toStrictEqual(record);
+    expect((await configRun(files, store).load()).apiKey).toBe(apiKey);
+  });
 });
 
 describe('config.update on an encrypted file', () => {
