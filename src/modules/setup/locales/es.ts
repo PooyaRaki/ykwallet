@@ -59,6 +59,10 @@ export const ES = {
       name: 'política de toque de la clave de Bitcoin',
       progress: 'Estableciendo la política de toque de la clave de Bitcoin en fixed…',
     },
+    resettingCode: {
+      name: 'código de restablecimiento',
+      progress: 'Sustituyendo el código de restablecimiento por uno desconocido…',
+    },
     pinOnce: { name: 'PIN para una sola firma', progress: 'Haciendo que el PIN sea válido para una sola firma…' },
   },
   stoppedAt: (step: string, reason: string, pins: string): string =>
@@ -68,6 +72,9 @@ export const ES = {
   pinsFactory: `Los PIN son ahora los de fábrica (usuario ${DEFAULT_USER_PIN}, administrador ${DEFAULT_ADMIN_PIN}) y no se ha escrito ninguna clave.`,
   pinsChanged: (user: string, admin: string): string =>
     `PIN de usuario: ${user}; PIN de administrador: ${admin}; no se ha escrito ninguna clave.`,
+  pinsUncertain: (failed: string, worked: string): string =>
+    `La tarjeta no ha confirmado este paso. Si no se ha realizado: ${failed} Si se ha realizado: ${worked}`,
+  oldResettingCode: 'Es posible que el código de restablecimiento anterior siga funcionando.',
   pinState: {
     user: { unchanged: 'sin cambios', factory: `el de fábrica, ${DEFAULT_USER_PIN}`, new: 'el nuevo' },
     admin: { unchanged: 'sin cambios', factory: `el de fábrica, ${DEFAULT_ADMIN_PIN}`, new: 'el nuevo' },
@@ -166,6 +173,9 @@ export const ES = {
     'Toque para cada firma: se establecerá en fixed (no se puede volver a desactivar sin eliminar la clave)',
   pinsWillBeSet:
     'PIN de administrador y PIN de usuario: tendrá que volver a establecer ambos; no se aceptan los de fábrica',
+  resettingCodeWillBeReplaced:
+    'Código de restablecimiento: el de la tarjeta se sustituirá por uno aleatorio que nadie conoce; después, solo ' +
+    'el PIN de administrador podrá desbloquear el PIN de usuario',
   keyOriginTitle: '¿Dónde se debe crear la clave?',
   keyOriginOptions:
     '  1) En este equipo: usted anota 24 palabras y puede restaurar la clave si pierde la YubiKey.\n' +

@@ -65,6 +65,7 @@ describe('readCardInfo', () => {
       pinValidForMultipleSignatures: false,
       pinTriesLeft: 3,
       adminPinTriesLeft: 3,
+      resettingCodeTriesLeft: 0,
       kdf: {
         kind: 'iterated-salted-s2k',
         hashAlgorithm: 'sha256',

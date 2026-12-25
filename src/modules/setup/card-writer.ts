@@ -1,6 +1,7 @@
 import { createKdfDo } from '#src/core/openpgp/kdf.ts';
 import type { Transmit } from '#src/core/apdu/apdu.types.ts';
 import { errorMessage } from '#src/shared/text/error-message.ts';
+import { ApduStatusError } from '#src/core/apdu/apdu-response.ts';
 import type { DerivedKeys } from '#src/core/crypto/crypto.types.ts';
 import { SETUP_MESSAGES } from '#src/modules/setup/setup.messages.ts';
 import { fixTouchPolicies } from '#src/modules/setup/touch-protection.ts';
@@ -11,6 +12,7 @@ import {
   KEY_SLOT,
   DATA_OBJECT_TAG,
   DEFAULT_ADMIN_PIN,
+  RESETTING_CODE_BYTES,
   SECP256K1_ATTRIBUTES,
 } from '#src/core/openpgp/openpgp.constants.ts';
 import {
@@ -20,6 +22,7 @@ import {
   resetUserPin,
   changeAdminPin,
   verifyAdminPin,
+  replaceResettingCode,
 } from '#src/core/openpgp/openpgp-admin-commands.ts';
 import type {
   PinStep,
@@ -52,36 +55,57 @@ function currentAdminPin(plan: SetupPlan): Buffer {
  *
  * @param {PinStates} pins - What each PIN is now.
  *
- * @returns {string} One sentence that also says no key was written. It names a factory PIN (a public default), never
- * a PIN typed in this run.
+ * @returns {string} What the PINs are and that no key was written, then whether the Resetting Code the card came with
+ * may still work. It names a factory PIN (a public default), never a PIN typed in this run.
  */
 function describePins(pins: PinStates): string {
   if (pins.user === 'unchanged' && pins.admin === 'unchanged') {
     return SETUP_MESSAGES.pinsUnchanged;
   }
-  if (pins.user === 'factory' && pins.admin === 'factory') {
-    return SETUP_MESSAGES.pinsFactory;
+  const { pinState, pinsFactory, pinsChanged, oldResettingCode } = SETUP_MESSAGES;
+  const state =
+    pins.user === 'factory' && pins.admin === 'factory'
+      ? pinsFactory
+      : pinsChanged(pinState.user[pins.user], pinState.admin[pins.admin]);
+  return pins.resettingCode === 'old' ? `${state} ${oldResettingCode}` : state;
+}
+
+/**
+ * Says what the PINs on the card are after a step failed. A status word means the card refused the step, so nothing
+ * changed. On any other error, such as an unplugged card, its answer is lost and the step may have worked, so both
+ * outcomes are named.
+ *
+ * @param {unknown} error - What the step failed with.
+ * @param {PinStates} pins - What each PIN was before the step.
+ * @param {Partial<PinStates>} changes - What the step makes of the PINs when it works.
+ *
+ * @returns {string} The PINs, or the PINs for both outcomes.
+ */
+function describePinsAfter(error: unknown, pins: PinStates, changes: Partial<PinStates>): string {
+  const before = describePins(pins);
+  if (error instanceof ApduStatusError || Object.keys(changes).length === 0) {
+    return before;
   }
-  return SETUP_MESSAGES.pinsChanged(SETUP_MESSAGES.pinState.user[pins.user], SETUP_MESSAGES.pinState.admin[pins.admin]);
+  return SETUP_MESSAGES.pinsUncertain(before, describePins({ ...pins, ...changes }));
 }
 
 /**
  * Builds the runner of the steps before the key step. It tracks what each PIN is, so a failure can say so.
  *
  * @param {WriteHooks['progress']} progress - Shows the progress line of each step.
+ * @param {boolean} hasResettingCode - Whether the card came with a usable Resetting Code.
  *
  * @returns {PinStep} Runs one step; on failure it throws an error naming the step and what the PINs are now.
  */
-function pinStepRunner(progress: WriteHooks['progress']): PinStep {
-  let pins: PinStates = { user: 'unchanged', admin: 'unchanged' };
+function pinStepRunner(progress: WriteHooks['progress'], hasResettingCode: boolean): PinStep {
+  let pins: PinStates = { user: 'unchanged', admin: 'unchanged', resettingCode: hasResettingCode ? 'old' : 'none' };
   return async (step: WriteStep, work: () => Promise<void>, changes: Partial<PinStates> = {}) => {
     progress(step.progress);
     try {
       await work();
     } catch (error) {
-      throw new Error(SETUP_MESSAGES.stoppedAt(step.name, errorMessage(error), describePins(pins)), {
-        cause: error,
-      });
+      const state = describePinsAfter(error, pins, changes);
+      throw new Error(SETUP_MESSAGES.stoppedAt(step.name, errorMessage(error), state), { cause: error });
     }
     pins = { ...pins, ...changes };
   };
@@ -140,8 +164,39 @@ async function setNewAdminPin(transmit: Transmit, plan: SetupPlan, step: PinStep
 }
 
 /**
- * Verifies the admin PIN, turns the KDF on unless it already is, sets both new PINs, and makes the user PIN valid for
- * one signature only, leaving PW3 verified. All of it comes before the keys, so no key is written to a card without it.
+ * Replaces the Resetting Code the card came with, if it had one, by a random one that is kept nowhere, so
+ * only the admin PIN can set a new user PIN.
+ *
+ * @param {Transmit} transmit - Sends one raw APDU to the card.
+ * @param {SetupPlan} plan - The setup plan.
+ * @param {PinStep} step - Runs one step.
+ * @param {KdfParameters} kdf - The KDF in force on the card now.
+ *
+ * @throws {Error} If the write fails, naming the step and what the PINs are now.
+ */
+async function dropResettingCode(
+  transmit: Transmit,
+  plan: SetupPlan,
+  step: PinStep,
+  kdf: KdfParameters,
+): Promise<void> {
+  if (!plan.hasResettingCode) {
+    return;
+  }
+  const code = plan.random(RESETTING_CODE_BYTES);
+  try {
+    await step(SETUP_MESSAGES.writeStep.resettingCode, () => replaceResettingCode(transmit, code, kdf), {
+      resettingCode: 'new',
+    });
+  } finally {
+    code.fill(0);
+  }
+}
+
+/**
+ * Verifies the admin PIN, turns the KDF on unless it already is, sets both new PINs, replaces a Resetting Code the card
+ * came with, and makes the user PIN valid for one signature only, leaving PW3 verified. All of it comes before the
+ * keys, so no key is written to a card without it.
  *
  * @param {Transmit} transmit - Sends one raw APDU to the card.
  * @param {SetupPlan} plan - The setup plan.
@@ -155,6 +210,7 @@ async function preparePins(transmit: Transmit, plan: SetupPlan, step: PinStep): 
   const kdf = plan.kdf.kind === 'none' ? await turnOnKdf(transmit, plan, step) : plan.kdf;
   await step(SETUP_MESSAGES.writeStep.userPin, () => resetUserPin(transmit, newUserPin, kdf), { user: 'new' });
   await setNewAdminPin(transmit, plan, step, kdf);
+  await dropResettingCode(transmit, plan, step, kdf);
   const { pinOnce } = SETUP_MESSAGES.writeStep;
   await step(pinOnce, () => putData(transmit, DATA_OBJECT_TAG.PW_STATUS, PIN_ONCE_STATUS, pinOnce.name));
 }
@@ -341,7 +397,7 @@ async function writeKeySettings(
  */
 export async function writeSetup(transmit: Transmit, plan: SetupPlan, hooks: WriteHooks): Promise<WriteOutcome> {
   const generationTime = encodeCreationTime(plan.createdAt);
-  await preparePins(transmit, plan, pinStepRunner(hooks.progress));
+  await preparePins(transmit, plan, pinStepRunner(hooks.progress, plan.hasResettingCode));
   const firstAttempt = { left: MAX_KEY_WRITE_ATTEMPTS, written: 'none' } as const;
   const publicKeys = await attemptKeyWrite(transmit, plan, hooks, firstAttempt);
   const writes = keySettingWrites(plan, publicKeys, generationTime);

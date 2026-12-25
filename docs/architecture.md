@@ -83,7 +83,8 @@ and `app.module.ts` gives the YubiKey module's store to the config module. The l
 since `main.ts` needs it before any card is asked for. `Context` is the `PromptContext` of a
 command already in a raw terminal phase (`core/terminal`), so the PIN prompt reuses that phase instead of opening a
 second one; without it the store opens its own. The CLI destroys the configuration's sealed copy when the command ends. `main.ts` is the only file that reads `process`, the file
-system and the network.
+system and the network. It hands the environment and `node:fs/promises` to `createConfigSources` (`sources.module.ts`),
+which keeps new files private to their owner and takes the API key out of the environment child processes inherit.
 
 ## Inside a feature module
 

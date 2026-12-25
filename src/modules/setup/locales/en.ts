@@ -52,6 +52,7 @@ export const EN = {
     authGenerationTime: { name: 'Bitcoin key generation time', progress: 'Writing the Bitcoin key generation time…' },
     touch: { name: 'touch policy', progress: 'Setting the touch policy to fixed…' },
     authTouch: { name: 'Bitcoin touch policy', progress: 'Setting the Bitcoin key touch policy to fixed…' },
+    resettingCode: { name: 'Resetting Code', progress: 'Replacing the Resetting Code with an unknown one…' },
     pinOnce: { name: 'PIN once', progress: 'Making the PIN valid for one signature…' },
   },
   /** A step before the key failed: the step name, the card's error, then what the PINs are now. */
@@ -68,6 +69,11 @@ export const EN = {
   /** Says what each PIN is now, for a failure once one PIN has changed: the user PIN's state, then the admin PIN's. */
   pinsChanged: (user: string, admin: string): string =>
     `The user PIN is ${user} and the admin PIN is ${admin}; no key was written.`,
+  /** Added to a failure when the card did not answer a step that changes a PIN: the PINs if it failed, then if it worked. */
+  pinsUncertain: (failed: string, worked: string): string =>
+    `The card did not confirm this step. If it did not happen: ${failed} If it did: ${worked}`,
+  /** Added to a failure once a PIN has changed, while the Resetting Code the card came with is not known replaced. */
+  oldResettingCode: 'The old Resetting Code may still work.',
   /** What each PIN is now, by PIN and by state. */
   pinState: {
     user: { unchanged: 'unchanged', factory: `the factory default ${DEFAULT_USER_PIN}`, new: 'the new one' },
@@ -205,6 +211,10 @@ export const EN = {
     'Touch for every signature: will be set to fixed (it cannot be turned off again without deleting the key)',
   /** Shown in the settings: setup always sets both PINs again, without asking. */
   pinsWillBeSet: 'Admin PIN and user PIN: you will set both again; the factory PINs are refused',
+  /** Shown in the settings when the card has a Resetting Code: setup always replaces it, without asking. */
+  resettingCodeWillBeReplaced:
+    'Resetting Code: the one on the card will be replaced by a random one nobody knows; after that, only the admin PIN ' +
+    'can unblock the user PIN',
   /** Heading of the question that offers where the key is made. */
   keyOriginTitle: 'Where should the key be created?',
   /** Where the key can come from, shown once before the prompt; the answers are `1`, `2` and `3`. */

@@ -147,6 +147,8 @@ export const SETUP_COMMANDS: readonly AllowedCommand[] = [
   { ins: 0xda, p1: 0x00, p2: 0xd0 },
   /** PUT DATA: user interaction flag (touch policy) of the authentication key (D8). */
   { ins: 0xda, p1: 0x00, p2: 0xd8 },
+  /** PUT DATA: Resetting Code (D3), replaced with a random one. */
+  { ins: 0xda, p1: 0x00, p2: 0xd3 },
   /** PUT DATA: KDF-DO (F9). */
   { ins: 0xda, p1: 0x00, p2: 0xf9 },
   /** GENERATE ASYMMETRIC KEY PAIR: generate the signature key (CRT B6 00). */

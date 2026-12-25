@@ -4,6 +4,7 @@ import { readTlvSequence } from '#src/core/apdu/ber-tlv.ts';
 import type { Transmit } from '#src/core/apdu/apdu.types.ts';
 import { derivePinVerifier } from '#src/core/openpgp/kdf.ts';
 import { SETUP_COMMANDS } from '#src/core/apdu/apdu.constants.ts';
+import { pwStatusOf } from '#src/testing/fake-setup-card-status.ts';
 import { assertAllowedApdu } from '#src/core/apdu/apdu-allowlist.ts';
 import { TOUCH_FIXED_UIF } from '#src/modules/setup/setup.constants.ts';
 import { fakeBytes, fakeNewPin, fakeSerial } from '#src/testing/faker.ts';
@@ -121,6 +122,7 @@ function initialState(options: FakeSetupCardOptions, adminPin: Buffer): FakeSetu
     authFingerprint: startingFingerprint(options.authPublicKey),
     authGenerationTime: undefined,
     pinValidity: options.pinOnce === true ? 0x00 : 0x01,
+    resettingCode: options.resettingCode,
   };
 }
 
@@ -185,7 +187,8 @@ function changeAdminPin(state: FakeSetupCardState, data: Buffer): Buffer {
 }
 
 /**
- * Applies the KDF-DO write: both PINs become the factory PINs hashed with the new KDF, and PW3 must be verified again.
+ * Applies the KDF-DO write: both PINs become the factory PINs hashed with the new KDF, a Resetting Code is dropped, and
+ * PW3 must be verified again.
  *
  * @param {FakeSetupCardState} state - The card state; updated in place.
  * @param {Buffer} data - The new KDF-DO.
@@ -195,6 +198,7 @@ function writeKdf(state: FakeSetupCardState, data: Buffer): void {
   state.kdfDo = data;
   state.userVerifier = hashes.user;
   state.adminVerifier = hashes.admin;
+  state.resettingCode = undefined;
   state.adminVerified = false;
 }
 
@@ -234,6 +238,9 @@ function adminWrites(state: FakeSetupCardState, data: Buffer): Record<string, ()
     },
     '00DA00D8': (): void => {
       state.authUif = data;
+    },
+    '00DA00D3': (): void => {
+      state.resettingCode = data;
     },
     '00DA00F9': (): void => writeKdf(state, data),
     '002C0281': (): void => {
@@ -325,8 +332,7 @@ function cardReads(card: FakeSetupCardModel, data: Buffer): Record<string, () =>
     '00F10000': () => hexBytes(`${options.firmware ?? '05 07 02'} 90 00`),
     '00CA00D6': () => Buffer.concat([state.uif, OK]),
     '00CA00D8': () => Buffer.concat([state.authUif, OK]),
-    '00CA00C4': () =>
-      Buffer.from([state.pinValidity, 0x7f, 0x7f, 0x7f, state.userPinTries, 0x00, state.adminPinTries, 0x90, 0x00]),
+    '00CA00C4': () => Buffer.concat([pwStatusOf(state), OK]),
     '00CA00F9': () => Buffer.concat([state.kdfDo, OK]),
     '00CA006E': () =>
       Buffer.concat([
