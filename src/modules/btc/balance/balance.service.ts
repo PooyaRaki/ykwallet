@@ -21,7 +21,7 @@ function sumOf(outputs: readonly UnspentOutput[], isConfirmed: boolean): bigint 
 /**
  * Reports what a YubiKey's Bitcoin address holds, with the terminal already in raw mode. The flow:
  *
- * 1. Load the configuration and name the Bitcoin network on stderr.
+ * 1. Load the configuration and name the Bitcoin network and its server on stderr.
  * 2. Discover the connected YubiKeys, read-only, under the Bitcoin card policy, and pick one. No PIN is asked: the
  *    address comes from the public key, and nothing is signed.
  * 3. Ask the network's Esplora server for the address's unspent outputs.
@@ -38,12 +38,14 @@ export async function reportBalance(
 ): Promise<BalanceReport> {
   const io = { terminal: phase.terminal, stderr: deps.stderr };
   const { network, esplora } = (await deps.config.load({ io, guard: phase.signalHandlers.guardSession })).bitcoin;
+  const baseUrl = esplora[network];
   io.stderr.write(`${BTC_TX_MESSAGES.networkNotice(network)}\n`);
+  io.stderr.write(`${BTC_TX_MESSAGES.serverNotice(new URL(baseUrl).host)}\n`);
 
   const keys = await deps.yubiKey.discoverBitcoin('refuse', network);
   const { address } = await deps.yubiKey.select(keys, undefined, io);
 
-  const outputs = await fetchUnspentOutputs({ http: deps.http, baseUrl: esplora[network] }, address);
+  const outputs = await fetchUnspentOutputs({ http: deps.http, baseUrl }, address);
   return {
     address,
     confirmed: sumOf(outputs, true),
