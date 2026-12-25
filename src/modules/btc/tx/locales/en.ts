@@ -13,8 +13,7 @@ export const EN = {
   /** A fee rate below 1 sat/vB or not a number. */
   feeRateTooLow: 'The fee rate must be a number of sat/vB, at least 1',
   /** An address of the other network; the configured network follows. */
-  wrongNetwork: (network: string): string =>
-    `That address is not a ${network} address. Check the address, or the bitcoin.network setting`,
+  wrongNetwork: (network: string): string => `That address is not a ${network} address. Check the address`,
   /** Text that is no Bitcoin address, or a mistyped one (the checksum fails). */
   invalidAddress: 'That is not a valid Bitcoin address: check it for a typo',
   /** Not enough confirmed bitcoin: what can be spent, then what the payment needs, both in BTC. */
