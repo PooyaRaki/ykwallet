@@ -76,12 +76,11 @@ What the tool does about each:
   refused, so the API key goes only to the configured host. The API key comes from `YKWALLET_API_KEY`, or from the
   encrypted configuration, so it is never stored in plain text. See [offline and online mode](docs/services.md).
 - **The configuration file.** It is always encrypted, with a key kept on the YubiKey behind the user PIN next to the
-  file's hash, so the service URLs and the Bitcoin settings cannot be read or changed, and an older copy cannot be put
-  back, without the card. Only the card's serial stays readable. A plain file is always refused, and no command writes
-  the settings out decrypted. The language has its own plain file, which can only name a language `ykwallet` has.
-  Deleting the configuration leaves `ykwallet` offline with no services. None of this protects against code running as
-  you, which can read the PIN as you type it. See [the encrypted
-configuration](docs/services.md#the-encrypted-configuration).
+  file's hash, so the service URLs and the Bitcoin settings cannot be read or changed without the card. Only the
+  card's serial stays readable. A plain file is always refused, and no command writes the settings out decrypted. The
+  language has its own plain file, which can only name a language `ykwallet` has. Deleting the configuration leaves
+  `ykwallet` offline with no services. None of this protects against code running as you, which can read the PIN as
+  you type it. See [the encrypted configuration](docs/services.md#the-encrypted-configuration).
 - **Updates.** `ykwallet update` is the only command that starts another program: npm, run in your home directory. It
   installs only after you answer `y`, and exactly the version shown, never a tag, from the public registry, with
   install scripts off (your own npm settings can still name another registry for a dependency's scope). ykwallet
