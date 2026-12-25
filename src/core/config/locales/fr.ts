@@ -3,8 +3,6 @@ export const FR = {
   configNotJson: (path: string): string => `${path} n’est pas un JSON valide`,
   configContext: 'configuration',
   serviceUrl: 'doit être une URL https (http non chiffré uniquement pour localhost)',
-  apiKeyInFile:
-    'la clé d’API ne doit pas être enregistrée dans le fichier : supprimez-la et définissez plutôt YKWALLET_API_KEY',
   apiKeyFormat: 'doit contenir uniquement des caractères ASCII visibles, sans espace',
   environmentContext: 'variables d’environnement',
   modeFormat: 'doit être offline ou online',
@@ -21,16 +19,15 @@ export const FR = {
   configTempLeftover: (path: string): string =>
     `le fichier de configuration ne correspond pas à la YubiKey, et l’enregistrement inachevé dans ${path} non plus`,
   configPlain: (path: string): string =>
-    `${path} n’est pas chiffré, et ykwallet ne lit qu’une configuration chiffrée. Si vous l’avez écrit vous-même, ` +
-    'exécutez : ykwallet config encrypt. Si ykwallet l’avait déjà chiffré, quelqu’un a remplacé le fichier : vérifiez ' +
-    'd’abord chaque réglage',
-  configNotConfirmed: 'Chiffrement annulé : les réglages n’ont pas été confirmés',
-  languageInFile: 'la langue se définit dans language.json, dans le même dossier : déplacez-la dans ce fichier',
+    `${path} n’est pas chiffré, et ykwallet ne lit qu’une configuration qu’il a écrite lui-même. Si vous n’avez pas mis ` +
+    'ce fichier là, quelqu’un a remplacé le vôtre. Supprimez-le et définissez à nouveau les services',
   configAlreadyEncrypted: 'la configuration est déjà chiffrée',
   configNotEncrypted: 'il n’y a pas de configuration chiffrée',
   configEncryptAborted: 'Chiffrement annulé : la clé déjà présente sur la YubiKey a été conservée',
   apiKeyContext: 'clé d’API',
   envelopeField: (field: string): string => `${field} n’est pas un base64 valide de la taille attendue`,
   signerNotConfigCard: (serial: string): string =>
-    `Cette YubiKey ne contient pas la clé de la configuration : signez avec la YubiKey ${serial}, ou exécutez d’abord ykwallet config decrypt`,
+    `Cette YubiKey ne contient pas la clé de la configuration : signez avec la YubiKey ${serial}. Pour signer avec ` +
+    'celle-ci, supprimez ykwallet/config.json dans votre dossier de configuration (~/.config par défaut) et définissez ' +
+    'à nouveau les services',
 };

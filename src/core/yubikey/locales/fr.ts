@@ -43,6 +43,4 @@ export const FR = {
     'saisir',
   configKeyReplace:
     'Cette YubiKey contient déjà une clé de configuration, peut-être celle d’une autre configuration. La remplacer (cette configuration ne pourra plus être lue) ?',
-  plainConfigTitle: 'Réglages du fichier de configuration, qui n’est pas encore chiffré',
-  plainConfigConfirm: 'Ces réglages sont-ils tous les vôtres ? Les chiffrer ?',
 };

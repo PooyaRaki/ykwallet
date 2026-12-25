@@ -43,6 +43,4 @@ export const DE = {
     'einzugeben',
   configKeyReplace:
     'Dieser YubiKey enthält bereits einen Konfigurationsschlüssel, vielleicht für eine andere Konfiguration. Ersetzen (jene Konfiguration ist dann nicht mehr lesbar)?',
-  plainConfigTitle: 'Einstellungen in der noch nicht verschlüsselten Konfigurationsdatei',
-  plainConfigConfirm: 'Sind das alles Ihre Einstellungen? Verschlüsseln?',
 };

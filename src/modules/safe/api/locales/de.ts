@@ -7,7 +7,7 @@ export const DE = {
   apiKeyHint: ' (prüfen Sie den API-Schlüssel)',
   responseNotJson: (url: string): string => `${url} hat nicht mit JSON geantwortet`,
   noTxService: (chainId: number): string =>
-    `Für Chain ${chainId} ist kein Transaction Service eingestellt: Führen Sie den Befehl in einem Terminal aus, um danach gefragt zu werden, oder tragen Sie ihn in der Konfiguration unter txServices ein`,
+    `Für Chain ${chainId} ist kein Transaction Service eingestellt: Führen Sie den Befehl in einem Terminal aus, um danach gefragt zu werden`,
   executed: (safeTxHash: string): string =>
     `Die Transaktion ${safeTxHash} ist bereits ausgeführt: Es gibt nichts zu signieren`,
   hashMismatch: (asked: string, computed: string): string =>
@@ -18,7 +18,7 @@ export const DE = {
   signatureFormat:
     'muss aus 0x und 130 Hex-Ziffern bestehen, die auf 1b oder 1c enden, wie ykwallet safe sign sie ausgibt',
   noQueueService:
-    'Es ist kein Queue Service eingestellt: Führen Sie den Befehl in einem Terminal aus, um danach gefragt zu werden, oder setzen Sie queueService in der Konfiguration',
+    'Es ist kein Queue Service eingestellt: Führen Sie den Befehl in einem Terminal aus, um danach gefragt zu werden',
   offline:
     'ykwallet ist im Offline-Modus und kontaktiert die Safe-Dienste nicht. In den Online-Modus wechseln Sie mit: ykwallet mode online',
   txServiceMissing: (chainId: number): string => `Für Chain ${chainId} ist noch kein Transaction Service eingestellt.`,

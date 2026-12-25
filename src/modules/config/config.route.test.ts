@@ -18,18 +18,16 @@ describe('createConfigRoute', () => {
   });
   const route = createConfigRoute(module);
 
-  it('creates the config group with encrypt, decrypt and api-key, in that order, in either mode', () => {
+  it('creates the config group with api-key only, in either mode', () => {
     expect(route.kind).toBe('group');
     expect(route.names).toStrictEqual(['config']);
     expect(route.summary).toBe(CONFIG_COMMAND_MESSAGES.summary);
     expect(route.children.map((child) => [child.names, child.summary, 'mode' in child])).toStrictEqual([
-      [['encrypt'], CONFIG_COMMAND_MESSAGES.encryptSummary, false],
-      [['decrypt'], CONFIG_COMMAND_MESSAGES.decryptSummary, false],
       [['api-key'], CONFIG_COMMAND_MESSAGES.apiKeySummary, false],
     ]);
   });
 
-  it('checks the arguments of each command, refusing an unknown flag', () => {
+  it('checks the arguments of the command, refusing an unknown flag', () => {
     for (const child of route.children) {
       if (child.kind !== 'command') {
         throw new TypeError('Expected a command');

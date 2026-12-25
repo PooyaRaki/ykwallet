@@ -1,10 +1,9 @@
 import { faker } from '@faker-js/faker';
 import { expect, describe, test as it } from 'vitest';
-import { CONFIG_MESSAGES } from '#src/core/config/config.messages.ts';
 import { DEFAULT_SETTINGS } from '#src/core/config/config.constants.ts';
 import { fakeBytes, fakeApiKey, fakeSerial, fakeChainId, fakeServiceUrl } from '#src/testing/faker.ts';
 import {
-  configFileSchema,
+  configSettingsSchema,
   protectedSettingsSchema,
   encryptedConfigFileSchema,
 } from '#src/core/config/config.schemas.ts';
@@ -26,9 +25,9 @@ function fakeEncryptedFile(): { encrypted: Record<string, unknown> } {
   };
 }
 
-describe('the plain file schema', () => {
-  it('still refuses an API key in a plain file', () => {
-    expect(() => configFileSchema.parse({ apiKey: fakeApiKey() })).toThrow(CONFIG_MESSAGES.apiKeyInFile);
+describe('the settings schema', () => {
+  it('refuses an API key, which is stored next to the settings', () => {
+    expect(() => configSettingsSchema.parse({ apiKey: fakeApiKey() })).toThrow('apiKey');
   });
 });
 

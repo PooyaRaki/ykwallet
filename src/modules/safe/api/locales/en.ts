@@ -11,7 +11,7 @@ export const EN = {
   responseNotJson: (url: string): string => `${url} did not answer with JSON`,
   /** No Transaction Service is configured for the chain; its id follows. */
   noTxService: (chainId: number): string =>
-    `No Transaction Service is set for chain ${chainId}: run the command in a terminal to be asked for it, or add it to txServices in the configuration`,
+    `No Transaction Service is set for chain ${chainId}: run the command in a terminal to be asked for it`,
   /** The transaction was executed already; its hash follows. */
   executed: (safeTxHash: string): string => `Transaction ${safeTxHash} is already executed: there is nothing to sign`,
   /** The service's fields hash to another hash: the hash asked for, then the computed one. */
@@ -26,8 +26,7 @@ export const EN = {
   /** A signature that is not 65 bytes ending in v 27 or 28. */
   signatureFormat: 'must be 0x and 130 hex digits ending in 1b or 1c, as ykwallet safe sign prints it',
   /** No Queue Service is configured. */
-  noQueueService:
-    'No Queue Service is set: run the command in a terminal to be asked for it, or set queueService in the configuration',
+  noQueueService: 'No Queue Service is set: run the command in a terminal to be asked for it',
   /** A Safe service was needed in offline mode. */
   offline:
     'ykwallet is in offline mode and does not contact the Safe services. Switch to online mode with: ykwallet mode online',

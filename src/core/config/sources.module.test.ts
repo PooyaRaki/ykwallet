@@ -8,8 +8,7 @@ import { vi, expect, describe, test as it } from 'vitest';
 import { spawnProgram } from '#src/shared/process/spawn-program.ts';
 import type { ConfigSources } from '#src/core/config/config.types.ts';
 import { createSourcesModule } from '#src/core/config/sources.module.ts';
-import { configText, writePlainConfig } from '#src/core/config/config-loader.ts';
-import { API_KEY_VARIABLE, DEFAULT_SETTINGS, CONFIG_HOME_VARIABLE } from '#src/core/config/config.constants.ts';
+import { API_KEY_VARIABLE, CONFIG_HOME_VARIABLE } from '#src/core/config/config.constants.ts';
 
 /**
  * Builds the sources over the real file system.
@@ -67,20 +66,6 @@ describe.runIf(process.platform !== 'win32')('createSourcesModule file modes', (
       await fileSystem.chmod(file, 0o644);
       await files.writeText(file, text);
       expect([await permissionsOf(file), await files.readText(file)]).toStrictEqual([0o600, text]);
-    }));
-
-  it('leaves a plain configuration private when the old file was not', () =>
-    withTempFolder(async (root) => {
-      const { files } = realSources();
-      const file = join(root, faker.string.uuid());
-      await fileSystem.writeFile(file, faker.lorem.sentence());
-      await fileSystem.chmod(file, 0o644);
-      await writePlainConfig(files, file, DEFAULT_SETTINGS);
-      expect([await permissionsOf(file), await files.readText(file)]).toStrictEqual([
-        0o600,
-        configText(DEFAULT_SETTINGS),
-      ]);
-      expect(await fileSystem.readdir(root)).toHaveLength(1);
     }));
 });
 

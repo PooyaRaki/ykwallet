@@ -7,9 +7,7 @@ import { FakeSignals } from '#src/testing/fake-signals.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import { fakeYubiKeys } from '#src/testing/fake-yubikeys.ts';
 import type { FakeCard } from '#src/testing/testing.types.ts';
-import { configText } from '#src/core/config/config-loader.ts';
 import { CARD_MESSAGES } from '#src/core/card/card.messages.ts';
-import { fakeConfigSettings } from '#src/testing/config-run.ts';
 import type { ConfigKeySlot } from '#src/core/config/config.types.ts';
 import { runPrompt, withAllocations } from '#src/testing/prompt-run.ts';
 import { YUBIKEY_MESSAGES } from '#src/core/yubikey/yubikey.messages.ts';
@@ -211,23 +209,5 @@ describe('the config key store, inside the session', () => {
     });
     expect(await store.open(card.serial, undefined, (slot) => slot.read())).toStrictEqual(record);
     expect(terminal.rawModes).toStrictEqual([true, false]);
-  });
-});
-
-describe('the config key store, confirming a plain file', () => {
-  it.each([
-    ['y', true],
-    ['', false],
-    ['n', false],
-  ])('shows the settings and answers %j as %s', async (answer, expected) => {
-    const settings = fakeConfigSettings();
-    const io = { terminal: new FakeTerminal(false), stderr: new FakeTerminal().screen, signals: new FakeSignals() };
-    const store = createConfigKeyStore({ yubiKey: fakeYubiKeys([]), io });
-    const { settled, screen } = await runPrompt([`${answer}\r`], (prompts) =>
-      store.confirmSettings(configText(settings), contextOf(prompts)),
-    );
-    expect(settledValue(settled)).toBe(expected);
-    expect(screen).toContain(YUBIKEY_MESSAGES.plainConfigTitle);
-    expect(screen).toContain(settings.queueService);
   });
 });

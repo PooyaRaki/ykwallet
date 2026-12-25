@@ -43,6 +43,4 @@ export const ES = {
     'La configuración requiere el PIN de usuario de la YubiKey: ejecute el comando en un terminal para introducirlo',
   configKeyReplace:
     'Esta YubiKey ya contiene una clave de configuración, quizá de otra configuración. ¿Reemplazarla (esa configuración ya no se podrá leer)?',
-  plainConfigTitle: 'Ajustes del archivo de configuración, que aún no está cifrado',
-  plainConfigConfirm: '¿Son estos todos sus ajustes? ¿Cifrarlos?',
 };

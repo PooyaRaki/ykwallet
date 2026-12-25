@@ -1,19 +1,13 @@
 import { ConfigCache } from '#src/core/config/config-cache.ts';
 import type { RandomBytes } from '#src/shared/secrets/secrets.types.ts';
+import { storeApiKey, updateConfiguration } from '#src/core/config/config-writer.ts';
 import { loadConfiguration, requireConfigCard, configurationState } from '#src/core/config/config-reader.ts';
-import {
-  storeApiKey,
-  updateConfiguration,
-  decryptConfiguration,
-  encryptConfiguration,
-} from '#src/core/config/config-writer.ts';
 import type {
   AppConfig,
   ConfigState,
   ConfigChange,
   ConfigModule,
   ConfigSources,
-  DecryptResult,
   ConfigKeyStore,
   ConfigDependencies,
 } from '#src/core/config/config.types.ts';
@@ -40,8 +34,6 @@ export function createConfigModule<Context>(
     update: (change: ConfigChange, context?: Context): Promise<AppConfig> => updateConfiguration(deps, change, context),
     state: (): Promise<ConfigState> => configurationState(deps),
     requireCard: (serial: string): Promise<void> => requireConfigCard(deps, serial),
-    encrypt: (context?: Context): Promise<string> => encryptConfiguration(deps, context),
-    decrypt: (context?: Context): Promise<DecryptResult> => decryptConfiguration(deps, context),
     setApiKey: (apiKey: string, context?: Context): Promise<void> => storeApiKey(deps, apiKey, context),
     destroy: (): void => cache.clear(),
   };
