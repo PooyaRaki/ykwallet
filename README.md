@@ -22,7 +22,7 @@ transactions, and `ykwallet btc` to receive and send bitcoin.
 | `ykwallet setup`              | Creates or restores the key on a YubiKey and sets its PINs                 |
 | `ykwallet address`            | Proves the key with the user PIN, then prints its signer address           |
 | `ykwallet mode`               | Shows or switches between offline (the default) and online mode            |
-| `ykwallet config`             | Encrypts or decrypts the configuration, or stores the API key in it        |
+| `ykwallet config`             | Stores the API key in the encrypted configuration                          |
 | `ykwallet update`             | Installs the latest release, once you say yes (online mode)                |
 | `ykwallet completion install` | Sets up Tab completion for zsh or bash                                     |
 | `ykwallet safe sign`          | Signs a Safe transaction, given as JSON, built in the terminal, or fetched |

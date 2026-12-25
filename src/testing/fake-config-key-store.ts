@@ -12,10 +12,6 @@ export class FakeConfigKeyStore implements ConfigKeyStore<unknown> {
   opens = 0;
   /** Every record written to DO 0103, copied, in order. */
   readonly writes: Buffer[] = [];
-  /** The settings shown to be confirmed before they were encrypted, in order. */
-  readonly shown: string[] = [];
-  /** Whether the person confirms them. */
-  confirm: boolean;
   /** Runs when the card is opened, before the work: what another program does while the PIN is typed. */
   beforeWork: (() => void) | undefined;
   /** What the person answers when DO 0103 already holds something. */
@@ -25,13 +21,12 @@ export class FakeConfigKeyStore implements ConfigKeyStore<unknown> {
   /**
    * Creates the store.
    *
-   * @param {Partial<Pick<FakeConfigKeyStore, 'serial' | 'confirm' | 'replace'>>} [script] - The card's serial and the
-   * answers; by default a random serial, and yes to both questions.
+   * @param {Partial<Pick<FakeConfigKeyStore, 'serial' | 'replace'>>} [script] - The card's serial and the answer; by
+   * default a random serial, and yes.
    * @param {Buffer} [record] - What DO 0103 holds at first; empty by default.
    */
-  constructor(script?: Partial<Pick<FakeConfigKeyStore, 'serial' | 'confirm' | 'replace'>>, record?: Buffer) {
+  constructor(script?: Partial<Pick<FakeConfigKeyStore, 'serial' | 'replace'>>, record?: Buffer) {
     this.serial = script?.serial ?? fakeSerial();
-    this.confirm = script?.confirm ?? true;
     this.replace = script?.replace ?? true;
     this.record = Buffer.from(record ?? Buffer.alloc(0));
   }
@@ -71,17 +66,5 @@ export class FakeConfigKeyStore implements ConfigKeyStore<unknown> {
       },
       confirmReplace: (): Promise<boolean> => Promise.resolve(this.replace),
     });
-  }
-
-  /**
-   * Answers whether to encrypt the settings as scripted, keeping what was shown.
-   *
-   * @param {string} settings - The settings, as JSON text.
-   *
-   * @returns {Promise<boolean>} The scripted answer.
-   */
-  confirmSettings(settings: string): Promise<boolean> {
-    this.shown.push(settings);
-    return Promise.resolve(this.confirm);
   }
 }

@@ -6,8 +6,6 @@ export const CONFIG_GROUP = 'config';
 
 /** The word that reaches each command of the group, after `config`. */
 export const CONFIG_COMMAND_NAMES: Readonly<Record<keyof ConfigCommandsModule, string>> = {
-  encrypt: 'encrypt',
-  decrypt: 'decrypt',
   apiKey: 'api-key',
 };
 

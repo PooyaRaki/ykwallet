@@ -65,11 +65,7 @@ export const EN = {
   configCardUnreadable: (readers: string): string => `. Readers that could not be read: ${readers}`,
   /** The configuration is read or saved but there is no terminal to type the PIN on. */
   configNeedsTerminal: 'The configuration needs the YubiKey user PIN: run this in a terminal, to type it',
-  /** DO 0103 already holds something before `config encrypt` writes a new key. */
+  /** DO 0103 already holds something before the first save of a configuration writes a new key. */
   configKeyReplace:
     'This YubiKey already holds a configuration key, maybe for another configuration. Replace it (that configuration can no longer be read)?',
-  /** Heading of the settings of a plain file, before they are encrypted. */
-  plainConfigTitle: 'Settings in the configuration file, which is not encrypted yet',
-  /** Asked below those settings. */
-  plainConfigConfirm: 'Are all of these your settings? Encrypt them?',
 };

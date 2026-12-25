@@ -6,13 +6,12 @@ import { API_KEY_MAX_BYTES } from '#src/modules/config/config.constants.ts';
 import { CONFIG_COMMAND_MESSAGES } from '#src/modules/config/config.messages.ts';
 
 /**
- * Reads the API key without echoing it and stores it in the configuration, which checks it and encrypts a plain one
- * first.
+ * Reads the API key without echoing it and stores it in the encrypted configuration, which checks it.
  *
  * @param {PromptContext} prompts - The open interactive phase: the key and the card PIN are asked on it.
  * @param {ConfigModule<PromptContext>} config - The configuration.
  *
- * @throws {Error} If the key is malformed or too long, the person does not agree to encrypt, or the card refuses.
+ * @throws {Error} If the key is malformed or too long, the configuration file is plain, or the card refuses.
  * @throws {InputCancelledError} On Ctrl+C or Ctrl+D.
  */
 export async function storeTypedApiKey(prompts: PromptContext, config: ConfigModule<PromptContext>): Promise<void> {

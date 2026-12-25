@@ -7,8 +7,7 @@ export const ES = {
   belowDust: (minimum: string): string =>
     `El importe debe ser como mínimo de ${minimum} BTC; de lo contrario, los nodos no lo retransmitirán`,
   feeRateTooLow: 'La tasa de comisión debe ser un número en sat/vB, como mínimo 1',
-  wrongNetwork: (network: string): string =>
-    `Esa dirección no es una dirección de ${network}. Compruebe la dirección o el ajuste bitcoin.network`,
+  wrongNetwork: (network: string): string => `Esa dirección no es una dirección de ${network}. Compruebe la dirección`,
   invalidAddress: 'Esa no es una dirección de Bitcoin válida: compruebe si tiene algún error de escritura',
   insufficientFunds: (available: string, needed: string): string =>
     `No hay suficientes bitcoins confirmados: se pueden gastar ${available} BTC, y este pago necesita ${needed} BTC con su comisión`,

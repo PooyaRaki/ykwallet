@@ -1,5 +1,3 @@
-import { writeLine } from '#src/core/terminal/painter.ts';
-import { toPrintable } from '#src/shared/text/printable.ts';
 import type { CardInfo } from '#src/core/card/card.types.ts';
 import type { Transmit } from '#src/core/apdu/apdu.types.ts';
 import { createPinEntry } from '#src/core/yubikey/pin-signing.ts';
@@ -144,22 +142,6 @@ function slotOf(transmit: Transmit, serial: string, io: PromptIo): ConfigKeySlot
 }
 
 /**
- * Shows the settings of a plain file and asks whether to encrypt them; only a yes does.
- *
- * @param {string} settings - The settings, as JSON text.
- * @param {PromptIo} io - The terminal to ask on.
- *
- * @returns {Promise<boolean>} `true` when the person confirmed.
- */
-async function isEncryptionConfirmed(settings: string, io: PromptIo): Promise<boolean> {
-  writeLine(io.stderr, YUBIKEY_MESSAGES.plainConfigTitle, 'heading');
-  for (const line of settings.trimEnd().split('\n')) {
-    writeLine(io.stderr, toPrintable(line), 'muted');
-  }
-  return await isAnsweredYes(YUBIKEY_MESSAGES.plainConfigConfirm, false, io);
-}
-
-/**
  * Builds the card side of the encrypted configuration: private-use DO 0103, unlocked by the user PIN in mode 82, in a
  * session that may send only `CONFIG_KEY_COMMANDS`.
  *
@@ -183,7 +165,5 @@ export function createConfigKeyStore(deps: ConfigKeyStoreDependencies): ConfigKe
           return await work(slotOf(transmit, key.serial, prompts.io));
         });
       }),
-    confirmSettings: (settings: string, context: PromptContext | undefined): Promise<boolean> =>
-      withPromptContext(io, context, (prompts) => isEncryptionConfirmed(settings, prompts.io)),
   };
 }

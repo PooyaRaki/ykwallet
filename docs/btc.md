@@ -92,13 +92,13 @@ have the seed phrase, another wallet restored from it can spend the output. Unti
 
 ## Networks and configuration
 
-`bitcoin.network` in the configuration file picks `mainnet` (the default) or `signet`. Each network has its own Esplora
-server; the defaults are mempool.space's:
+The configuration holds the network, `mainnet` or `signet`, and an Esplora server for each. No command changes these
+settings yet, so they are the defaults, mainnet and mempool.space:
 
 ```json
 {
   "bitcoin": {
-    "network": "signet",
+    "network": "mainnet",
     "esplora": {
       "mainnet": "https://mempool.space/api",
       "signet": "https://mempool.space/signet/api"
@@ -107,9 +107,8 @@ server; the defaults are mempool.space's:
 }
 ```
 
-A self-hosted Esplora (or mempool) works the same way: give its URL. The URL rules, the timeout and the response size
-limit are the ones [Offline and online mode](services.md) describes for the Safe services; no API key is sent to
-Esplora.
+The URL rules, the timeout and the response size limit are the ones [Offline and online mode](services.md) describes
+for the Safe services; no API key is sent to Esplora.
 
 ## What the commands trust
 

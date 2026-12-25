@@ -69,7 +69,7 @@ const bitcoin: z.ZodType<BitcoinConfig, unknown> = z.strictObject({
     .prefault({}),
 });
 
-/** The settings every configuration holds, plain or encrypted, with their defaults. */
+/** The settings every configuration holds, with their defaults. */
 const settingsShape = {
   mode: mode.default(MODE.OFFLINE),
   txServices: z.record(z.string().regex(CHAIN_ID_PATTERN), serviceUrl).default({}),
@@ -108,16 +108,9 @@ export const chainIdSchema: z.ZodType<number, unknown> = z
   .transform(Number)
   .pipe(z.number().max(Number.MAX_SAFE_INTEGER, { message: CONFIG_MESSAGES.chainIdFormat }));
 
-/**
- * The plain configuration file. Unknown keys fail, so a typo is caught instead of silently ignored, and an `apiKey`
- * fails with its own message: a secret does not belong in a plain file.
- */
-export const configFileSchema: z.ZodType<ConfigSettings, unknown> = z
-  .strictObject({
-    ...settingsShape,
-    language: z.never({ message: CONFIG_MESSAGES.languageInFile }).optional(),
-    apiKey: z.never({ message: CONFIG_MESSAGES.apiKeyInFile }).optional(),
-  })
+/** The settings a command changes, without the API key. Unknown keys fail instead of being silently ignored. */
+export const configSettingsSchema: z.ZodType<ConfigSettings, unknown> = z
+  .strictObject(settingsShape)
   .transform((config) => ({
     mode: config.mode,
     txServices: config.txServices,

@@ -2,13 +2,13 @@ import { faker } from '@faker-js/faker';
 import { randomBytes } from 'node:crypto';
 import { expect, describe, test as it } from 'vitest';
 import { fakeConfig } from '#src/testing/fake-config.ts';
+import { configRun, encryptedRun } from '#src/testing/config-run.ts';
 import type { FakeConfig } from '#src/testing/fake-services.types.ts';
 import { CONFIG_MESSAGES } from '#src/core/config/config.messages.ts';
 import { createConfigModule } from '#src/core/config/config.module.ts';
 import { FakeConfigKeyStore } from '#src/testing/fake-config-key-store.ts';
-import { fakeServiceUrl, fakeConfigKeyRecord } from '#src/testing/faker.ts';
 import type { ConfigKeySlot, ConfigKeyStore } from '#src/core/config/config.types.ts';
-import { configRun, encryptedRun, fakeConfigSettings } from '#src/testing/config-run.ts';
+import { fakeApiKey, fakeServiceUrl, fakeConfigKeyRecord } from '#src/testing/faker.ts';
 
 /**
  * A card that another run saves through first, the moment this run opens it: the window while this run waits for the
@@ -34,11 +34,10 @@ function racedBy(files: FakeConfig, store: FakeConfigKeyStore, queueService: str
       }
       return await store.open(serial, context, work);
     },
-    confirmSettings: (settings: string): Promise<boolean> => store.confirmSettings(settings),
   };
 }
 
-describe('config.encrypt and config.load', () => {
+describe('config.load', () => {
   it('round-trips every setting through the card', async () => {
     const { files, store, settings } = encryptedRun();
     expect(await configRun(files, store).load()).toStrictEqual({
@@ -57,10 +56,10 @@ describe('config.encrypt and config.load', () => {
     expect(text).not.toContain(settings.bitcoin.esplora.signet);
   });
 
-  it('reports the card it used', async () => {
-    const files = fakeConfig({ text: JSON.stringify(fakeConfigSettings()) });
+  it('tells which card the first save picked', async () => {
+    const files = fakeConfig();
     const { store } = files;
-    expect(await configRun(files, store).encrypt()).toBe(store.serial);
+    await configRun(files, store).update((settings) => ({ ...settings, mode: 'online' }));
     expect(await configRun(files, store).state()).toStrictEqual({ kind: 'encrypted', card: store.serial });
   });
 
@@ -117,17 +116,22 @@ describe('config.load refusals', () => {
   });
 
   it('asks before replacing a key already on the card, and stops on no', async () => {
-    const files = fakeConfig({ text: JSON.stringify(fakeConfigSettings()) });
+    const files = fakeConfig();
     const record = fakeConfigKeyRecord();
     const store = new FakeConfigKeyStore({ replace: false }, record);
-    await expect(configRun(files, store).encrypt()).rejects.toThrow(CONFIG_MESSAGES.configEncryptAborted);
+    await expect(configRun(files, store).setApiKey(fakeApiKey())).rejects.toThrow(CONFIG_MESSAGES.configEncryptAborted);
     expect(store.held()).toStrictEqual(record);
-    expect(await configRun(files, store).state()).toStrictEqual({ kind: 'refused' });
+    expect(await configRun(files, store).state()).toStrictEqual({ kind: 'none' });
   });
 
-  it('refuses to encrypt twice', async () => {
-    const { files, store } = encryptedRun();
-    await expect(configRun(files, store).encrypt()).rejects.toThrow(CONFIG_MESSAGES.configAlreadyEncrypted);
+  it('replaces a key already on the card on yes, and saves with the new one', async () => {
+    const files = fakeConfig();
+    const record = fakeConfigKeyRecord();
+    const store = new FakeConfigKeyStore({ replace: true }, record);
+    const apiKey = fakeApiKey();
+    await configRun(files, store).setApiKey(apiKey);
+    expect(store.held()).not.toStrictEqual(record);
+    expect((await configRun(files, store).load()).apiKey).toBe(apiKey);
   });
 });
 

@@ -1,16 +1,15 @@
-// Saving the configuration: every save writes it encrypted under a new key; only `config decrypt` writes it plain.
+// Saving the configuration: every save writes it encrypted under a new key, and nothing writes it plain.
 import { parseWith } from '#src/shared/validation/validation.ts';
+import { readConfigDisk } from '#src/core/config/config-loader.ts';
 import { sealProtected } from '#src/core/config/config-encrypted.ts';
 import { CONFIG_MESSAGES } from '#src/core/config/config.messages.ts';
 import { DEFAULT_SETTINGS } from '#src/core/config/config.constants.ts';
-import { configText, readConfigDisk, writePlainConfig } from '#src/core/config/config-loader.ts';
-import { apiKeySchema, configFileSchema, protectedSettingsSchema } from '#src/core/config/config.schemas.ts';
 import { ioOf, appConfig, settingsOf, decryptFresh, encryptedDisk } from '#src/core/config/config-reader.ts';
+import { apiKeySchema, configSettingsSchema, protectedSettingsSchema } from '#src/core/config/config.schemas.ts';
 import type {
   AppConfig,
   ConfigChange,
   ConfigKeySlot,
-  DecryptResult,
   EncryptedDisk,
   ProtectedSettings,
   ConfigDependencies,
@@ -72,18 +71,16 @@ async function changeProtected<Context>(
  * @param {ProtectedSettings} settings - What to save, validated.
  * @param {Context | undefined} context - The command's open interactive phase, if any.
  *
- * @returns {Promise<string>} The serial of the card that holds the key.
- * @throws {Error} If the person keeps the existing key, another run encrypted a configuration meanwhile, or the card
- * refuses.
+ * @throws {Error} If the person keeps the existing key, a configuration file appeared meanwhile, or the card refuses.
  */
 async function createProtected<Context>(
   deps: ConfigDependencies<Context>,
   settings: ProtectedSettings,
   context: Context | undefined,
-): Promise<string> {
-  return await deps.keyStore.open(undefined, context, async (slot) => {
-    const { content, path } = await readConfigDisk(deps.sources);
-    if (content.kind === 'encrypted') {
+): Promise<void> {
+  await deps.keyStore.open(undefined, context, async (slot) => {
+    const disk = await readConfigDisk(deps.sources);
+    if (encryptedDisk(disk) !== undefined) {
       throw new Error(CONFIG_MESSAGES.configAlreadyEncrypted);
     }
     const existing = await slot.read();
@@ -94,8 +91,7 @@ async function createProtected<Context>(
     } finally {
       existing.fill(0);
     }
-    await saveIn(deps, path, slot, settings);
-    return slot.serial;
+    await saveIn(deps, disk.path, slot, settings);
   });
 }
 
@@ -125,61 +121,6 @@ async function saveChange<Context>(
 }
 
 /**
- * Encrypts a plain file, or the defaults when there is none. It is the only thing that takes a plain file, so it shows
- * the settings and encrypts exactly those once the person confirms them.
- *
- * @param {ConfigDependencies<Context>} deps - The sources, the card, the randomness and the cache.
- * @param {Context | undefined} context - The command's open interactive phase, if any.
- *
- * @returns {Promise<string>} The serial of the card that holds the key.
- * @throws {Error} If the file is already encrypted or invalid, the person does not confirm, or the card refuses.
- */
-export async function encryptConfiguration<Context>(
-  deps: ConfigDependencies<Context>,
-  context: Context | undefined,
-): Promise<string> {
-  const { content } = await readConfigDisk(deps.sources);
-  if (content.kind === 'encrypted') {
-    throw new Error(CONFIG_MESSAGES.configAlreadyEncrypted);
-  }
-  if (content.kind === 'none') {
-    return await createProtected(deps, { ...DEFAULT_SETTINGS, apiKey: undefined }, context);
-  }
-  const settings = parseWith(configFileSchema, content.value, CONFIG_MESSAGES.configContext);
-  if (!(await deps.keyStore.confirmSettings(configText(settings), context))) {
-    throw new Error(CONFIG_MESSAGES.configNotConfirmed);
-  }
-  return await createProtected(deps, { ...settings, apiKey: undefined }, context);
-}
-
-/**
- * Writes the encrypted configuration back as plain JSON, to edit by hand or move to another card, and clears the key
- * on the card. A stored API key is not written: a plain file refuses one.
- *
- * @param {ConfigDependencies<Context>} deps - The sources, the card, the randomness and the cache.
- * @param {Context | undefined} context - The command's open interactive phase, if any.
- *
- * @returns {Promise<DecryptResult>} Whether an API key was dropped.
- * @throws {Error} If there is no encrypted file, or the card refuses or does not match it.
- */
-export async function decryptConfiguration<Context>(
-  deps: ConfigDependencies<Context>,
-  context: Context | undefined,
-): Promise<DecryptResult> {
-  const { content, path } = await readConfigDisk(deps.sources);
-  if (content.kind !== 'encrypted') {
-    throw new Error(CONFIG_MESSAGES.configNotEncrypted);
-  }
-  return await deps.keyStore.open(content.file.encrypted.card, context, async (slot) => {
-    const { settings } = await decryptFresh(deps, slot);
-    await writePlainConfig(deps.sources.files, path, settingsOf(settings));
-    await slot.write(Buffer.alloc(0));
-    deps.cache.clear();
-    return { droppedApiKey: settings.apiKey !== undefined };
-  });
-}
-
-/**
  * Changes the settings and saves them encrypted.
  *
  * @param {ConfigDependencies<Context>} deps - The sources, the card, the randomness and the cache.
@@ -197,7 +138,7 @@ export async function updateConfiguration<Context>(
   return await saveChange(
     deps,
     (current) => ({
-      ...parseWith(configFileSchema, change(settingsOf(current)), CONFIG_MESSAGES.configContext),
+      ...parseWith(configSettingsSchema, change(settingsOf(current)), CONFIG_MESSAGES.configContext),
       apiKey: current.apiKey,
     }),
     context,

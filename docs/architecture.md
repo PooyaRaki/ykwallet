@@ -17,7 +17,7 @@ src/
   modules/           the commands; they never import each other
     setup/           ykwallet setup: prompts, seed phrase entry and display, card writer, card reset, the check after
     mode/            ykwallet mode: shows or switches between offline and online mode
-    config/          ykwallet config: encrypt, decrypt and api-key, the encrypted configuration's commands
+    config/          ykwallet config: api-key, which stores the Safe API key in the encrypted configuration
     update/          ykwallet update: looks up the latest release on npm, asks, and has npm install it
     completion/      ykwallet completion install: adds the line that loads Tab completion to the shell's startup file
     address/         ykwallet address: proves the key with a signed random challenge, then prints its address
@@ -77,14 +77,14 @@ signals, randomness and the clock to each feature module that needs them, regist
 `app.route.ts`, and hands the routes to the CLI module.
 
 `core/config` sits below `core/yubikey`, yet the configuration needs the card. It declares a port,
-`ConfigKeyStore<Context>` in `config.types.ts`: open the card that holds the key (or let the person pick one), read and
-write its key record, and confirm the settings of a plain file before they are encrypted. `core/yubikey` implements it (`config-key-store.ts`),
-and `app.module.ts` gives the YubiKey module's store to the config module. The language has its own plain file,
-since `main.ts` needs it before any card is asked for. `Context` is the `PromptContext` of a
-command already in a raw terminal phase (`core/terminal`), so the PIN prompt reuses that phase instead of opening a
-second one; without it the store opens its own. The CLI destroys the configuration's sealed copy when the command ends. `main.ts` is the only file that reads `process`, the file
-system and the network. It hands the environment and `node:fs/promises` to `createSourcesModule` (`sources.module.ts`),
-which keeps new files private to their owner and takes the API key out of the environment child processes inherit.
+`ConfigKeyStore<Context>` in `config.types.ts`: open the card that holds the key (or let the person pick one), read
+and write its key record. `core/yubikey` implements it (`config-key-store.ts`), and `app.module.ts` gives the YubiKey
+module's store to the config module. The language has its own plain file, since `main.ts` needs it before any card is
+asked for. `Context` is the `PromptContext` of a command already in a raw terminal phase (`core/terminal`), so the PIN
+prompt reuses that phase instead of opening a second one; without it the store opens its own. The CLI destroys the
+configuration's sealed copy when the command ends. `main.ts` is the only file that reads `process`, the file system
+and the network. It hands the environment and `node:fs/promises` to `createSourcesModule` (`sources.module.ts`), which
+keeps new files private to their owner and takes the API key out of the environment child processes inherit.
 
 ## Inside a feature module
 

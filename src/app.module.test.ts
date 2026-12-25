@@ -111,14 +111,17 @@ describe('createAppModule', () => {
     expect(runtime.stdout.text).toBe(`${HELP_MESSAGES.overview(['safe'], commands, options)}\n`);
   });
 
+  it.each(['encrypt', 'decrypt'])('knows no config %s', async (name) => {
+    const runtime = fakeRuntime();
+    expect(await createAppModule(runtime).run(['config', name])).toBe(1);
+    expect(runtime.stdout.text).toBe('');
+    expect(runtime.stderr.text).toContain(name);
+  });
+
   it.each([[['config']], [['config', '--help']]])('shows the config overview for %j', async (args) => {
     const runtime = fakeRuntime();
     expect(await createAppModule(runtime).run(args)).toBe(0);
-    const commands = [
-      { name: 'encrypt', summary: CONFIG_COMMAND_MESSAGES.encryptSummary },
-      { name: 'decrypt', summary: CONFIG_COMMAND_MESSAGES.decryptSummary },
-      { name: 'api-key', summary: CONFIG_COMMAND_MESSAGES.apiKeySummary },
-    ];
+    const commands = [{ name: 'api-key', summary: CONFIG_COMMAND_MESSAGES.apiKeySummary }];
     const options = [{ names: ['-h', '--help'], summary: HELP_MESSAGES.summary }];
     expect(runtime.stdout.text).toBe(`${HELP_MESSAGES.overview(['config'], commands, options)}\n`);
   });
@@ -248,8 +251,6 @@ describe('createAppModule help text', () => {
     [['setup']],
     [['mode']],
     [['config']],
-    [['config', 'encrypt']],
-    [['config', 'decrypt']],
     [['config', 'api-key']],
     [['address']],
     [['safe']],

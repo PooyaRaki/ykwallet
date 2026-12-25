@@ -7,8 +7,7 @@ export const FR = {
   belowDust: (minimum: string): string =>
     `Le montant doit être d’au moins ${minimum} BTC, sinon les nœuds ne le relaieront pas`,
   feeRateTooLow: 'Le taux de frais doit être un nombre en sat/vB, au moins 1',
-  wrongNetwork: (network: string): string =>
-    `Cette adresse n’est pas une adresse ${network}. Vérifiez l’adresse ou le paramètre bitcoin.network`,
+  wrongNetwork: (network: string): string => `Cette adresse n’est pas une adresse ${network}. Vérifiez l’adresse`,
   invalidAddress: 'Ce n’est pas une adresse Bitcoin valide : vérifiez qu’elle ne contient pas de faute de frappe',
   insufficientFunds: (available: string, needed: string): string =>
     `Pas assez de bitcoins confirmés : ${available} BTC peuvent être dépensés, et ce paiement nécessite ${needed} BTC, frais compris`,

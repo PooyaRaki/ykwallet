@@ -12,7 +12,7 @@ export function completionRoutes(): readonly Route[] {
   return createAppRoutes({
     setup: command,
     mode: command,
-    config: { encrypt: command, decrypt: command, apiKey: command },
+    config: { apiKey: command },
     update: command,
     completion: command,
     address: command,
