@@ -130,7 +130,7 @@ The tool assumes a YubiKey accepts TERMINATE DF once the admin PIN is blocked (a
 The tool calls the system PC/SC library through `node:ffi`, with a separate struct layout per operating system. CI
 tests the layouts byte for byte and binds the library on Linux, macOS and Windows, but has no card to talk to, so run
 this item on all three before a release.
-It does not write to the card.
+It writes no key, PIN or setting to the card.
 
 1. Run `ykwallet safe sign "$(cat tx.json)"` with the spare YubiKey plugged in. Expected: the YubiKey is listed, the transaction
    is shown, and no `ExperimentalWarning` appears.

@@ -5,7 +5,8 @@ export const ES = {
     'Uso: ykwallet btc balance\n' +
     '\n' +
     'Muestra la dirección de Bitcoin de la YubiKey, su saldo confirmado y sin confirmar, y sus salidas no gastadas,\n' +
-    'de mayor a menor, según el servidor Esplora de bitcoin.network. No se pide ningún PIN.\n' +
+    'de mayor a menor, según el servidor Esplora de bitcoin.network. El PIN solo se pide para\n' +
+    'desbloquear una configuración guardada.\n' +
     '\n' +
     'Opciones:\n' +
     '  -h, --help   Mostrar esta ayuda',

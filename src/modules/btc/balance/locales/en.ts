@@ -7,7 +7,8 @@ export const EN = {
     'Usage: ykwallet btc balance\n' +
     '\n' +
     "Prints the YubiKey's Bitcoin address, its confirmed and unconfirmed balance, and its unspent outputs, largest\n" +
-    'first, as the Esplora server of bitcoin.network reports them. No PIN is asked.\n' +
+    'first, as the Esplora server of bitcoin.network reports them. The PIN is asked only to unlock\n' +
+    'a saved configuration.\n' +
     '\n' +
     'Options:\n' +
     '  -h, --help   Show this help',

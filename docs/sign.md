@@ -38,7 +38,7 @@ Run it in an interactive terminal. There are three ways to give the transaction:
 3. **Check the card.** It opens an exclusive session and checks that the serial and address are unchanged.
    A blocked user PIN: unblock it with the admin PIN (`gpg --card-edit`, then `admin`, `passwd` and option 2). A
    blocked admin PIN, alone or with the user PIN, may mean someone tried to guess it, and the card can only be wiped:
-   run `ykwallet setup`, which offers to wipe it (this destroys the key). `ykwallet safe sign` itself never changes the card.
+   run `ykwallet setup`, which offers to wipe it (this destroys the key). `ykwallet safe sign` itself never changes the card's keys or PINs.
 4. **Review.** It shows the decoded transaction, the `safeTxHash`, the signer and any warnings. Type `sign` to go on;
    anything else aborts.
 5. **Sign.** It shows the PIN tries left (with one left, type `yes` to go on). Enter the user PIN (PW1), then touch the

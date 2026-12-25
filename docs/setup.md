@@ -19,8 +19,8 @@ the same.
 > Windows, for example) is never touched.
 
 > [!WARNING]
-> Unlike `ykwallet safe sign`, `ykwallet setup` **writes to the card**. Read [Seed-backed keys](../SECURITY.md#seed-backed-keys)
-> first, and pass the [hardware checklist](setup-hardware-checklist.md) on a spare YubiKey before you use it for a real
+> `ykwallet setup` is the only command that **writes keys, PINs and settings to the card**. Read
+> [Seed-backed keys](../SECURITY.md#seed-backed-keys) first, and pass the [hardware checklist](setup-hardware-checklist.md) on a spare YubiKey before you use it for a real
 > key.
 
 Run it with no arguments, in an interactive terminal, on a clean, offline machine.

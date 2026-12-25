@@ -228,7 +228,7 @@ support signs with that slot). A program that can make it sign could have it sig
 Bitcoin transaction digest. `ykwallet setup` replaces whatever key was in that slot, after naming it and asking for
 `overwrite`.
 
-## The signing commands never write to the card
+## A signing session never writes to the card
 
 Every command APDU goes through an allowlist before it is sent. Anything not on it is refused before it reaches
 PC/SC. The class byte must be `00`. The allowlist is fixed when the session opens: `ykwallet safe sign` and `ykwallet address`
@@ -251,12 +251,19 @@ instead of the two signing commands above, VERIFY PW1 in mode `82` (`20 00 82`) 
 (`88 00 00`), whose data is the 32-byte digest of one input, or `btc address`'s random challenge. Neither list holds
 the other's signing commands, so a Bitcoin command cannot make an Ethereum signature, nor the other way round.
 
-So none of these commands can generate or import keys, change PINs or settings, write any data object, or select another
-application. The only commands that change card state are VERIFY PW1 (which sets the PIN verification state, cleared
+So a signing session cannot generate or import keys, change PINs or settings, write any data object, or select another
+application. The only commands in it that change card state are VERIFY PW1 (which sets the PIN verification state, cleared
 by the reset at the end) and PSO:CDS (which increments the signature counter). GET DATA `6E` (application related
 data) and READ PUBLIC KEY are read to find out whether the signature slot is empty: it is empty only when the
 signature fingerprint is all zero and the card refuses to return the public key. `ykwallet safe sign` does not select an empty
 card.
+
+**Opening or saving the configuration is a separate session, and a save writes to the card.** Once there is a
+configuration, every command that uses it opens one, `ykwallet safe sign` before it signs. A save happens when you give
+the URL of a Safe service, for example. Its list is the read commands, VERIFY PW1 in mode `82`, and GET DATA and PUT
+DATA of the private data object `0103` (`CA 01 03` and `DA 01 03`), which holds the configuration's key and the file's
+hash. It cannot sign, and it writes nothing else: no key, PIN or card setting. See [the encrypted
+configuration](docs/services.md#the-encrypted-configuration).
 
 ## `ykwallet setup` writes to the card
 
