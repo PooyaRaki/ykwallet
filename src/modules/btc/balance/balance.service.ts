@@ -21,9 +21,9 @@ function sumOf(outputs: readonly UnspentOutput[], isConfirmed: boolean): bigint 
 /**
  * Reports what a YubiKey's Bitcoin address holds, with the terminal already in raw mode. The flow:
  *
- * 1. Load the configuration and name the Bitcoin network on stderr.
- * 2. Discover the connected YubiKeys, read-only, under the Bitcoin card policy, and pick one. No PIN is asked: the
- *    address comes from the public key, and nothing is signed.
+ * 1. Load the configuration, which asks for the PIN when there is one to unlock, and name the Bitcoin network on stderr.
+ * 2. Discover the connected YubiKeys, read-only, under the Bitcoin card policy, and pick one. This step asks for no
+ *    PIN: the address comes from the public key, and nothing is signed.
  * 3. Ask the network's Esplora server for the address's unspent outputs.
  *
  * @param {InteractivePhase} phase - The raw terminal and the installed signal handlers.
