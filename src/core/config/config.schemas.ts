@@ -69,7 +69,7 @@ const bitcoin: z.ZodType<BitcoinConfig, unknown> = z.strictObject({
     .prefault({}),
 });
 
-/** The settings every configuration holds, plain or encrypted, with their defaults. */
+/** The settings every configuration holds, with their defaults. */
 const settingsShape = {
   mode: mode.default(MODE.OFFLINE),
   txServices: z.record(z.string().regex(CHAIN_ID_PATTERN), serviceUrl).default({}),
