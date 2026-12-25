@@ -43,8 +43,8 @@ and works offline.
 ## `ykwallet btc balance`
 
 Prints the address, then `Balance  <confirmed> BTC  (<unconfirmed> unconfirmed)`, then one line per unspent output,
-largest first: its amount, its outpoint (`txid:vout`), and `[unconfirmed]` when it is not in a block yet. It needs no
-PIN.
+largest first: its amount, its outpoint (`txid:vout`), and `[unconfirmed]` when it is not in a block yet. The PIN
+is asked only to unlock a saved configuration.
 
 ## `ykwallet btc send`
 
