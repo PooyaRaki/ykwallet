@@ -151,6 +151,19 @@ From the second release on. It needs no YubiKey.
    prints the new version.
 4. Run it once more. Expected: it says ykwallet is up to date, without a question.
 
+## 11. A card with a Resetting Code
+
+Setup replaces a Resetting Code by a random one. That write has only been tested with a fake card.
+
+1. Reset the card and run `ykwallet setup` with option `1`, so PIN hashing (KDF) is on. Then set a Resetting Code:
+   `gpg --card-edit`, `admin`, `passwd`, option 4. Note it. The second number of the `PIN retry counter` in
+   `gpg --card-status` is then not 0.
+2. Run `ykwallet setup` again and type `overwrite`. Expected: the card settings say that the Resetting Code will be
+   replaced, the progress shows `Replacing the Resetting Code with an unknown one…`, and setup completes with exit
+   code `0`.
+3. Try the old code: `gpg --card-edit`, `unblock`. Expected: the card refuses it, and the new user PIN still works.
+4. If setup stops at the Resetting Code, note the error line, reset the spare card, and report it.
+
 ## Result
 
 | Item                                   | Passed | Notes |
@@ -169,5 +182,6 @@ From the second release on. It needs no YubiKey.
 | 10. Update: Linux                      |        |       |
 | 10. Update: macOS                      |        |       |
 | 10. Update: Windows                    |        |       |
+| 11. A card with a Resetting Code       |        |       |
 
 Only when every item has passed, use `ykwallet setup` for a real key.

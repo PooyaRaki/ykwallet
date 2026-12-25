@@ -8,6 +8,7 @@ import { p2pkh, SigHash, Transaction } from '@scure/btc-signer';
 import type { UnspentOutput } from '#src/modules/btc/tx/tx.types.ts';
 import { BTC_TX_MESSAGES } from '#src/modules/btc/tx/tx.messages.ts';
 import { outputScriptFor } from '#src/modules/btc/tx/destination.ts';
+import { BTC_SEND_MESSAGES } from '#src/modules/btc/send/send.messages.ts';
 import { fakeSats, fakeFeeRate, fakeP2wpkhAddress, fakeUnspentOutput } from '#src/testing/faker-bitcoin.ts';
 
 /** Virtual size of a payment with one P2WPKH input, a P2WPKH recipient and change: ceil(10.5 + 68 + 2 × 31). */
@@ -55,19 +56,31 @@ function largeOutput(): UnspentOutput {
 }
 
 describe('runBtcSendCommand', () => {
+  it('checks two outputs of one transaction with one request, and says so', async () => {
+    const { run, http, broadcast } = await runSend([fakeP2wpkhAddress('mainnet'), 'max'], {
+      outputs: [fakeUnspentOutput({ vout: 0 }), fakeUnspentOutput({ vout: 1 })],
+      oneTransaction: true,
+      estimates: { 3: fakeFeeRate() },
+    });
+    const { inputsLength } = broadcastOf(broadcast);
+    expect({ exitCode: run.exitCode, inputsLength }).toStrictEqual({ exitCode: 0, inputsLength: 2 });
+    expect(http.requests.filter(({ url }) => url.endsWith('/hex'))).toHaveLength(1);
+    expect(run.stderr).toContain(BTC_SEND_MESSAGES.checkingOutputs(2));
+  });
+
   it('sends and prints the txid', async () => {
     const output = largeOutput();
     const destination = fakeP2wpkhAddress('mainnet');
     const amount = fakeSats(10_000n, 100_000n);
     const options = { outputs: [output], estimates: { 3: fakeFeeRate() } };
-    const { run, http, card } = await runSend([destination, formatBtc(amount)], options);
-    const tx = broadcastOf(http.requests[2]?.init.body);
+    const { run, card, outputs, broadcast } = await runSend([destination, formatBtc(amount)], options);
+    const tx = broadcastOf(broadcast);
     expect({ exitCode: run.exitCode, stdout: run.stdout, inputs: tx.inputsLength }).toStrictEqual({
       exitCode: 0,
       stdout: `${tx.id}\n`,
       inputs: 1,
     });
-    expect(Buffer.from(tx.getInput(0).txid ?? []).toString('hex')).toBe(output.txid);
+    expect(Buffer.from(tx.getInput(0).txid ?? []).toString('hex')).toBe(outputs[0]?.txid);
     expect(tx.getOutput(0)).toStrictEqual({ amount, script: outputScriptFor(destination, 'mainnet') });
     expect(isWitnessValid(tx, 0, output.value, card)).toBe(true);
   });
@@ -93,8 +106,9 @@ describe('runBtcSendCommand', () => {
 
   it('max sends everything confirmed with no change output', async () => {
     const outputs = [fakeUnspentOutput(), fakeUnspentOutput(), fakeUnspentOutput({ confirmed: false })];
-    const { http } = await runSend([fakeP2wpkhAddress('mainnet'), 'max'], { outputs, estimates: { 3: fakeFeeRate() } });
-    const tx = broadcastOf(http.requests[2]?.init.body);
+    const args = [fakeP2wpkhAddress('mainnet'), 'max'];
+    const { broadcast } = await runSend(args, { outputs, estimates: { 3: fakeFeeRate() } });
+    const tx = broadcastOf(broadcast);
     expect({ inputs: tx.inputsLength, outputs: tx.outputsLength }).toStrictEqual({ inputs: 2, outputs: 1 });
   });
 
@@ -103,9 +117,9 @@ describe('runBtcSendCommand', () => {
     const amount = fakeSats(10_000n, 100_000n);
     const feeRate = fakeFeeRate();
     const args = [fakeP2wpkhAddress('mainnet'), formatBtc(amount), '--fee-rate', String(feeRate)];
-    const { http } = await runSend(args, { outputs: [output], estimates: { 3: feeRate + 1 } });
+    const { broadcast } = await runSend(args, { outputs: [output], estimates: { 3: feeRate + 1 } });
     const change = output.value - amount - BigInt(ONE_INPUT_WITH_CHANGE * feeRate);
-    expect(broadcastOf(http.requests[2]?.init.body).getOutput(1).amount).toBe(change);
+    expect(broadcastOf(broadcast).getOutput(1).amount).toBe(change);
   });
 });
 
@@ -114,12 +128,10 @@ describe('runBtcSendCommand default fee rate', () => {
     const output = largeOutput();
     const amount = fakeSats(10_000n, 100_000n);
     const estimates = { 3: faker.number.float({ min: 0.1, max: 0.9, fractionDigits: 2 }) };
-    const { run, http } = await runSend([fakeP2wpkhAddress('mainnet'), formatBtc(amount)], {
-      outputs: [output],
-      estimates,
-    });
+    const args = [fakeP2wpkhAddress('mainnet'), formatBtc(amount)];
+    const { run, broadcast } = await runSend(args, { outputs: [output], estimates });
     expect(run.exitCode).toBe(0);
     const change = output.value - amount - BigInt(ONE_INPUT_WITH_CHANGE);
-    expect(broadcastOf(http.requests[2]?.init.body).getOutput(1).amount).toBe(change);
+    expect(broadcastOf(broadcast).getOutput(1).amount).toBe(change);
   });
 });

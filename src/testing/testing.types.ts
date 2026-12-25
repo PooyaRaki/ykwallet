@@ -176,6 +176,8 @@ export interface FakeSetupCardOptions {
   readonly authUif?: Buffer;
   /** Whether the PIN is already valid for one signature only; `false` by default. */
   readonly pinOnce?: boolean;
+  /** What a Resetting Code already on the card must carry (DO D3); none by default. */
+  readonly resettingCode?: Buffer;
   /** Once the slot holds a key, answer READ PUBLIC KEY with this key instead (a card that lies). */
   readonly readBackPublicKey?: Buffer;
   /** Once the authentication slot holds a key, answer its READ PUBLIC KEY with this key instead (a card that lies). */
@@ -225,6 +227,8 @@ export interface FakeSetupCardState {
   authGenerationTime: Buffer | undefined;
   /** First PW status byte: 00 valid once, 01 valid for several signatures. */
   pinValidity: number;
+  /** What RESET RETRY COUNTER with the Resetting Code must carry (DO D3); `undefined` when there is none. */
+  resettingCode: Buffer | undefined;
 }
 
 /** What the command handlers of a fake setup card work on: its settings, its state and its fixed identity. */

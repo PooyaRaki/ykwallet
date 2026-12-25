@@ -1,3 +1,4 @@
+import { faker } from '@faker-js/faker';
 import { expect, describe, test as it } from 'vitest';
 import { FakeOutput } from '#src/testing/fake-output.ts';
 import { fakeKdfOn, fakeCardInfo } from '#src/testing/faker.ts';
@@ -15,6 +16,13 @@ describe('showSettings', () => {
     }
     expect(stderr.text).not.toContain('(y/N)');
     expect(stderr.text).not.toContain('already on');
+    expect(stderr.text).not.toContain(SETUP_MESSAGES.resettingCodeWillBeReplaced);
+  });
+
+  it('says a Resetting Code on the card will be replaced', () => {
+    const stderr = new FakeOutput();
+    showSettings(fakeCardInfo({ resettingCodeTriesLeft: faker.number.int({ min: 1, max: 3 }) }), stderr);
+    expect(stderr.text).toContain(`${EMOJI.success} ${SETUP_MESSAGES.resettingCodeWillBeReplaced}\n`);
   });
 
   it('says on a configured card what is already on, and that touch and both PINs are set again', () => {

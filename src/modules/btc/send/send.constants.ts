@@ -11,3 +11,9 @@ export const MAX_AMOUNT = 'max';
 
 /** A fee rate as typed: a plain decimal number of sat/vB. */
 export const FEE_RATE_PATTERN = /^\d+(?:\.\d+)?$/u;
+
+/**
+ * The highest server estimate used without `--fee-rate`, in sat/vB: far above the usual market, so for an
+ * estimate over it the user must give the rate.
+ */
+export const MAX_ESTIMATED_FEE_RATE = 1000;

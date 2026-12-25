@@ -1,6 +1,7 @@
 // Answers of a fake Esplora server, as the real one words them.
 import { Transaction } from '@scure/btc-signer';
 import type { HttpRequestInit } from '#src/shared/http/http.types.ts';
+import type { FundedOutput } from '#src/testing/btc-send-run.types.ts';
 import type { FakeHttpAnswer } from '#src/testing/fake-services.types.ts';
 import type { FeeEstimates, UnspentOutput } from '#src/modules/btc/tx/tx.types.ts';
 
@@ -30,6 +31,23 @@ export function utxoAnswer(outputs: readonly UnspentOutput[]): FakeHttpAnswer {
  */
 export function feeAnswer(estimates: FeeEstimates): FakeHttpAnswer {
   return { status: 200, body: JSON.stringify(estimates) };
+}
+
+/**
+ * The answers giving the transactions behind the outputs, one for each transaction, whichever is asked for first.
+ *
+ * @param {readonly FundedOutput[]} funded - The outputs and their transactions.
+ *
+ * @returns {FakeHttpAnswer[]} HTTP 200 with the raw transaction the request's URL names; 404 for any other.
+ */
+export function fundingAnswers(funded: readonly FundedOutput[]): FakeHttpAnswer[] {
+  const ids = new Set(funded.map(({ output }) => output.txid));
+  return Array.from(ids, () => ({
+    respond: (_init: HttpRequestInit, url: string): { status: number; body: string } => {
+      const named = funded.find(({ output }) => url.endsWith(`/tx/${output.txid}/hex`));
+      return named === undefined ? { status: 404, body: '' } : { status: 200, body: named.rawTransaction };
+    },
+  }));
 }
 
 /**

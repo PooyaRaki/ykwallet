@@ -3,9 +3,13 @@ import { Transaction } from '@scure/btc-signer';
 import { expect, describe, test as it } from 'vitest';
 import { runSend } from '#src/testing/btc-send-run.ts';
 import { formatBtc } from '#src/modules/btc/tx/amount.ts';
+import { FakeSignals } from '#src/testing/fake-signals.ts';
+import type { UnspentOutput } from '#src/modules/btc/tx/tx.types.ts';
 import { BTC_TX_MESSAGES } from '#src/modules/btc/tx/tx.messages.ts';
+import type { HttpRequestInit } from '#src/shared/http/http.types.ts';
 import { BTC_API_MESSAGES } from '#src/modules/btc/api/api.messages.ts';
 import { BTC_SEND_MESSAGES } from '#src/modules/btc/send/send.messages.ts';
+import { MAX_ESTIMATED_FEE_RATE } from '#src/modules/btc/send/send.constants.ts';
 import { fakeSats, fakeTxid, fakeFeeRate, fakeP2wpkhAddress, fakeUnspentOutput } from '#src/testing/faker-bitcoin.ts';
 
 /**
@@ -28,8 +32,9 @@ describe('runBtcSendCommand refusals', () => {
     });
     expect({ exitCode: run.exitCode, stdout: run.stdout }).toStrictEqual({ exitCode: 1, stdout: '' });
     expect(run.stderr).toContain(BTC_SEND_MESSAGES.aborted);
+    expect(run.stderr).not.toContain(BTC_SEND_MESSAGES.signetWarning);
     expect(card.headers).not.toContain('00200082');
-    expect(http.requests.map((request) => request.init.method)).toStrictEqual(['GET', 'GET']);
+    expect(http.requests.map((request) => request.init.method)).toStrictEqual(['GET', 'GET', 'GET']);
   });
 
   it('refuses a destination of the other network before any request', async () => {
@@ -43,10 +48,95 @@ describe('runBtcSendCommand refusals', () => {
 
   it('stops when the broadcast answers another txid', async () => {
     const broadcast = { status: 200, body: fakeTxid() };
-    const { run, http } = await runSend(smallPayment(), { ...SERVER, broadcast });
-    const ours = Transaction.fromRaw(Buffer.from(http.requests[2]?.init.body ?? '', 'hex')).id;
+    const { run, broadcast: posted } = await runSend(smallPayment(), { ...SERVER, broadcast });
+    const ours = Transaction.fromRaw(Buffer.from(posted ?? '', 'hex')).id;
     expect({ exitCode: run.exitCode, stdout: run.stdout }).toStrictEqual({ exitCode: 1, stdout: '' });
     expect(run.stderr).toContain(BTC_API_MESSAGES.txidMismatch(ours, broadcast.body));
+  });
+});
+
+/**
+ * A server that lists the outputs with less value than they have.
+ *
+ * @param {readonly UnspentOutput[]} outputs - The true outputs.
+ *
+ * @returns {UnspentOutput[]} The same outputs, each one satoshi short.
+ */
+function understated(outputs: readonly UnspentOutput[]): UnspentOutput[] {
+  return outputs.map((output) => ({ ...output, value: output.value - 1n }));
+}
+
+describe('runBtcSendCommand with server answers that do not add up', () => {
+  it('refuses an output listed with another value before showing the payment', async () => {
+    const outputs = [fakeUnspentOutput(), fakeUnspentOutput()];
+    const { run, card, broadcast } = await runSend([fakeP2wpkhAddress('mainnet'), 'max'], {
+      ...SERVER,
+      outputs,
+      listed: understated,
+    });
+    expect({ exitCode: run.exitCode, stdout: run.stdout, broadcast }).toStrictEqual({
+      exitCode: 1,
+      stdout: '',
+      broadcast: undefined,
+    });
+    expect(run.stderr).toContain('does not match the transaction that made it');
+    expect(run.stderr).not.toContain(BTC_SEND_MESSAGES.confirmTitle);
+    expect(card.verifiedPins).toStrictEqual([]);
+  });
+
+  it('refuses an output listed twice before showing the payment', async () => {
+    const { run, card } = await runSend([fakeP2wpkhAddress('mainnet'), 'max'], {
+      ...SERVER,
+      listed: (outputs: readonly UnspentOutput[]) => [...outputs, ...outputs],
+    });
+    expect(run.exitCode).toBe(1);
+    expect(run.stderr).toContain(BTC_API_MESSAGES.duplicateOutput);
+    expect(run.stderr).not.toContain(BTC_SEND_MESSAGES.confirmTitle);
+    expect(card.verifiedPins).toStrictEqual([]);
+  });
+
+  it('refuses an implausible estimate, naming --fee-rate', async () => {
+    const estimate = faker.number.int({ min: MAX_ESTIMATED_FEE_RATE + 1, max: 100_000 });
+    const { run, card } = await runSend(smallPayment(), { ...SERVER, estimates: { 1: estimate, 3: estimate } });
+    expect(run.exitCode).toBe(1);
+    expect(run.stderr).toContain(BTC_SEND_MESSAGES.estimateTooHigh(String(estimate), String(MAX_ESTIMATED_FEE_RATE)));
+    expect(card.verifiedPins).toStrictEqual([]);
+  });
+
+  it('says a payment may still go through when the broadcast fails', async () => {
+    const reason = faker.lorem.sentence();
+    const { run, broadcast } = await runSend(smallPayment(), { ...SERVER, broadcast: { status: 400, body: reason } });
+    const { id } = Transaction.fromRaw(Buffer.from(broadcast ?? '', 'hex'));
+    expect(run.exitCode).toBe(1);
+    expect(run.stderr).toContain(reason);
+    expect(run.stderr).toContain(BTC_SEND_MESSAGES.maybeSent(id));
+  });
+});
+
+/**
+ * Answers a broadcast after the user pressed Ctrl+C.
+ *
+ * @param {FakeSignals} signals - The process signals; SIGINT is raised on them.
+ * @param {HttpRequestInit} init - The broadcast request.
+ *
+ * @returns {{ status: number; body: string }} HTTP 200 with the id of the transaction posted.
+ */
+function interruptedAnswer(signals: FakeSignals, init: HttpRequestInit): { status: number; body: string } {
+  signals.raise('SIGINT');
+  return { status: 200, body: Transaction.fromRaw(Buffer.from(init.body ?? '', 'hex')).id };
+}
+
+describe('runBtcSendCommand interrupted while it broadcasts', () => {
+  it('has already shown the transaction id', async () => {
+    const signals = new FakeSignals();
+    const { run, broadcast } = await runSend(smallPayment(), {
+      ...SERVER,
+      signals,
+      broadcast: { respond: (init: HttpRequestInit) => interruptedAnswer(signals, init) },
+    });
+    const { id } = Transaction.fromRaw(Buffer.from(broadcast ?? '', 'hex'));
+    expect(signals.exitCodes).toStrictEqual([130]);
+    expect(run.stderr).toContain(BTC_SEND_MESSAGES.sending(id));
   });
 });
 

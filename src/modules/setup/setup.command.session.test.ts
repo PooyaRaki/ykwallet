@@ -1,10 +1,11 @@
 import { expect, describe, test as it } from 'vitest';
-import { fakeReaderName } from '#src/testing/faker.ts';
+import { createKdfDo } from '#src/core/openpgp/kdf.ts';
 import { FakeReader } from '#src/testing/fake-reader.ts';
 import { FakeSignals } from '#src/testing/fake-signals.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import { fakeSetupCard } from '#src/testing/fake-setup-card.ts';
 import { areAllResetAndReleased } from '#src/testing/sign-run.ts';
+import { fakeBytes, fakeReaderName } from '#src/testing/faker.ts';
 import { isStillPending } from '#src/testing/is-still-pending.ts';
 import { SETUP_WRITE_HEADER } from '#src/testing/testing.constants.ts';
 import type { Run, FakeSetupCard } from '#src/testing/testing.types.ts';
@@ -58,6 +59,16 @@ describe('runSetupCommand session', () => {
     expect(stderr).toContain('is not the one selected (serial changed)');
     expect(writeHeaders(swapped.headers)).toStrictEqual([]);
     expect(areAllResetAndReleased([discovery, session], contexts)).toBe(true);
+  });
+
+  it('replaces the Resetting Code the card came with by one nobody knows', async () => {
+    const known = fakeBytes(32);
+    const card = fakeSetupCard({ kdfDo: createKdfDo(fakeBytes).encoded, resettingCode: known });
+    const reader = new FakeReader(fakeReaderName(), { card });
+    const { exitCode } = await runSetup([], [[reader]], plainSetupAnswers(card.adminPin));
+    expect(exitCode).toBe(0);
+    expect(card.state.resettingCode).toHaveLength(32);
+    expect(card.state.resettingCode).not.toStrictEqual(known);
   });
 
   it('holds a Ctrl+C typed during the key write back until both keys require a touch, then resets and exits 130', async () => {

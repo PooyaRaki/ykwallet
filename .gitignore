@@ -6,3 +6,4 @@ docs/superpowers/
 .yarn/
 dist/
 .claude/skills/
+.claude/worktrees/

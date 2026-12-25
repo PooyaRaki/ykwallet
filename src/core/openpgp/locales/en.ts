@@ -22,6 +22,7 @@ export const EN = {
     importKey: { signature: 'Import signature key', authentication: 'Import authentication key' },
     internalAuthenticate: 'Sign with the authentication key',
     setUserPin: 'Set user PIN',
+    replaceResettingCode: 'Replace Resetting Code',
     changeAdminPin: 'Change admin PIN',
     selectOpenPgp: 'Select OpenPGP',
     readPublicKey: 'Read public key',

@@ -58,10 +58,14 @@ export interface ConfirmedEntryRequest {
 /** What a PIN on the card is during the write: as before the run, reset to its factory default, or the new one. */
 export type PinState = 'unchanged' | 'factory' | 'new';
 
-/** What each PIN on the card is during the write. */
+/** The card's Resetting Code during the write: it had none, the one it came with, or setup's random one. */
+export type ResettingCodeState = 'none' | 'old' | 'new';
+
+/** What each PIN and the Resetting Code on the card are during the write. */
 export interface PinStates {
   readonly user: PinState;
   readonly admin: PinState;
+  readonly resettingCode: ResettingCodeState;
 }
 
 /** Everything the card writer needs. The owner destroys the key and zeroes the PINs afterwards. */
@@ -70,11 +74,13 @@ export interface SetupPlan {
   readonly pins: PinPlan;
   /** The card's KDF parameters before this run; setup turns the KDF on when there is none. */
   readonly kdf: KdfParameters;
+  /** Whether the card came with a usable Resetting Code, which setup replaces. */
+  readonly hasResettingCode: boolean;
   /** The keys to put on the card: derived keys to import, or keys the card generates. */
   readonly keySource: KeySource;
   /** Key creation time in Unix seconds (unsigned 32-bit), used for the fingerprint and the generation time. */
   readonly createdAt: number;
-  /** Source of the fresh KDF salts. */
+  /** Source of the fresh KDF salts and Resetting Code. */
   readonly random: RandomBytes;
 }
 

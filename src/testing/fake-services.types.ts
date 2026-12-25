@@ -14,7 +14,7 @@ export type FakeHttpAnswer =
     }
   | { readonly error: Error }
   /** Answers from the request itself, as a server that echoes what it was sent would. */
-  | { readonly respond: (init: HttpRequestInit) => { readonly status: number; readonly body: string } };
+  | { readonly respond: (init: HttpRequestInit, url: string) => { readonly status: number; readonly body: string } };
 
 /** One request the fake HTTP received. */
 export interface RecordedRequest {

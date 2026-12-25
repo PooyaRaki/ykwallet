@@ -63,6 +63,10 @@ export const FR = {
       name: 'politique de toucher de la clé Bitcoin',
       progress: 'Réglage de la politique de toucher de la clé Bitcoin sur fixed…',
     },
+    resettingCode: {
+      name: 'code de réinitialisation',
+      progress: 'Remplacement du code de réinitialisation par un code inconnu…',
+    },
     pinOnce: {
       name: 'code PIN pour une seule signature',
       progress: 'Limitation de la validité du code PIN à une seule signature…',
@@ -75,6 +79,9 @@ export const FR = {
   pinsFactory: `Les codes PIN sont maintenant ceux d’usine (utilisateur ${DEFAULT_USER_PIN}, administrateur ${DEFAULT_ADMIN_PIN}), et aucune clé n’a été écrite.`,
   pinsChanged: (user: string, admin: string): string =>
     `Code PIN utilisateur : ${user} ; code PIN administrateur : ${admin} ; aucune clé n’a été écrite.`,
+  pinsUncertain: (failed: string, worked: string): string =>
+    `La carte n’a pas confirmé cette étape. Si elle n’a pas eu lieu : ${failed} Si elle a eu lieu : ${worked}`,
+  oldResettingCode: 'L’ancien code de réinitialisation fonctionne peut-être encore.',
   pinState: {
     user: { unchanged: 'inchangé', factory: `celui d’usine, ${DEFAULT_USER_PIN}`, new: 'le nouveau' },
     admin: { unchanged: 'inchangé', factory: `celui d’usine, ${DEFAULT_ADMIN_PIN}`, new: 'le nouveau' },
@@ -173,6 +180,9 @@ export const FR = {
   touchWillBeFixed:
     'Toucher pour chaque signature : sera réglé sur fixed (impossible à désactiver ensuite sans supprimer la clé)',
   pinsWillBeSet: 'Codes PIN administrateur et utilisateur : vous devrez redéfinir les deux ; ceux d’usine sont refusés',
+  resettingCodeWillBeReplaced:
+    'Code de réinitialisation : celui de la carte sera remplacé par un code aléatoire que personne ne connaît ; ' +
+    'ensuite, seul le code PIN administrateur pourra débloquer le code PIN utilisateur',
   keyOriginTitle: 'Où la clé doit-elle être créée ?',
   keyOriginOptions:
     '  1) Sur cet ordinateur : vous notez 24 mots et pouvez restaurer la clé si la YubiKey est perdue.\n' +

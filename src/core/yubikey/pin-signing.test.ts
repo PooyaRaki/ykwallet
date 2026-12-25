@@ -1,6 +1,7 @@
 import { faker } from '@faker-js/faker';
 import { asError } from '#src/testing/as-error.ts';
 import { fakeCard } from '#src/testing/fake-card.ts';
+import { hexBytes } from '#src/testing/hex-bytes.ts';
 import { expect, describe, test as it } from 'vitest';
 import { runPrompt } from '#src/testing/prompt-run.ts';
 import { fakePin, fakeBytes } from '#src/testing/faker.ts';
@@ -98,6 +99,14 @@ async function signDigests(
 }
 
 describe('signDigestsWithPin', () => {
+  it('refuses a card whose PIN hashing is off, without asking for the PIN', async () => {
+    const card = fakeCard({ kdfDo: hexBytes('81 01 00') });
+    const { outcome, screen } = await signDigests(card, 1, [`${fakePin()}\r`]);
+    expect(asError(outcome).message).toBe(CARD_MESSAGES.kdfOff);
+    expect(screen).toBe('');
+    expect(card.verifiedPins).toStrictEqual([]);
+  });
+
   it('shows touch n of N for each digest', async () => {
     const { outcome, screen } = await signDigests(fakeCard(), 3, [`${fakePin()}\r`]);
 

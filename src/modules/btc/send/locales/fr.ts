@@ -24,6 +24,19 @@ export const FR = {
   inputsLine: (count: number): string => `Entrées  ${count} (un toucher pour chacune)`,
   confirmQuestion: 'Signer et envoyer ce paiement ?',
   aborted: 'Rien n’a été signé ni envoyé',
+  estimateTooHigh: (estimate: string, maximum: string): string =>
+    `Le serveur estime un taux de frais de ${estimate} sat/vB, au-dessus des ${maximum} sat/vB que ykwallet accepte de ` +
+    'lui-même. Vérifiez le taux actuel auprès d’une source de confiance et indiquez-le avec --fee-rate',
+  signetWarning:
+    'Cette clé détient aussi vos bitcoins du mainnet, et un serveur signet malhonnête pourrait obtenir une signature qui ' +
+    'les dépense. Pour signet, utilisez une carte sans fonds sur le mainnet',
+  checkingOutputs: (count: number): string => `Vérification des sorties à dépenser (${count})…`,
+  sending: (txid: string): string =>
+    `Envoi du paiement. En cas d’interruption, recherchez ${txid} dans un explorateur de blocs avant de le renvoyer`,
+  maybeSent: (txid: string): string =>
+    'Le paiement est signé et a peut-être atteint le serveur : il peut donc encore aboutir. Recherchez ' +
+    `${txid} dans un explorateur de blocs avant de le renvoyer. S’il n’y figure toujours pas au bout d’une heure, ` +
+    'il n’a très probablement pas été envoyé',
   options: {
     'fee-rate': 'Taux de frais en sat/vB, au moins 1 (par défaut : l’estimation du serveur à 3 blocs)',
   },

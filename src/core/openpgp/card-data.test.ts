@@ -45,15 +45,17 @@ describe('parseTouchPolicy', () => {
 });
 
 describe('PW status parsing', () => {
-  it('reads the PW1 validity (byte 0) and the PW1 retry counter (byte 4)', () => {
+  it('reads the PW1 validity (byte 0) and the retry counters (bytes 4 to 6)', () => {
     expect(parsePwStatus(hexBytes('00 7F 7F 7F 03 00 03'))).toStrictEqual({
       pinValidForMultipleSignatures: false,
       pinTriesLeft: 3,
+      resettingCodeTriesLeft: 0,
       adminPinTriesLeft: 3,
     });
     expect(parsePwStatus(hexBytes('01 7F 7F 7F 01 02 00'))).toStrictEqual({
       pinValidForMultipleSignatures: true,
       pinTriesLeft: 1,
+      resettingCodeTriesLeft: 2,
       adminPinTriesLeft: 0,
     });
     expect(parsePwStatus(hexBytes('00 7F 7F 7F 00 00 03')).pinTriesLeft).toBe(0);
