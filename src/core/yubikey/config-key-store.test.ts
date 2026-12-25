@@ -129,8 +129,9 @@ describe('the config key store, without the card it needs', () => {
 describe('the config key store, before it asks for the PIN', () => {
   it('refuses a card whose PIN hashing is off, without asking for the PIN', async () => {
     const card = fakeCard({ kdfDo: hexBytes('81 01 00') });
-    const { settled } = await openWith([card], card.serial, [`${fakePin()}\r`], (slot) => slot.read());
+    const { settled, screen } = await openWith([card], card.serial, [`${fakePin()}\r`], (slot) => slot.read());
     expect(() => settledValue(settled)).toThrow(CARD_MESSAGES.kdfOff);
+    expect(screen).toBe('');
     expect(card.verifiedPins).toStrictEqual([]);
   });
 

@@ -126,6 +126,9 @@ How it works:
 - A plain file is refused everywhere but in `ykwallet config encrypt`, which shows every setting in it and encrypts
   them only once you say yes. If `ykwallet` refuses a plain file you did not write, someone replaced yours: check the
   settings before you say yes.
+- The card needs PIN hashing (KDF), which `ykwallet setup` always turns on. With it off, `ykwallet` refuses to ask for
+  the PIN, so the configuration cannot be encrypted or opened with that card. The error says how to turn it on with
+  `gpg`. `ykwallet setup` does it too, but it also replaces the Ethereum and Bitcoin keys on the card.
 - Every read checks the file against the hash on the card before decrypting it, so a changed file, or an older copy
   put back, is refused. Every save writes a new key and hash to the card.
 - The configuration is unlocked once per run, when a command first needs it. A wrong PIN is asked again, as for
