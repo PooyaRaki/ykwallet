@@ -28,15 +28,20 @@ export const DE = {
     `Der Server schätzt eine Gebührenrate von ${estimate} sat/vB, mehr als die ${maximum} sat/vB, die ykwallet von sich ` +
     'aus akzeptiert. Prüfen Sie die aktuelle Rate bei einer vertrauenswürdigen Quelle und geben Sie sie mit --fee-rate an',
   signetWarning:
-    'Dieser Schlüssel verwahrt auch Ihre Mainnet-Bitcoin, und ein unehrlicher Signet-Server könnte eine Signatur ' +
-    'erhalten, die sie ausgibt. Verwenden Sie für Signet eine Karte ohne Mainnet-Guthaben',
+    'Dieser Schlüssel kontrolliert auch Ihre Mainnet-Adresse, und ein unehrlicher Signet-Server könnte eine Signatur ' +
+    'erhalten, die die Bitcoin dort ausgibt. Verwenden Sie für Signet eine Karte mit eigener Seed-Phrase',
   checkingOutputs: (count: number): string => `Zu verwendende Outputs werden geprüft (${count})…`,
   sending: (txid: string): string =>
     `Die Zahlung wird gesendet. Wird dies unterbrochen, suchen Sie ${txid} in einem Block-Explorer, bevor Sie sie erneut senden`,
   maybeSent: (txid: string): string =>
     'Die Zahlung ist signiert und hat den Server möglicherweise erreicht; sie kann also noch ausgeführt werden. Suchen Sie ' +
-    `${txid} in einem Block-Explorer, bevor Sie sie erneut senden. Ist sie nach einer Stunde noch nicht zu finden, ` +
-    'wurde sie höchstwahrscheinlich nicht gesendet',
+    `${txid} in einem Block-Explorer. Ist sie dort, senden Sie sie nicht erneut. Fehlt sie nach einer Stunde noch, senden ` +
+    'Sie sie auch dann nicht einfach erneut: Beide Zahlungen könnten ausgeführt werden. Senden Sie zuerst alle Ihre ' +
+    'Bitcoin an Ihre eigene Adresse (ykwallet btc send <Ihre Adresse> max) und warten Sie, bis das bestätigt ist. Zahlen ' +
+    'Sie dann erneut, aber nur, wenn die erste Zahlung immer noch fehlt',
+  broadcastRefused: (reason: string, txid: string): string =>
+    `Der Server hat die Zahlung abgelehnt: ${reason}. Er hat sie möglicherweise trotzdem behalten; suchen Sie ${txid} in ` +
+    'einem Block-Explorer, bevor Sie sie erneut senden',
   options: {
     'fee-rate': 'Gebührenrate in sat/vB, mindestens 1 (Standard: die 3-Block-Schätzung des Servers)',
   },

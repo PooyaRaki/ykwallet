@@ -28,15 +28,20 @@ export const FR = {
     `Le serveur estime un taux de frais de ${estimate} sat/vB, au-dessus des ${maximum} sat/vB que ykwallet accepte de ` +
     'lui-même. Vérifiez le taux actuel auprès d’une source de confiance et indiquez-le avec --fee-rate',
   signetWarning:
-    'Cette clé détient aussi vos bitcoins du mainnet, et un serveur signet malhonnête pourrait obtenir une signature qui ' +
-    'les dépense. Pour signet, utilisez une carte sans fonds sur le mainnet',
+    'Cette clé contrôle aussi votre adresse mainnet, et un serveur signet malhonnête pourrait obtenir une signature qui ' +
+    'dépense les bitcoins qui s’y trouvent. Pour signet, utilisez une carte avec sa propre phrase de récupération',
   checkingOutputs: (count: number): string => `Vérification des sorties à dépenser (${count})…`,
   sending: (txid: string): string =>
     `Envoi du paiement. En cas d’interruption, recherchez ${txid} dans un explorateur de blocs avant de le renvoyer`,
   maybeSent: (txid: string): string =>
     'Le paiement est signé et a peut-être atteint le serveur : il peut donc encore aboutir. Recherchez ' +
-    `${txid} dans un explorateur de blocs avant de le renvoyer. S’il n’y figure toujours pas au bout d’une heure, ` +
-    'il n’a très probablement pas été envoyé',
+    `${txid} dans un explorateur de blocs. S’il y figure, ne le renvoyez pas. S’il n’y figure toujours pas au bout d’une ` +
+    'heure, ne le renvoyez pas directement non plus : les deux paiements pourraient aboutir. Envoyez d’abord tous vos ' +
+    'bitcoins à votre propre adresse (ykwallet btc send <votre adresse> max) et attendez la confirmation. Payez ensuite ' +
+    'à nouveau, mais seulement si le premier paiement ne figure toujours pas dans l’explorateur',
+  broadcastRefused: (reason: string, txid: string): string =>
+    `Le serveur a refusé le paiement : ${reason}. Il l’a peut-être tout de même conservé ; recherchez ${txid} dans un ` +
+    'explorateur de blocs avant de le renvoyer',
   options: {
     'fee-rate': 'Taux de frais en sat/vB, au moins 1 (par défaut : l’estimation du serveur à 3 blocs)',
   },

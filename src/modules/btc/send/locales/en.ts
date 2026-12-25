@@ -42,8 +42,8 @@ export const EN = {
     'Check the current rate at a source you trust and give it with --fee-rate',
   /** Shown with the payment on signet: the card has the same key on mainnet. */
   signetWarning:
-    'This key also holds your mainnet bitcoin, and a dishonest signet server could get a signature that spends it. ' +
-    'Use a card without mainnet funds for signet',
+    'This key also controls your mainnet address, and a dishonest signet server could get a signature that spends the ' +
+    'bitcoin there. For signet, use a card with its own seed phrase',
   /** Progress line while the spent outputs are checked: how many there are. */
   checkingOutputs: (count: number): string => `Checking the outputs to spend (${count})…`,
   /** Shown before the broadcast, so the transaction id is on the screen however it ends; the id follows. */
@@ -52,7 +52,13 @@ export const EN = {
   /** Shown when the broadcast fails after signing; the transaction id follows. */
   maybeSent: (txid: string): string =>
     `The payment is signed and may have reached the server, so it may still go through. Look up ${txid} in a block ` +
-    'explorer before you send it again. If it is still not there after an hour, it most likely was not sent',
+    'explorer. If it is there, do not send it again. If it is still missing after an hour, do not just send it again ' +
+    'either: both payments could go through. First send all your bitcoin to your own address (ykwallet btc send ' +
+    '<your address> max) and wait until that is confirmed. Then pay again, but only if the first payment is still missing',
+  /** The server answered the broadcast with a refusal: its answer, then the transaction id. */
+  broadcastRefused: (reason: string, txid: string): string =>
+    `The server refused the payment: ${reason}. It may still hold it, so look up ${txid} in a block explorer before ` +
+    'you send it again',
   /** One line on each option, for Tab completion. */
   options: {
     'fee-rate': "Fee rate in sat/vB, at least 1 (default: the server's 3-block estimate)",

@@ -17,3 +17,6 @@ export const FEE_RATE_PATTERN = /^\d+(?:\.\d+)?$/u;
  * estimate over it the user must give the rate.
  */
 export const MAX_ESTIMATED_FEE_RATE = 1000;
+
+/** The HTTP statuses of an answer that refuses the request itself. */
+export const HTTP_CLIENT_ERROR = { FIRST: 400, LAST: 499 } as const;

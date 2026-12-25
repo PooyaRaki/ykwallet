@@ -64,7 +64,7 @@ ykwallet btc send bc1q… max --fee-rate 4      # everything confirmed, minus th
    to the fee.
 4. The payment is shown on stderr: the recipient in full, the amount, the fee in sat and sat/vB, the change, and the
    number of inputs. A fee that is a large share of the amount, or a rate far above the server's fastest estimate,
-   adds a warning line. On signet, a line warns that the key also holds your mainnet bitcoin. A warning never refuses:
+   adds a warning line. On signet, a line warns that the key also controls your mainnet address. A warning never refuses:
    a high fee can be what you want.
 5. `Sign and send this payment? (y/N)`: only `y` goes on. Anything else stops before the PIN, with nothing signed.
 6. The user PIN is asked once (again after a wrong one, while the card has tries left). Then **each input needs its own
@@ -72,17 +72,23 @@ ykwallet btc send bc1q… max --fee-rate 4      # everything confirmed, minus th
    transaction has its own digest.
 7. Every signature is checked, the fee is recomputed from the signed transaction and must be the one shown, and the
    transaction is broadcast. Its id is shown on stderr first, so it stays on the screen if you press Ctrl+C meanwhile.
-   The server must answer with that id, which is then printed on stdout. If the broadcast fails or is interrupted, the
-   payment may still go through: look up the id before you send it again. If it is still not there after an hour, it most
-   likely was not sent.
+   The server must answer with that id, which is then printed on stdout. If the server refuses the payment, the error
+   gives its reason. Whether it was refused, failed another way or was interrupted, the payment may still go through, so
+   look up the id in a block explorer:
+   - It is there: do not send it again.
+   - It is still missing after an hour: do not just send it again, since the second payment can spend other bitcoin and
+     then both can go through. First send everything to your own address (`ykwallet btc send <your address> max`) and
+     wait until that is confirmed. It spends the bitcoin of the first payment too, so that one can no longer go through.
+     Then look up the first id once more, and pay again only if it is still missing.
 
 Every transaction signals Replace-By-Fee. There is no command to bump the fee yet ([roadmap](roadmap.md)); since only
 the card holds the key, no other tool can sign the replacement either.
 
-**Not supported:** spending an output made by a transaction larger than 1 MiB. ykwallet fetches that transaction to check
-the output, and accepts at most 2 MiB of hex. `ykwallet btc send` then stops with an error naming the transaction, and
-nothing is signed. It is rare: nodes do not relay such transactions, so a miner has to include one directly. If you have
-the seed phrase, another wallet restored from it can spend the output.
+**Not supported:** spending an output made by a transaction larger than 1 MiB. ykwallet fetches that transaction to
+check the output, and accepts at most 2 MiB of hex. `ykwallet btc send` then stops with an error naming the transaction,
+and nothing is signed. It is rare: nodes do not relay such transactions, so a miner has to include one directly. If you
+have the seed phrase, another wallet restored from it can spend the output. Until it is spent that way, it also blocks
+`max`, and any amount that would use it: the largest outputs are used first.
 
 ## Networks and configuration
 

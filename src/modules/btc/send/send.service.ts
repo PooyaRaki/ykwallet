@@ -3,6 +3,7 @@ import { formatBtc } from '#src/modules/btc/tx/amount.ts';
 import { writeLine } from '#src/core/terminal/painter.ts';
 import { planSpend } from '#src/modules/btc/tx/spend-plan.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
+import { errorMessage } from '#src/shared/text/error-message.ts';
 import { feeWarnings } from '#src/modules/btc/tx/fee-warnings.ts';
 import { MIN_FEE_RATE } from '#src/modules/btc/tx/tx.constants.ts';
 import { isAnsweredYes } from '#src/core/terminal/yes-no-prompt.ts';
@@ -15,9 +16,10 @@ import { BTC_SEND_MESSAGES } from '#src/modules/btc/send/send.messages.ts';
 import { assertFundingOutput } from '#src/modules/btc/tx/funding-output.ts';
 import type { EsploraDependencies } from '#src/modules/btc/api/api.types.ts';
 import { ESPLORA_TARGET_BLOCKS } from '#src/modules/btc/api/api.constants.ts';
-import { MAX_ESTIMATED_FEE_RATE } from '#src/modules/btc/send/send.constants.ts';
+import { EsploraStatusError } from '#src/modules/btc/api/esplora-status-error.ts';
 import type { PaymentNetwork, PlannedPayment } from '#src/modules/btc/send/send.types.ts';
 import type { SendRequest, BtcSendModuleDependencies } from '#src/modules/btc/send/send.types.ts';
+import { HTTP_CLIENT_ERROR, MAX_ESTIMATED_FEE_RATE } from '#src/modules/btc/send/send.constants.ts';
 import type { PromptIo, PromptContext, InteractivePhase } from '#src/core/terminal/terminal.types.ts';
 import { inputDigests, buildTransaction, finalizeTransaction } from '#src/modules/btc/tx/transaction.ts';
 import type { SpendPlan, FeeEstimates, SpendScripts, SignedTransaction } from '#src/modules/btc/tx/tx.types.ts';
@@ -218,8 +220,25 @@ async function signPayment(
 }
 
 /**
+ * Whether the server read the payment and refused it (HTTP 4xx). A 5xx can come from a proxy in front of the server,
+ * after the payment reached it.
+ *
+ * @param {unknown} error - What the broadcast failed with.
+ *
+ * @returns {boolean} `true` for a refusal.
+ */
+function isRefusal(error: unknown): boolean {
+  return (
+    error instanceof EsploraStatusError &&
+    error.status >= HTTP_CLIENT_ERROR.FIRST &&
+    error.status <= HTTP_CLIENT_ERROR.LAST
+  );
+}
+
+/**
  * Broadcasts the signed payment. The transaction id is shown first, so it is on the screen even if the program is
- * stopped meanwhile. A failure warns that the payment may still go through: the server may already have it.
+ * stopped meanwhile. A refusal gives the server's reason; any other failure warns that the payment may still go
+ * through, and says when it is safe to send it again.
  *
  * @param {EsploraDependencies} server - The network and the server's base URL.
  * @param {SignedTransaction} signed - The signed transaction.
@@ -233,6 +252,9 @@ async function broadcastPayment(server: EsploraDependencies, signed: SignedTrans
   try {
     return await broadcastTransaction(server, signed);
   } catch (error) {
+    if (isRefusal(error)) {
+      throw new Error(BTC_SEND_MESSAGES.broadcastRefused(errorMessage(error), signed.txid), { cause: error });
+    }
     writeLine(io.stderr, `${EMOJI.alert} ${BTC_SEND_MESSAGES.maybeSent(signed.txid)}`, 'warning');
     throw error;
   }
@@ -249,7 +271,7 @@ async function broadcastPayment(server: EsploraDependencies, signed: SignedTrans
  * 4. Show the payment and every warning, and ask; anything but `y` stops here, before the PIN.
  * 5. Open one session (Bitcoin signing allowlist), verify the user PIN once, and sign each input (one touch each).
  * 6. Check the signatures and the fee, show the transaction id, and broadcast; the server must answer that same id. A
- *    failed broadcast warns that the payment may still go through.
+ *    failed broadcast says what to check before sending again.
  *
  * @param {SendRequest} request - The payment as typed.
  * @param {InteractivePhase} phase - The raw terminal and the installed signal handlers.

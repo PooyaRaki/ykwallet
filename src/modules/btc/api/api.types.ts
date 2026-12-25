@@ -12,3 +12,9 @@ export interface EsploraDependencies {
 
 /** Fee estimates that include the target the default fee rate comes from. */
 export type TargetedFeeEstimates = FeeEstimates & Readonly<Record<typeof ESPLORA_TARGET_BLOCKS, number>>;
+
+/** What an error status of the server is reported with. */
+export interface EsploraStatusErrorOptions extends ErrorOptions {
+  /** The HTTP status code. */
+  readonly status: number;
+}

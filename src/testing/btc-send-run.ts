@@ -4,6 +4,7 @@ import { FakeHttp } from '#src/testing/fake-http.ts';
 import { fakeCard } from '#src/testing/fake-card.ts';
 import { FakeReader } from '#src/testing/fake-reader.ts';
 import { FakeSignals } from '#src/testing/fake-signals.ts';
+import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import type { FakeCard } from '#src/testing/testing.types.ts';
 import { fakePin, fakeReaderName } from '#src/testing/faker.ts';
 import { fundOutput, fundTogether } from '#src/testing/faker-bitcoin.ts';
@@ -46,9 +47,9 @@ export async function runSend(args: readonly string[], options: SendRunOptions):
       ? fundTogether(options.outputs, card.bitcoinPublicKey)
       : options.outputs.map((output) => fundOutput(output, card.bitcoinPublicKey));
   const http = fakeServer(funded, options);
-  const { signals = new FakeSignals() } = options;
+  const { signals = new FakeSignals(), terminal = new FakeTerminal() } = options;
   const typed = ['y\r', `${options.confirm ?? 'y'}\r`, `${fakePin()}\r`];
-  const run = await runBtc(['send', ...args], [[reader], [reader]], typed, { http, signals });
+  const run = await runBtc(['send', ...args], [[reader], [reader]], typed, { http, signals, terminal });
   const posted = http.requests.find(({ init }) => init.method === 'POST');
   return { run, card, http, outputs: funded.map(({ output }) => output), broadcast: posted?.init.body };
 }

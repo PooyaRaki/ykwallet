@@ -27,15 +27,20 @@ export const ES = {
     `El servidor estima una tasa de comisión de ${estimate} sat/vB, superior a los ${maximum} sat/vB que ykwallet acepta ` +
     'por sí solo. Compruebe la tasa actual en una fuente de confianza e indíquela con --fee-rate',
   signetWarning:
-    'Esta clave también guarda sus bitcoins de mainnet, y un servidor de signet deshonesto podría obtener una firma que ' +
-    'los gaste. Para signet, use una tarjeta sin fondos en mainnet',
+    'Esta clave también controla su dirección de mainnet, y un servidor de signet deshonesto podría obtener una firma ' +
+    'que gaste los bitcoins que hay allí. Para signet, use una tarjeta con su propia frase semilla',
   checkingOutputs: (count: number): string => `Comprobando las salidas que se van a gastar (${count})…`,
   sending: (txid: string): string =>
     `Enviando el pago. Si se interrumpe, busque ${txid} en un explorador de bloques antes de volver a enviarlo`,
   maybeSent: (txid: string): string =>
     'El pago está firmado y puede haber llegado al servidor, por lo que aún puede completarse. Busque ' +
-    `${txid} en un explorador de bloques antes de volver a enviarlo. Si al cabo de una hora sigue sin aparecer, ` +
-    'lo más probable es que no se haya enviado',
+    `${txid} en un explorador de bloques. Si aparece, no vuelva a enviarlo. Si al cabo de una hora sigue sin aparecer, ` +
+    'tampoco lo envíe de nuevo sin más: podrían completarse ambos pagos. Primero envíe todos sus bitcoins a su propia ' +
+    'dirección (ykwallet btc send <su dirección> max) y espere a que se confirme. Después vuelva a pagar, pero solo si el ' +
+    'primer pago sigue sin aparecer',
+  broadcastRefused: (reason: string, txid: string): string =>
+    `El servidor ha rechazado el pago: ${reason}. Es posible que aun así lo conserve; busque ${txid} en un explorador de ` +
+    'bloques antes de volver a enviarlo',
   options: {
     'fee-rate': 'Tasa de comisión en sat/vB, mínimo 1 (por defecto: la estimación del servidor a 3 bloques)',
   },

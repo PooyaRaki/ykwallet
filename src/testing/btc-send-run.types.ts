@@ -1,5 +1,6 @@
 import type { FakeHttp } from '#src/testing/fake-http.ts';
 import type { FakeSignals } from '#src/testing/fake-signals.ts';
+import type { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import type { Run, FakeCard } from '#src/testing/testing.types.ts';
 import type { FakeHttpAnswer } from '#src/testing/fake-services.types.ts';
 import type { FeeEstimates, UnspentOutput } from '#src/modules/btc/tx/tx.types.ts';
@@ -30,6 +31,8 @@ export interface SendRunOptions {
   readonly broadcast?: FakeHttpAnswer;
   /** The process signals; fresh ones by default. */
   readonly signals?: FakeSignals;
+  /** The terminal, whose screen shows what is on stderr at any moment; a fresh one by default. */
+  readonly terminal?: FakeTerminal;
 }
 
 /** A fake `ykwallet btc send` run. */
