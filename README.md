@@ -39,7 +39,8 @@ anywhere in a command, before or after its arguments. `ykwallet --version` print
 
 The key and the card, for every command:
 
-- 🔒 **Read-only signing.** Signing and `ykwallet address` never write to the card. Only `ykwallet setup` does.
+- 🔒 **Signing cannot change your keys.** Only `ykwallet setup` writes keys, PINs and card settings. Saving the
+  configuration, such as a service URL `ykwallet safe sign` asked for, writes one thing: the key that encrypts it.
 - 🛡️ **Enforces a [card policy](SECURITY.md#card-policy).** Checked once, right after the cards are found: signing and
   `ykwallet address` never offer a card that breaks it or has a blocked user or admin PIN. Only firmware older than 5.7
   can be let through, by `ykwallet safe sign --i-accept-old-firmware`.
