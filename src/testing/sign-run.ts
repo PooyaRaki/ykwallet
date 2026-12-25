@@ -9,6 +9,7 @@ import type { FakeReader } from '#src/testing/fake-reader.ts';
 import { runConfigModule } from '#src/testing/fake-config.ts';
 import type { PcscFactory } from '#src/core/pcsc/pcsc.types.ts';
 import type { RunFakes } from '#src/testing/run-fakes.types.ts';
+import { recordingSessions } from '#src/testing/recording-sessions.ts';
 import { createSignModule } from '#src/modules/safe/sign/sign.module.ts';
 import { createYubiKeyModule } from '#src/core/yubikey/yubikey.module.ts';
 import { timing, signatureLine } from '#src/testing/testing.constants.ts';
@@ -65,10 +66,10 @@ export async function runSign(
   const stdout = new FakeOutput();
   const { factory, contexts } = fakePcsc(...readerSets);
   const io = { terminal, stdout, stderr: terminal.screen, signals };
-  const yubiKey = createYubiKeyModule({ createPcscContext: factory, timing });
+  const { yubiKey, allowlists } = recordingSessions(createYubiKeyModule({ createPcscContext: factory, timing }));
   const config = runConfigModule(fakes, yubiKey.configKeyStore(io));
   const exitCode = await createSignModule({ ...io, yubiKey, config, http: http.fetch }).run(args);
-  return { exitCode, stdout: stdout.text, stderr: terminal.screen.text, terminal, contexts, signals };
+  return { exitCode, stdout: stdout.text, stderr: terminal.screen.text, terminal, contexts, signals, allowlists };
 }
 
 /**

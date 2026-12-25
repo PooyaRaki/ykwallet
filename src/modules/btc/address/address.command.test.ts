@@ -55,10 +55,11 @@ describe('runBtcAddressCommand', () => {
     expect(run.stdout).toStartWith('tb1q');
   });
 
-  it('never sends PSO:CDS or any write', async () => {
-    const { card } = await proveBitcoinAddress('mainnet');
+  it('never sends PSO:CDS or any write, nor could it', async () => {
+    const { run, card } = await proveBitcoinAddress('mainnet');
     expect(card.headers.filter((header) => !ALLOWED_HEADERS.has(header))).toStrictEqual([]);
     expect(card.headers).not.toContain('002A9E9A');
+    expect(run.allowlists).toStrictEqual([BITCOIN_SIGN_COMMANDS]);
   });
 
   it.each([

@@ -5,10 +5,13 @@ import { hexBytes } from '#src/testing/hex-bytes.ts';
 import { expect, describe, test as it } from 'vitest';
 import { FakeSignals } from '#src/testing/fake-signals.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
+import { derivePinVerifier } from '#src/core/openpgp/kdf.ts';
 import { fakeYubiKeys } from '#src/testing/fake-yubikeys.ts';
 import type { FakeCard } from '#src/testing/testing.types.ts';
 import { CARD_MESSAGES } from '#src/core/card/card.messages.ts';
 import type { ConfigKeySlot } from '#src/core/config/config.types.ts';
+import { CONFIG_KEY_COMMANDS } from '#src/core/apdu/apdu.constants.ts';
+import { recordingSessions } from '#src/testing/recording-sessions.ts';
 import { runPrompt, withAllocations } from '#src/testing/prompt-run.ts';
 import { YUBIKEY_MESSAGES } from '#src/core/yubikey/yubikey.messages.ts';
 import { createConfigKeyStore } from '#src/core/yubikey/config-key-store.ts';
@@ -75,6 +78,25 @@ describe('the config key store, opening a card', () => {
     const { settled } = await openWith([fakeCard(), card], card.serial, [`${fakePin()}\r`], (slot) => slot.read());
     expect(settledValue(settled)).toStrictEqual(record);
     expect(card.headers.filter((header) => header === VERIFY_82)).toHaveLength(1);
+  });
+
+  it('sends the PIN hashed, never as typed', async () => {
+    const card = fakeCard();
+    const pin = fakePin();
+    const { settled } = await openWith([card], card.serial, [`${pin}\r`], (slot) => slot.read());
+    settledValue(settled);
+    expect(card.verifiedPins).toStrictEqual([derivePinVerifier(Buffer.from(pin), card.kdf)]);
+  });
+
+  it('may send only the configuration key commands', async () => {
+    const card = fakeCard();
+    const { yubiKey, allowlists } = recordingSessions(fakeYubiKeys([card]));
+    const io = { terminal: new FakeTerminal(false), stderr: new FakeTerminal().screen, signals: new FakeSignals() };
+    const store = createConfigKeyStore({ yubiKey, io });
+    await runPrompt([`${fakePin()}\r`], (prompts) =>
+      store.open(card.serial, contextOf(prompts), (slot) => slot.read()),
+    );
+    expect(allowlists).toStrictEqual([CONFIG_KEY_COMMANDS]);
   });
 
   it('writes DO 0103 through the slot', async () => {

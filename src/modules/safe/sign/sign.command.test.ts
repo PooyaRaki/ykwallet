@@ -10,6 +10,7 @@ import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import { derivePinVerifier } from '#src/core/openpgp/kdf.ts';
 import { CARD_MESSAGES } from '#src/core/card/card.messages.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
+import { SIGN_COMMANDS } from '#src/core/apdu/apdu.constants.ts';
 import { transactionJson } from '#src/testing/safe-tx-fixture.ts';
 import { SIGN_MESSAGES } from '#src/modules/safe/sign/sign.messages.ts';
 import { runSignCommand } from '#src/modules/safe/sign/sign.command.ts';
@@ -94,6 +95,7 @@ describe('runSignCommand', () => {
     expect(await signerOfHash(run.stdout)).toBe(card.address);
     expect(card.verifiedPins).toStrictEqual([derivePinVerifier(Buffer.from(pin), card.kdf)]);
     expect(card.headers).toStrictEqual([...DISCOVERY_HEADERS, ...DISCOVERY_HEADERS, '00200081', '002A9E9A']);
+    expect(run.allowlists).toStrictEqual([SIGN_COMMANDS]);
   });
 
   it('asks to use the key, shows the transaction, asks for "sign" before the PIN, and never shows the PIN', async () => {
