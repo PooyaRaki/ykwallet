@@ -12,11 +12,11 @@ import type { Locale } from '#src/shared/i18n/i18n.types.ts';
 import packageJson from '../package.json' with { type: 'json' };
 import type { ConfigSources } from '#src/core/config/config.types.ts';
 import { LANGUAGE_VARIABLE } from '#src/shared/i18n/i18n.constants.ts';
-import { createConfigSources } from '#src/core/config/sources.module.ts';
+import { createSourcesModule } from '#src/core/config/sources.module.ts';
 import { createLanguageModule } from '#src/core/config/language.module.ts';
 import { createProcessSignals } from '#src/core/terminal/process-signals.ts';
 
-const configSources: ConfigSources = createConfigSources({
+const configSources: ConfigSources = createSourcesModule({
   environment: process.env,
   homeDirectory: homedir(),
   fileSystem,

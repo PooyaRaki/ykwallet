@@ -2,8 +2,8 @@ import { dirname } from 'node:path';
 import { configPath } from '#src/core/config/config-path.ts';
 import { parseWith } from '#src/shared/validation/validation.ts';
 import { CONFIG_MESSAGES } from '#src/core/config/config.messages.ts';
-import { CONFIG_JSON_INDENT } from '#src/core/config/config.constants.ts';
 import { readOptionalText } from '#src/shared/files/read-optional-text.ts';
+import { CONFIG_JSON_INDENT, CONFIG_TEMP_SUFFIX } from '#src/core/config/config.constants.ts';
 import { configEnvironmentSchema, encryptedConfigFileSchema } from '#src/core/config/config.schemas.ts';
 import type {
   ConfigDisk,
@@ -94,13 +94,16 @@ export function configText(value: unknown): string {
 }
 
 /**
- * Writes a plain configuration file, creating its folder when needed.
+ * Writes a plain configuration file, creating its folder when needed. It is a new file moved over the old one, so only
+ * its owner can read it, and a failure leaves the old one whole.
  *
  * @param {ConfigFiles} files - Writes the file system.
  * @param {string} path - The configuration file.
  * @param {ConfigSettings} settings - The validated file.
  */
 export async function writePlainConfig(files: ConfigFiles, path: string, settings: ConfigSettings): Promise<void> {
+  const tmp = `${path}${CONFIG_TEMP_SUFFIX}`;
   await files.makeDirectory(dirname(path));
-  await files.writeText(path, configText(settings));
+  await files.writeText(tmp, configText(settings));
+  await files.rename(tmp, path);
 }

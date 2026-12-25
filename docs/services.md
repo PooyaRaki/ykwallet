@@ -122,7 +122,8 @@ How it works:
   OpenPGP application, readable and writable only after the user PIN. The file holds only the encrypted settings
   (AES-256-GCM), the version and the card's serial, so `ykwallet` knows which card to ask for. Changing any of them is
   refused too.
-- A new configuration file and its folder are readable by your user only.
+- On macOS and Linux, every configuration file `ykwallet` writes is readable by your user only, and so is a folder it
+  creates. On Windows, the permissions of the folder apply.
 - A plain file is refused everywhere but in `ykwallet config encrypt`, which shows every setting in it and encrypts
   them only once you say yes. If `ykwallet` refuses a plain file you did not write, someone replaced yours: check the
   settings before you say yes.

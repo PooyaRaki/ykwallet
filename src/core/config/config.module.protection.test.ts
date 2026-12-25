@@ -73,6 +73,15 @@ describe('config.decrypt', () => {
     await expect(configRun(files, files.store).decrypt()).rejects.toThrow(CONFIG_MESSAGES.configNotEncrypted);
   });
 
+  it('leaves the encrypted file and the card as they were when the file cannot be replaced', async () => {
+    const { files, store, settings } = encryptedRun();
+    const before = { text: files.text(), record: Buffer.from(store.held()) };
+    files.failNextRename();
+    await expect(configRun(files, store).decrypt()).rejects.toThrow('EIO');
+    expect({ text: files.text(), record: Buffer.from(store.held()) }).toStrictEqual(before);
+    expect(await configRun(files, store).load()).toMatchObject(settings);
+  });
+
   it('leaves a file that is refused until it is encrypted again', async () => {
     const { files, store, settings } = encryptedRun();
     await configRun(files, store).decrypt();
