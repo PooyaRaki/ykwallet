@@ -67,20 +67,23 @@ What the tool does about each:
   choice, `y`, `Y`, `n` or `N` for the single-key confirmation, a prefix of `sign` for the transaction confirmation,
   and a prefix of `yes` for the last-PIN-try confirmation. Every other character is echoed as `*`, and the answer is
   rejected. So a PIN typed at the `sign` or `yes` prompt shows only `*`.
-- **Network.** `ykwallet` is offline until `ykwallet mode online` is run: until then no command opens a network
-  connection, and `ykwallet setup` and `ykwallet address` never do. Online, only the services in the configuration
-  file are contacted, and the public npm registry, by `ykwallet update` alone. None is contacted while a card session
-  is open: `ykwallet safe sign` fetches a transaction before it looks for a card, and pushes a signature only after
-  the session is closed and you answered yes. A fetched transaction is validated as given JSON is and refused unless
-  its fields hash to the `safeTxHash` you asked for, so a service cannot change a field unnoticed. Redirects are
-  refused, so the API key goes only to the configured host. The API key comes from `YKWALLET_API_KEY`, or from the
-  encrypted configuration, so it is never stored in plain text. See [offline and online mode](docs/services.md).
+- **Network.** A command opens a network connection only when what you ask of it needs one. `ykwallet setup`,
+  `ykwallet address` and `ykwallet btc address` never do, nor does `ykwallet safe sign` with a transaction given as
+  JSON or built in the terminal, unless you answer yes to pushing the signature. `ykwallet` has no switch that blocks
+  the network: to rule it out, disconnect the machine. Only the services in the configuration are contacted (by
+  default, mempool.space for Bitcoin and no Safe service), and the public npm registry, by `ykwallet update` alone.
+  None is contacted while a card session is open: `ykwallet safe sign` fetches a transaction before it looks for a
+  card, and pushes a signature only after the session is closed and you answered yes. A fetched transaction is
+  validated as given JSON is and refused unless its fields hash to the `safeTxHash` you asked for, so a service cannot
+  change a field unnoticed. Redirects are refused, so the API key goes only to the configured host. The API key comes
+  from `YKWALLET_API_KEY`, or from the encrypted configuration, so it is never stored in plain text. See [network
+services](docs/services.md).
 - **The configuration file.** It is always encrypted, with a key kept on the YubiKey behind the user PIN next to the
   file's hash, so the service URLs and the Bitcoin settings cannot be read or changed without the card. Only the
   card's serial stays readable. A plain file is always refused, and no command writes the settings out decrypted. The
   language has its own plain file, which can only name a language `ykwallet` has. Deleting the configuration leaves
-  `ykwallet` offline with no services. None of this protects against code running as you, which can read the PIN as
-  you type it. See [the encrypted configuration](docs/services.md#the-encrypted-configuration).
+  `ykwallet` with its defaults and no Safe service. None of this protects against code running as you, which can read
+  the PIN as you type it. See [the encrypted configuration](docs/services.md#the-encrypted-configuration).
 - **Updates.** `ykwallet update` is the only command that starts another program: npm, run in your home directory. It
   installs only after you answer `y`, and exactly the version shown, never a tag, from the public registry, with
   install scripts off (your own npm settings can still name another registry for a dependency's scope). ykwallet

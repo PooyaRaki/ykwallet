@@ -145,7 +145,7 @@ It writes no key, PIN or setting to the card.
 
 From the second release on. It needs no YubiKey.
 
-1. Install the previous release with `npm install --global ykwallet@<previous version>`, and run `ykwallet mode online`.
+1. Install the previous release with `npm install --global ykwallet@<previous version>`.
 2. Run `ykwallet update` and press Enter. Expected: nothing is installed, and the exit code is `1`.
 3. Run it again and answer `y`. Expected: npm's output, then `Updated ykwallet from … to …`, and `ykwallet --version`
    prints the new version.

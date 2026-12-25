@@ -9,16 +9,16 @@ export const FR = {
     'Façons de fournir la transaction :\n' +
     "  '<json-tx-safe>'               Le JSON de la transaction (voir docs/transaction-json.md). Fonctionne hors\n" +
     '                                 ligne.\n' +
-    '  <safeTxHash> --chain-id <id>   Récupérer la transaction en attente auprès du Transaction Service (mode en\n' +
-    '                                 ligne) ; elle est refusée si son hash n’est pas ce safeTxHash.\n' +
+    '  <safeTxHash> --chain-id <id>   Récupérer la transaction en attente auprès du Transaction Service ;\n' +
+    '                                 elle est refusée si son hash n’est pas ce safeTxHash.\n' +
     '  rien                           Choisir : la récupérer à partir de son safeTxHash, saisir ses champs un par\n' +
     '                                 un, ou remplir un formulaire parcouru avec les touches fléchées.\n' +
     '\n' +
-    'Une fois la signature affichée, la commande propose de l’ajouter au Safe Queue Service (mode en ligne) ou de\n' +
-    's’arrêter là. Voir ykwallet mode et docs/services.md.\n' +
+    'Une fois la signature affichée, la commande propose de l’ajouter au Safe Queue Service ou de s’arrêter là.\n' +
+    'Voir docs/services.md.\n' +
     '\n' +
     'Options :\n' +
-    '  --chain-id <id>           La chaîne du Safe (procédure en ligne uniquement)\n' +
+    '  --chain-id <id>           La chaîne du Safe (uniquement avec un safeTxHash)\n' +
     '  --signer 0x<adresse>      Signer uniquement avec la YubiKey dont la clé a cette adresse\n' +
     '  --i-accept-old-firmware   Signer même avec un firmware dont la clé peut être extraite (EUCLEAK)\n' +
     '  -h, --help                Afficher cette aide',
@@ -41,7 +41,7 @@ export const FR = {
     '--i-accept-old-firmware indiqué : signature avec un firmware dont la clé peut être extraite en cas d’accès physique',
   options: {
     signer: 'Signer uniquement avec la YubiKey dont la clé a cette adresse',
-    'chain-id': 'La chaîne du Safe (procédure en ligne uniquement)',
+    'chain-id': 'La chaîne du Safe (uniquement avec un safeTxHash)',
     'i-accept-old-firmware': 'Signer même avec un firmware dont la clé peut être extraite (EUCLEAK)',
   },
   summary: 'Signer une transaction Safe avec une YubiKey',

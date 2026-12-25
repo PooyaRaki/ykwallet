@@ -7,8 +7,7 @@ export const DE = {
     'Sendet Bitcoin von der Adresse des YubiKeys. Der Betrag ist in BTC mit Dezimalpunkt anzugeben (etwa 0.015), oder\n' +
     'max für alles Bestätigte abzüglich der Gebühr. Nur bestätigte Outputs werden ausgegeben, das Wechselgeld geht an\n' +
     'dieselbe Adresse zurück, und die Transaktion signalisiert Replace-by-Fee. Die Zahlung wird angezeigt, bevor etwas\n' +
-    'signiert wird, und nur bei y gesendet. Einmal die Benutzer-PIN, dann eine Berührung pro Input. Nur im\n' +
-    'Online-Modus.\n' +
+    'signiert wird, und nur bei y gesendet. Einmal die Benutzer-PIN, dann eine Berührung pro Input.\n' +
     '\n' +
     'Optionen:\n' +
     '  --fee-rate <sat/vB>   Gebührenrate, mindestens 1 (Standard: die 3-Block-Schätzung des Servers)\n' +
@@ -45,5 +44,5 @@ export const DE = {
   options: {
     'fee-rate': 'Gebührenrate in sat/vB, mindestens 1 (Standard: die 3-Block-Schätzung des Servers)',
   },
-  summary: 'Bitcoin von einem YubiKey senden (online)',
+  summary: 'Bitcoin von einem YubiKey senden',
 };

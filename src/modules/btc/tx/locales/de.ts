@@ -1,6 +1,7 @@
 /** The German text of Bitcoin transactions. */
 export const DE = {
   networkNotice: (network: string): string => `Bitcoin-Netzwerk: ${network}`,
+  serverNotice: (host: string): string => `Bitcoin-Server: ${host}`,
   amountFormat: 'Der Betrag muss in BTC mit Dezimalpunkt und höchstens 8 Nachkommastellen angegeben sein, etwa 0.015',
   amountNotPositive: 'Der Betrag muss größer als 0 sein',
   amountTooLarge: 'Der Betrag darf höchstens 21000000 BTC sein',

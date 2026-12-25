@@ -10,8 +10,6 @@ export const EN = {
   apiKeyFormat: 'must be visible ASCII characters without spaces',
   /** Name of the environment variables, in errors about them. */
   environmentContext: 'environment',
-  /** A mode that is neither `offline` nor `online`. */
-  modeFormat: 'must be offline or online',
   /** A Bitcoin network that is neither `mainnet` nor `signet`. */
   bitcoinNetworkFormat: 'must be mainnet or signet',
   /** A chain id that is not a positive decimal number. */

@@ -9,7 +9,6 @@ import { createNpmModule } from '#src/core/npm/npm.module.ts';
 import { createBtcModule } from '#src/modules/btc/btc.module.ts';
 import { createPcscModule } from '#src/core/pcsc/pcsc.module.ts';
 import { createHelpModule } from '#src/modules/help/help.module.ts';
-import { createModeModule } from '#src/modules/mode/mode.module.ts';
 import { createSafeModule } from '#src/modules/safe/safe.module.ts';
 import { createConfigModule } from '#src/core/config/config.module.ts';
 import { createSetupModule } from '#src/modules/setup/setup.module.ts';
@@ -43,7 +42,6 @@ export function createAppModule(runtime: AppRuntime): CliModule {
   const help = createHelpModule({ stdout, stderr, routes: (): readonly Route[] => routes });
   const routes = createAppRoutes({
     setup: createSetupModule({ ...io, yubiKey, config, random, now }),
-    mode: createModeModule({ stdout, stderr, config }),
     config: createConfigCommandsModule({ ...io, config }),
     update: createUpdateModule({
       ...io,

@@ -9,16 +9,16 @@ export const DE = {
     '\n' +
     'So geben Sie die Transaktion an:\n' +
     "  '<Safe-Tx-JSON>'               Das Transaktions-JSON (siehe docs/transaction-json.md). Funktioniert offline.\n" +
-    '  <safeTxHash> --chain-id <ID>   Die ausstehende Transaktion vom Transaction Service abrufen (Online-Modus);\n' +
+    '  <safeTxHash> --chain-id <ID>   Die ausstehende Transaktion vom Transaction Service abrufen;\n' +
     '                                 sie wird abgelehnt, wenn sie nicht diesen safeTxHash ergibt.\n' +
     '  nichts                         Auswählen: per safeTxHash abrufen, die Felder einzeln eingeben oder ein\n' +
     '                                 Formular ausfüllen, in dem Sie sich mit den Pfeiltasten bewegen.\n' +
     '\n' +
-    'Nach der Ausgabe der Signatur wird angeboten, sie zum Safe Queue Service hinzuzufügen (Online-Modus) oder dort\n' +
-    'aufzuhören. Siehe ykwallet mode und docs/services.md.\n' +
+    'Nach der Ausgabe der Signatur wird angeboten, sie zum Safe Queue Service hinzuzufügen oder dort aufzuhören.\n' +
+    'Siehe docs/services.md.\n' +
     '\n' +
     'Optionen:\n' +
-    '  --chain-id <ID>           Die Chain des Safe (nur beim Online-Ablauf)\n' +
+    '  --chain-id <ID>           Die Chain des Safe (nur mit einem safeTxHash)\n' +
     '  --signer 0x<Adresse>      Nur mit dem YubiKey signieren, dessen Schlüssel diese Adresse hat\n' +
     '  --i-accept-old-firmware   Auch mit Firmware signieren, deren Schlüssel auslesbar ist (EUCLEAK)\n' +
     '  -h, --help                Diese Hilfe anzeigen',
@@ -41,7 +41,7 @@ export const DE = {
     '--i-accept-old-firmware angegeben: Signieren mit Firmware, deren Schlüssel bei physischem Zugriff auslesbar ist',
   options: {
     signer: 'Nur mit dem YubiKey signieren, dessen Schlüssel diese Adresse hat',
-    'chain-id': 'Die Chain des Safe (nur beim Online-Ablauf)',
+    'chain-id': 'Die Chain des Safe (nur mit einem safeTxHash)',
     'i-accept-old-firmware': 'Auch mit Firmware signieren, deren Schlüssel auslesbar ist (EUCLEAK)',
   },
   summary: 'Eine Safe-Transaktion mit einem YubiKey signieren',

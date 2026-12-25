@@ -21,16 +21,15 @@ transactions, and `ykwallet btc` to receive and send bitcoin.
 | ----------------------------- | -------------------------------------------------------------------------- |
 | `ykwallet setup`              | Creates or restores the key on a YubiKey and sets its PINs                 |
 | `ykwallet address`            | Proves the key with the user PIN, then prints its signer address           |
-| `ykwallet mode`               | Shows or switches between offline (the default) and online mode            |
 | `ykwallet config`             | Stores the API key in the encrypted configuration                          |
-| `ykwallet update`             | Installs the latest release, once you say yes (online mode)                |
+| `ykwallet update`             | Installs the latest release, once you say yes                              |
 | `ykwallet completion install` | Sets up Tab completion for zsh or bash                                     |
 | `ykwallet safe sign`          | Signs a Safe transaction, given as JSON, built in the terminal, or fetched |
-| `ykwallet safe fetch`         | Fetches a pending Safe transaction as JSON (online mode)                   |
-| `ykwallet safe push`          | Adds a signature to a pending Safe transaction (online mode)               |
+| `ykwallet safe fetch`         | Fetches a pending Safe transaction as JSON                                 |
+| `ykwallet safe push`          | Adds a signature to a pending Safe transaction                             |
 | `ykwallet btc address`        | Proves the Bitcoin key with the user PIN, then prints its address          |
-| `ykwallet btc balance`        | Prints the Bitcoin balance and unspent outputs (online mode)               |
-| `ykwallet btc send`           | Sends bitcoin, signed on the card, one touch per input (online mode)       |
+| `ykwallet btc balance`        | Prints the Bitcoin balance and unspent outputs                             |
+| `ykwallet btc send`           | Sends bitcoin, signed on the card, one touch per input                     |
 
 `-h`/`--help` works at every level (`ykwallet --help`, `ykwallet safe --help`, `ykwallet safe sign --help`) and
 anywhere in a command, before or after its arguments. `ykwallet --version` prints the version.
@@ -46,7 +45,8 @@ The key and the card, for every command:
   can be let through, by `ykwallet safe sign --i-accept-old-firmware`.
 - 🪪 **Proven addresses.** `ykwallet address` prints a key's signer address only after the card signs a random challenge
   with the user PIN that recovers to it, so a device cannot report an address whose key it does not hold.
-- 🔌 **Offline by default.** Nothing touches the network until you run `ykwallet mode online`.
+- 🔌 **Network only when a command needs it.** `ykwallet setup`, `ykwallet address` and `ykwallet btc address`
+  never use it, nor does signing a transaction you give as JSON or build in the terminal, unless you push the signature. See [network services](docs/services.md).
 - 🔐 **An encrypted configuration.** The settings are encrypted with a key kept on your YubiKey behind its user PIN, so
   the service URLs in them cannot be read or changed without the card, and the API key can be stored there. A plain
   file is refused. A lost or wiped card loses the configuration. See
@@ -66,8 +66,8 @@ Safe transactions, with `ykwallet safe`:
   given in the JSON must match. The result is a 65-byte owner signature (`r‖s‖v`) that Safe accepts.
 - 🔍 **Shows what you sign.** Decodes ERC-20 calls, Safe configuration changes and MultiSend batches, and warns about
   risky calls. Refuses any DELEGATECALL except a MultiSend batch to a published Safe MultiSend contract.
-- 🌐 **Works with the Safe services when you let it.** Offline, you give the transaction as JSON or build it in the
-  terminal, field by field or in a form. Online, `ykwallet safe sign <safeTxHash>` fetches the pending transaction
+- 🌐 **Works with or without the Safe services.** Give the transaction as JSON or build it in the terminal, field by
+  field or in a form, without the network. Or `ykwallet safe sign <safeTxHash>` fetches the pending transaction
   from the Safe Transaction Service, and the signature can go straight to the Safe Queue Service.
 
 ## Language
@@ -109,8 +109,7 @@ instead, see [Development](docs/development.md).
 ## Update
 
 ```sh
-ykwallet mode online   # once
-ykwallet update        # shows the latest release, and installs it after you answer y
+ykwallet update   # shows the latest release, and installs it after you answer y
 ```
 
 It updates only a copy installed with `npm install --global`, and tells you what to run for any other. ykwallet never
@@ -140,17 +139,17 @@ ykwallet setup    # writes the key to the card, prints its address
 ykwallet address  # proves the key with the user PIN, prints its address
 ```
 
-Sign a Safe transaction offline, from JSON or built in the terminal:
+Sign a Safe transaction without the network, from JSON or built in the terminal:
 
 ```sh
 ykwallet safe sign "$(cat tx.json)" --signer 0x<address>  # prints the signature
 ykwallet safe sign                                        # or build the transaction in the terminal
 ```
 
-Or let the Safe services carry the transaction and the signature ([offline and online mode](docs/services.md)):
+Or let the Safe services carry the transaction and the signature ([network services](docs/services.md)), which are asked
+for the first time they are needed:
 
 ```sh
-ykwallet mode online                            # once; the services are asked for the first time they are needed
 ykwallet safe sign 0x<safeTxHash> --chain-id 1  # fetches, signs, then offers to push the signature
 ```
 
@@ -158,7 +157,7 @@ Receive and send bitcoin ([Bitcoin](docs/btc.md)):
 
 ```sh
 ykwallet btc address              # proves the Bitcoin key, prints its bc1q… address
-ykwallet btc send bc1q… 0.015     # online mode: shows the payment, signs on the card, broadcasts
+ykwallet btc send bc1q… 0.015     # shows the payment, signs on the card, broadcasts
 ```
 
 Add the Ethereum address `ykwallet setup` prints as an owner of your Safe. [Transaction JSON](docs/transaction-json.md) shows
@@ -184,13 +183,13 @@ Read these in order the first time:
 
 Reference:
 
-| Guide                                        | Covers                                                                       |
-| -------------------------------------------- | ---------------------------------------------------------------------------- |
-| [Transaction JSON](docs/transaction-json.md) | The fields, where to copy them from, and what gets decoded                   |
-| [Offline and online mode](docs/services.md)  | `ykwallet mode`, the online services, their configuration and its encryption |
-| [Roadmap](docs/roadmap.md)                   | Planned work: PSBT signing, fee bumping, an `eth` group                      |
-| [Setup FAQ](docs/setup-faq.md)               | The errors `ykwallet setup` can stop with, and their fixes                   |
-| [Security](SECURITY.md)                      | Threat model, card policy, supply chain, reporting a flaw                    |
+| Guide                                        | Covers                                                                 |
+| -------------------------------------------- | ---------------------------------------------------------------------- |
+| [Transaction JSON](docs/transaction-json.md) | The fields, where to copy them from, and what gets decoded             |
+| [Network services](docs/services.md)         | The services ykwallet contacts, their configuration and its encryption |
+| [Roadmap](docs/roadmap.md)                   | Planned work: PSBT signing, fee bumping, an `eth` group                |
+| [Setup FAQ](docs/setup-faq.md)               | The errors `ykwallet setup` can stop with, and their fixes             |
+| [Security](SECURITY.md)                      | Threat model, card policy, supply chain, reporting a flaw              |
 
 ## Development
 

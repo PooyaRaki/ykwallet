@@ -37,7 +37,6 @@ describe('the encrypted settings schema', () => {
     const chainId = String(fakeChainId());
     const txService = fakeServiceUrl();
     expect(protectedSettingsSchema.parse({ apiKey, txServices: { [chainId]: txService } })).toStrictEqual({
-      mode: 'offline',
       queueService: undefined,
       bitcoin: DEFAULT_SETTINGS.bitcoin,
       txServices: { [chainId]: txService },
@@ -69,6 +68,6 @@ describe('the encrypted file schema', () => {
   });
 
   it('refuses plain settings next to the encrypted part', () => {
-    expect(() => encryptedConfigFileSchema.parse({ ...fakeEncryptedFile(), mode: 'online' })).toThrow();
+    expect(() => encryptedConfigFileSchema.parse({ ...fakeEncryptedFile(), queueService: fakeServiceUrl() })).toThrow();
   });
 });

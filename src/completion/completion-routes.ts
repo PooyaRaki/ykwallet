@@ -11,7 +11,6 @@ export function completionRoutes(): readonly Route[] {
   const command = { run: (): Promise<number> => Promise.resolve(0), check: (): void => undefined };
   return createAppRoutes({
     setup: command,
-    mode: command,
     config: { apiKey: command },
     update: command,
     completion: command,

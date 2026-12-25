@@ -5,7 +5,7 @@ import type { ArgumentsCheck, CommandHandler } from '#src/core/router/router.typ
 
 /** What the push module is built from: the terminal, the streams, the signals, the configuration and the network. */
 export interface PushModuleDependencies extends CommandIo {
-  /** Whether `ykwallet` may go online, where the Safe services are, and the API key. */
+  /** Where the Safe services are, and the API key. */
   readonly config: ConfigModule<PromptContext>;
   readonly http: HttpFetch;
 }

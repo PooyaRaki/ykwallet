@@ -58,9 +58,18 @@ describe('createSafeRoute', () => {
     ]);
   });
 
-  it('runs fetch and push online through their modules, which ask for their services', async () => {
+  it('checks the arguments of fetch and push without running them', () => {
+    const { safe, stderr } = safeModule(fakeConfig());
+    expect(() => safe.fetch.check([fakeHash(), '--chain-id', String(fakeChainId())])).not.toThrow();
+    expect(() => safe.fetch.check([fakeHash()])).toThrow(FETCH_MESSAGES.noChainId(FETCH_MESSAGES.usage));
+    expect(() => safe.push.check([fakeHash(), fakeOwnerSignature()])).not.toThrow();
+    expect(() => safe.push.check([fakeHash()])).toThrow(PUSH_MESSAGES.twoArguments(PUSH_MESSAGES.usage));
+    expect(stderr.text).toBe('');
+  });
+
+  it('runs fetch and push through their modules, which ask for their services', async () => {
     const chainId = fakeChainId();
-    const { safe, stderr } = safeModule(fakeConfig({ config: { mode: 'online' } }));
+    const { safe, stderr } = safeModule(fakeConfig());
     expect(await safe.fetch.run([fakeHash(), '--chain-id', String(chainId)])).toBe(1);
     expect(await safe.push.run([fakeHash(), fakeOwnerSignature()])).toBe(1);
     const lines = [SAFE_API_MESSAGES.noTxService(chainId), SAFE_API_MESSAGES.noQueueService];

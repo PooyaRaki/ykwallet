@@ -69,8 +69,8 @@ function pushWarning(error: unknown, retry: string): string {
 }
 
 /**
- * Gets the transaction JSON: as given, built by the user (asked how first), or fetched from the Transaction Service in
- * online mode, which checks it hashes to the hash asked for (see `fetchUpstreamTransaction`).
+ * Gets the transaction JSON: as given, built by the user (asked how first), or fetched from the Transaction Service,
+ * which checks it hashes to the hash asked for (see `fetchUpstreamTransaction`).
  *
  * @param {TransactionSource} source - The JSON, the hash and chain to fetch, or nothing yet.
  * @param {SignModuleDependencies} deps - The configuration and the network.
@@ -78,8 +78,7 @@ function pushWarning(error: unknown, retry: string): string {
  * @param {SessionGuard} guard - The phase's session guard, for the card that unlocks an encrypted configuration.
  *
  * @returns {Promise<string>} The transaction JSON, still to be validated by `parseSigningRequest`.
- * @throws {Error} In offline mode for a hash, if the configuration is invalid, or the transaction cannot be fetched or
- * is refused.
+ * @throws {Error} If the configuration is invalid, or the transaction cannot be fetched or is refused.
  */
 async function transactionJson(
   source: TransactionSource,
@@ -88,7 +87,7 @@ async function transactionJson(
   guard: SessionGuard,
 ): Promise<string> {
   if (source.kind === 'ask') {
-    return await transactionJson(await askTransactionSource(io, deps.config, guard), deps, io, guard);
+    return await transactionJson(await askTransactionSource(io), deps, io, guard);
   }
   if (source.kind === 'json') {
     return source.json;
@@ -175,9 +174,8 @@ export async function signTransaction(
 
 /**
  * Offers to add the signature to the Queue Service, once the card session is closed and the signature printed; the
- * answer defaults to no, which ends the command. In offline mode a yes is refused with the command that goes online, and
- * a Queue Service not set yet is asked for. A failed push is a warning naming the `ykwallet safe push` command to retry with,
- * not an error: the signature is already printed. So is an answer that is neither yes nor no, and Ctrl+C or Ctrl+D at
+ * answer defaults to no, which ends the command. After a yes, a Queue Service not set yet is asked for. A
+ * failed push is a warning naming the `ykwallet safe push` command to retry with, not an error: the signature is already printed. So is an answer that is neither yes nor no, and Ctrl+C or Ctrl+D at
  * a question, which skip the push.
  *
  * @param {SignedTransaction} signed - The safeTxHash and the signature.

@@ -29,7 +29,7 @@ const pin = fakePin();
 const pushPrompt = visiblePrompt(`${SIGN_MESSAGES.pushQuestion} (y/N): `);
 
 /**
- * Signs the fixture's transaction offline-given (as JSON), then answers the push question.
+ * Signs the fixture's transaction, given as JSON, then answers the push question.
  *
  * @param {FakeCard} card - The card that signs.
  * @param {readonly string[]} push - The keys typed at the push question and any prompt it leads to.
@@ -51,7 +51,7 @@ async function signThenPush(
 }
 
 describe('runSignCommand, by safeTxHash', () => {
-  it('fetches the transaction in online mode, then signs that hash', async () => {
+  it('fetches the transaction, then signs that hash', async () => {
     const chainId = fakeChainId();
     const txService = fakeServiceUrl();
     const { hash: safeTxHash } = request(fixture, { chainId });
@@ -61,7 +61,7 @@ describe('runSignCommand, by safeTxHash', () => {
       [safeTxHash, '--chain-id', String(chainId), '--signer', card.address],
       [[new FakeReader(fakeReaderName(), { card })]],
       ['sign\r', `${pin}\r`],
-      { http, config: { config: { mode: 'online', txServices: { [chainId]: txService } }, serial: card.serial } },
+      { http, config: { config: { txServices: { [chainId]: txService } }, serial: card.serial } },
     );
     expect(exitCode).toBe(0);
     expect(await signerOf(stdout, safeTxHash)).toBe(card.address);
@@ -76,7 +76,7 @@ describe('runSignCommand, by safeTxHash', () => {
     const chainId = fakeChainId();
     const asked = fakeHash();
     const { hash: computed } = request(fixture, { chainId });
-    const config = { mode: 'online', txServices: { [chainId]: fakeServiceUrl() } };
+    const config = { txServices: { [chainId]: fakeServiceUrl() } };
     const { exitCode, stdout, stderr, contexts } = await runSign([asked, '--chain-id', String(chainId)], [[]], [], {
       http: new FakeHttp(transactionAnswers(fixture)),
       config: { config },
@@ -86,17 +86,6 @@ describe('runSignCommand, by safeTxHash', () => {
     expect(stderr).toContain(SAFE_API_MESSAGES.hashMismatch(asked, computed));
     expect(contexts).toStrictEqual([]);
   });
-
-  it('refuses in offline mode, naming the command that goes online, before touching a card', async () => {
-    const http = new FakeHttp([]);
-    const { exitCode, stderr, contexts } = await runSign([fakeHash(), '--chain-id', String(fakeChainId())], [[]], [], {
-      http,
-    });
-    expect(exitCode).toBe(1);
-    expect(stderr).toContain(SAFE_API_MESSAGES.offline);
-    expect(http.requests).toStrictEqual([]);
-    expect(contexts).toStrictEqual([]);
-  });
 });
 
 describe('runSignCommand, push offer', () => {
@@ -104,7 +93,7 @@ describe('runSignCommand, push offer', () => {
     const card = fakeCard();
     const queueService = fakeServiceUrl();
     const http = new FakeHttp([signatureAdded(card.address, hash, fakeOwnerSignature())]);
-    const config = { config: { mode: 'online', queueService } };
+    const config = { config: { queueService } };
     const { exitCode, stdout, stderr } = await signThenPush(card, ['y\r'], { http, config });
     expect(exitCode).toBe(0);
     expect(await signerOf(stdout, hash)).toBe(card.address);
@@ -123,7 +112,7 @@ describe('runSignCommand, push offer', () => {
     const http = new FakeHttp([signatureAdded(card.address, hash, fakeOwnerSignature())]);
     const { exitCode, stderr } = await signThenPush(card, ['y\r', '\r'], {
       http,
-      config: { config: { mode: 'online' } },
+      config: { config: {} },
     });
     expect(exitCode).toBe(0);
     expect(stderr).toContain(SAFE_API_MESSAGES.queueServiceMissing);
@@ -134,7 +123,7 @@ describe('runSignCommand, push offer', () => {
     ['the answer yes', ['yes\r'], {}],
     ['an answer that is neither yes nor no', ['x\r'], {}],
     ['Ctrl+C at the question', ['\u0003'], {}],
-    ['Ctrl+C at the Queue Service URL', ['y\r', '\u0003'], { config: { mode: 'online' } }],
+    ['Ctrl+C at the Queue Service URL', ['y\r', '\u0003'], { config: {} }],
   ])('skips the push on %s, naming the command to push later, and succeeds', async (_name, push, config) => {
     const http = new FakeHttp([]);
     const card = fakeCard();
@@ -154,19 +143,10 @@ describe('runSignCommand, push offer', () => {
   });
 });
 
-describe('runSignCommand, push offer declined or failed', () => {
-  it('refuses a yes in offline mode, naming the command that goes online and the one to push later', async () => {
-    const http = new FakeHttp([]);
-    const { exitCode, stdout, stderr } = await signThenPush(fakeCard(), ['y\r'], { http });
-    expect(exitCode).toBe(0);
-    expect(stderr).toContain(SAFE_API_MESSAGES.offline);
-    expect(stderr).toEndWith(`Retry with: ${SIGN_MESSAGES.pushCommand(hash, stdout.trim())}\n`);
-    expect(http.requests).toStrictEqual([]);
-  });
-
+describe('runSignCommand, push offer failed', () => {
   it('warns with the command to retry when the push fails, and still succeeds', async () => {
     const http = new FakeHttp([{ error: new Error(faker.lorem.sentence()) }]);
-    const config = { config: { mode: 'online', queueService: fakeServiceUrl() } };
+    const config = { config: { queueService: fakeServiceUrl() } };
     const { exitCode, stdout, stderr } = await signThenPush(fakeCard(), ['y\r'], { http, config });
     expect(exitCode).toBe(0);
     expect(stderr).toContain(EMOJI.alert);

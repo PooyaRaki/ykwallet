@@ -16,13 +16,13 @@ import { feeAnswer, utxoAnswer, fundingAnswers, acceptedBroadcast } from '#src/t
 import { fakeSats, fundOutput, fakeFeeRate, fakeP2wpkhAddress, fakeUnspentOutput } from '#src/testing/faker-bitcoin.ts';
 
 /**
- * An encrypted online configuration and the card that holds its key.
+ * An encrypted configuration and the card that holds its key.
  *
  * @returns {{ card: FakeCard; config: FakeConfig }} The card and the configuration.
  */
 function configCard(): { card: FakeCard; config: FakeConfig } {
   const serial = fakeSerial();
-  const config = fakeConfig({ serial, config: { mode: 'online' } });
+  const config = fakeConfig({ serial, config: {} });
   return { card: fakeCard({ serial, configKeyDo: config.store.held() }), config };
 }
 
@@ -56,7 +56,7 @@ describe('runBtcSendCommand on signet', () => {
       ['send', fakeP2wpkhAddress('signet'), 'max'],
       [[new FakeReader(fakeReaderName(), { card })]],
       ['y\r', 'n\r'],
-      { http, config: { serial, config: { mode: 'online', bitcoin: { network: 'signet' } } } },
+      { http, config: { serial, config: { bitcoin: { network: 'signet' } } } },
     );
     expect(run.stderr).toContain(BTC_SEND_MESSAGES.signetWarning);
   });

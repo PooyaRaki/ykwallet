@@ -6,11 +6,10 @@ export const FR = {
     '\n' +
     'Affiche la dernière version de ykwallet sur npm et, une fois que vous avez répondu y, l’installe avec npm install\n' +
     '--global. Une copie qui n’a pas été installée de cette façon n’est pas modifiée. La YubiKey n’est pas utilisée.\n' +
-    'Mode en ligne uniquement.\n' +
     '\n' +
     'Options :\n' +
     '  -h, --help   Afficher cette aide',
-  summary: 'Mettre à jour ykwallet vers sa dernière version (en ligne)',
+  summary: 'Mettre à jour ykwallet vers sa dernière version',
   noArguments: (usage: string): string => `ykwallet update n’accepte aucun argument. ${usage}`,
   notPublished: 'ykwallet n’a encore aucune version publiée sur npm',
   refused: (status: number): string => `Le registre npm a répondu HTTP ${status}. Réessayez plus tard.`,

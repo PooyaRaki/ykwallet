@@ -9,16 +9,16 @@ export const ES = {
     'Formas de indicar la transacción:\n' +
     "  '<json-tx-safe>'               El JSON de la transacción (consulte docs/transaction-json.md). Funciona sin\n" +
     '                                 conexión.\n' +
-    '  <safeTxHash> --chain-id <id>   Obtener la transacción pendiente del Transaction Service (modo en línea);\n' +
+    '  <safeTxHash> --chain-id <id>   Obtener la transacción pendiente del Transaction Service;\n' +
     '                                 se rechaza si su hash no es ese safeTxHash.\n' +
     '  nada                           Elegir: obtenerla mediante su safeTxHash, introducir sus campos uno por uno\n' +
     '                                 o rellenar un formulario que se recorre con las teclas de flecha.\n' +
     '\n' +
-    'Después de mostrar la firma, ofrece añadirla al Safe Queue Service (modo en línea) o terminar ahí. Consulte\n' +
-    'ykwallet mode y docs/services.md.\n' +
+    'Después de mostrar la firma, ofrece añadirla al Safe Queue Service o terminar ahí. Consulte\n' +
+    'docs/services.md.\n' +
     '\n' +
     'Opciones:\n' +
-    '  --chain-id <id>           La cadena del Safe (solo en el flujo en línea)\n' +
+    '  --chain-id <id>           La cadena del Safe (solo con un safeTxHash)\n' +
     '  --signer 0x<dirección>    Firmar solo con la YubiKey cuya clave tiene esta dirección\n' +
     '  --i-accept-old-firmware   Firmar incluso con un firmware cuya clave se puede extraer (EUCLEAK)\n' +
     '  -h, --help                Mostrar esta ayuda',
@@ -41,7 +41,7 @@ export const ES = {
     'Se ha indicado --i-accept-old-firmware: se firma con un firmware cuya clave se puede extraer con acceso físico',
   options: {
     signer: 'Firmar solo con la YubiKey cuya clave tiene esta dirección',
-    'chain-id': 'La cadena del Safe (solo en el flujo en línea)',
+    'chain-id': 'La cadena del Safe (solo con un safeTxHash)',
     'i-accept-old-firmware': 'Firmar incluso con un firmware cuya clave se puede extraer (EUCLEAK)',
   },
   summary: 'Firmar una transacción de Safe con una YubiKey',

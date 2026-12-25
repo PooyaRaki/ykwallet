@@ -1,7 +1,7 @@
 import { faker } from '@faker-js/faker';
-import { fakeApiKey } from '#src/testing/faker.ts';
 import { expect, describe, test as it } from 'vitest';
 import { fakeConfig } from '#src/testing/fake-config.ts';
+import { fakeApiKey, fakeServiceUrl } from '#src/testing/faker.ts';
 import { CONFIG_MESSAGES } from '#src/core/config/config.messages.ts';
 import { DEFAULT_SETTINGS } from '#src/core/config/config.constants.ts';
 import { configRun, encryptedRun, fakeConfigSettings } from '#src/testing/config-run.ts';
@@ -26,7 +26,7 @@ describe('the API key in an encrypted file', () => {
     const { files, store } = encryptedRun();
     const apiKey = fakeApiKey();
     await configRun(files, store).setApiKey(apiKey);
-    await configRun(files, store).update((settings) => ({ ...settings, mode: 'offline' }));
+    await configRun(files, store).update((settings) => ({ ...settings, queueService: fakeServiceUrl() }));
     expect((await configRun(files, store).load()).apiKey).toBe(apiKey);
   });
 
@@ -35,7 +35,6 @@ describe('the API key in an encrypted file', () => {
     const apiKey = fakeApiKey();
     await configRun(files, files.store).setApiKey(apiKey);
     expect(files.settings()).toStrictEqual({
-      mode: 'offline',
       txServices: {},
       bitcoin: DEFAULT_SETTINGS.bitcoin,
       apiKey,

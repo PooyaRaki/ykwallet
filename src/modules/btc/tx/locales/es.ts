@@ -1,6 +1,7 @@
 /** The Spanish text of Bitcoin transactions. */
 export const ES = {
   networkNotice: (network: string): string => `Red de Bitcoin: ${network}`,
+  serverNotice: (host: string): string => `Servidor de Bitcoin: ${host}`,
   amountFormat: 'El importe debe estar en BTC, con punto decimal y 8 decimales como máximo, por ejemplo 0.015',
   amountNotPositive: 'El importe debe ser mayor que 0',
   amountTooLarge: 'El importe no debe superar los 21000000 BTC',

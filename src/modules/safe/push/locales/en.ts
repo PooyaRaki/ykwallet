@@ -10,7 +10,7 @@ export const EN = {
     'Safe{Wallet} as a confirmation. The service checks that the signature is from an owner of the Safe;\n' +
     "that owner's address is printed on stdout.\n" +
     '\n' +
-    'Online mode only (see ykwallet mode). The first time, the Queue Service is asked for and saved in\n' +
+    'The first time, the Queue Service is asked for and saved in\n' +
     '~/.config/ykwallet/config.json (see docs/services.md).\n' +
     '\n' +
     'Options:\n' +

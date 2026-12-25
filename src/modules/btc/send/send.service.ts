@@ -31,7 +31,7 @@ import {
 } from '#src/modules/btc/api/esplora.ts';
 
 /**
- * Loads the network, names it on stderr, and checks the recipient belongs to it, before any request is sent.
+ * Loads the network, names it and its server on stderr, and checks the recipient belongs to it, before any request is sent.
  *
  * @param {SendRequest} request - The payment as typed.
  * @param {PromptContext} prompts - The open interactive phase, for the PIN of an encrypted configuration.
@@ -46,10 +46,12 @@ async function openPayment(
   deps: BtcSendModuleDependencies,
 ): Promise<PaymentNetwork> {
   const { network, esplora } = (await deps.config.load(prompts)).bitcoin;
+  const baseUrl = esplora[network];
   deps.stderr.write(`${BTC_TX_MESSAGES.networkNotice(network)}\n`);
+  deps.stderr.write(`${BTC_TX_MESSAGES.serverNotice(new URL(baseUrl).host)}\n`);
   return {
     network,
-    server: { http: deps.http, baseUrl: esplora[network] },
+    server: { http: deps.http, baseUrl },
     recipientScript: outputScriptFor(request.destination, network),
   };
 }

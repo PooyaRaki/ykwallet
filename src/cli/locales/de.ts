@@ -3,6 +3,4 @@ export const DE = {
   noHelpRoute: 'Die Routen enthalten keine Hilfe-Route (eine Flag-Route der obersten Ebene ohne Hilfetext)',
   nodeTooOld: (current: string, minimum: string): string =>
     `ykwallet benötigt Node.js ${minimum} oder neuer, dies ist Node.js ${current}. Installieren Sie ein neueres Node.js und starten Sie es erneut.`,
-  onlineOnly: (path: readonly string[]): string =>
-    `${['ykwallet', ...path].join(' ')} funktioniert nur im Online-Modus, und ykwallet ist offline. In den Online-Modus wechseln Sie mit: ykwallet mode online`,
 };

@@ -9,7 +9,7 @@ export const EN = {
     "Sends bitcoin from the YubiKey's address. The amount is in BTC (such as 0.015), or max for everything confirmed\n" +
     'minus the fee. Only confirmed outputs are spent, change returns to the same address, and the transaction signals\n' +
     'replace-by-fee. The payment is shown before anything is signed and is sent only on y. One user PIN, then one\n' +
-    'touch per input. Online mode only.\n' +
+    'touch per input.\n' +
     '\n' +
     'Options:\n' +
     "  --fee-rate <sat/vB>   Fee rate, at least 1 (default: the server's 3-block estimate)\n" +
@@ -64,5 +64,5 @@ export const EN = {
     'fee-rate': "Fee rate in sat/vB, at least 1 (default: the server's 3-block estimate)",
   },
   /** One line on `ykwallet btc send`, for the overview. */
-  summary: 'Send bitcoin from a YubiKey (online)',
+  summary: 'Send bitcoin from a YubiKey',
 };

@@ -68,13 +68,12 @@ function commandFlags(
 
 describe.each(Object.values(SHELL))('shipped completion in %s', (shell) => {
   it.each<{ line: readonly string[]; expected: readonly string[] }>([
-    { line: [''], expected: ['setup', 'mode', 'config', 'update', 'completion', 'address', 'safe', 'btc'] },
+    { line: [''], expected: ['setup', 'config', 'update', 'completion', 'address', 'safe', 'btc'] },
     { line: ['-'], expected: ['-h', '--help', '-v', '--version'] },
     { line: ['config', ''], expected: ['api-key'] },
     { line: ['safe', ''], expected: ['fetch', 'sign', 'push'] },
     { line: ['safe', '-'], expected: ['-h', '--help'] },
-    { line: ['mode', ''], expected: ['offline', 'online'] },
-    { line: ['mode', 'online', '-'], expected: ['-h', '--help'] },
+    { line: ['completion', 'install', 'zsh', '-'], expected: ['-h', '--help'] },
     { line: ['safe', 'fetch', '--chain-id', '-'], expected: ['-h', '--help'] },
     { line: ['completion', 'install', ''], expected: ['zsh', 'bash'] },
     { line: ['btc', 'send', fakeP2wpkhAddress('mainnet'), ''], expected: ['max'] },
@@ -87,8 +86,8 @@ describe.each(Object.values(SHELL))('shipped completion in %s', (shell) => {
     { line: [fakeWord(), ''] },
     { line: ['--version', ''] },
     { line: ['safe', fakeWord(), ''] },
-    { line: ['mode', 'online', ''] },
-    { line: ['mode', '-h', ''] },
+    { line: ['completion', 'install', 'zsh', ''] },
+    { line: ['completion', 'install', '-h', ''] },
     { line: ['safe', 'sign', '--help', '-'] },
     { line: ['safe', 'sign', fakeFlag(), '-'] },
     { line: ['safe', 'fetch', ''] },

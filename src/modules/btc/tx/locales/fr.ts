@@ -1,6 +1,7 @@
 /** The French text of Bitcoin transactions. */
 export const FR = {
   networkNotice: (network: string): string => `Réseau Bitcoin : ${network}`,
+  serverNotice: (host: string): string => `Serveur Bitcoin : ${host}`,
   amountFormat: 'Le montant doit être en BTC, avec un point décimal et au plus 8 décimales, par exemple 0.015',
   amountNotPositive: 'Le montant doit être supérieur à 0',
   amountTooLarge: 'Le montant ne doit pas dépasser 21000000 BTC',

@@ -6,7 +6,7 @@ export const DE = {
     '\n' +
     'Gibt die Bitcoin-Adresse des YubiKeys, ihr bestätigtes und unbestätigtes Guthaben und ihre nicht ausgegebenen\n' +
     'Outputs aus, die größten zuerst, wie der Esplora-Server von bitcoin.network sie meldet. Die PIN wird nur\n' +
-    'abgefragt, um eine gespeicherte Konfiguration zu entsperren. Nur im Online-Modus.\n' +
+    'abgefragt, um eine gespeicherte Konfiguration zu entsperren.\n' +
     '\n' +
     'Optionen:\n' +
     '  -h, --help   Diese Hilfe anzeigen',
@@ -16,5 +16,5 @@ export const DE = {
   output: (amount: string, outpoint: string, isUnconfirmed: boolean): string =>
     `${amount}  ${outpoint}${isUnconfirmed ? '  [unbestätigt]' : ''}`,
   noOutputs: 'Keine nicht ausgegebenen Outputs',
-  summary: 'Bitcoin-Guthaben und nicht ausgegebene Outputs eines YubiKeys ausgeben (online)',
+  summary: 'Bitcoin-Guthaben und nicht ausgegebene Outputs eines YubiKeys ausgeben',
 };

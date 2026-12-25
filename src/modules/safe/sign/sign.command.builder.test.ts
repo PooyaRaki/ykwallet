@@ -4,11 +4,9 @@ import { fakeCard } from '#src/testing/fake-card.ts';
 import { expect, describe, test as it } from 'vitest';
 import { FakeReader } from '#src/testing/fake-reader.ts';
 import { request } from '#src/testing/safe-tx-fixture.ts';
-import { visiblePrompt } from '#src/testing/screen-text.ts';
 import { runSign, signerOf } from '#src/testing/sign-run.ts';
 import { transactionAnswers } from '#src/testing/service-answers.ts';
 import type { Run, SafeTxFixture } from '#src/testing/testing.types.ts';
-import { SAFE_API_MESSAGES } from '#src/modules/safe/api/api.messages.ts';
 import { TERMINAL_MESSAGES } from '#src/core/terminal/terminal.messages.ts';
 import { SUPPORTED_SAFE_VERSIONS } from '#src/modules/safe/tx/tx.constants.ts';
 import { BUILD_METHOD } from '#src/modules/safe/sign/builder/builder.constants.ts';
@@ -43,10 +41,10 @@ async function signBuilt(
 }
 
 describe('runSignCommand without a transaction', () => {
-  it('fetches it by the safeTxHash and chain typed, in online mode', async () => {
+  it('fetches it by the safeTxHash and chain typed', async () => {
     const chainId = fakeChainId();
     const { hash } = request(fixture, { chainId });
-    const config = { mode: 'online', txServices: { [chainId]: fakeServiceUrl() } };
+    const config = { txServices: { [chainId]: fakeServiceUrl() } };
     const http = new FakeHttp(transactionAnswers(fixture));
     const { run, address } = await signBuilt([`${BUILD_METHOD.FETCH}\r`, `${hash}\r`, `${chainId}\r`], {
       http,
@@ -117,13 +115,6 @@ describe('runSignCommand building the transaction', () => {
 });
 
 describe('runSignCommand without a choice', () => {
-  it('refuses the fetch in offline mode before asking for the hash', async () => {
-    const { run } = await signBuilt([`${BUILD_METHOD.FETCH}\r`]);
-    expect(run.exitCode).toBe(1);
-    expect(run.stderr).toContain(SAFE_API_MESSAGES.offline);
-    expect(run.stderr).not.toContain(visiblePrompt('safeTxHash ('));
-  });
-
   it('refuses to go on without a choice', async () => {
     const { run } = await signBuilt(['\r']);
     expect(run.exitCode).toBe(1);

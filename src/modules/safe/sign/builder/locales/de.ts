@@ -2,7 +2,7 @@
 export const DE = {
   methodTitle: 'Wie möchten Sie die Transaktion angeben?',
   methods: [
-    'Per safeTxHash vom Transaction Service abrufen (Online-Modus)',
+    'Per safeTxHash vom Transaction Service abrufen',
     'Die Felder einzeln eingeben',
     'Ein Formular ausfüllen und sich mit den Pfeiltasten zwischen den Feldern bewegen',
   ],

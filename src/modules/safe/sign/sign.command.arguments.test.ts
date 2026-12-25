@@ -14,7 +14,7 @@ const checksummed = fakeAddress();
 /** The checksummed address with its first lower-case letter upper-cased, which breaks the checksum. */
 const badChecksum = checksummed.replace(/[a-f]/u, (letter) => letter.toUpperCase());
 
-describe('parseCliArguments, offline flow', () => {
+describe('parseCliArguments, from the JSON', () => {
   it('reads the transaction JSON with no options', () => {
     expect(parseCliArguments([json])).toStrictEqual({
       source: { kind: 'json', json },
@@ -57,7 +57,7 @@ describe('parseCliArguments, no transaction', () => {
   });
 });
 
-describe('parseCliArguments, online flow', () => {
+describe('parseCliArguments, from the safeTxHash', () => {
   it('reads a safeTxHash and its chain as a transaction to fetch', () => {
     const safeTxHash = fakeHash();
     const chainId = fakeChainId();

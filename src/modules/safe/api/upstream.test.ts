@@ -66,21 +66,9 @@ function upstream(
 }
 
 describe('fetchUpstreamTransaction', () => {
-  it.each([
-    ['no configuration file', undefined],
-    ['the offline mode', { mode: 'offline', txServices: { 1: fakeServiceUrl() } }],
-  ])('refuses with %s, naming the command that goes online', async (_name, config) => {
-    const { deps, http } = upstream({ config }, [], []);
-    const asked = { safeTxHash: fakeHash(), chainId: 1 };
-    await expect(fetchUpstreamTransaction(deps, asked)).rejects.toThrow(SAFE_API_MESSAGES.offline);
-    expect(http.requests).toStrictEqual([]);
-  });
-
   it("offers Safe's hosted service for a known chain, and saves it", async () => {
     const { hash } = request(fixture, { chainId: 1 });
-    const { deps, http, screen, settings } = upstream({ config: { mode: 'online' } }, transactionAnswers(fixture), [
-      '\r',
-    ]);
+    const { deps, http, screen, settings } = upstream({ config: {} }, transactionAnswers(fixture), ['\r']);
     const service = 'https://api.safe.global/tx-service/eth';
     expect((await fetchUpstreamTransaction(deps, { safeTxHash: hash, chainId: 1 })).safeTxHash).toBe(hash);
     expect(screen()).toContain(
@@ -88,7 +76,6 @@ describe('fetchUpstreamTransaction', () => {
     );
     expect(http.requests[0]?.url).toStartWith(`${service}/`);
     expect(settings()).toStrictEqual({
-      mode: 'online',
       txServices: { 1: service },
       bitcoin: DEFAULT_SETTINGS.bitcoin,
     });
@@ -99,7 +86,7 @@ describe('fetchUpstreamTransaction', () => {
     const service = fakeServiceUrl();
     const { hash } = request(fixture, { chainId });
     const typed = [`ftp://${faker.internet.domainName()}\r`, `${service}\r`];
-    const { deps, screen, settings } = upstream({ config: { mode: 'online' } }, transactionAnswers(fixture), typed);
+    const { deps, screen, settings } = upstream({ config: {} }, transactionAnswers(fixture), typed);
     await fetchUpstreamTransaction(deps, { safeTxHash: hash, chainId });
     expect(screen()).toContain(SAFE_API_MESSAGES.invalidUrl('must be an https URL (plain http only for localhost)'));
     expect(screen()).toContain(SAFE_API_MESSAGES.apiKeyReminder);
@@ -108,17 +95,17 @@ describe('fetchUpstreamTransaction', () => {
 
   it('refuses a chain without a service when there is no terminal to ask on', async () => {
     const chainId = fakeUnhostedChainId();
-    const { deps } = upstream({ config: { mode: 'online' } }, [], undefined);
+    const { deps } = upstream({ config: {} }, [], undefined);
     await expect(fetchUpstreamTransaction(deps, { safeTxHash: fakeHash(), chainId })).rejects.toThrow(
       SAFE_API_MESSAGES.noTxService(chainId),
     );
   });
 
   it('saves nothing when the question is cancelled', async () => {
-    const { deps, settings } = upstream({ config: { mode: 'online' } }, [], ['\u0003']);
+    const { deps, settings } = upstream({ config: {} }, [], ['\u0003']);
     const asked = { safeTxHash: fakeHash(), chainId: fakeUnhostedChainId() };
     await expect(fetchUpstreamTransaction(deps, asked)).rejects.toBeInstanceOf(InputCancelledError);
-    expect(settings()).toStrictEqual({ mode: 'online' });
+    expect(settings()).toStrictEqual({});
   });
 });
 
@@ -127,7 +114,7 @@ describe('postUpstreamSignature', () => {
     const owner = fakeAddress();
     const safeTxHash = fakeHash();
     const signature = fakeOwnerSignature();
-    const options = { config: { mode: 'online' }, environment: { YKWALLET_API_KEY: fakeApiKey() } };
+    const options = { config: {}, environment: { YKWALLET_API_KEY: fakeApiKey() } };
     const { deps, http, screen, settings } = upstream(options, [signatureAdded(owner, safeTxHash, signature)], ['\r']);
     expect(await postUpstreamSignature(deps, { safeTxHash, signature })).toStrictEqual([owner]);
     expect(http.requests[0]?.url).toStartWith('https://api.safe.global/queue/');
@@ -136,14 +123,8 @@ describe('postUpstreamSignature', () => {
   });
 
   it('refuses without a Queue Service when there is no terminal to ask on', async () => {
-    const { deps } = upstream({ config: { mode: 'online' } }, [], undefined);
+    const { deps } = upstream({ config: {} }, [], undefined);
     const signed = { safeTxHash: fakeHash(), signature: fakeOwnerSignature() };
     await expect(postUpstreamSignature(deps, signed)).rejects.toThrow(SAFE_API_MESSAGES.noQueueService);
-  });
-
-  it('refuses in offline mode', async () => {
-    const { deps } = upstream({ config: { queueService: fakeServiceUrl() } }, [], []);
-    const signed = { safeTxHash: fakeHash(), signature: fakeOwnerSignature() };
-    await expect(postUpstreamSignature(deps, signed)).rejects.toThrow(SAFE_API_MESSAGES.offline);
   });
 });
