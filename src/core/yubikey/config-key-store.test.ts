@@ -12,8 +12,8 @@ import type { ConfigKeySlot } from '#src/core/config/config.types.ts';
 import { runPrompt, withAllocations } from '#src/testing/prompt-run.ts';
 import { YUBIKEY_MESSAGES } from '#src/core/yubikey/yubikey.messages.ts';
 import { createConfigKeyStore } from '#src/core/yubikey/config-key-store.ts';
-import { fakePin, fakeSerial, fakeConfigKeyRecord } from '#src/testing/faker.ts';
 import type { PromptIo, PromptContext } from '#src/core/terminal/terminal.types.ts';
+import { fakePin, fakeScalar, fakeSerial, fakeConfigKeyRecord } from '#src/testing/faker.ts';
 
 /** VERIFY PW1 in mode 82, as the fake card records the header. */
 const VERIFY_82 = '00200082';
@@ -125,6 +125,8 @@ describe('the config key store, without the card it needs', () => {
 });
 
 describe('the config key store, before it asks for the PIN', () => {
+  const [privateKey, serial] = [fakeScalar(), fakeSerial()];
+
   it('refuses a card whose PIN hashing is off, without asking for the PIN', async () => {
     const card = fakeCard({ kdfDo: hexBytes('81 01 00') });
     const { settled, screen } = await openWith([card], card.serial, [`${fakePin()}\r`], (slot) => slot.read());
@@ -134,11 +136,11 @@ describe('the config key store, before it asks for the PIN', () => {
   });
 
   it.each([
-    ['another serial', (): FakeCard => fakeCard()],
-    ['the same serial and another key', (card: FakeCard): FakeCard => fakeCard({ serial: card.serial })],
-  ])('refuses a card swapped in after discovery with %s', async (_name, swapIn) => {
-    const card = fakeCard();
-    const other = swapIn(card);
+    ['another serial and the same key', { privateKey }],
+    ['the same serial and another key', { serial }],
+  ])('refuses a card swapped in after discovery with %s', async (_name, same) => {
+    const card = fakeCard({ privateKey, serial });
+    const other = fakeCard(same);
     const io = { terminal: new FakeTerminal(false), stderr: new FakeTerminal().screen, signals: new FakeSignals() };
     const store = createConfigKeyStore({ yubiKey: fakeYubiKeys([card], [], [other]), io });
     const { settled } = await runPrompt([`${fakePin()}\r`], (prompts) =>
