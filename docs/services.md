@@ -111,7 +111,8 @@ How it works:
 - A save writes `config-<serial>.json.tmp` first, then the card, then moves the file into place. If the move fails, the next run
   finishes it once the temporary file matches the card.
 - `ykwallet setup` never unlocks the configuration or uses the network, and prints the mainnet Bitcoin address;
-  `ykwallet address` prints the one of your network. It warns before it wipes a card that holds a configuration's key.
+  `ykwallet address` prints the one of your network, or the mainnet one, with a warning, when the configuration cannot
+  be used. Setup warns before it wipes a card that holds a configuration's key.
 
 Its limits:
 

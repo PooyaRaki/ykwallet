@@ -59,13 +59,15 @@ What the tool does about each:
   devices you trust.
 - **Address proof.** Reading a card's address needs no PIN, so a device can report any address. `ykwallet address`
   prints the Ethereum and the Bitcoin address only after the card, unlocked with the user PIN, signs 32 random bytes
-  from the host's CSPRNG with each key, one touch each, and each signature matches its key. If one does not, neither
-  address is printed. The challenges are made on the host and the signatures are thrown away, so they cannot be used as
-  a Safe owner signature or to spend bitcoin. A Bitcoin key that is missing or does not meet its policy is never asked
-  to sign: only the Ethereum address is printed, with the reason. This proves the device holds the keys, not that it is a genuine
-  YubiKey (attest that with `ykman`, as in step 3 of [M1](#m1-eucleak-and-imported-keys)). The
-  [card policy](#card-policy) applies as for `ykwallet safe sign`, without the old-firmware override, so the PIN never
-  crosses USB in plaintext.
+  from the host's CSPRNG with each key, one touch each, and the signature matches the key. Each address depends on its
+  own proof only: the Ethereum one is printed first, and stays when the Bitcoin proof fails. The challenges are made on
+  the host and the signatures are thrown away, so they cannot be used as a Safe owner signature or to spend bitcoin. A
+  key that is missing, or a Bitcoin key that does not meet its policy, is never asked to sign: only the other address is
+  printed, with the reason. The configuration only names the Bitcoin network; one that cannot be used is reported, and
+  the mainnet address of the same key is printed. This proves the device holds the keys, not that it is a genuine
+  YubiKey (attest that with `ykman`, as in step 3 of [M1](#m1-eucleak-and-imported-keys)). The [card
+policy](#card-policy) applies as for `ykwallet safe sign`, without the old-firmware override, so the PIN never crosses
+  USB in plaintext.
 - **Terminal.** The terminal stays in raw mode for the whole command. Keys typed before a prompt are discarded, so
   type-ahead never becomes an answer. The tool only signs after you type `sign`. A visible prompt echoes a typed character in
   clear only if the text so far, including that character, is a prefix of a valid answer: `1` to `N` for the key
@@ -177,8 +179,9 @@ card has no backup and would be gone for good.
 The `ykwallet btc` commands apply the same policy, plus three checks on the **authentication** slot, where the Bitcoin
 key lives: it must hold a key (a card set up before Bitcoin support is refused, pointing to `ykwallet setup`), the key
 must be secp256k1, and its touch policy must be `on` or `fixed` (`ykman openpgp keys set-touch aut fixed`), so every
-Bitcoin signature needs a touch too. Each `btc` command applies the policy of its own slot only: a card whose Bitcoin
-side breaks it can still sign Safe transactions, and the other way round.
+Bitcoin signature needs a touch too. `ykwallet address` makes the same checks on that slot, and leaves the Bitcoin
+address out when one fails. Each `btc` command applies the policy of its own slot only: a card whose Bitcoin side breaks
+it can still sign Safe transactions, and the other way round.
 
 `forcesig` toggles the setting, so check the result: `gpg --card-status` must show `Signature PIN ....: forced`. The
 tool reads the setting from the card's PW status bytes.

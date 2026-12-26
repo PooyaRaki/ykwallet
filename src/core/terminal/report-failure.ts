@@ -1,6 +1,5 @@
 import { writeLine } from '#src/core/terminal/painter.ts';
-import { toPrintable } from '#src/shared/text/printable.ts';
-import { errorMessage } from '#src/shared/text/error-message.ts';
+import { printableError } from '#src/shared/text/printable-error.ts';
 import type { TextOutput } from '#src/core/terminal/terminal.types.ts';
 import { EMOJI, EXIT_CODE } from '#src/core/terminal/terminal.constants.ts';
 import { TERMINAL_MESSAGES } from '#src/core/terminal/terminal.messages.ts';
@@ -27,7 +26,7 @@ function isCancellation(error: unknown): boolean {
  * @returns {number} 130 for a cancelled prompt, 1 otherwise.
  */
 export function reportFailure(error: unknown, stderr: TextOutput): number {
-  const message = toPrintable(errorMessage(error).replaceAll(/\s*\n\s*/gu, ' '));
+  const message = printableError(error);
   if (isCancellation(error)) {
     writeLine(stderr, message, 'muted');
     return EXIT_CODE.CANCELLED;

@@ -1,3 +1,4 @@
+import type { Hex } from 'viem';
 import { publicKeyToAddress } from 'viem/accounts';
 import { bufferToHex } from '#src/shared/encoding/hex.ts';
 import { readCardInfo } from '#src/core/card/card-info.ts';
@@ -17,6 +18,7 @@ import type {
   AddressIdentity,
   BitcoinKeyStatus,
   AuthenticationKey,
+  EthereumKeyStatus,
   BitcoinKeyIdentity,
 } from '#src/core/card/card.types.ts';
 
@@ -44,6 +46,25 @@ async function readSlotPublicKey(
       return undefined;
     }
     throw error;
+  }
+}
+
+/**
+ * Reads what a slot holds, whatever kind of key it is. A key the card will not return as a secp256k1 point fails the
+ * read and counts as another key. Read-only; the OpenPGP application must be selected.
+ *
+ * @param {Transmit} transmit - Sends one raw APDU to the card.
+ * @param {KeySlot} slot - The slot to read.
+ *
+ * @returns {Promise<Buffer | 'empty' | 'other'>} The 65-byte public key of a secp256k1 key, or what the slot holds.
+ * @throws {Error} If GET DATA 6E fails.
+ */
+async function readAnySlot(transmit: Transmit, slot: KeySlot): Promise<Buffer | 'empty' | 'other'> {
+  const applicationRelatedData = await getData(transmit, DATA_OBJECT_TAG.APPLICATION_RELATED);
+  try {
+    return (await readSlotPublicKey(transmit, slot, applicationRelatedData)) ?? 'empty';
+  } catch {
+    return 'other';
   }
 }
 
@@ -140,19 +161,62 @@ export async function readBitcoinIdentity(transmit: Transmit): Promise<BitcoinKe
 }
 
 /**
- * Reads what identifies both keys on a card. The Ethereum key must be there; a Bitcoin key that is missing, or that the
- * Bitcoin card policy refuses, is reported with the reason. Read-only.
+ * Reads the Ethereum key from the signature slot, whatever the card policy says of it. Read-only; the OpenPGP
+ * application must be selected.
  *
  * @param {Transmit} transmit - Sends one raw APDU to the card.
  *
- * @returns {Promise<AddressIdentity>} The card info, the signer address, and the Bitcoin key or why it cannot be used.
- * @throws {Error} If the card is not an OpenPGP YubiKey, returns malformed data, or its signature slot is empty.
+ * @returns {Promise<EthereumKeyStatus>} The address of the key, or that the slot is empty (`emptySlot`) or holds a key
+ * that is not secp256k1 (`notEthereumKey`).
+ * @throws {Error} If GET DATA 6E fails.
+ */
+async function readEthereumKey(transmit: Transmit): Promise<EthereumKeyStatus> {
+  const key = await readAnySlot(transmit, 'signature');
+  if (Buffer.isBuffer(key)) {
+    return { available: true, address: publicKeyToAddress(bufferToHex(key)) };
+  }
+  return { available: false, reason: key === 'empty' ? CARD_MESSAGES.emptySlot : CARD_MESSAGES.notEthereumKey };
+}
+
+/**
+ * Reads what identifies both keys on a card. One of them may be missing, of another kind or, for the Bitcoin key,
+ * refused by the Bitcoin card policy: that is reported with the reason. Read-only.
+ *
+ * @param {Transmit} transmit - Sends one raw APDU to the card.
+ *
+ * @returns {Promise<AddressIdentity>} The card info, and each key or why it cannot be used.
+ * @throws {Error} If the card is not an OpenPGP YubiKey, returns malformed data, or has no key to use; the reason is then
+ * the Ethereum key's.
  */
 export async function readAddressIdentity(transmit: Transmit): Promise<AddressIdentity> {
-  const identity = await readKeyIdentity(transmit);
-  const bitcoinKey = await readBitcoinKey(transmit);
-  const refusal = bitcoinKey.available ? bitcoinPolicyRefusal(identity.info, 'refuse') : undefined;
-  return { ...identity, bitcoinKey: refusal === undefined ? bitcoinKey : { available: false, reason: refusal } };
+  await selectOpenPgp(transmit);
+  const info = await readCardInfo(transmit);
+  const ethereumKey = await readEthereumKey(transmit);
+  const storedKey = await readBitcoinKey(transmit);
+  const refusal = storedKey.available ? bitcoinPolicyRefusal(info, 'refuse') : undefined;
+  const bitcoinKey: BitcoinKeyStatus = refusal === undefined ? storedKey : { available: false, reason: refusal };
+  if (!(ethereumKey.available || bitcoinKey.available)) {
+    throw new Error(ethereumKey.reason);
+  }
+  return { info, ethereumKey, bitcoinKey };
+}
+
+/**
+ * The keys of a card that can be used, without the reasons for those that cannot.
+ *
+ * @param {AddressIdentity} identity - What the card holds.
+ *
+ * @returns {{ address: Hex | undefined; publicKey: Buffer | undefined }} The signer address and the 33-byte Bitcoin
+ * public key, each `undefined` without a usable key.
+ */
+export function usableKeys({ ethereumKey, bitcoinKey }: AddressIdentity): {
+  address: Hex | undefined;
+  publicKey: Buffer | undefined;
+} {
+  return {
+    address: ethereumKey.available ? ethereumKey.address : undefined,
+    publicKey: bitcoinKey.available ? bitcoinKey.publicKey : undefined,
+  };
 }
 
 /**
@@ -166,15 +230,6 @@ export async function readAddressIdentity(transmit: Transmit): Promise<AddressId
  * @throws {Error} If GET DATA 6E fails.
  */
 export async function readAuthenticationKey(transmit: Transmit): Promise<AuthenticationKey> {
-  const applicationRelatedData = await getData(transmit, DATA_OBJECT_TAG.APPLICATION_RELATED);
-  let publicKey: Buffer | undefined;
-  try {
-    publicKey = await readSlotPublicKey(transmit, 'authentication', applicationRelatedData);
-  } catch {
-    return { kind: 'other' };
-  }
-  if (publicKey === undefined) {
-    return { kind: 'empty' };
-  }
-  return { kind: 'bitcoin', publicKey };
+  const key = await readAnySlot(transmit, 'authentication');
+  return Buffer.isBuffer(key) ? { kind: 'bitcoin', publicKey: key } : { kind: key };
 }

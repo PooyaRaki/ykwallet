@@ -19,6 +19,6 @@ and new fee, and broadcast it.
 ## Ethereum: its own command group
 
 Bitcoin lives under `ykwallet btc`. Ethereum should get the same shape: an `ykwallet eth` group holding what is
-Ethereum-only today, such as `ykwallet eth address` and `ykwallet eth safe sign|fetch|push`, so the top level keeps only
-what every chain shares (`setup`, `config`, `--help`, `--version`). It is a move of routes and folders, with old
+Ethereum-only today, such as `ykwallet eth safe sign|fetch|push`, so the top level keeps only what every chain shares
+(`setup`, `address`, `config`, `--help`, `--version`). It is a move of routes and folders, with old
 spellings refused and pointing to the new ones.

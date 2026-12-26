@@ -2,16 +2,17 @@
 import type { Hex } from 'viem';
 import { warnAboutOldFirmware } from '#src/core/guard/old-firmware.ts';
 import type { AppConfig, ConfigChange } from '#src/core/config/config.types.ts';
-import type { PinUse, BitcoinYubiKey, AvailableYubiKey } from '#src/core/yubikey/yubikey.types.ts';
 import type { KeyIdentity, AddressIdentity, BitcoinKeyIdentity } from '#src/core/card/card.types.ts';
 import type { UnlockedCard, UnlockedSession, WalletDependencies } from '#src/core/guard/guard.types.ts';
+import type { PinUse, AddressYubiKey, BitcoinYubiKey, AvailableYubiKey } from '#src/core/yubikey/yubikey.types.ts';
 import type {
   Wallet,
+  MissingKey,
   AddressWallet,
   BitcoinWallet,
   SigningWallet,
-  MissingBitcoinKey,
   ProvableBitcoinKey,
+  ProvableEthereumKey,
 } from '#src/core/wallet/wallet.types.ts';
 
 /**
@@ -58,17 +59,43 @@ export function walletOf({ yubiKey, config }: WalletDependencies, { io, card }: 
 }
 
 /**
- * The Bitcoin key next to an unlocked Ethereum key, and its proof.
+ * The Ethereum key of an unlocked card, and its proof.
  *
  * @param {WalletDependencies} deps - The YubiKey module.
- * @param {UnlockedCard<AvailableYubiKey, AddressIdentity>} unlocked - The terminal and the session.
+ * @param {UnlockedCard<AddressYubiKey, AddressIdentity>} unlocked - The terminal and the session.
  *
- * @returns {ProvableBitcoinKey | MissingBitcoinKey} The key and its proof, or why there is none to prove.
+ * @returns {ProvableEthereumKey | MissingKey} The key and its proof, or why there is none to prove.
+ */
+function ethereumKeyOf(
+  { yubiKey }: WalletDependencies,
+  { io, card }: UnlockedCard<AddressYubiKey, AddressIdentity>,
+): ProvableEthereumKey | MissingKey {
+  const { info, ethereumKey } = card.identity;
+  if (!ethereumKey.available) {
+    return ethereumKey;
+  }
+  const { address } = ethereumKey;
+  return {
+    available: true,
+    address,
+    prove: async (challenge: Hex): Promise<void> => {
+      await yubiKey.signHash({ identity: { info, address }, transmitWith: card.transmitWith }, challenge, io);
+    },
+  };
+}
+
+/**
+ * The Bitcoin key of an unlocked card, and its proof.
+ *
+ * @param {WalletDependencies} deps - The YubiKey module.
+ * @param {UnlockedCard<AddressYubiKey, AddressIdentity>} unlocked - The terminal and the session.
+ *
+ * @returns {ProvableBitcoinKey | MissingKey} The key and its proof, or why there is none to prove.
  */
 function bitcoinKeyOf(
   { yubiKey }: WalletDependencies,
-  { io, card }: UnlockedCard<AvailableYubiKey, AddressIdentity>,
-): ProvableBitcoinKey | MissingBitcoinKey {
+  { io, card }: UnlockedCard<AddressYubiKey, AddressIdentity>,
+): ProvableBitcoinKey | MissingKey {
   const { info, bitcoinKey } = card.identity;
   if (!bitcoinKey.available) {
     return bitcoinKey;
@@ -89,23 +116,19 @@ function bitcoinKeyOf(
  * not changed.
  *
  * @param {WalletDependencies} deps - The YubiKey module and the settings.
- * @param {UnlockedCard<AvailableYubiKey, AddressIdentity>} unlocked - The terminal, the key and the session.
+ * @param {UnlockedCard<AddressYubiKey, AddressIdentity>} unlocked - The terminal and the session.
  *
  * @returns {AddressWallet} The terminal, the settings, and each key with its proof.
  */
 export function addressWalletOf(
   deps: WalletDependencies,
-  unlocked: UnlockedCard<AvailableYubiKey, AddressIdentity>,
+  unlocked: UnlockedCard<AddressYubiKey, AddressIdentity>,
 ): AddressWallet {
-  const { io, key, card } = unlocked;
   const { load } = walletOf(deps, unlocked).settings;
   return {
-    io,
+    io: unlocked.io,
     settings: { load },
-    address: key.address,
-    prove: async (challenge: Hex): Promise<void> => {
-      await deps.yubiKey.signHash(card, challenge, io);
-    },
+    ethereum: ethereumKeyOf(deps, unlocked),
     bitcoin: bitcoinKeyOf(deps, unlocked),
   };
 }

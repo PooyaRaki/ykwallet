@@ -39,13 +39,19 @@ the same.
 ## The address
 
 `ykwallet address` prints two lines on stdout: the Ethereum address, then the Bitcoin address on the network set in
-`bitcoin.network`. After the PIN, the card signs 32 random bytes with each key, so it asks for two touches. The
-addresses are printed only once both signatures match, so a device cannot report an address whose key it does not hold.
+`bitcoin.network`. After the PIN, the card signs 32 random bytes with each key, so it asks for two touches. Each address
+is printed as soon as the signature of its key matches, so a device cannot report an address whose key it does not hold.
+If the second touch is missed or the Bitcoin proof fails, the Ethereum address stays printed and the exit code is not `0`.
 It sends nothing over the network and works offline.
 
-A card whose authentication slot is empty, holds another kind of key, or signs without a touch still proves and prints
-its Ethereum address, alone, and a warning says why there is no Bitcoin address. A configuration that cannot be read
-stops the command before the first touch, since it names the network.
+Without a configuration, as on a new computer, the Bitcoin address is the mainnet one. The same holds for a
+configuration that cannot be used (the card lost its key, or the file is an older copy, say), with a warning that says
+why. `ykwallet btc` stops on such a configuration instead, since it also names the servers.
+
+A card with only one usable key prints only the address of that key, and a warning says what is wrong with the other
+slot: it is empty, holds another kind of key or, for the Bitcoin key, signs without a touch. `ykwallet setup` always
+writes both keys, so this happens to cards set up before Bitcoin support or changed with another tool. A script can tell
+the addresses apart by their start: `0x` for Ethereum, `bc1` or `tb1` for Bitcoin.
 
 ## `ykwallet btc balance`
 

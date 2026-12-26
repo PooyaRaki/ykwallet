@@ -21,6 +21,14 @@ export interface Wallet {
   readonly settings: WalletSettings;
 }
 
+/** An Ethereum key that can be proven, and nothing else. */
+export interface ProvableEthereumKey {
+  readonly available: true;
+  readonly address: Hex;
+  /** Proves the wallet holds the key, by signing a random challenge. Throws when it does not. */
+  readonly prove: (challenge: Hex) => Promise<void>;
+}
+
 /** A Bitcoin key that can be proven, and nothing else. */
 export interface ProvableBitcoinKey {
   readonly available: true;
@@ -30,20 +38,18 @@ export interface ProvableBitcoinKey {
   readonly prove: (challenge: Buffer) => Promise<void>;
 }
 
-/** Why a wallet has no Bitcoin key to prove. */
-export interface MissingBitcoinKey {
+/** Why a wallet has no key of one kind to prove. */
+export interface MissingKey {
   readonly available: false;
   /** One line for the user. */
   readonly reason: string;
 }
 
-/** An Ethereum address and a Bitcoin key that can be proven, and settings that can be read: nothing else. */
+/** An Ethereum key and a Bitcoin key that can be proven, one of which may be missing, and settings that can be read. */
 export interface AddressWallet extends Pick<Wallet, 'io'> {
   readonly settings: Pick<WalletSettings, 'load'>;
-  readonly address: Hex;
-  /** Proves the wallet holds the key of its address, by signing a random challenge. Throws when it does not. */
-  readonly prove: (challenge: Hex) => Promise<void>;
-  readonly bitcoin: ProvableBitcoinKey | MissingBitcoinKey;
+  readonly ethereum: ProvableEthereumKey | MissingKey;
+  readonly bitcoin: ProvableBitcoinKey | MissingKey;
 }
 
 /** A wallet that signs with its Ethereum key. */

@@ -111,8 +111,8 @@ describe('readBitcoinIdentity', () => {
 describe('readAddressIdentity', () => {
   it('reads both keys', async () => {
     const card = fakeCard();
-    const { address, bitcoinKey } = await readAddressIdentity(card.transmit);
-    expect(address).toBe(card.address);
+    const { ethereumKey, bitcoinKey } = await readAddressIdentity(card.transmit);
+    expect(ethereumKey).toStrictEqual({ available: true, address: card.address });
     expect(bitcoinKey).toStrictEqual({ available: true, publicKey: card.bitcoinPublicKey });
   });
 
@@ -128,14 +128,30 @@ describe('readAddressIdentity', () => {
     'still gives the address, and says why the Bitcoin key cannot be used, when it %s',
     async (_case, options, reason) => {
       const card = fakeCard(options);
-      const { address, bitcoinKey } = await readAddressIdentity(card.transmit);
-      expect(address).toBe(card.address);
+      const { ethereumKey, bitcoinKey } = await readAddressIdentity(card.transmit);
+      expect(ethereumKey).toStrictEqual({ available: true, address: card.address });
       expect(bitcoinKey).toStrictEqual({ available: false, reason });
     },
   );
 
-  it('refuses a card without an Ethereum key', async () => {
-    const card = fakeCard({ emptySlot: true });
+  it.each([
+    ['is missing', { emptySlot: true }, CARD_MESSAGES.emptySlot],
+    ['is another kind of key', { foreignKey: true }, CARD_MESSAGES.notEthereumKey],
+  ])(
+    'still gives the Bitcoin key, and says why there is no address, when the Ethereum key %s',
+    async (_case, options, reason) => {
+      const card = fakeCard(options);
+      const { ethereumKey, bitcoinKey } = await readAddressIdentity(card.transmit);
+      expect(ethereumKey).toStrictEqual({ available: false, reason });
+      expect(bitcoinKey).toStrictEqual({ available: true, publicKey: card.bitcoinPublicKey });
+    },
+  );
+
+  it.each([
+    ['neither key', { emptySlot: true, emptyAuthSlot: true }],
+    ['only a Bitcoin key that signs without a touch', { emptySlot: true, authUif: '00 20' }],
+  ])('refuses a card with %s', async (_case, options) => {
+    const card = fakeCard(options);
     await expect(readAddressIdentity(card.transmit)).rejects.toThrow(CARD_MESSAGES.emptySlot);
   });
 });

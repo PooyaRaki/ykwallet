@@ -2,6 +2,10 @@
 export const EN = {
   /** A card whose signature slot holds no key. */
   emptySlot: 'Signature slot is empty (run ykwallet setup first)',
+  /** A card whose signature slot holds a key that is not secp256k1, such as a GPG key. */
+  notEthereumKey:
+    'The signature slot of this YubiKey holds a key that is not an Ethereum key (a GPG key, say). Run ykwallet setup to ' +
+    'replace it with your Ethereum key.',
   /** A card whose authentication slot holds no key: set up before Bitcoin support, or never set up. */
   emptyBitcoinSlot: 'This YubiKey has no Bitcoin key. Run ykwallet setup again with your seed phrase to add it.',
   /** A card whose authentication slot holds a key that is not secp256k1, such as an SSH key. */

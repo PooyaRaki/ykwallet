@@ -5,6 +5,7 @@ import type {
   SessionWork,
   SessionAccess,
   YubiKeyModule,
+  AddressYubiKey,
   BitcoinYubiKey,
   IdentifiedCard,
   AvailableYubiKey,
@@ -68,7 +69,7 @@ export function recordingSessions(yubiKey: YubiKeyModule): {
     },
     openCard: async (key: SelectableYubiKey): Promise<OpenCard<SlotIdentity>> => recorded(await yubiKey.openCard(key)),
     openKey: async (key: AvailableYubiKey): Promise<OpenCard<KeyIdentity>> => recorded(await yubiKey.openKey(key)),
-    openAddressKeys: async (key: AvailableYubiKey): Promise<OpenCard<AddressIdentity>> =>
+    openAddressKeys: async (key: AddressYubiKey): Promise<OpenCard<AddressIdentity>> =>
       recorded(await yubiKey.openAddressKeys(key)),
     openBitcoinKey: async (key: BitcoinYubiKey): Promise<OpenCard<BitcoinKeyIdentity>> =>
       recorded(await yubiKey.openBitcoinKey(key)),

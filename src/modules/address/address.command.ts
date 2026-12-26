@@ -18,15 +18,16 @@ export function parseAddressArguments(args: readonly string[]): void {
 }
 
 /**
- * The `ykwallet address` command: runs {@link proveAddresses} and prints the proven addresses to stdout, one per line,
- * only once every proof succeeded.
+ * The `ykwallet address` command: runs {@link proveAddresses} and prints each address to stdout, one per line, as soon
+ * as its key is proven. A Bitcoin proof that fails does not take back the Ethereum address.
  *
  * @param {AddressWallet} wallet - The wallet the command works with.
  * @param {AddressModuleDependencies} deps - Stdout and the random source.
  *
- * @throws {Error} If the settings are invalid, or a signature fails or does not match its key.
+ * @throws {Error} If a signature fails or does not match its key.
  */
 export async function runAddressCommand(wallet: AddressWallet, deps: AddressModuleDependencies): Promise<void> {
-  const addresses = await proveAddresses(wallet, deps.random);
-  deps.stdout.write(`${addresses.join('\n')}\n`);
+  for await (const address of proveAddresses(wallet, deps.random)) {
+    deps.stdout.write(`${address}\n`);
+  }
 }

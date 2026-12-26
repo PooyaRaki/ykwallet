@@ -46,6 +46,9 @@ export interface IdentifiedCard {
  */
 export type SameCardCheck<I extends IdentifiedCard> = (transmit: Transmit) => Promise<I>;
 
+/** The part of a session that signing with the Ethereum key needs. */
+export type EthereumSigningCard = Pick<OpenCard<KeyIdentity>, 'identity' | 'transmitWith'>;
+
 /** The part of a session that signing with the Bitcoin key needs. */
 export type BitcoinSigningCard = Pick<OpenCard<BitcoinKeyIdentity>, 'identity' | 'transmitWith'>;
 
@@ -110,6 +113,14 @@ export interface SelectableYubiKey extends ChoosableYubiKey {
 export interface BitcoinYubiKey extends ChoosableYubiKey {
   /** The authentication key's public key, 33 bytes compressed. */
   readonly publicKey: Buffer;
+}
+
+/** A discovered YubiKey with an Ethereum key, a Bitcoin key or both, to prove their addresses. */
+export interface AddressYubiKey extends ChoosableYubiKey {
+  /** Address of the signature key, or `undefined` without a usable one. */
+  readonly address: Hex | undefined;
+  /** The authentication key's public key, 33 bytes compressed, or `undefined` without a usable one. */
+  readonly publicKey: Buffer | undefined;
 }
 
 /** A discovered YubiKey that can be used for signing: its signature slot holds a key. */
@@ -183,6 +194,8 @@ export interface YubiKeyModule {
   readonly discoverSetupCandidates: () => Promise<DiscoveredYubiKey<SelectableYubiKey>[]>;
   /** Discovers the connected YubiKeys with a Bitcoin key, applies the Bitcoin card policy. */
   readonly discoverBitcoin: (oldFirmware: OldFirmwareRule) => Promise<DiscoveredYubiKey<BitcoinYubiKey>[]>;
+  /** Discovers the connected YubiKeys with an Ethereum key, a Bitcoin key or both, applies the card policy. */
+  readonly discoverAddressKeys: (oldFirmware: OldFirmwareRule) => Promise<DiscoveredYubiKey<AddressYubiKey>[]>;
   /** Chooses one key: the `signer` match, or the user's pick. */
   readonly select: <K extends ChoosableYubiKey>(
     keys: readonly DiscoveredYubiKey<K>[],
@@ -195,14 +208,14 @@ export interface YubiKeyModule {
   readonly openCard: (key: SelectableYubiKey) => Promise<OpenCard<SlotIdentity>>;
   /** Opens a session to the chosen Ethereum key, once the card is checked to hold it still. */
   readonly openKey: (key: AvailableYubiKey) => Promise<OpenCard<KeyIdentity>>;
-  /** As {@link openKey}, reading the Bitcoin key of the card too. */
-  readonly openAddressKeys: (key: AvailableYubiKey) => Promise<OpenCard<AddressIdentity>>;
+  /** Opens a session to the chosen card, once it is checked to hold the same Ethereum and Bitcoin keys still. */
+  readonly openAddressKeys: (key: AddressYubiKey) => Promise<OpenCard<AddressIdentity>>;
   /** Opens a session to the chosen Bitcoin key, once the card is checked to hold it still. */
   readonly openBitcoinKey: (key: BitcoinYubiKey) => Promise<OpenCard<BitcoinKeyIdentity>>;
   /** Asks for the user PIN and has the card check it, for the uses named. */
   readonly unlock: (card: OpenCard<IdentifiedCard>, use: PinUse, io: PromptIo) => Promise<void>;
   /** Signs a hash on an unlocked card, once the user touches the key. */
-  readonly signHash: (card: OpenCard<KeyIdentity>, hash: Hex, io: PromptIo) => Promise<Hex>;
+  readonly signHash: (card: EthereumSigningCard, hash: Hex, io: PromptIo) => Promise<Hex>;
   /** Signs each digest with the Bitcoin key of an unlocked card, one touch each. */
   readonly signDigests: (card: BitcoinSigningCard, digests: readonly Buffer[], io: PromptIo) => Promise<Buffer[]>;
   /** The configuration key of an unlocked card: DO 0103. */

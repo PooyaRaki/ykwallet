@@ -2,25 +2,24 @@
 import type { Hex } from 'viem';
 import { writeLine } from '#src/core/terminal/painter.ts';
 import { signWithCard } from '#src/core/card/card-signer.ts';
-import type { KeyIdentity } from '#src/core/card/card.types.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
 import type { PromptIo } from '#src/core/terminal/terminal.types.ts';
 import { YUBIKEY_MESSAGES } from '#src/core/yubikey/yubikey.messages.ts';
 import { signWithAuthenticationKey } from '#src/core/card/authentication-signer.ts';
-import type { OpenCard, BitcoinSigningCard } from '#src/core/yubikey/yubikey.types.ts';
 import { SIGN_COMMANDS, BITCOIN_SIGN_COMMANDS } from '#src/core/apdu/apdu.constants.ts';
+import type { BitcoinSigningCard, EthereumSigningCard } from '#src/core/yubikey/yubikey.types.ts';
 
 /**
  * Signs a hash with the signature key: announces the touch, then checks the signature recovers to the card's address.
  *
- * @param {OpenCard<KeyIdentity>} card - The session, unlocked for a signature.
+ * @param {EthereumSigningCard} card - The session, unlocked for a signature.
  * @param {Hex} hash - The 32-byte hash to sign.
  * @param {PromptIo} io - Where the touch is announced.
  *
  * @returns {Promise<Hex>} The 65-byte signature.
  * @throws {Error} If the card refuses (it is locked, say), or the signature does not recover to the address.
  */
-export async function signHash(card: OpenCard<KeyIdentity>, hash: Hex, io: PromptIo): Promise<Hex> {
+export async function signHash(card: EthereumSigningCard, hash: Hex, io: PromptIo): Promise<Hex> {
   return await signWithCard({
     transmit: card.transmitWith(SIGN_COMMANDS),
     hash,

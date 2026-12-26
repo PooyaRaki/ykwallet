@@ -51,8 +51,18 @@ export type BitcoinKeyStatus =
   /** One line for the user: the slot is empty, holds another kind of key, or breaks the card policy. */
   | { readonly available: false; readonly reason: string };
 
-/** What identifies both keys of a card: the Ethereum key it must have, and the Bitcoin key it may have. */
-export interface AddressIdentity extends KeyIdentity {
+/** The Ethereum key of a card, or why there is none. */
+export type EthereumKeyStatus =
+  /** Ethereum address derived from the signature key. */
+  | { readonly available: true; readonly address: Hex }
+  /** One line for the user: the slot is empty, or holds another kind of key. */
+  | { readonly available: false; readonly reason: string };
+
+/** What identifies both keys of a card, of which it has at least one. */
+export interface AddressIdentity {
+  /** Read-only card facts (serial, firmware, policy-relevant settings, KDF). */
+  readonly info: CardInfo;
+  readonly ethereumKey: EthereumKeyStatus;
   readonly bitcoinKey: BitcoinKeyStatus;
 }
 
