@@ -93,6 +93,10 @@ jobs:
     name: package (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 5
+    # The macos-limit job joins the macOS group and takes its place, which cancels only that job.
+    concurrency:
+      group: package-${{ github.run_id }}-${{ matrix.os }}
+      cancel-in-progress: true
     permissions:
       contents: read
 
@@ -153,6 +157,49 @@ jobs:
           yarn add ykwallet@file:../ykwallet.tgz
           test "$(yarn ykwallet --version)" = "$(node -p "require('ykwallet/package.json').version")"
           yarn ykwallet --help
+
+  # `timeout-minutes` counts only once a runner has picked the job up, and a macOS job can wait 15 minutes for one.
+  # These two jobs stop it about 5 minutes after the run starts, queued or running.
+  macos-timer:
+    name: macos timer
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    permissions: {}
+
+    steps:
+      - name: Harden the runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: block
+          disable-telemetry: true
+          disable-sudo-and-containers: true
+          allowed-endpoints: github.com:443 api.github.com:443
+
+      - name: Wait
+        run: sleep 290
+
+  macos-limit:
+    name: macos limit
+    needs: macos-timer
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    # The group of the macOS `package` job: the same runner name as in its matrix.
+    concurrency:
+      group: package-${{ github.run_id }}-macos-26
+      cancel-in-progress: true
+
+    steps:
+      - name: Harden the runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: block
+          disable-telemetry: true
+          disable-sudo-and-containers: true
+          allowed-endpoints: github.com:443 api.github.com:443
+
+      - name: Report
+        run: echo "The macOS job has finished, or was stopped at its limit."
 
   trivy:
     name: trivy
