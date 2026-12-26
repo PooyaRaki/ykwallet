@@ -1,7 +1,9 @@
 import { faker } from '@faker-js/faker';
 import { vi, expect, describe, test as it } from 'vitest';
+import type { Loader } from '#src/shared/async/async.types.ts';
 import { unknownWord } from '#src/core/router/unknown-word.ts';
 import { resolveRoute } from '#src/core/router/resolve-route.ts';
+import type { CommandRoute } from '#src/core/router/router.types.ts';
 import { fakeFlag, fakeWord, fakeGroupRoute, fakeCommandRoute } from '#src/testing/faker.ts';
 
 /**
@@ -77,14 +79,13 @@ describe('resolveRoute', () => {
 
   it('loads only the routes the words reach', async () => {
     const reached = fakeCommandRoute();
-    const [sibling, other] = [fakeCommandRoute(), fakeCommandRoute()];
-    const loads = [vi.spyOn(sibling, 'load'), vi.spyOn(other, 'load')];
+    const load = vi.fn<Loader<CommandRoute>>();
+    const sibling = { ...fakeCommandRoute(), load };
+    const other = { ...fakeCommandRoute(), load };
     const group = fakeGroupRoute([sibling, reached]);
     const path = [group.names[0] ?? '', reached.names[0] ?? ''];
     expect(await resolveRoute([other, group], path)).toMatchObject({ kind: 'found', path });
-    for (const load of loads) {
-      expect(load).not.toHaveBeenCalled();
-    }
+    expect(load).not.toHaveBeenCalled();
   });
 });
 
