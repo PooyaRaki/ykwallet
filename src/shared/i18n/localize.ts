@@ -1,5 +1,5 @@
 import process from 'node:process';
-import { localeSchema } from '#src/shared/i18n/i18n.schemas.ts';
+import { parseLocale } from '#src/shared/i18n/locale.ts';
 import { LOCALE_VARIABLES } from '#src/shared/i18n/i18n.constants.ts';
 import type { Locale, Catalog, LocaleEnvironment } from '#src/shared/i18n/i18n.types.ts';
 
@@ -16,14 +16,14 @@ export function pickLocaleName(environment: LocaleEnvironment): string | undefin
 }
 
 /**
- * Picks the locale of the messages from the environment: {@link pickLocaleName}, validated by `localeSchema`.
+ * Picks the locale of the messages from the environment: {@link pickLocaleName}, read by `parseLocale`.
  *
  * @param {LocaleEnvironment} environment - The environment variables to read.
  *
  * @returns {Locale} That language when the tool has text for it, otherwise English (also for `C` and `POSIX`).
  */
 export function resolveLocale(environment: LocaleEnvironment): Locale {
-  return localeSchema.parse(pickLocaleName(environment));
+  return parseLocale(pickLocaleName(environment));
 }
 
 /**

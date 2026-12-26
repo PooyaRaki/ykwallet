@@ -5,7 +5,6 @@ import { errorLine } from '#src/testing/screen-text.ts';
 import { FakeOutput } from '#src/testing/fake-output.ts';
 import type { CommandRoute } from '#src/core/router/router.types.ts';
 import { ROUTER_MESSAGES } from '#src/core/router/router.messages.ts';
-import type { VersionModule } from '#src/modules/version/version.types.ts';
 import { createVersionRoute } from '#src/modules/version/version.route.ts';
 import { VERSION_MESSAGES } from '#src/modules/version/version.messages.ts';
 import { createVersionModule } from '#src/modules/version/version.module.ts';
@@ -14,12 +13,11 @@ import { fakeFlag, fakeWord, fakeVersion, fakePackageJson } from '#src/testing/f
 /**
  * Builds the version route over a random `package.json`.
  *
- * @returns {{ route: CommandRoute; module: VersionModule; stdout: FakeOutput; stderr: FakeOutput; version: string }}
- * The route, its module, its outputs and the version it should print.
+ * @returns {{ route: CommandRoute; stdout: FakeOutput; stderr: FakeOutput; version: string }}
+ * The route, its outputs and the version it should print.
  */
 function versionRun(): {
   route: CommandRoute;
-  module: VersionModule;
   stdout: FakeOutput;
   stderr: FakeOutput;
   version: string;
@@ -28,7 +26,7 @@ function versionRun(): {
   const stdout = new FakeOutput();
   const stderr = new FakeOutput();
   const module = createVersionModule({ stdout, stderr, packageJson });
-  return { route: createVersionRoute(loaderOf(module)), module, stdout, stderr, version: packageJson.version };
+  return { route: createVersionRoute(loaderOf(module)), stdout, stderr, version: packageJson.version };
 }
 
 describe('version command', () => {
@@ -53,15 +51,8 @@ describe('version command', () => {
     expect(stderr.text).toBe(errorLine(ROUTER_MESSAGES.unknownOption(flag, [])));
   });
 
-  it('checks its arguments without printing', () => {
-    const { module, stdout } = versionRun();
-    expect(() => module.check([])).not.toThrow();
-    expect(() => module.check([fakeWord()])).toThrow(VERSION_MESSAGES.noArguments);
-    expect(stdout.text).toBe('');
-  });
-
   it('throws at creation for a package.json without a semantic version', () => {
-    const packageJson = { version: faker.lorem.word() };
+    const packageJson = { ...fakePackageJson(fakeVersion()), version: faker.lorem.word() };
     expect(() => createVersionModule({ stdout: new FakeOutput(), stderr: new FakeOutput(), packageJson })).toThrow();
   });
 

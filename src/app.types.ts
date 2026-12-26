@@ -7,6 +7,7 @@ import type { SafeModule } from '#src/modules/safe/safe.types.ts';
 import type { SetupModule } from '#src/modules/setup/setup.types.ts';
 import type { CommandIo } from '#src/core/terminal/terminal.types.ts';
 import type { RunProgram } from '#src/shared/process/process.types.ts';
+import type { PackageJson } from '#src/shared/version/version.types.ts';
 import type { RandomBytes } from '#src/shared/secrets/secrets.types.ts';
 import type { UpdateModule } from '#src/modules/update/update.types.ts';
 import type { YubiKeyModule } from '#src/core/yubikey/yubikey.types.ts';
@@ -22,7 +23,7 @@ import type { ConfigModule, ConfigSources } from '#src/core/config/config.types.
  */
 export interface AppRuntime extends CommandIo {
   /** The parsed `package.json` of this package. */
-  readonly packageJson: unknown;
+  readonly packageJson: PackageJson;
   /** The running Node.js version (`process.versions.node`). */
   readonly nodeVersion: string;
   /** Source of randomness (`node:crypto` randomBytes in production). */

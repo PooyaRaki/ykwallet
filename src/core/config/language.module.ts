@@ -1,7 +1,21 @@
+import { isLocale } from '#src/shared/i18n/locale.ts';
 import type { Locale } from '#src/shared/i18n/i18n.types.ts';
 import { languagePath } from '#src/core/config/config-path.ts';
-import { languageFileSchema } from '#src/core/config/language.schemas.ts';
 import type { ConfigSources, LanguageModule } from '#src/core/config/config.types.ts';
+
+/**
+ * Picks the language out of the parsed language file. A plain check, not a zod schema: every start needs it.
+ *
+ * @param {unknown} file - The parsed JSON, untrusted.
+ *
+ * @returns {Locale | undefined} The language, or `undefined` when the file gives no supported one.
+ */
+function languageOf(file: unknown): Locale | undefined {
+  if (typeof file !== 'object' || file === null || !('language' in file)) {
+    return undefined;
+  }
+  return isLocale(file.language) ? file.language : undefined;
+}
 
 /**
  * Reads the language from its file. It never fails: a file it cannot use leaves the system's language.
@@ -12,7 +26,7 @@ import type { ConfigSources, LanguageModule } from '#src/core/config/config.type
  */
 async function loadLanguage(sources: ConfigSources): Promise<Locale | undefined> {
   try {
-    return languageFileSchema.parse(JSON.parse(await sources.files.readText(languagePath(sources))));
+    return languageOf(JSON.parse(await sources.files.readText(languagePath(sources))));
   } catch {
     return undefined;
   }

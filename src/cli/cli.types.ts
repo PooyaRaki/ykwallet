@@ -1,6 +1,6 @@
 import type { RouteEntry } from '#src/core/router/router.types.ts';
-import type { Version } from '#src/shared/version/version.types.ts';
 import type { TextOutput } from '#src/core/terminal/terminal.types.ts';
+import type { Version, PackageJson } from '#src/shared/version/version.types.ts';
 
 /** The running Node.js and the oldest one the package supports. */
 export interface NodeVersions {
@@ -23,7 +23,7 @@ export interface CliDependencies {
 /** What the CLI module is built from. */
 export interface CliModuleDependencies {
   /** The parsed `package.json`: its `engines.node` names the oldest supported Node.js. */
-  readonly packageJson: unknown;
+  readonly packageJson: PackageJson;
   /** The running Node.js version (`process.versions.node`). */
   readonly nodeVersion: string;
   /** Where errors go. */

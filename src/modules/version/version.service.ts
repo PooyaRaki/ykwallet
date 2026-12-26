@@ -1,14 +1,16 @@
-import { parseWith } from '#src/shared/validation/validation.ts';
-import { packageVersionSchema } from '#src/modules/version/version.schemas.ts';
+import { parseVersion } from '#src/shared/version/parse-version.ts';
+import type { PackageJson } from '#src/shared/version/version.types.ts';
 
 /**
  * Reads the package's version from its `package.json`.
  *
- * @param {unknown} packageJson - The parsed `package.json`, untrusted.
+ * @param {PackageJson} packageJson - The parsed `package.json`.
  *
- * @returns {string} The semantic version.
- * @throws {Error} If `package.json` has no semantic `version`.
+ * @returns {string} The semantic version, with its pre-release part.
+ * @throws {Error} If `version` is not a semantic version.
  */
-export function packageVersion(packageJson: unknown): string {
-  return parseWith(packageVersionSchema, packageJson, 'package.json');
+export function packageVersion(packageJson: PackageJson): string {
+  const { version } = packageJson;
+  parseVersion(version);
+  return version;
 }

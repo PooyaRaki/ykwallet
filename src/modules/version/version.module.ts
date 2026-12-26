@@ -1,5 +1,5 @@
 import { packageVersion } from '#src/modules/version/version.service.ts';
-import { runVersionCommand, checkVersionArguments } from '#src/modules/version/version.command.ts';
+import { runVersionCommand } from '#src/modules/version/version.command.ts';
 import type { VersionModule, VersionModuleDependencies } from '#src/modules/version/version.types.ts';
 
 /**
@@ -14,6 +14,5 @@ export function createVersionModule(deps: VersionModuleDependencies): VersionMod
   const version = packageVersion(deps.packageJson);
   return {
     run: (args: readonly string[]): Promise<number> => runVersionCommand(args, version, deps),
-    check: checkVersionArguments,
   };
 }
