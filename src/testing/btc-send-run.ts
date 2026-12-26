@@ -6,8 +6,8 @@ import { FakeReader } from '#src/testing/fake-reader.ts';
 import { FakeSignals } from '#src/testing/fake-signals.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import type { FakeCard } from '#src/testing/testing.types.ts';
-import { fakePin, fakeReaderName } from '#src/testing/faker.ts';
 import { fundOutput, fundTogether } from '#src/testing/faker-bitcoin.ts';
+import { fakePin, fakeWord, fakeReaderName } from '#src/testing/faker.ts';
 import type { SendRun, FundedOutput, SendRunOptions } from '#src/testing/btc-send-run.types.ts';
 import { feeAnswer, utxoAnswer, fundingAnswers, acceptedBroadcast } from '#src/testing/esplora-answers.ts';
 
@@ -46,7 +46,7 @@ export async function runSend(args: readonly string[], options: SendRunOptions):
   // Discovery and the session until the review use the first reader, the signing session the last one.
   const last =
     options.pulledOutAfterBroadcast === true
-      ? new FakeReader(reader.name, { card, disconnectError: new Error('Card removed') })
+      ? new FakeReader(reader.name, { card, disconnectError: new Error(fakeWord()) })
       : reader;
   const funded =
     options.oneTransaction === true

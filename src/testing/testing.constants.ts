@@ -234,6 +234,10 @@ export const SYMBOL_ADDRESSES: ReadonlyMap<string, bigint> = new Map([
   ['g_rgSCardT1Pci', 0x2000n],
 ]);
 
+/** VERIFY PW1 in mode 81 (one signature) and in mode 82 (everything else), as the fake card records the headers. */
+export const VERIFY_81 = '00200081';
+export const VERIFY_82 = '00200082';
+
 /** The NUL that ends a C string. */
 export const TRAILING_NUL = /\0$/u;
 

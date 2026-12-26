@@ -86,6 +86,21 @@ describe('openCardSession', () => {
     expect(areAllResetAndReleased(readers, contexts)).toBe(true);
   });
 
+  it('refuses another card found by a recheck', async () => {
+    const [listed, other] = [fakeCard(), fakeCard()];
+    const inReader = { card: listed };
+    const { session, readers } = await openSession({
+      ...listed,
+      transmit: (apdu: Buffer): Promise<Buffer> => inReader.card.transmit(apdu),
+    });
+
+    await session.recheck();
+    inReader.card = other;
+
+    await expect(session.recheck()).rejects.toThrow(YUBIKEY_MESSAGES.keyChanged(readers[0]?.name ?? ''));
+    await session.close();
+  });
+
   it('leaves nothing connected when it is closed while it resets', async () => {
     const { session, readers, contexts } = await openSession(fakeCard());
 

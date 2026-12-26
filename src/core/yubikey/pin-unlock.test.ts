@@ -4,6 +4,7 @@ import { asError } from '#src/testing/as-error.ts';
 import { fakeCard } from '#src/testing/fake-card.ts';
 import { hexBytes } from '#src/testing/hex-bytes.ts';
 import { expect, describe, test as it } from 'vitest';
+import { verifiesOf } from '#src/testing/verifies-of.ts';
 import { visiblePrompt } from '#src/testing/screen-text.ts';
 import { derivePinVerifier } from '#src/core/openpgp/kdf.ts';
 import type { FakeCard } from '#src/testing/testing.types.ts';
@@ -14,12 +15,10 @@ import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
 import { readSlotIdentity } from '#src/core/card/card-identity.ts';
 import { runPrompt, withAllocations } from '#src/testing/prompt-run.ts';
 import { OPENPGP_MESSAGES } from '#src/core/openpgp/openpgp.messages.ts';
+import { VERIFY_81, VERIFY_82 } from '#src/testing/testing.constants.ts';
 import { YUBIKEY_MESSAGES } from '#src/core/yubikey/yubikey.messages.ts';
 import { unlockWithPin, confirmPinTries } from '#src/core/yubikey/pin-unlock.ts';
 import { InputCancelledError } from '#src/core/terminal/input-cancelled-error.ts';
-
-/** VERIFY PW1 in mode 81 and in mode 82, as the fake card records the headers. */
-const [VERIFY_81, VERIFY_82] = ['00200081', '00200082'];
 
 const lastTryPrompt =
   'Only 1 PIN try left: a wrong PIN blocks the PIN. Type "yes" to enter the PIN (anything else aborts): ';
@@ -100,17 +99,6 @@ async function unlock(
   const { settled, screen } = await runPrompt(keys, (io) => unlockWithPin(session, use, io));
   await session.close();
   return { outcome: settled.status === 'fulfilled' ? 'unlocked' : settled.reason, screen };
-}
-
-/**
- * The PIN checks a card received.
- *
- * @param {FakeCard} card - The card.
- *
- * @returns {string[]} The VERIFY headers, in order.
- */
-function verifiesOf(card: FakeCard): string[] {
-  return card.headers.filter((header) => header === VERIFY_81 || header === VERIFY_82);
 }
 
 describe('unlockWithPin', () => {

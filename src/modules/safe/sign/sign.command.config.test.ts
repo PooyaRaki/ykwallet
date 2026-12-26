@@ -1,14 +1,14 @@
 import { fakeCard } from '#src/testing/fake-card.ts';
 import { expect, describe, test as it } from 'vitest';
 import { FakeReader } from '#src/testing/fake-reader.ts';
-import { fakeConfig } from '#src/testing/fake-config.ts';
+import { configCard } from '#src/testing/config-card.ts';
 import { runSign, signerOf } from '#src/testing/sign-run.ts';
 import { transactionJson } from '#src/testing/safe-tx-fixture.ts';
 import type { Run, FakeCard } from '#src/testing/testing.types.ts';
 import type { FakeConfig } from '#src/testing/fake-services.types.ts';
 import { YUBIKEY_MESSAGES } from '#src/core/yubikey/yubikey.messages.ts';
 import { parseSigningRequest } from '#src/modules/safe/sign/safe/safe-transaction.ts';
-import { fakePin, fakeSerial, fakeReaderName, fakeReaderNames, fakeSafeTxFixture } from '#src/testing/faker.ts';
+import { fakePin, fakeReaderName, fakeReaderNames, fakeSafeTxFixture } from '#src/testing/faker.ts';
 
 const txJson = JSON.stringify(transactionJson(fakeSafeTxFixture()));
 const { hash } = parseSigningRequest(txJson);
@@ -30,20 +30,9 @@ async function signWith(card: FakeCard, config: FakeConfig, others: FakeCard[] =
   return await runSign([txJson], [readers], typed, { configSources: config.sources });
 }
 
-/**
- * An encrypted configuration and the card that holds its key.
- *
- * @returns {{ card: FakeCard; config: FakeConfig }} The card and the configuration.
- */
-function configCard(): { card: FakeCard; config: FakeConfig } {
-  const serial = fakeSerial();
-  const config = fakeConfig({ serial, config: {} });
-  return { card: fakeCard({ serial, configKeyDo: config.slot.held() }), config };
-}
-
 describe('runSignCommand with an encrypted configuration', () => {
   it('asks for the PIN before the transaction, and again after the confirmation to sign', async () => {
-    const { card, config } = configCard();
+    const { card, config } = configCard({});
     const run = await signWith(card, config);
     expect(run.exitCode).toBe(0);
     expect(await signerOf(run.stdout, hash)).toBe(card.address);
@@ -52,7 +41,7 @@ describe('runSignCommand with an encrypted configuration', () => {
   });
 
   it('signs with a card that has none, while another card has one', async () => {
-    const { card: other, config } = configCard();
+    const { card: other, config } = configCard({});
     const card = fakeCard();
     const run = await signWith(card, config, [other]);
     expect(run.exitCode).toBe(0);

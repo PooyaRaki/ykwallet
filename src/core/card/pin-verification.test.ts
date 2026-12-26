@@ -1,12 +1,12 @@
-import { fakePin } from '#src/testing/faker.ts';
 import { asError } from '#src/testing/as-error.ts';
-import { expect, describe, test as it } from 'vitest';
 import { fakeCard } from '#src/testing/fake-card.ts';
+import { expect, describe, test as it } from 'vitest';
+import { fakePin, fakeWord } from '#src/testing/faker.ts';
 import { pinEntryOf } from '#src/testing/pin-entry-of.ts';
-import { resultOrError } from '#src/testing/result-or-error.ts';
 import { CARD_MESSAGES } from '#src/core/card/card.messages.ts';
-import { verifyTypedPin } from '#src/core/card/pin-verification.ts';
+import { resultOrError } from '#src/testing/result-or-error.ts';
 import { FAKE_PIN_TRIES } from '#src/testing/testing.constants.ts';
+import { verifyTypedPin } from '#src/core/card/pin-verification.ts';
 import { verifyUserPin } from '#src/core/openpgp/openpgp-commands.ts';
 
 describe('verifyTypedPin', () => {
@@ -26,5 +26,17 @@ describe('verifyTypedPin', () => {
     expect(asError(outcome).message).toBe(CARD_MESSAGES.pinBlocked);
     expect(card.verifiedPins).toHaveLength(FAKE_PIN_TRIES);
     expect(pins.every((pin) => pin.every((byte) => byte === 0))).toBe(true);
+  });
+
+  it('zeroes the PIN when the card fails in another way, and does not ask again', async () => {
+    const failure = new Error(fakeWord());
+    const pin = Buffer.from(fakePin());
+    const pins = [pin];
+    const entry = pinEntryOf(() => Promise.resolve(pins.pop() ?? Buffer.alloc(0)));
+
+    const outcome = await resultOrError(verifyTypedPin(fakeCard().transmit, entry, () => Promise.reject(failure)));
+
+    expect(outcome).toBe(failure);
+    expect(pin).toStrictEqual(Buffer.alloc(pin.length));
   });
 });

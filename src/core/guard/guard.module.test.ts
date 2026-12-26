@@ -2,6 +2,7 @@ import type { Hex } from 'viem';
 import { fakeCard } from '#src/testing/fake-card.ts';
 import { expect, describe, test as it } from 'vitest';
 import { FakeReader } from '#src/testing/fake-reader.ts';
+import { verifiesOf } from '#src/testing/verifies-of.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import type { FakeCard } from '#src/testing/testing.types.ts';
 import type { GuardRun } from '#src/testing/guard-run.types.ts';
@@ -10,6 +11,7 @@ import { areAllResetAndReleased } from '#src/testing/sign-run.ts';
 import type { RouteGuard } from '#src/core/router/router.types.ts';
 import { GUARD_MESSAGES } from '#src/core/guard/guard.messages.ts';
 import { anySigner, runBehindGuard } from '#src/testing/guard-run.ts';
+import { VERIFY_81, VERIFY_82 } from '#src/testing/testing.constants.ts';
 import { YUBIKEY_MESSAGES } from '#src/core/yubikey/yubikey.messages.ts';
 import { TERMINAL_MESSAGES } from '#src/core/terminal/terminal.messages.ts';
 import {
@@ -21,20 +23,6 @@ import {
   fakeReaderName,
   fakeReaderNames,
 } from '#src/testing/faker.ts';
-
-/** VERIFY PW1 in mode 81 and in mode 82, as the fake card records the headers. */
-const [VERIFY_81, VERIFY_82] = ['00200081', '00200082'];
-
-/**
- * The PIN checks a card received.
- *
- * @param {FakeCard} card - The card.
- *
- * @returns {string[]} The VERIFY headers, in order.
- */
-function verifiesOf(card: FakeCard): string[] {
-  return card.headers.filter((header) => header === VERIFY_81 || header === VERIFY_82);
-}
 
 /** Every guard, and the mode its first PIN is verified in. */
 const everyGuard: [string, (guards: GuardModule) => RouteGuard<unknown>, string | undefined][] = [
@@ -128,9 +116,9 @@ describe.each(everyGuard)('the %s guard, when a run fails', (_name, pick) => {
 
 describe('a guard whose card goes away', () => {
   it.each([
-    ['only warns when the command had succeeded', 0, (): Promise<void> => Promise.resolve()],
-    ['reports only the command’s own error otherwise', 1, (): Promise<void> => Promise.reject(new Error('refused'))],
-  ])('%s', async (_name, exitCode, work) => {
+    ['only warns when the command had succeeded', undefined],
+    ['reports only the command’s own error otherwise', fakeWord()],
+  ])('%s', async (_name, reason) => {
     const card = fakeCard();
     const name = fakeReaderName();
     const gone = new FakeReader(name, { card, disconnectError: new Error(fakeWord()) });
@@ -138,11 +126,12 @@ describe('a guard whose card goes away', () => {
     const run = await runBehindGuard(
       (guards) => guards.card,
       { readerSets: [[new FakeReader(name, { card })], [gone]], typed: ['y\r', `${fakePin()}\r`] },
-      work,
+      () => (reason === undefined ? Promise.resolve() : Promise.reject(new Error(reason))),
     );
 
-    expect(run.exitCode).toBe(exitCode);
-    expect(run.stderr.includes(GUARD_MESSAGES.closeFailed)).toBe(exitCode === 0);
+    expect(run.exitCode).toBe(reason === undefined ? 0 : 1);
+    expect(run.stderr).toEndWith(`${reason ?? GUARD_MESSAGES.closeFailed}\n`);
+    expect(run.stderr.includes(GUARD_MESSAGES.closeFailed)).toBe(reason === undefined);
   });
 
   it('resets the card and exits 130 on Ctrl+C while the command runs', async () => {
@@ -168,6 +157,9 @@ describe('a guard whose card goes away', () => {
   });
 });
 
+/** How a review goes: `unplugged` takes the card out before the person accepts, `unlocked` fails to lock it before. */
+type ReviewOutcome = 'accepted' | 'declined' | 'unplugged' | 'unlocked';
+
 /** How a run of a wallet's `sign` went: the PIN checks and resets seen during the review, and the signatures. */
 interface ReviewedRun extends GuardRun {
   readonly card: FakeCard;
@@ -179,19 +171,19 @@ interface ReviewedRun extends GuardRun {
  * Signs through a guard that asks for the PIN again after a review.
  *
  * @param {'signer' | 'bitcoin'} kind - Which guard.
- * @param {'accepted' | 'declined' | 'unplugged'} outcome - What happens during the review; the card is unplugged before
- * the person accepts.
+ * @param {ReviewOutcome} outcome - What happens to the review.
  *
  * @returns {Promise<ReviewedRun>} How it went.
  */
-async function runReviewed(
-  kind: 'signer' | 'bitcoin',
-  outcome: 'accepted' | 'declined' | 'unplugged',
-): Promise<ReviewedRun> {
+async function runReviewed(kind: 'signer' | 'bitcoin', outcome: ReviewOutcome): Promise<ReviewedRun> {
   const card = fakeCard();
   const reader = new FakeReader(fakeReaderName(), { card });
+  const stuck = new FakeReader(reader.name, { card, disconnectError: new Error(fakeWord()) });
   const [resetsAtReview, signatures]: [number[], unknown[]] = [[], []];
-  const options = { readerSets: [[reader]], typed: ['y\r', `${fakePin()}\r`, `${fakePin()}\r`] };
+  const options = {
+    readerSets: [[reader], [outcome === 'unlocked' ? stuck : reader]],
+    typed: ['y\r', `${fakePin()}\r`, `${fakePin()}\r`],
+  };
   /**
    * Notes how often the card was reset by the time the person reviews.
    *
@@ -202,7 +194,7 @@ async function runReviewed(
     reader.connected = outcome !== 'unplugged';
     await Promise.resolve();
     if (outcome === 'declined') {
-      throw new Error('declined');
+      throw new Error(fakeWord());
     }
   }
   const hash: Hex = fakeHash();
@@ -242,6 +234,15 @@ describe.each(['signer', 'bitcoin'] as const)('a wallet of the %s guard, when it
 
     expect(exitCode).toBe(1);
     expect(stderr.split(YUBIKEY_MESSAGES.pinPrompt)).toHaveLength(2);
+    expect(verifiesOf(card)).toStrictEqual([VERIFY_82]);
+    expect(signatures).toStrictEqual([]);
+  });
+
+  it('shows no review and signs nothing when the card could not be locked', async () => {
+    const { exitCode, card, resetsAtReview, signatures } = await runReviewed(kind, 'unlocked');
+
+    expect(exitCode).toBe(1);
+    expect(resetsAtReview).toStrictEqual([]);
     expect(verifiesOf(card)).toStrictEqual([VERIFY_82]);
     expect(signatures).toStrictEqual([]);
   });

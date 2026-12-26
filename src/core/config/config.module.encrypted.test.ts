@@ -165,10 +165,13 @@ describe('the configurations of two cards', () => {
 
   it('are not mixed up when one run uses both', async () => {
     const { files, slot, settings } = encryptedRun();
+    const [second, queueService] = [new FakeConfigKeySlot(), fakeServiceUrl()];
+    await boundConfig(files, second).update((saved) => ({ ...saved, queueService }));
     const config = createConfigModule(files.sources, randomBytes);
 
     expect((await config.load(slot)).queueService).toBe(settings.queueService);
-    expect((await config.load(new FakeConfigKeySlot())).queueService).toBeUndefined();
+    expect((await config.load(second)).queueService).toBe(queueService);
+    expect((await config.load(slot)).queueService).toBe(settings.queueService);
   });
 
   it.each([
