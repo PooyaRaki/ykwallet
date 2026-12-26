@@ -128,8 +128,8 @@ jobs:
       - name: Set up
         uses: ./.github/actions/setup
 
-      - name: Bind the system PC/SC library
-        run: yarn vitest run src/core/pcsc/pcsc-library.system.test.ts
+      - name: Bind the system PC/SC library, build the bundle and run its code
+        run: yarn vitest run src/core/pcsc/pcsc-library.system.test.ts src/packaging/bundle.system.test.ts
 
       # Read before the pack action removes it from package.json.
       - name: Read the pinned Yarn

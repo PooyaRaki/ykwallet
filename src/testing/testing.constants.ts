@@ -144,6 +144,7 @@ export const LAYER_RANK: ReadonlyMap<string, number> = new Map([
   ['cli', 10],
   ['app', 11],
   ['completion', 12],
+  ['packaging', 12],
   ['testing', 13],
 ]);
 
