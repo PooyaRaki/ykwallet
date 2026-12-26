@@ -20,7 +20,7 @@ src/
     config/          ykwallet config: api-key, which stores the Safe API key in the encrypted configuration
     update/          ykwallet update: looks up the latest release on npm, asks, and has npm install it
     completion/      ykwallet completion install: adds the line that loads Tab completion to the shell's startup file
-    address/         ykwallet address: proves the key with a signed random challenge, then prints its address
+    address/         ykwallet address: proves each key with a signed random challenge, then prints both addresses
     help/            ykwallet --help at every level: the overview of a level, or one command's help
     version/         ykwallet --version
     safe/            ykwallet safe: a module grouping the Safe commands; nothing outside it imports its folders
@@ -31,7 +31,6 @@ src/
       tx/            library: the Safe transaction (schema, types, EIP-712 hash), shared by fetch and sign
       api/           library: the Safe services, asking for a service the first time it is needed
     btc/             ykwallet btc: a module grouping the Bitcoin commands; nothing outside it imports its folders
-      address/       ykwallet btc address: proves the Bitcoin key with a signed random challenge, prints its address
       balance/       ykwallet btc balance: the address's balance and unspent outputs, from the Esplora server
       send/          ykwallet btc send: plan, confirm, sign each input on the card, broadcast
       tx/            library: amounts, destinations, the spend plan, the check of each spent output, fee warnings, the
@@ -138,12 +137,12 @@ only then calls `run(args, wallet)`. It holds the card session and the raw termi
 at the end or on a signal, and turns any error into the exit code. The PIN itself never leaves it. `createGuardModule`
 ([`core/guard`](../src/core/guard/)) builds one guard per kind of wallet:
 
-| Guard     | For                                   | The command gets                                                  |
-| --------- | ------------------------------------- | ----------------------------------------------------------------- |
-| `card`    | `config api-key`, `safe fetch`/`push` | `Wallet`: the terminal and the settings                           |
-| `proof`   | `address`                             | `AddressWallet`: the terminal, the address and `prove`            |
-| `signer`  | `safe sign`                           | `SigningWallet`: a `Wallet` with an address and `sign`            |
-| `bitcoin` | every `btc` command                   | `BitcoinWallet`: a `Wallet` with a public key, `prove` and `sign` |
+| Guard     | For                                   | The command gets                                               |
+| --------- | ------------------------------------- | -------------------------------------------------------------- |
+| `card`    | `config api-key`, `safe fetch`/`push` | `Wallet`: the terminal and the settings                        |
+| `proof`   | `address`                             | `AddressWallet`: read-only settings, each key with its `prove` |
+| `signer`  | `safe sign`                           | `SigningWallet`: a `Wallet` with an address and `sign`         |
+| `bitcoin` | every `btc` command                   | `BitcoinWallet`: a `Wallet` with a public key and `sign`       |
 
 `sign(what, review)` runs the review and then signs; that the guard locks the card meanwhile, warns about old firmware and
 asks for the PIN again is its own business ([`card-wallets.ts`](../src/core/guard/card-wallets.ts)). So a change to what
@@ -159,7 +158,7 @@ Each module registers itself in its `<name>.route.ts`, as Nest's `RouterModule` 
 returns a route with its one-line summary, its help, and a `run` that loads the module first. The route tree holds an
 entry for each route: the words that reach it (`['sign']`, or a flag's spellings, `['-v', '--version']`) and how to load
 it, so the router finds a command without loading the others. A group route holds the entries of its sub-modules:
-`safe` holds `fetch`, `sign` and `push`, so they are typed `ykwallet safe sign`, `btc` holds `address`, `balance` and `send`, and
+`safe` holds `fetch`, `sign` and `push`, so they are typed `ykwallet safe sign`, `btc` holds `balance` and `send`, and
 `completion`, a single module, holds its one command, `install`. `app.route.ts` lists the top-level
 entries in the order the overview shows them.
 
@@ -190,7 +189,7 @@ import each other, so the feature modules cannot see one another.
  modules/setup  modules/config  modules/update  modules/completion  modules/address  modules/help
  modules/version
  modules/safe/fetch  modules/safe/sign  modules/safe/push
- modules/btc/address  modules/btc/balance  modules/btc/send
+ modules/btc/balance  modules/btc/send
   │
  modules/safe/api  modules/btc/api
   │

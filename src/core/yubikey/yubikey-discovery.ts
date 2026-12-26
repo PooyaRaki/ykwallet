@@ -9,11 +9,20 @@ import { createTransmit } from '#src/core/yubikey/card-channel.ts';
 import { YUBIKEY_MESSAGES } from '#src/core/yubikey/yubikey.messages.ts';
 import type { PcscReader, PcscFactory } from '#src/core/pcsc/pcsc.types.ts';
 import { READER_NAME_PATTERN } from '#src/core/yubikey/yubikey.constants.ts';
-import { readKeyIdentity, readSlotIdentity, readBitcoinIdentity } from '#src/core/card/card-identity.ts';
+import {
+  usableKeys,
+  readKeyIdentity,
+  readSlotIdentity,
+  readAddressIdentity,
+  readBitcoinIdentity,
+} from '#src/core/card/card-identity.ts';
 import type {
   CardCheck,
   ReaderTiming,
+  AddressYubiKey,
   BitcoinYubiKey,
+  IdentifiedCard,
+  ChoosableYubiKey,
   DiscoveredYubiKey,
   ReaderProbeResult,
   SelectableYubiKey,
@@ -88,6 +97,32 @@ function toSelectable<A extends Hex | undefined>(
 }
 
 /**
+ * Turns the cards that were read into keys to choose from, except those the card check refuses.
+ *
+ * @param {readonly ReaderProbeResult<I>[]} results - One result per reader.
+ * @param {CardCheck} check - Refuses a card that was read; a refused card is marked `refused`.
+ * @param {(readerName: string, identity: I) => K} toKey - Describes an accepted card.
+ *
+ * @returns {DiscoveredYubiKey<K>[]} One entry per reader, in the same order.
+ */
+function applyCheck<I extends IdentifiedCard, K extends ChoosableYubiKey>(
+  results: readonly ReaderProbeResult<I>[],
+  check: CardCheck,
+  toKey: (readerName: string, identity: I) => K,
+): DiscoveredYubiKey<K>[] {
+  return results.map((result): DiscoveredYubiKey<K> => {
+    if (!result.available) {
+      return result;
+    }
+    const { readerName, value } = result;
+    const refusal = check(value.info);
+    return refusal === undefined
+      ? toKey(readerName, value)
+      : { available: false, readerName, reason: refusal, refused: true };
+  });
+}
+
+/**
  * Finds every YubiKey reader with a card and runs a read-only probe on each, one at a time, each in its own
  * exclusive connection that ends with a card reset. Readers that cannot be used are reported, not fatal.
  *
@@ -158,16 +193,32 @@ export async function discoverYubiKeys(
   check: CardCheck,
 ): Promise<DiscoveredYubiKey[]> {
   const results = await probeYubiKeyReaders(createContext, readKeyIdentity, timing);
-  return results.map((result): DiscoveredYubiKey => {
-    if (!result.available) {
-      return result;
-    }
-    const { info, address } = result.value;
-    const refusal = check(info);
-    if (refusal !== undefined) {
-      return { available: false, readerName: result.readerName, reason: refusal, refused: true };
-    }
-    return toSelectable(result.readerName, info, address);
+  return applyCheck(results, check, (readerName, { info, address }) => toSelectable(readerName, info, address));
+}
+
+/**
+ * Discovers every connected YubiKey with an Ethereum key, a Bitcoin key or both, read-only. Each card is read in its own
+ * exclusive connection that ends with a reset; readers that cannot be read, cards with neither key, and cards that
+ * `check` refuses are listed as unavailable.
+ *
+ * @param {PcscFactory} createContext - Creates a PC/SC context.
+ * @param {ReaderTiming} timing - How long to wait for a reader with a card.
+ * @param {CardCheck} check - Refuses a card that was read (the card policy); a refused card is marked `refused`.
+ *
+ * @returns {Promise<DiscoveredYubiKey<AddressYubiKey>[]>} The YubiKeys, sorted by reader name.
+ * @throws {Error} If no YubiKey with a card shows up in time.
+ */
+export async function discoverAddressKeys(
+  createContext: PcscFactory,
+  timing: ReaderTiming,
+  check: CardCheck,
+): Promise<DiscoveredYubiKey<AddressYubiKey>[]> {
+  const results = await probeYubiKeyReaders(createContext, readAddressIdentity, timing);
+  return applyCheck(results, check, (readerName, identity) => {
+    const { serial, firmwareVersion } = identity.info;
+    const { address, publicKey } = usableKeys(identity);
+    const keyId = address ?? publicKey?.toString('hex');
+    return { available: true, readerName, serial, firmwareVersion, keyId, address, publicKey };
   });
 }
 
@@ -189,24 +240,8 @@ export async function discoverBitcoinKeys(
   check: CardCheck,
 ): Promise<DiscoveredYubiKey<BitcoinYubiKey>[]> {
   const results = await probeYubiKeyReaders(createContext, readBitcoinIdentity, timing);
-  return results.map((result): DiscoveredYubiKey<BitcoinYubiKey> => {
-    if (!result.available) {
-      return result;
-    }
-    const { readerName } = result;
-    const { info, publicKey } = result.value;
-    const refusal = check(info);
-    if (refusal !== undefined) {
-      return { available: false, readerName, reason: refusal, refused: true };
-    }
+  return applyCheck(results, check, (readerName, { info, publicKey }) => {
     const { serial, firmwareVersion } = info;
-    return {
-      available: true,
-      readerName,
-      serial,
-      firmwareVersion,
-      keyId: publicKey.toString('hex'),
-      publicKey,
-    };
+    return { available: true, readerName, serial, firmwareVersion, keyId: publicKey.toString('hex'), publicKey };
   });
 }

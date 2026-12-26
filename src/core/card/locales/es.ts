@@ -1,6 +1,9 @@
 /** The Spanish text of a YubiKey's OpenPGP card. */
 export const ES = {
   emptySlot: 'La ranura de firma está vacía (ejecute primero ykwallet setup)',
+  notEthereumKey:
+    'La ranura de firma de esta YubiKey contiene una clave que no es de Ethereum (por ejemplo, una clave GPG). Ejecute ' +
+    'ykwallet setup para reemplazarla por su clave de Ethereum.',
   emptyBitcoinSlot:
     'Esta YubiKey no tiene clave de Bitcoin. Vuelva a ejecutar ykwallet setup con su frase semilla para añadirla.',
   notBitcoinKey:

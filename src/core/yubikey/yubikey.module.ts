@@ -4,13 +4,19 @@ import { selectYubiKey } from '#src/core/yubikey/key-selection.ts';
 import { openCardSession } from '#src/core/yubikey/card-session.ts';
 import { withKeySession } from '#src/core/yubikey/yubikey-session.ts';
 import { signHash, signDigests } from '#src/core/yubikey/card-signing.ts';
-import { sameKey, sameCard, sameBitcoinKey } from '#src/core/yubikey/same-card.ts';
 import { policyRefusal, bitcoinPolicyRefusal } from '#src/core/card/card-policy.ts';
-import { discoverYubiKeys, discoverBitcoinKeys, discoverSetupCandidates } from '#src/core/yubikey/yubikey-discovery.ts';
+import { sameKey, sameCard, sameBitcoinKey, sameAddressKeys } from '#src/core/yubikey/same-card.ts';
+import {
+  discoverYubiKeys,
+  discoverAddressKeys,
+  discoverBitcoinKeys,
+  discoverSetupCandidates,
+} from '#src/core/yubikey/yubikey-discovery.ts';
 import type {
   CardInfo,
   KeyIdentity,
   SlotIdentity,
+  AddressIdentity,
   OldFirmwareRule,
   BitcoinKeyIdentity,
 } from '#src/core/card/card.types.ts';
@@ -19,6 +25,7 @@ import type {
   SessionWork,
   SessionAccess,
   YubiKeyModule,
+  AddressYubiKey,
   BitcoinYubiKey,
   AvailableYubiKey,
   ChoosableYubiKey,
@@ -45,6 +52,8 @@ export function createYubiKeyModule(deps: YubiKeyModuleDependencies): YubiKeyMod
       discoverSetupCandidates(createPcscContext, timing),
     discoverBitcoin: (oldFirmware: OldFirmwareRule): Promise<DiscoveredYubiKey<BitcoinYubiKey>[]> =>
       discoverBitcoinKeys(createPcscContext, timing, (info: CardInfo) => bitcoinPolicyRefusal(info, oldFirmware)),
+    discoverAddressKeys: (oldFirmware: OldFirmwareRule): Promise<DiscoveredYubiKey<AddressYubiKey>[]> =>
+      discoverAddressKeys(createPcscContext, timing, (info: CardInfo) => policyRefusal(info, oldFirmware)),
     select: selectYubiKey,
     withSession: <T>(key: ChoosableYubiKey, access: SessionAccess, work: SessionWork<T>): Promise<T> =>
       withKeySession(deps, key, access, work),
@@ -52,6 +61,8 @@ export function createYubiKeyModule(deps: YubiKeyModuleDependencies): YubiKeyMod
       openCardSession(deps, key.readerName, sameCard(key)),
     openKey: (key: AvailableYubiKey): Promise<OpenCard<KeyIdentity>> =>
       openCardSession(deps, key.readerName, sameKey(key)),
+    openAddressKeys: (key: AddressYubiKey): Promise<OpenCard<AddressIdentity>> =>
+      openCardSession(deps, key.readerName, sameAddressKeys(key)),
     openBitcoinKey: (key: BitcoinYubiKey): Promise<OpenCard<BitcoinKeyIdentity>> =>
       openCardSession(deps, key.readerName, sameBitcoinKey(key)),
     unlock: unlockWithPin,

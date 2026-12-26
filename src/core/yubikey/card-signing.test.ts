@@ -18,7 +18,7 @@ describe('signHash', () => {
     const session = await openFakeCard(card, readKeyIdentity);
 
     const run = await runPrompt([`${fakePin()}\r`], async (io) => {
-      await unlockWithPin(session, 'signature', io);
+      await unlockWithPin(session, 'both', io);
       return await signHash(session, hash, io);
     });
 
@@ -30,7 +30,7 @@ describe('signHash', () => {
     const session = await openFakeCard(fakeCard(), readKeyIdentity);
     const locked = await runPrompt([], (io) => signHash(session, fakeHash(), io));
     const second = await runPrompt([`${fakePin()}\r`], async (io) => {
-      await unlockWithPin(session, 'signature', io);
+      await unlockWithPin(session, 'both', io);
       await signHash(session, fakeHash(), io);
       return await signHash(session, fakeHash(), io);
     });

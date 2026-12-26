@@ -2,10 +2,17 @@
 // connection is reset.
 import type { Transmit } from '#src/core/apdu/apdu.types.ts';
 import { YUBIKEY_MESSAGES } from '#src/core/yubikey/yubikey.messages.ts';
-import type { KeyIdentity, SlotIdentity, BitcoinKeyIdentity } from '#src/core/card/card.types.ts';
-import { readKeyIdentity, readSlotIdentity, readBitcoinIdentity } from '#src/core/card/card-identity.ts';
+import type { KeyIdentity, SlotIdentity, AddressIdentity, BitcoinKeyIdentity } from '#src/core/card/card.types.ts';
+import {
+  usableKeys,
+  readKeyIdentity,
+  readSlotIdentity,
+  readAddressIdentity,
+  readBitcoinIdentity,
+} from '#src/core/card/card-identity.ts';
 import type {
   SameCardCheck,
+  AddressYubiKey,
   BitcoinYubiKey,
   IdentifiedCard,
   AvailableYubiKey,
@@ -56,6 +63,20 @@ export function sameCard(key: SelectableYubiKey): SameCardCheck<SlotIdentity> {
  */
 export function sameKey(key: AvailableYubiKey): SameCardCheck<KeyIdentity> {
   return checkOf(key, readKeyIdentity, (identity) => identity.address === key.address);
+}
+
+/**
+ * The check for the Ethereum and Bitcoin keys of a card, either of which may be missing.
+ *
+ * @param {AddressYubiKey} key - The chosen card.
+ *
+ * @returns {SameCardCheck<AddressIdentity>} Accepts the same serial with the same keys, and none where none was.
+ */
+export function sameAddressKeys(key: AddressYubiKey): SameCardCheck<AddressIdentity> {
+  return checkOf(key, readAddressIdentity, (identity) => {
+    const { address, publicKey } = usableKeys(identity);
+    return address === key.address && publicKey?.toString('hex') === key.publicKey?.toString('hex');
+  });
 }
 
 /**

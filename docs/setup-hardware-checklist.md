@@ -182,6 +182,10 @@ The card session is held for a whole command, and reset before a review. That ha
    and one touch per input.
 8. Run it again and unplug the YubiKey right after the last touch. Expected: the transaction id is still printed, with exit
    code `0`. Note whether a warning says the YubiKey could not be locked.
+9. Run `ykwallet address`, on a card with a configuration for mainnet and on one without. Expected: one PIN, the
+   Ethereum address after the first touch, the Bitcoin address after the second, the same as setup printed.
+10. Run it again, touch once, and let the second touch time out. Expected: the Ethereum address stays printed, then an
+    error, and the exit code is `1`.
 
 ## Result
 

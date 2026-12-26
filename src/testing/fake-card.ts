@@ -104,7 +104,7 @@ function fixedResponses(
     options.pwStatus ?? `00 7F 7F 7F 03 00 ${(options.adminPinTries ?? 3).toString(16).padStart(2, '0')}`;
   return new Map<string, Buffer>([
     ['00A40400', hexBytes('90 00')],
-    ['00478100B600', publicKeyReply(publicKey, options.emptySlot)],
+    ['00478100B600', publicKeyReply(options.foreignKey === true ? foreignPoint() : publicKey, options.emptySlot)],
     [
       '00478100A400',
       publicKeyReply(options.foreignAuthKey === true ? foreignPoint() : authPublicKey, options.emptyAuthSlot),

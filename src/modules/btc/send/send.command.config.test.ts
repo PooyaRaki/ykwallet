@@ -72,7 +72,6 @@ describe('runBtcSendCommand with an encrypted configuration', () => {
 
 describe('ykwallet btc with a PIN the card refuses', () => {
   it.each<{ words: readonly [keyof BtcModule, ...string[]] }>([
-    { words: ['address'] },
     { words: ['balance'] },
     { words: ['send', fakeP2wpkhAddress('mainnet'), 'max'] },
   ])('shows no address and asks the server nothing ($words.0)', async ({ words }) => {

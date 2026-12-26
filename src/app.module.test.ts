@@ -25,7 +25,6 @@ import { ADDRESS_MESSAGES } from '#src/modules/address/address.messages.ts';
 import { VERSION_MESSAGES } from '#src/modules/version/version.messages.ts';
 import { REFUSED_ARGUMENTS } from '#src/testing/refused-arguments.constants.ts';
 import { CONFIG_COMMAND_MESSAGES } from '#src/modules/config/config.messages.ts';
-import { BTC_ADDRESS_MESSAGES } from '#src/modules/btc/address/address.messages.ts';
 import { BTC_BALANCE_MESSAGES } from '#src/modules/btc/balance/balance.messages.ts';
 import { COMPLETION_MESSAGES } from '#src/modules/completion/completion.messages.ts';
 import {
@@ -125,12 +124,18 @@ describe('createAppModule', () => {
     const runtime = fakeRuntime();
     expect(await createAppModule(runtime).run(args)).toBe(0);
     const commands = [
-      { name: 'address', summary: BTC_ADDRESS_MESSAGES.summary },
       { name: 'balance', summary: BTC_BALANCE_MESSAGES.summary },
       { name: 'send', summary: BTC_SEND_MESSAGES.summary },
     ];
     const options = [{ names: ['-h', '--help'], summary: HELP_MESSAGES.summary }];
     expect(runtime.stdout.text).toBe(`${HELP_MESSAGES.overview(['btc'], commands, options)}\n`);
+  });
+
+  it('knows no btc address: address prints the Bitcoin address too', async () => {
+    const runtime = fakeRuntime();
+    expect(await createAppModule(runtime).run(['btc', 'address'])).toBe(1);
+    expect(runtime.stdout.text).toBe('');
+    expect(runtime.stderr.text).toBe(errorLine(ROUTER_MESSAGES.unknownCommand('address', ['btc'])));
   });
 
   it('prints the version for -v', async () => {

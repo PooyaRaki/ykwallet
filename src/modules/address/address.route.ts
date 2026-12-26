@@ -9,7 +9,7 @@ import type { RouteGuard, CommandRoute } from '#src/core/router/router.types.ts'
  * Registers the `address` module as the route `address`, behind its guard.
  *
  * @param {Loader<AddressModule>} load - Loads the `address` module.
- * @param {Loader<RouteGuard<AddressWallet>>} loadGuard - Loads the guard, which gives the wallet whose address is proven.
+ * @param {Loader<RouteGuard<AddressWallet>>} loadGuard - Loads the guard, which gives the wallet whose addresses are proven.
  *
  * @returns {CommandRoute} The route, with its summary and help.
  */

@@ -1,6 +1,6 @@
 import type { OptionTypes } from '#src/core/router/router.types.ts';
 
-/** Length of the random challenge the wallet signs, in bytes: the size of a hash. */
+/** Length of the random challenge each key signs, in bytes: the size of a hash. */
 export const CHALLENGE_BYTES = 32;
 
 /** The path that reaches `ykwallet address`, for the `--help` hint of an argument error. */

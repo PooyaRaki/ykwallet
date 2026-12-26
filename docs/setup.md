@@ -4,8 +4,8 @@
 phrase), turns on the card settings the signing commands need, and prints both addresses:
 
 - the **Ethereum** key, `m/44'/60'/0'/0/0`, in the OpenPGP **signature** slot, for `ykwallet address` and `ykwallet safe`;
-- the **Bitcoin** key, BIP-84 `m/84'/0'/0'/0/0`, in the OpenPGP **authentication** slot, for `ykwallet btc`
-  ([Bitcoin](btc.md)).
+- the **Bitcoin** key, BIP-84 `m/84'/0'/0'/0/0`, in the OpenPGP **authentication** slot, for `ykwallet address` and
+  `ykwallet btc` ([Bitcoin](btc.md)).
 
 With a seed phrase, one phrase restores both, in ykwallet or in any standard wallet. Generated on the YubiKey, each
 slot makes its own key and neither can be backed up. A card set up before ykwallet had Bitcoin has an empty
@@ -123,9 +123,9 @@ Ethereum then Bitcoin, one per line, so `ykwallet setup > addresses.txt` works. 
   before this run, try the factory one next; if it was already on, skip it, since setup did not reset the PINs. Type the
   old one last. If you are not sure of it, stop: a third wrong PIN wipes the card.
 - **Interrupted** (Ctrl+C, SIGTERM or SIGHUP) while the key is imported or generated: the signal waits until
-  both keys are written and require a touch, then setup exits `130` (`143`, `129`) without printing the address. The new key is on the card, and
-  `ykwallet address` proves the key and prints its address. With option 2 the old key is gone, so check that address
-  before you rely on the card.
+  both keys are written and require a touch, then setup exits `130` (`143`, `129`) without printing the addresses. The new keys are on the card,
+  and `ykwallet address` proves them and prints their addresses. With option 2 the old keys are gone, so check those
+  addresses before you rely on the card.
 
 ### Keep the old key
 

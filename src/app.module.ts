@@ -121,7 +121,7 @@ function createModules(
     safe: async (): Promise<SafeModule> =>
       (await import('#src/modules/safe/safe.module.ts')).createSafeModule({ stdout, http }),
     btc: async (): Promise<BtcModule> =>
-      (await import('#src/modules/btc/btc.module.ts')).createBtcModule({ stdout, http, random }),
+      (await import('#src/modules/btc/btc.module.ts')).createBtcModule({ stdout, http }),
     help: async (): Promise<HelpModule> =>
       (await import('#src/modules/help/help.module.ts')).createHelpModule({ stdout, stderr, routes }),
     version: async (): Promise<VersionModule> =>
