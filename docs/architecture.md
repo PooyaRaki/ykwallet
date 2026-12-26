@@ -88,10 +88,13 @@ Then only what those words reach:
 | `ykwallet --help`    | the help module and the top-level routes, for their summaries; no other module           |
 | `ykwallet safe sign` | the `safe` and `sign` routes, then the guard, YubiKey, config, `safe` and `sign` modules |
 
+The start itself needs no library: plain functions check the language and the Node.js version, and zod loads only with
+the schemas of a command that has input to check. `ykwallet -v` loads its schema only when more words were typed.
+
 A route file holds text and flags only, so the help of a command loads neither the command nor a crypto library. A
-guarded command and its guard load together before the guard starts: nothing is left to load while a card is open. The
-bundle follows the same lines, since the bundler splits it at each `import()`.
-[`startup.test.ts`](../src/startup.test.ts) checks which files load.
+guarded command and its guard load together before the guard starts: none of this project's code is left to load while a
+card is open (viem loads one small file of its own when it checks a signature). The bundle follows the same lines, since
+the bundler splits it at each `import()`. [`startup.test.ts`](../src/startup.test.ts) checks which files load.
 
 `core/config` sits below `core/yubikey`, yet the configuration needs the card. So it declares a port, `ConfigKeySlot` in
 `config.types.ts`: the serial of an unlocked card, and how to read and write its key record. The guard ties the

@@ -37,14 +37,13 @@ and `yarn address` are short for `yarn ykwallet safe sign`, `yarn ykwallet setup
   ([src/packaging/](../src/packaging/)), and fails on a package without a license file. It also writes
   the `ykwallet` command, `dist/bin/ykwallet.js`, which only loads the bundle, and the zsh and bash completion scripts,
   under `dist/share/`. bash-completion finds its script through that `bin` folder, so keep the two side by side. The build is reproducible: two builds give the same bytes. `yarn pack` builds first.
-- **Entry point.** [src/main.ts](../src/main.ts) reads the language setting first, then only
-  reads the real process (streams, signals, `package.json`, the
-  Node.js version, randomness, the clock, the environment, the file system and `fetch`) and hands it to
-  `createAppModule` ([app.module.ts](../src/app.module.ts)), which builds the PC/SC, config and YubiKey modules, gives
-  each command module what it needs, and returns the router of the CLI module
-  ([cli.module.ts](../src/cli/cli.module.ts)). The router refuses an old Node.js, answers help and
-  `--version`, and runs a command. No test imports `main.ts`, so it is not in the coverage report; `app.module.ts` and
-  everything below it are tested with fakes.
+- **Entry point.** [src/main.ts](../src/main.ts) reads the language setting first, then only reads the real process
+  (streams, signals, `package.json`, the Node.js version, randomness, the clock, the environment, the file system and
+  `fetch`) and hands it to `createAppModule` ([app.module.ts](../src/app.module.ts)), which gives every module a loader
+  and returns the router of the CLI module ([cli.module.ts](../src/cli/cli.module.ts)). The router refuses an old
+  Node.js, then loads and runs only the command that was typed; see [What loads when](architecture.md#what-loads-when).
+  No test imports `main.ts`, so it is not in the coverage report; `app.module.ts` and everything below it are tested
+  with fakes.
 - **Installs.** `.yarnrc.yml` freezes the lockfile, pins exact versions and refuses releases younger than 7 days, and
   [yarn.config.cjs](../yarn.config.cjs) refuses any dependency that is not an exact version.
   No dependency may run an install script, and none needs one: the PC/SC library is the system's own, loaded with

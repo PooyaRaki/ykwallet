@@ -4,7 +4,7 @@ import type { RouteGuard, CommandRoute, GuardedRoute } from '#src/core/router/ro
 /**
  * Attaches a guard to a route, as Nest's `@UseGuards` does. The command then runs only once the guard lets it, with the
  * context the guard gives, and needs no check of its own. The guard and the command load when the command runs, both
- * before the guard starts, so nothing is left to load while a card is open.
+ * before the guard starts, so none of this project's code is left to load while a card is open.
  *
  * @param {Loader<RouteGuard<Context>>} loadGuard - Loads what stands in front of the command.
  * @param {GuardedRoute<Context>} route - The route of a command that needs that context.
