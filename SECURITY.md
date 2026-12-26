@@ -86,9 +86,8 @@ services](docs/services.md).
   the PIN as you type it. See [the encrypted configuration](docs/services.md#the-encrypted-configuration).
 - **Updates.** `ykwallet update` is the only command that starts another program: npm, run in your home directory. It
   installs only after you answer `y`, and exactly the version shown, never a tag, from the public registry, with
-  install scripts off (your own npm settings can still name another registry for a dependency's scope). ykwallet
-  accepts only a plain `major.minor.patch` from the registry, never offers an older release, and warns about one less
-  than 7 days old. It asks for no admin rights and does not use the YubiKey. An update trusts npm as the first install
+  install scripts off. ykwallet accepts only a plain `major.minor.patch` from the registry, never offers an older
+  release, and warns about one less than 7 days old. It asks for no admin rights and does not use the YubiKey. An update trusts npm as the first install
   did: [verify the release](docs/verify.md) before you sign with it.
 
 ## The PIN
@@ -433,8 +432,9 @@ exchange is a backup: if the YubiKey is lost, the owner key can be restored.
   in `dist/npm-*.js` files apart from this project's code. The published package has no `dependencies`, so npm fetches
   nothing else, and the attestation covers all the code that runs. The cost: a fix in a dependency reaches you only in a
   new release of `ykwallet`, and `npm audit` does not see the bundled packages. `dist/sbom.cdx.json` lists them for
-  scanners that read CycloneDX files, and a [daily job](.github/workflows/audit.yml) audits the locked versions, so a
-  known vulnerability is noticed between releases. Run `ykwallet update` to stay on the newest release.
+  scanners that read CycloneDX files, and a [daily job](.github/workflows/audit.yml) audits the locked versions on
+  `main` and the bundled ones of the latest release tag. GitHub pauses that job after 60 days without a
+  commit. Run `ykwallet update` to stay on the newest release.
 - From a clone, `yarn sign`, `yarn setup` and `yarn address` run `node` on the sources from `src/main.ts`, with the
   locked dependencies in `node_modules`. Node never installs anything at run time.
 - The runtime dependencies are `@noble/ciphers`, `@noble/curves`, `@noble/hashes`, `@scure/bip39`,

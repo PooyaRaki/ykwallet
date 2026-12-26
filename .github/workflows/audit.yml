@@ -1,9 +1,9 @@
 name: Audit
 
 # The published bundle carries its dependencies, so a fix for one reaches users only in a release of ykwallet, and
-# their own scanners may not see it is needed. This checks the locked dependencies every day, not only when code
-# changes. GitHub mails whoever last changed the schedule when a run fails, and pauses the schedule after 60 days
-# without a commit.
+# their own scanners may not see it is needed. This checks the locked dependencies of main and of the latest release
+# every day, not only when code changes. GitHub mails whoever last changed the schedule when a run fails, and pauses
+# the schedule after 60 days without a commit.
 on:
   schedule:
     - cron: "17 5 * * *"
@@ -36,9 +36,11 @@ jobs:
             security.ubuntu.com:80 security.ubuntu.com:443 esm.ubuntu.com:443
             packages.microsoft.com:443 ppa.launchpadcontent.net:443
 
+      # The full history, for the release tags.
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
 
       - name: Set up
@@ -46,3 +48,14 @@ jobs:
 
       - name: Audit the locked dependencies
         run: yarn run audit
+
+      # The versions users run: main may already hold a fix that no release has. Only what the bundle holds counts here,
+      # since a tool cannot be updated in a release that is out.
+      - name: Audit the latest release
+        if: ${{ !cancelled() }}
+        run: |
+          tag="$(git for-each-ref --count=1 --sort=-version:refname --format='%(refname:short)' 'refs/tags/v*')"
+          if [ -z "$tag" ]; then echo 'No release yet.'; exit 0; fi
+          echo "Auditing $tag"
+          git checkout "$tag" -- package.json yarn.lock
+          yarn npm audit --all --recursive --environment production --severity low

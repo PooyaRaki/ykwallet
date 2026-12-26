@@ -58,8 +58,9 @@ and `yarn address` are short for `yarn ykwallet safe sign`, `yarn ykwallet setup
   install it with Yarn into an empty project and run it, on Linux, macOS and Windows. Each job has only the
   permissions it needs, stops after 5 minutes, and on Linux reaches only the hosts it lists (Harden-Runner).
   [.github/zizmor.yml](../.github/zizmor.yml) lists the zizmor exceptions and why. Dependabot proposes dependency and
-  GitHub Actions updates weekly, and [audit.yml](../.github/workflows/audit.yml) audits the locked ones every day; the versions pinned inside the workflows (Corepack, Trivy, zizmor, the actionlint
-  image) it does not see, so bump those by hand.
+  GitHub Actions updates weekly; the versions pinned inside the workflows (Corepack, Trivy, zizmor, the actionlint
+  image) it does not see, so bump those by hand. [audit.yml](../.github/workflows/audit.yml) audits the locked
+  dependencies, and those of the latest release, every day.
 
 [Architecture](architecture.md) explains how `src/` is layered. Contributors (human or agent) follow
 [AGENTS.md](../AGENTS.md).
@@ -106,7 +107,12 @@ every real version, `0.1.0` included, comes from the workflow with provenance an
 ### When a dependency needs a security fix
 
 The bundle carries its dependencies, so users get the fix only from a new release: when the daily audit fails or
-Dependabot opens a security update for a runtime dependency, merge the update and release.
+Dependabot opens a security update for a runtime dependency, merge the update and release. The audit's second step
+checks the latest release tag, so it stays red until the release is out.
+
+`npm audit` cannot see the bundled packages, and `ykwallet` looks for updates only when asked. So once the release is
+out, publish a security advisory on GitHub (Security → Advisories) for the npm package `ykwallet`: the affected versions
+are those before the new one, and the text links the dependency's own advisory.
 
 ### Each release
 
