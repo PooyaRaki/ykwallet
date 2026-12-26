@@ -1,6 +1,12 @@
 import type { HttpRequestInit } from '#src/shared/http/http.types.ts';
-import type { FakeConfigKeyStore } from '#src/testing/fake-config-key-store.ts';
-import type { ConfigSources, ConfigSettings } from '#src/core/config/config.types.ts';
+import type { FakeConfigKeySlot } from '#src/testing/fake-config-key-slot.ts';
+import type {
+  AppConfig,
+  ConfigState,
+  ConfigChange,
+  ConfigSources,
+  ConfigSettings,
+} from '#src/core/config/config.types.ts';
 
 /** What the fake HTTP answers one request with: a status and a body, or a failure to connect. */
 export type FakeHttpAnswer =
@@ -34,6 +40,20 @@ export interface FakeConfigOptions {
   readonly environment?: Readonly<Record<string, string | undefined>>;
 }
 
+/** The configuration module with one unlocked card given to every call. */
+export interface BoundConfig {
+  /** Loads the card's configuration. */
+  readonly load: () => Promise<AppConfig>;
+  /** Changes it. */
+  readonly update: (change: ConfigChange) => Promise<AppConfig>;
+  /** Stores the API key in it. */
+  readonly setApiKey: (apiKey: string) => Promise<void>;
+  /** Tells what is on the disk for a card; by default the given one. */
+  readonly state: (serial?: string) => Promise<ConfigState>;
+  /** Destroys the sealed copy kept for the run. */
+  readonly destroy: () => void;
+}
+
 /** A configuration with every setting filled in. */
 export type FakeConfigSettings = Omit<ConfigSettings, 'queueService'> & {
   readonly queueService: string;
@@ -47,7 +67,7 @@ export interface FakeConfig {
   /** The configuration file's current text, as last written; `undefined` while there is none. */
   readonly text: () => string | undefined;
   /** The card that holds the file's key. */
-  readonly store: FakeConfigKeyStore;
+  readonly slot: FakeConfigKeySlot;
   /** The settings as saved, decrypted; `undefined` while there is no file. */
   readonly settings: () => unknown;
   /** The text of any file under the fake home; `undefined` while there is none. */

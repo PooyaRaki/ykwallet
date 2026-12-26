@@ -56,17 +56,18 @@ export function parseConfigJson(text: string, path: string): unknown {
 }
 
 /**
- * Reads the environment and the configuration file's envelope, both validated with zod, without the card.
+ * Reads the environment and the envelope of a card's configuration file, both validated with zod, without the card.
  *
  * @param {ConfigSources} sources - The environment, the home directory and the file system.
+ * @param {string} serial - Serial of the card whose file is read.
  *
  * @returns {Promise<ConfigDisk>} The environment, the path of the file, and what it holds (the defaults when there is
  * none).
  * @throws {Error} If an environment variable is invalid, or the file is not JSON or invalid.
  */
-export async function readConfigDisk(sources: ConfigSources): Promise<ConfigDisk> {
+export async function readConfigDisk(sources: ConfigSources, serial: string): Promise<ConfigDisk> {
   const environment = parseWith(configEnvironmentSchema, sources.environment, CONFIG_MESSAGES.environmentContext);
-  const path = configPath(sources);
+  const path = configPath(sources, serial);
   const text = await readOptionalText(sources.files.readText, path);
   if (text === undefined) {
     return { environment, path, content: { kind: 'none' } };

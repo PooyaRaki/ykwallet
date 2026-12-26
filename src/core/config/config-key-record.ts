@@ -6,13 +6,14 @@ import { CONFIG_KEY_BYTES, CONFIG_KEY_RECORD_LENGTH } from '#src/core/config/con
  * Reads the record private-use DO 0103 holds.
  *
  * @param {Buffer} bytes - What the card returned (not modified; the caller zeroes it).
+ * @param {string} path - The configuration file, named in the error.
  *
  * @returns {ConfigKeyRecord} Copies of the key and the digest; the caller zeroes the key.
  * @throws {Error} `CONFIG_MESSAGES.noConfigKeyOnCard` unless `bytes` is exactly 64 bytes long.
  */
-export function decodeConfigKeyRecord(bytes: Buffer): ConfigKeyRecord {
+export function decodeConfigKeyRecord(bytes: Buffer, path: string): ConfigKeyRecord {
   if (bytes.length !== CONFIG_KEY_RECORD_LENGTH) {
-    throw new Error(CONFIG_MESSAGES.noConfigKeyOnCard);
+    throw new Error(CONFIG_MESSAGES.noConfigKeyOnCard(path));
   }
   return {
     key: Buffer.from(bytes.subarray(0, CONFIG_KEY_BYTES)),

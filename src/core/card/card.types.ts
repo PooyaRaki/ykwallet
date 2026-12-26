@@ -44,7 +44,7 @@ export interface BitcoinKeyIdentity {
   readonly publicKey: Buffer;
 }
 
-/** How a signing asks for the user PIN (PW1), again after each wrong one. */
+/** How unlocking a card asks for the user PIN (PW1), again after each wrong one. */
 export interface PinEntry {
   /** User PIN tries the card reported before the first entry. */
   readonly triesLeft: number;
@@ -52,14 +52,14 @@ export interface PinEntry {
    * Reads the user PIN once.
    *
    * @param triesLeft - Tries the card has left now.
-   * @returns The PIN bytes; ownership passes to the signer, which zeroes them after VERIFY.
+   * @returns The PIN bytes; ownership passes to `verifyTypedPin`, which zeroes them after VERIFY.
    */
   readonly readPin: (triesLeft: number) => Promise<Buffer>;
   /** Called after each PIN the card refuses, before it is asked again or the signing gives up. */
   readonly onWrongPin: () => void;
 }
 
-/** Inputs for signing digests with the authentication key in an open, already checked card session. */
+/** Inputs for signing digests with the authentication key in a checked card session whose user PIN is verified. */
 export interface AuthenticationSigningRequest {
   /** Sends APDUs to the connected card (OpenPGP already selected). */
   readonly transmit: Transmit;
@@ -67,15 +67,11 @@ export interface AuthenticationSigningRequest {
   readonly digests: readonly Buffer[];
   /** The authentication key's public key (33 or 65 bytes); every signature must verify against it. */
   readonly publicKey: Buffer;
-  /** KDF configured on the card. */
-  readonly kdf: KdfParameters;
-  /** How the user PIN (PW1) is asked for. */
-  readonly pinEntry: PinEntry;
   /** Called right before the card waits for the touch of digest `index` (from 1) of `total`. */
   readonly onAwaitingTouch: (index: number, total: number) => void;
 }
 
-/** Inputs for signing a 32-byte hash in an open, already checked card session. */
+/** Inputs for signing a 32-byte hash in a checked card session whose user PIN is verified. */
 export interface CardSigningRequest {
   /** Sends APDUs to the connected card (OpenPGP already selected). */
   readonly transmit: Transmit;
@@ -83,10 +79,6 @@ export interface CardSigningRequest {
   readonly hash: Hex;
   /** Address of the chosen key; the signature must recover to it. */
   readonly signer: Hex;
-  /** KDF configured on the card. */
-  readonly kdf: KdfParameters;
-  /** How the user PIN (PW1) is asked for. */
-  readonly pinEntry: PinEntry;
   /** Called right before the card waits for a touch to confirm the signature; keeps the output out of signing. */
   readonly onAwaitingTouch: () => void;
 }

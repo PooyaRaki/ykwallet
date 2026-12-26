@@ -73,6 +73,8 @@ export interface FakeCardOptions {
   readonly configKeyDo?: Buffer;
   /** VERIFY response, hex. */
   readonly verifyResponse?: string;
+  /** How many VERIFYs the card accepts before the {@link wrongPins} it refuses; 0 by default. */
+  readonly acceptedPins?: number;
   /** How many VERIFYs the card refuses as a wrong PIN (6982, one try spent each) before it accepts one; 0 by default. */
   readonly wrongPins?: number;
   /** The KDF-DO (GET DATA F9 answer, without the status word); KDF on with random salts by default. */
@@ -112,12 +114,14 @@ export interface FakeCard {
   readonly kdf: KdfParameters;
   /** A copy of what private-use DO 0103 holds now. */
   readonly configKeyDo: () => Buffer;
+  /** Resets the card, as ending a PC/SC connection does: every PIN verification is forgotten. */
+  readonly reset: () => void;
 }
 
 /** Behaviour of a fake reader. */
 export interface FakeReaderOptions {
   /** Card behind the reader (a signing or a setup fake). */
-  readonly card?: Pick<FakeCard, 'transmit'>;
+  readonly card?: Pick<FakeCard, 'transmit'> & Partial<Pick<FakeCard, 'reset'>>;
   /** Error returned by connect (e.g. a sharing violation). */
   readonly connectError?: Error;
   /** Error returned by disconnect. */
@@ -132,9 +136,12 @@ export interface Run {
   readonly terminal: FakeTerminal;
   readonly contexts: FakeContext[];
   readonly signals: FakeSignals;
-  /** The commands each card session of the run was allowed to send, in order. */
+  /** Every allowlist the run's card sessions were used with, each once, in the order of first use. */
   readonly allowlists: readonly (readonly AllowedCommand[])[];
 }
+
+/** Which VERIFYs a fake card refuses. */
+export type PinScript = Pick<FakeCardOptions, 'wrongPins' | 'acceptedPins'>;
 
 /** What a fake card remembers while it answers. */
 export interface FakeCardMemory {
@@ -144,8 +151,10 @@ export interface FakeCardMemory {
   readonly verifiedPins: Buffer[];
   /** The key of the configuration (DO 0103), empty when unset. */
   configKeyDo: Buffer;
-  /** Whether a VERIFY in mode 82 succeeded, which unlocks DO 0103. */
-  isConfigKeyUnlocked: boolean;
+  /** Whether a VERIFY in mode 81 succeeded since the last signature and reset: PSO:CDS uses it up. */
+  isSignatureUnlocked: boolean;
+  /** Whether a VERIFY in mode 82 succeeded since the last reset, which unlocks DO 0103 and INTERNAL AUTHENTICATE. */
+  isOtherUnlocked: boolean;
 }
 
 /** Records the APDUs passed to transmit: the live buffer and a copy taken at transmit time. */

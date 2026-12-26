@@ -1,7 +1,7 @@
 // The flow of `ykwallet safe push`, from a signature to a confirmation on the Queue Service. It knows nothing of arguments or
 // stdout.
 import type { Address } from 'viem';
-import type { PromptContext } from '#src/core/terminal/terminal.types.ts';
+import type { Wallet } from '#src/core/wallet/wallet.types.ts';
 import { postUpstreamSignature } from '#src/modules/safe/api/upstream.ts';
 import type { SignatureRequest } from '#src/modules/safe/api/api.types.ts';
 import type { PushModuleDependencies } from '#src/modules/safe/push/push.types.ts';
@@ -10,17 +10,16 @@ import type { PushModuleDependencies } from '#src/modules/safe/push/push.types.t
  * Adds the signature on the Queue Service (see `postUpstreamSignature`).
  *
  * @param {SignatureRequest} args - The safeTxHash and the signature.
- * @param {PushModuleDependencies} deps - The configuration and the network.
- * @param {PromptContext | undefined} prompts - Asks for a missing Queue Service, and for the PIN of an encrypted
- * configuration; `undefined` without a terminal.
+ * @param {Wallet} wallet - The wallet, whose terminal asks for a missing Queue Service.
+ * @param {PushModuleDependencies} deps - The network.
  *
  * @returns {Promise<readonly Address[]>} The owners whose confirmations the service added.
- * @throws {Error} If the configuration is invalid, without a Queue Service, or if the service refuses.
+ * @throws {Error} If the settings are invalid or the service refuses.
  */
 export async function pushSignature(
   args: SignatureRequest,
+  wallet: Wallet,
   deps: PushModuleDependencies,
-  prompts: PromptContext | undefined,
 ): Promise<readonly Address[]> {
-  return await postUpstreamSignature({ config: deps.config, http: deps.http, prompts }, args);
+  return await postUpstreamSignature({ http: deps.http, wallet }, args);
 }

@@ -45,7 +45,32 @@ export interface CommandRoute {
    * prints (`[]`, `['safe']`, `['safe', 'sign']`).
    */
   readonly run: CommandHandler;
+  /** `true` when {@link RouteGuard} runs before the command; left out when nothing does. */
+  readonly isGuarded?: true;
 }
+
+/** A command that runs with a context it is given, such as a wallet; it does not know who gives it. */
+export interface ContextCommand<Context> {
+  /** Validates the arguments after the path; called before `run`. */
+  readonly check: ArgumentsCheck;
+  /** Runs the command with those arguments and the context. It writes its own result and throws when it fails. */
+  readonly run: (args: readonly string[], context: Context) => Promise<void>;
+}
+
+/** What stands in front of a command: it lets the command run, with a context, or stops it. */
+export interface RouteGuard<Context> {
+  /** Runs the command once the guard lets it, and resolves the exit code. */
+  readonly run: (args: readonly string[], command: ContextCommand<Context>) => Promise<number>;
+}
+
+/** Builds the guard that gives a command the context its arguments ask for; `choose` reads them. */
+export type RouteGuardFor<Choice, Context> = (choose: (args: readonly string[]) => Choice) => RouteGuard<Context>;
+
+/**
+ * A command route that needs a context only its guard can give. It is not a {@link Route}: the route tree takes it
+ * only through `guardRoute`, so it cannot be registered without its guard.
+ */
+export type GuardedRoute<Context> = Omit<CommandRoute, 'run' | 'check' | 'isGuarded'> & ContextCommand<Context>;
 
 /** A route that holds other routes, as `safe` holds `fetch`, `sign` and `push`. */
 export interface GroupRoute {

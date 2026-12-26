@@ -1,52 +1,17 @@
-import { FakeHttp } from '#src/testing/fake-http.ts';
+import { runSafe } from '#src/testing/safe-run.ts';
 import { isHex, type Hex, recoverAddress } from 'viem';
 import type { Run } from '#src/testing/testing.types.ts';
-import { FakeOutput } from '#src/testing/fake-output.ts';
-import { FakeContext } from '#src/testing/fake-context.ts';
-import { FakeSignals } from '#src/testing/fake-signals.ts';
-import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import type { FakeReader } from '#src/testing/fake-reader.ts';
-import { runConfigModule } from '#src/testing/fake-config.ts';
-import type { PcscFactory } from '#src/core/pcsc/pcsc.types.ts';
+import type { FakeContext } from '#src/testing/fake-context.ts';
 import type { RunFakes } from '#src/testing/run-fakes.types.ts';
-import { recordingSessions } from '#src/testing/recording-sessions.ts';
-import { createSignModule } from '#src/modules/safe/sign/sign.module.ts';
-import { createYubiKeyModule } from '#src/core/yubikey/yubikey.module.ts';
-import { timing, signatureLine } from '#src/testing/testing.constants.ts';
+import { signatureLine } from '#src/testing/testing.constants.ts';
 
 /**
- * Builds a PC/SC factory; each call creates a context announcing the next set of readers (the last set repeats).
- *
- * @param {...FakeReader[]} readerSets - Readers per context: the first for discovery, the second for the signing
- * session.
- *
- * @returns {{ factory: PcscFactory; contexts: FakeContext[] }} The factory, and every context it created so far.
- */
-export function fakePcsc(...readerSets: FakeReader[][]): { factory: PcscFactory; contexts: FakeContext[] } {
-  const contexts: FakeContext[] = [];
-  /**
-   * Creates the next context and announces its readers on the next microtask.
-   *
-   * @returns {FakeContext} The new context.
-   */
-  const factory: PcscFactory = (): FakeContext => {
-    const context = new FakeContext();
-    const readers = readerSets[Math.min(contexts.length, readerSets.length - 1)] ?? [];
-    contexts.push(context);
-    queueMicrotask(() => {
-      context.attachAll(readers);
-    });
-    return context;
-  };
-  return { factory, contexts };
-}
-
-/**
- * Runs the sign command with fakes; the terminal's screen is stderr.
+ * Runs `ykwallet safe sign` with fakes, through its route and the real PIN guard; the terminal's screen is stderr.
  *
  * @param {readonly string[]} args - The command-line arguments.
- * @param {FakeReader[][]} readerSets - Readers per PC/SC context, as for {@link fakePcsc}.
- * @param {readonly string[]} [typed] - Keystrokes for each prompt, in order.
+ * @param {FakeReader[][]} readerSets - Readers per PC/SC context, as for `fakePcsc`.
+ * @param {readonly string[]} [typed] - Keystrokes for each prompt, in order, the two PINs included.
  * @param {RunFakes} [fakes] - Signals, terminal, configuration and network to use instead of fresh ones.
  *
  * @returns {Promise<Run>} The exit code, both outputs, and the fakes for further checks.
@@ -57,17 +22,7 @@ export async function runSign(
   typed: readonly string[] = [],
   fakes: RunFakes = {},
 ): Promise<Run> {
-  const { signals = new FakeSignals(), terminal = new FakeTerminal(), http = new FakeHttp([]) } = fakes;
-  for (const keys of [...typed, ...(fakes.push ?? ['\r'])]) {
-    terminal.willType(keys);
-  }
-  const stdout = new FakeOutput();
-  const { factory, contexts } = fakePcsc(...readerSets);
-  const io = { terminal, stdout, stderr: terminal.screen, signals };
-  const { yubiKey, allowlists } = recordingSessions(createYubiKeyModule({ createPcscContext: factory, timing }));
-  const config = runConfigModule(fakes, yubiKey.configKeyStore(io));
-  const exitCode = await createSignModule({ ...io, yubiKey, config, http: http.fetch }).run(args);
-  return { exitCode, stdout: stdout.text, stderr: terminal.screen.text, terminal, contexts, signals, allowlists };
+  return await runSafe(['sign', ...args], readerSets, [...typed, ...(fakes.push ?? ['\r'])], fakes);
 }
 
 /**

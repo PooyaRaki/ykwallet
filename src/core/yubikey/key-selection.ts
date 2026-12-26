@@ -9,7 +9,7 @@ import { emojiTitle, sectionHeading } from '#src/core/terminal/layout.ts';
 import { listChoiceSchema } from '#src/core/terminal/terminal.schemas.ts';
 import { TERMINAL_MESSAGES } from '#src/core/terminal/terminal.messages.ts';
 import type { Paint, PromptIo, TextOutput } from '#src/core/terminal/terminal.types.ts';
-import type { ChoosableYubiKey, DiscoveredYubiKey } from '#src/core/yubikey/yubikey.types.ts';
+import type { KeyChoice, ChoosableYubiKey, DiscoveredYubiKey } from '#src/core/yubikey/yubikey.types.ts';
 
 /**
  * Formats one line of the key list. The reader name and failure reason come from PC/SC and the card, so they are
@@ -29,7 +29,7 @@ function formatKey(key: DiscoveredYubiKey<ChoosableYubiKey>, marker: string, pai
       'muted',
     );
   }
-  const slot = key.address === undefined ? YUBIKEY_MESSAGES.emptySlotLabel : YUBIKEY_MESSAGES.keyOnCardLabel;
+  const slot = key.keyId === undefined ? YUBIKEY_MESSAGES.emptySlotLabel : YUBIKEY_MESSAGES.keyOnCardLabel;
   return `  ${marker}) ${EMOJI.card} ${YUBIKEY_MESSAGES.keyDetails(key.serial, formatVersion(key.firmwareVersion))}  ${slot}  (${reader})`;
 }
 
@@ -54,10 +54,10 @@ function printKeyList(keys: readonly DiscoveredYubiKey<ChoosableYubiKey>[], stde
 }
 
 /**
- * Picks the key whose address equals `--signer`.
+ * Picks the key whose id, an Ethereum address, equals `--signer`.
  *
  * @param {readonly DiscoveredYubiKey<K>[]} keys - Every discovered key, printed when nothing matches.
- * @param {readonly K[]} available - The usable keys to search; keys without an address never match.
+ * @param {readonly K[]} available - The usable keys to search; keys without an id never match.
  * @param {string} signer - The `--signer` address.
  * @param {TextOutput} stderr - Where the chosen key (or the key list) is printed.
  *
@@ -70,8 +70,8 @@ function pickBySigner<K extends ChoosableYubiKey>(
   signer: string,
   stderr: TextOutput,
 ): K {
-  // Lower-cased string comparison: the same result as viem's isAddressEqual for hex addresses, and exact for bech32.
-  const match = available.find((key) => key.address?.toLowerCase() === signer.toLowerCase());
+  // Lower-cased string comparison: the same result as viem's isAddressEqual for hex addresses.
+  const match = available.find((key) => key.keyId?.toLowerCase() === signer.toLowerCase());
   if (match === undefined) {
     printKeyList(keys, stderr);
     throw new Error(YUBIKEY_MESSAGES.signerNotFound(signer));
@@ -84,23 +84,26 @@ function pickBySigner<K extends ChoosableYubiKey>(
 }
 
 /**
- * Refuses when two usable keys report the same serial or address. Real YubiKeys never do, so this points to a
- * counterfeit device replaying another key's public identity.
+ * Refuses when two usable keys report the same serial, which real YubiKeys never do, or the same key, unless that may
+ * repeat: either can be a counterfeit device replaying another key's public identity.
  *
  * @param {readonly DiscoveredYubiKey<K>[]} keys - Every discovered key, printed on refusal.
  * @param {readonly K[]} available - The usable keys to compare; keys with an empty slot are compared by serial only.
+ * @param {KeyChoice} choice - Whether the same key may repeat.
  * @param {TextOutput} stderr - Where the key list is printed on refusal.
  *
- * @throws {Error} If a serial or an address repeats.
+ * @throws {Error} If a serial repeats, or a key that may not.
  */
 function assertUniqueIdentities<K extends ChoosableYubiKey>(
   keys: readonly DiscoveredYubiKey<K>[],
   available: readonly K[],
+  choice: KeyChoice,
   stderr: TextOutput,
 ): void {
   const serials = new Set(available.map((key) => key.serial));
-  const addresses = available.flatMap((key) => (key.address === undefined ? [] : [key.address.toLowerCase()]));
-  if (serials.size !== available.length || new Set(addresses).size !== addresses.length) {
+  const keyIds = available.flatMap((key) => (key.keyId === undefined ? [] : [key.keyId.toLowerCase()]));
+  const doesKeyRepeat = new Set(keyIds).size !== keyIds.length;
+  if (serials.size !== available.length || (doesKeyRepeat && choice.canKeyRepeat !== true)) {
     printKeyList(keys, stderr);
     throw new Error(YUBIKEY_MESSAGES.duplicateIdentity);
   }
@@ -142,17 +145,17 @@ async function pickInteractively<K extends ChoosableYubiKey>(available: readonly
  * list (a single key must be confirmed with `y`).
  *
  * @param {readonly DiscoveredYubiKey<K>[]} keys - Every discovered key, usable or not.
- * @param {string | undefined} signer - The `--signer` address, or `undefined` to ask the user.
+ * @param {KeyChoice} choice - The `--signer` address, if any, and whether two cards may hold the same key.
  * @param {PromptIo} io - The terminal to read from and the stream to print to.
  *
  * @returns {Promise<K>} The chosen key.
- * @throws {Error} If no key is usable (naming the card policy when it refused a card), two usable keys share a serial or address, `--signer` matches no key, or the
+ * @throws {Error} If no key is usable (naming the card policy when it refused a card), two usable keys share a serial or key, `--signer` matches no key, or the
  * user declines.
  * @throws {InputCancelledError} On Ctrl+C or Ctrl+D.
  */
 export async function selectYubiKey<K extends ChoosableYubiKey>(
   keys: readonly DiscoveredYubiKey<K>[],
-  signer: string | undefined,
+  choice: KeyChoice,
   io: PromptIo,
 ): Promise<K> {
   const available = keys.filter((key): key is K => key.available);
@@ -161,9 +164,9 @@ export async function selectYubiKey<K extends ChoosableYubiKey>(
     const isRefused = keys.some((key) => !key.available && key.refused === true);
     throw new Error(isRefused ? YUBIKEY_MESSAGES.noCompliantKey : YUBIKEY_MESSAGES.noUsable);
   }
-  assertUniqueIdentities(keys, available, io.stderr);
-  if (signer !== undefined) {
-    return pickBySigner(keys, available, signer, io.stderr);
+  assertUniqueIdentities(keys, available, choice, io.stderr);
+  if (choice.signer !== undefined) {
+    return pickBySigner(keys, available, choice.signer, io.stderr);
   }
   printKeyList(keys, io.stderr);
   return await pickInteractively(available, io);

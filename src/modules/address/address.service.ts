@@ -1,49 +1,27 @@
-// The flow of `ykwallet address`: a proof that the card holds the key, then its address. It knows nothing of stdout.
+// The flow of `ykwallet address`: a proof that the wallet holds the key, then its address. It knows nothing of stdout.
 import type { Hex } from 'viem';
 import { bufferToHex } from '#src/shared/encoding/hex.ts';
 import { writeLine } from '#src/core/terminal/painter.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
-import { SIGN_COMMANDS } from '#src/core/apdu/apdu.constants.ts';
+import type { AddressWallet } from '#src/core/wallet/wallet.types.ts';
+import type { RandomBytes } from '#src/shared/secrets/secrets.types.ts';
 import { ADDRESS_MESSAGES } from '#src/modules/address/address.messages.ts';
 import { CHALLENGE_BYTES } from '#src/modules/address/address.constants.ts';
-import type { InteractivePhase } from '#src/core/terminal/terminal.types.ts';
-import type { AddressModuleDependencies } from '#src/modules/address/address.types.ts';
 
 /**
- * Proves a YubiKey holds the key of its address, with the terminal already in raw mode. Reading the address needs no
- * PIN, so a card could report any address; signing a fresh random challenge that recovers to it proves the key is
- * really on the card. The flow:
+ * Proves the wallet holds the key of its address. A wallet could report any address; signing a fresh random challenge
+ * that recovers to it proves the key is really there.
  *
- * 1. Discover the connected YubiKeys, read-only, and apply the card policy to each, as `ykwallet safe sign` does: a card
- *    that breaks it (a blocked PIN or old firmware included) is listed as unavailable and cannot be chosen.
- * 2. Pick one: the user's choice, or the only one once confirmed.
- * 3. Open one exclusive session to it and check it is still the same key.
- * 4. Show the PIN tries left, read the user PIN and verify it.
- * 5. Sign 32 random bytes (the card waits for a touch), check the signature recovers to the address, and close the
- *    session with a card reset.
+ * @param {AddressWallet} wallet - The wallet the command works with.
+ * @param {RandomBytes} random - Source of the challenge.
  *
- * The session may send only what `ykwallet safe sign` may: it never writes to the card.
- *
- * @param {InteractivePhase} phase - The raw terminal and the installed signal handlers.
- * @param {AddressModuleDependencies} deps - The streams, the YubiKey module and the random source.
- *
- * @returns {Promise<Hex>} The address the card proved it holds the key of.
- * @throws {Error} If no key is chosen, the card changed, the PIN is refused, a card command fails, or the signature
- * does not recover to the address.
+ * @returns {Promise<Hex>} The address the wallet proved it holds the key of.
+ * @throws {Error} If the wallet cannot prove its address.
  */
-export async function proveAddress(phase: InteractivePhase, deps: AddressModuleDependencies): Promise<Hex> {
-  const { yubiKey } = deps;
-  const io = { terminal: phase.terminal, stderr: deps.stderr };
-
-  const keys = await yubiKey.discoverCompliant('refuse');
-  const key = await yubiKey.select(keys, undefined, io);
-
-  const access = { allowlist: SIGN_COMMANDS, guard: phase.signalHandlers.guardSession };
-  return await yubiKey.withVerifiedSession(key, access, async (transmit, identity) => {
-    io.stderr.write(`${EMOJI.key} ${ADDRESS_MESSAGES.proofNotice}\n`);
-    const hash = bufferToHex(deps.random(CHALLENGE_BYTES));
-    await yubiKey.signWithPin({ transmit, identity, hash, io });
-    writeLine(io.stderr, `${EMOJI.success} ${ADDRESS_MESSAGES.proven}`, 'success');
-    return identity.address;
-  });
+export async function proveAddress(wallet: AddressWallet, random: RandomBytes): Promise<Hex> {
+  const { stderr } = wallet.io;
+  stderr.write(`${EMOJI.key} ${ADDRESS_MESSAGES.proofNotice}\n`);
+  await wallet.prove(bufferToHex(random(CHALLENGE_BYTES)));
+  writeLine(stderr, `${EMOJI.success} ${ADDRESS_MESSAGES.proven}`, 'success');
+  return wallet.address;
 }

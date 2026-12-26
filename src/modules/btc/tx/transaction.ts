@@ -1,4 +1,4 @@
-// The Bitcoin transaction of a planned payment: built, hashed for the card to sign, then finished with the signatures.
+// The Bitcoin transaction of a planned payment: built, hashed for the wallet to sign, then finished with the signatures.
 import { secp256k1 } from '@noble/curves/secp256k1.js';
 import { p2pkh, SigHash, Transaction } from '@scure/btc-signer';
 import { BTC_TX_MESSAGES } from '#src/modules/btc/tx/tx.messages.ts';
@@ -59,7 +59,7 @@ export function buildTransaction(plan: SpendPlan, recipientScript: Uint8Array, p
 }
 
 /**
- * Gives the digest each input's signature covers (BIP 143, SIGHASH_ALL): what the card signs.
+ * Gives the digest each input's signature covers (BIP 143, SIGHASH_ALL): what the wallet signs.
  *
  * @param {Transaction} tx - The transaction from {@link buildTransaction}.
  * @param {SpendPlan} plan - Its plan, for the value of each input.
@@ -75,7 +75,7 @@ export function inputDigests(tx: Transaction, plan: SpendPlan, publicKey: Buffer
 }
 
 /**
- * Finishes the transaction with the card's signatures: each is checked, DER-encoded with SIGHASH_ALL and put in its
+ * Finishes the transaction with the wallet's signatures: each is checked, DER-encoded with SIGHASH_ALL and put in its
  * input's witness. The result must pay exactly the planned fee and be no larger than planned.
  *
  * @param {Transaction} tx - The transaction from {@link buildTransaction}; signed in place.

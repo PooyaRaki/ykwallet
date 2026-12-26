@@ -11,8 +11,8 @@ import type { Run, FakeCard } from '#src/testing/testing.types.ts';
 import { p2wpkhAddress } from '#src/core/crypto/bitcoin-address.ts';
 import type { UnspentOutput } from '#src/modules/btc/tx/tx.types.ts';
 import { BTC_TX_MESSAGES } from '#src/modules/btc/tx/tx.messages.ts';
-import { fakeReaderName, fakeServiceUrl } from '#src/testing/faker.ts';
 import type { BitcoinNetwork } from '#src/shared/bitcoin/bitcoin.types.ts';
+import { fakePin, fakeReaderName, fakeServiceUrl } from '#src/testing/faker.ts';
 import { BTC_BALANCE_MESSAGES } from '#src/modules/btc/balance/balance.messages.ts';
 import { totalValue, byValueDescending } from '#src/modules/btc/tx/unspent-outputs.ts';
 
@@ -34,7 +34,10 @@ async function balanceOf(
   const esplora = fakeServiceUrl();
   const http = new FakeHttp([utxoAnswer(outputs)]);
   const bitcoin = { network: network ?? 'mainnet', esplora: { [network ?? 'mainnet']: esplora } };
-  const run = await runBtc(['balance'], [[reader]], ['y\r'], { config: { config: { bitcoin } }, http });
+  const run = await runBtc(['balance'], [[reader]], ['y\r', `${fakePin()}\r`], {
+    config: { config: { bitcoin } },
+    http,
+  });
   return { run, card, http, esplora };
 }
 
@@ -49,13 +52,12 @@ describe('runBtcBalanceCommand', () => {
     expect(balance).toBe(
       BTC_BALANCE_MESSAGES.balance(formatBtc(totalValue(confirmed)), formatBtc(totalValue(unconfirmed))),
     );
-    expect(run.stderr).toStartWith(BTC_TX_MESSAGES.networkNotice('mainnet'));
   });
 
   it('names the network and the server it asks', async () => {
     const { run, esplora } = await balanceOf([], 'signet');
     const { networkNotice, serverNotice } = BTC_TX_MESSAGES;
-    expect(run.stderr).toStartWith(`${networkNotice('signet')}\n${serverNotice(new URL(esplora).host)}\n`);
+    expect(run.stderr).toEndWith(`${networkNotice('signet')}\n${serverNotice(new URL(esplora).host)}\n`);
   });
 
   it('lists outputs largest first with their outpoint', async () => {
@@ -78,12 +80,13 @@ describe('runBtcBalanceCommand', () => {
     expect(run.stdout).toBe(`${address}\n${balance}\n${BTC_BALANCE_MESSAGES.noOutputs}\n`);
   });
 
-  it('queries the esplora URL of the configured network, without a PIN', async () => {
+  it('queries the esplora URL of the configured network, after one PIN and without a signature', async () => {
     const { run, card, http, esplora } = await balanceOf([], 'signet');
     const address = p2wpkhAddress(card.bitcoinPublicKey, 'signet');
     expect(http.requests.map((request) => request.url)).toStrictEqual([`${esplora}/address/${address}/utxo`]);
     expect(run.stdout).toStartWith(`${address}\n`);
-    expect(card.headers).not.toContain('00200082');
+    expect(card.headers.filter((header) => header === '00200082')).toHaveLength(1);
+    expect(card.headers).not.toContain('00880000');
   });
 
   it('refuses arguments before touching a card', async () => {

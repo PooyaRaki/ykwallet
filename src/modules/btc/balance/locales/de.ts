@@ -5,8 +5,8 @@ export const DE = {
     'Aufruf: ykwallet btc balance\n' +
     '\n' +
     'Gibt die Bitcoin-Adresse des YubiKeys, ihr bestätigtes und unbestätigtes Guthaben und ihre nicht ausgegebenen\n' +
-    'Outputs aus, die größten zuerst, wie der Esplora-Server von bitcoin.network sie meldet. Die PIN wird nur\n' +
-    'abgefragt, um eine gespeicherte Konfiguration zu entsperren.\n' +
+    'Outputs aus, die größten zuerst, wie der Esplora-Server von bitcoin.network sie meldet. Zuerst wird die\n' +
+    'Benutzer-PIN abgefragt; signiert wird nichts.\n' +
     '\n' +
     'Optionen:\n' +
     '  -h, --help   Diese Hilfe anzeigen',

@@ -14,8 +14,8 @@ export const DEFAULT_CONFIG_HOME = '.config';
 /** The tool's folder, inside the configuration folder. */
 export const CONFIG_FOLDER = 'ykwallet';
 
-/** The encrypted configuration, inside the tool's folder. */
-export const CONFIG_FILE = 'config.json';
+/** The encrypted configuration of a card, inside the tool's folder: the prefix, the card's serial, the extension. */
+export const CONFIG_FILE = { PREFIX: 'config-', EXTENSION: '.json' } as const;
 
 /** The folder and file modes of the configuration: readable by their owner only, since it can hold an API key. */
 export const PRIVATE_MODE = { FOLDER: 0o700, FILE: 0o600 } as const;

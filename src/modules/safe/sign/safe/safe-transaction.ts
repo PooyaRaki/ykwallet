@@ -94,7 +94,7 @@ function assertDelegateCallAllowed(transaction: SafeTransaction, call: DecodedCa
  * Parses the transaction JSON given on the command line: refuses more than 1 MiB, parses the JSON
  * (refusing duplicate keys), validates it with the strict schema, computes the safeTxHash locally and decodes the
  * calldata. If the JSON carries a `safeTxHash`, it must match. A DELEGATECALL must go to a published MultiSend with a
- * batch of plain calls (see {@link assertDelegateCallAllowed}). All of this happens before any card is touched.
+ * batch of plain calls (see {@link assertDelegateCallAllowed}). All of this happens before anything is signed.
  *
  * @param {string} json - The transaction JSON given on the command line.
  *

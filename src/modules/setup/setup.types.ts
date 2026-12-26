@@ -6,7 +6,7 @@ import type { RandomBytes } from '#src/shared/secrets/secrets.types.ts';
 import type { KeySlot, KdfParameters } from '#src/core/openpgp/openpgp.types.ts';
 import type { ArgumentsCheck, CommandHandler } from '#src/core/router/router.types.ts';
 import type { YubiKeyModule, SelectableYubiKey } from '#src/core/yubikey/yubikey.types.ts';
-import type { CommandIo, TerminalIo, PromptContext, SignalHandlers } from '#src/core/terminal/terminal.types.ts';
+import type { CommandIo, TerminalIo, SignalHandlers } from '#src/core/terminal/terminal.types.ts';
 
 /**
  * Where the key comes from: a new seed made on the host (it can be backed up), an existing seed phrase typed in to
@@ -142,8 +142,8 @@ export interface SetupModuleDependencies extends CommandIo {
   readonly random: RandomBytes;
   /** The current time in milliseconds since the Unix epoch, for the key creation time (`Date.now` in production). */
   readonly now: () => number;
-  /** The configuration, never opened: whether there is one, and which card holds the key of an encrypted one. */
-  readonly config: ConfigModule<PromptContext>;
+  /** The configuration, never opened: whether the card has one, and whether it is encrypted. */
+  readonly config: ConfigModule;
 }
 
 /** The card's identity as setup reads it, and whether wiping it would also wipe the configuration's key. */
@@ -164,9 +164,9 @@ export interface SetupSessionContext {
   readonly yubiKey: SelectableYubiKey;
   /** Holds termination signals back while the key slot is being rewritten. */
   readonly deferWhile: SignalHandlers['deferWhile'];
-  /** Whether there is a configuration, which may set another Bitcoin network than the mainnet setup prints. */
+  /** Whether the selected card has a configuration, which may set another Bitcoin network than the mainnet setup prints. */
   readonly hasConfig: boolean;
-  /** Whether the selected card holds the key of the encrypted configuration. */
+  /** Whether that configuration is encrypted, so the card holds its key. */
   readonly holdsConfigKey: boolean;
 }
 

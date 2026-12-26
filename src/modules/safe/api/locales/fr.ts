@@ -6,8 +6,6 @@ export const FR = {
   },
   apiKeyHint: ' (vérifiez la clé d’API)',
   responseNotJson: (url: string): string => `${url} n’a pas répondu en JSON`,
-  noTxService: (chainId: number): string =>
-    `Aucun Transaction Service n’est défini pour la chaîne ${chainId} : exécutez la commande dans un terminal pour qu’il vous soit demandé`,
   executed: (safeTxHash: string): string => `La transaction ${safeTxHash} est déjà exécutée : il n’y a rien à signer`,
   hashMismatch: (asked: string, computed: string): string =>
     `Le Transaction Service a envoyé une transaction dont les champs donnent le hash ${computed}, et non ${asked} : elle est refusée`,
@@ -16,8 +14,6 @@ export const FR = {
   safeVersionFormat: 'version doit être une version de Safe comme 1.4.1',
   signatureFormat:
     'doit être 0x suivi de 130 chiffres hexadécimaux se terminant par 1b ou 1c, comme l’affiche ykwallet safe sign',
-  noQueueService:
-    'Aucun Queue Service n’est défini : exécutez la commande dans un terminal pour qu’il vous soit demandé',
   txServiceMissing: (chainId: number): string =>
     `Aucun Transaction Service n’est encore défini pour la chaîne ${chainId}.`,
   txServicePrompt: (chainId: number): string => `URL du Transaction Service pour la chaîne ${chainId}`,

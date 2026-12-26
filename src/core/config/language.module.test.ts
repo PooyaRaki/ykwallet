@@ -35,7 +35,7 @@ describe('createLanguageModule', () => {
     expect(await createLanguageModule(files.sources).load()).toBe(language);
   });
 
-  it('ignores a language in config.json', async () => {
+  it('ignores a language in a configuration file', async () => {
     const files = fakeConfig({ text: JSON.stringify({ language: faker.helpers.arrayElement(LOCALES) }) });
     expect(await createLanguageModule(files.sources).load()).toBeUndefined();
   });

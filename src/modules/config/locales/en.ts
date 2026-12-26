@@ -8,7 +8,8 @@ export const EN = {
   apiKeyHelp:
     'Usage: ykwallet config api-key\n' +
     '\n' +
-    'Asks for the Safe API key, without showing it, and stores it in the encrypted configuration.\n' +
+    'Asks for the Safe API key, without showing it, and stores it in the encrypted configuration of a\n' +
+    'YubiKey, whose user PIN is asked first.\n' +
     'YKWALLET_API_KEY, when set, still wins over the stored key.\n' +
     '\n' +
     'Options:\n' +

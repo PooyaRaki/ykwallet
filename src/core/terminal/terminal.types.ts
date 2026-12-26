@@ -64,17 +64,6 @@ export interface PromptIo {
   readonly stderr: TextOutput;
 }
 
-/**
- * What a command already inside an interactive phase passes on, so a later prompt (such as the card PIN) reuses its raw
- * terminal and a card session it opens is guarded by its signal handlers.
- */
-export interface PromptContext {
-  /** The terminal to read from and the stream for the notices. */
-  readonly io: PromptIo;
-  /** The phase's session guard (`phase.signalHandlers.guardSession`). */
-  readonly guard: SessionGuard;
-}
-
 /** A {@link PromptIo} whose stderr may be a terminal and takes bytes, for a step that shows a secret. */
 export interface TerminalIo extends PromptIo {
   readonly stderr: TerminalOutput;

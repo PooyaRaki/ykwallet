@@ -49,7 +49,7 @@ describe('runSignCommand card policy', () => {
     expect(terminal.rawModes).toStrictEqual([true, false]);
     expect(stderr).not.toContain('YubiKey user PIN');
     expect(contexts).toHaveLength(1);
-    expect(card.headers).not.toContain('00200081');
+    expect(card.verifiedPins).toStrictEqual([]);
     expect(areAllResetAndReleased([reader], contexts)).toBe(true);
   });
 
@@ -67,10 +67,13 @@ describe('runSignCommand card policy', () => {
     const card = fakeCard({ firmware: '05 04 03' });
     const reader = new FakeReader(readerName, { card });
     const args = [txJson, '--signer', card.address, '--i-accept-old-firmware'];
-    const { exitCode, stdout, stderr } = await runSign(args, [[reader]], ['sign\r', `${pin}\r`]);
+    const { exitCode, stdout, stderr } = await runSign(args, [[reader]], [`${pin}\r`, 'sign\r', `${pin}\r`]);
     expect(exitCode).toBe(0);
     expect(await signerOfHash(stdout)).toBe(card.address);
-    expect(stderr).toContain(`${EMOJI.alert} WARNING`);
+    const review = stderr.indexOf('Safe transaction to sign');
+    expect(review).toBeGreaterThan(0);
+    expect(stderr.indexOf(`${EMOJI.alert} WARNING`)).toBeGreaterThan(0);
+    expect(stderr.indexOf(`${EMOJI.alert} WARNING`)).toBeLessThan(review);
   });
 });
 
@@ -84,14 +87,14 @@ describe('runSignCommand without the KDF', () => {
     expect(exitCode).toBe(1);
     expect(stdout).toBe('');
     expect(stderr).toContain('unavailable: card policy: PIN hashing (KDF) is off');
-    expect(card.headers).not.toContain('00200081');
+    expect(card.verifiedPins).toStrictEqual([]);
   });
 
   it('refuses a card without the KDF even with the old-firmware override, sending no PIN', async () => {
     const card = fakeCard({ kdfDo: kdfOff });
     const reader = new FakeReader(readerName, { card });
     const args = [txJson, '--signer', card.address, '--i-accept-old-firmware'];
-    const { exitCode, stdout, stderr } = await runSign(args, [[reader]], ['sign\r', `${pin}\r`]);
+    const { exitCode, stdout, stderr } = await runSign(args, [[reader]], [`${pin}\r`, 'sign\r', `${pin}\r`]);
     expect(exitCode).toBe(1);
     expect(stdout).toBe('');
     expect(stderr).toEndWith(errorLine(YUBIKEY_MESSAGES.noCompliantKey));

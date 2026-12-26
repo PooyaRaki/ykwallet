@@ -7,7 +7,8 @@ export const FR = {
     'Envoie des bitcoins depuis l’adresse de la YubiKey. Le montant est en BTC avec un point décimal (par exemple\n' +
     '0.015), ou max pour tout ce qui est confirmé, moins les frais. Seules les sorties confirmées sont dépensées, la\n' +
     'monnaie revient à la même adresse et la transaction signale replace-by-fee. Le paiement est affiché avant toute\n' +
-    'signature et n’est envoyé que si vous répondez y. Un seul code PIN utilisateur, puis un toucher par entrée.\n' +
+    'signature et n’est envoyé que si vous répondez y. Le code PIN utilisateur est demandé au\n' +
+    'début, puis de nouveau après ce y ; vient ensuite un toucher par entrée.\n' +
     '\n' +
     'Options :\n' +
     '  --fee-rate <sat/vB>   Taux de frais, au moins 1 (par défaut : l’estimation du serveur à 3 blocs)\n' +

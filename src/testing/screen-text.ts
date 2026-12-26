@@ -1,6 +1,7 @@
 import { plainPaint } from '#src/core/terminal/painter.ts';
 import { sectionHeading } from '#src/core/terminal/layout.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
+import { YUBIKEY_MESSAGES } from '#src/core/yubikey/yubikey.messages.ts';
 
 /**
  * What a visible prompt looks like on a screen without colour.
@@ -33,6 +34,17 @@ export function maskedPrompt(prompt: string): string {
  */
 export function errorLine(message: string): string {
   return `${EMOJI.error} Error: ${message}\n`;
+}
+
+/**
+ * What the screen shows once the last user PIN is typed.
+ *
+ * @param {string} stderr - Everything written to the screen, without colour.
+ *
+ * @returns {string} The text after the PIN prompt's line; the whole text when no PIN was asked for.
+ */
+export function afterPin(stderr: string): string {
+  return stderr.split(`${maskedPrompt(YUBIKEY_MESSAGES.pinPrompt)}\n`).at(-1) ?? '';
 }
 
 /**

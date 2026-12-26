@@ -6,13 +6,19 @@ import { configText } from '#src/core/config/config-loader.ts';
 import type { RunFakes } from '#src/testing/run-fakes.types.ts';
 import { createConfigModule } from '#src/core/config/config.module.ts';
 import { CONFIG_KEY_BYTES } from '#src/core/config/config.constants.ts';
-import type { PromptContext } from '#src/core/terminal/terminal.types.ts';
-import { FakeConfigKeyStore } from '#src/testing/fake-config-key-store.ts';
+import { FakeConfigKeySlot } from '#src/testing/fake-config-key-slot.ts';
 import { encryptedConfigFileSchema } from '#src/core/config/config.schemas.ts';
-import type { FakeConfig, FakeConfigOptions } from '#src/testing/fake-services.types.ts';
 import { openConfig, sealConfig, configDigest } from '#src/core/config/config-envelope.ts';
-import type { ConfigFiles, ConfigModule, ConfigKeyStore } from '#src/core/config/config.types.ts';
 import { decodeConfigKeyRecord, encodeConfigKeyRecord } from '#src/core/config/config-key-record.ts';
+import type { FakeConfig, BoundConfig, FakeConfigOptions } from '#src/testing/fake-services.types.ts';
+import type {
+  AppConfig,
+  ConfigFiles,
+  ConfigState,
+  ConfigChange,
+  ConfigModule,
+  ConfigKeySlot,
+} from '#src/core/config/config.types.ts';
 
 /**
  * An error as `node:fs` rejects with for a missing file.
@@ -29,34 +35,34 @@ function fileNotFound(path: string): Error {
  * Encrypts settings as `ykwallet` does, on a fake card that already holds the key.
  *
  * @param {unknown} settings - The settings, valid or not.
- * @param {Partial<Pick<FakeConfigKeyStore, 'serial'>>} card - The card's serial (default: random).
+ * @param {Partial<Pick<FakeConfigKeySlot, 'serial'>>} card - The card's serial (default: random).
  *
- * @returns {{ text: string; store: FakeConfigKeyStore }} The file's text and the card.
+ * @returns {{ text: string; slot: FakeConfigKeySlot }} The file's text and the card.
  */
 function sealSettings(
   settings: unknown,
-  card: Partial<Pick<FakeConfigKeyStore, 'serial'>>,
-): { text: string; store: FakeConfigKeyStore } {
+  card: Partial<Pick<FakeConfigKeySlot, 'serial'>>,
+): { text: string; slot: FakeConfigKeySlot } {
   const serial = card.serial ?? fakeSerial();
   const key = randomBytes(CONFIG_KEY_BYTES);
   const text = configText(sealConfig(Buffer.from(JSON.stringify(settings), 'utf8'), key, serial, randomBytes));
   const record = encodeConfigKeyRecord({ key, digest: configDigest(text) });
-  return { text, store: new FakeConfigKeyStore({ serial }, record) };
+  return { text, slot: new FakeConfigKeySlot({ serial }, record) };
 }
 
 /**
  * Decrypts a configuration file with the key its card holds.
  *
  * @param {string | undefined} text - The encrypted file.
- * @param {FakeConfigKeyStore} store - The card.
+ * @param {FakeConfigKeySlot} slot - The card.
  *
  * @returns {unknown} The settings; `undefined` without a file.
  */
-function openSettings(text: string | undefined, store: FakeConfigKeyStore): unknown {
+function openSettings(text: string | undefined, slot: FakeConfigKeySlot): unknown {
   if (text === undefined) {
     return undefined;
   }
-  const { key } = decodeConfigKeyRecord(store.held());
+  const { key } = decodeConfigKeyRecord(slot.held(), 'the fake configuration');
   return JSON.parse(openConfig(encryptedConfigFileSchema.parse(JSON.parse(text)), key).toString('utf8'));
 }
 
@@ -105,19 +111,19 @@ export function fakeConfigFiles(contents: Map<string, string>, failures = { rena
  */
 export function fakeConfig(options: FakeConfigOptions = {}): FakeConfig {
   const homeDirectory = faker.system.directoryPath();
-  const configPath = join(homeDirectory, '.config', 'ykwallet', 'config.json');
   const card = options.serial === undefined ? {} : { serial: options.serial };
   const sealed = options.config === undefined ? undefined : sealSettings(options.config, card);
-  const store = sealed?.store ?? new FakeConfigKeyStore(card);
+  const slot = sealed?.slot ?? new FakeConfigKeySlot(card);
+  const configPath = join(homeDirectory, '.config', 'ykwallet', `config-${slot.serial}.json`);
   const first = options.text ?? sealed?.text;
   const contents = new Map<string, string>(first === undefined ? [] : [[configPath, first]]);
   const failures = { renames: 0 };
   return {
     sources: { environment: options.environment ?? {}, homeDirectory, files: fakeConfigFiles(contents, failures) },
     configPath,
-    store,
+    slot,
     text: (): string | undefined => contents.get(configPath),
-    settings: (): unknown => openSettings(contents.get(configPath), store),
+    settings: (): unknown => openSettings(contents.get(configPath), slot),
     textAt: (path: string): string | undefined => contents.get(path),
     setText: (path: string, text: string): void => {
       contents.set(path, text);
@@ -129,27 +135,34 @@ export function fakeConfig(options: FakeConfigOptions = {}): FakeConfig {
 }
 
 /**
- * The configuration module the app builds, over fake sources and the fake card that holds their key.
+ * The configuration module the app builds, over fake sources, with the unlocked card already given.
  *
  * @param {FakeConfig} files - The configuration (see {@link fakeConfig}).
+ * @param {ConfigKeySlot} [slot] - The card; by default the one that holds the file's key.
  *
- * @returns {ConfigModule<PromptContext>} The module, typed as the feature modules take it.
+ * @returns {BoundConfig} The module; it can stand in for a `ConfigModule` whatever card a command unlocked.
  */
-export function fakeConfigModule(files: FakeConfig): ConfigModule<PromptContext> {
-  return createConfigModule(files.sources, files.store, randomBytes);
+export function boundConfig(files: FakeConfig, slot: ConfigKeySlot = files.slot): BoundConfig {
+  const config = createConfigModule(files.sources, randomBytes);
+  return {
+    load: (): Promise<AppConfig> => config.load(slot),
+    update: (change: ConfigChange): Promise<AppConfig> => config.update(change, slot),
+    setApiKey: (apiKey: string): Promise<void> => config.setApiKey(apiKey, slot),
+    state: (serial?: string): Promise<ConfigState> => config.state(serial ?? slot.serial),
+    destroy: config.destroy,
+  };
 }
 
 /**
- * The configuration module of one faked command run: over the run's own sources read through the cards, as the app
- * does, or else over a configuration whose card needs no PIN.
+ * The configuration module of one faked command run: the app's own over the run's sources, kept with the run's cards,
+ * or else one over the run's settings, whose key is on a card of its own.
  *
  * @param {RunFakes} fakes - The run's configuration, or its sources.
- * @param {ConfigKeyStore<PromptContext>} store - The key store over the run's cards.
  *
- * @returns {ConfigModule<PromptContext>} The module.
+ * @returns {ConfigModule} The module.
  */
-export function runConfigModule(fakes: RunFakes, store: ConfigKeyStore<PromptContext>): ConfigModule<PromptContext> {
+export function runConfigModule(fakes: RunFakes): ConfigModule {
   return fakes.configSources === undefined
-    ? fakeConfigModule(fakeConfig(fakes.config))
-    : createConfigModule(fakes.configSources, store, randomBytes);
+    ? boundConfig(fakeConfig(fakes.config))
+    : createConfigModule(fakes.configSources, randomBytes);
 }

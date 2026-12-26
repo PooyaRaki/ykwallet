@@ -5,7 +5,8 @@ export const DE = {
   apiKeyHelp:
     'Aufruf: ykwallet config api-key\n' +
     '\n' +
-    'Fragt nach dem Safe-API-Schlüssel, ohne ihn anzuzeigen, und speichert ihn in der verschlüsselten Konfiguration.\n' +
+    'Fragt nach dem Safe-API-Schlüssel, ohne ihn anzuzeigen, und speichert ihn in der verschlüsselten Konfiguration\n' +
+    'eines YubiKeys, dessen Benutzer-PIN zuerst abgefragt wird.\n' +
     'YKWALLET_API_KEY hat weiterhin Vorrang vor dem gespeicherten Schlüssel.\n' +
     '\n' +
     'Optionen:\n' +

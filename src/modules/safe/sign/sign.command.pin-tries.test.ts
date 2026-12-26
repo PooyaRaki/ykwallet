@@ -56,7 +56,7 @@ describe('runSignCommand with a blocked PIN', () => {
       expect(stderr).not.toContain('Safe transaction to sign');
       expect(stderr).not.toContain('Type "sign"');
       expect(contexts).toHaveLength(1);
-      expect(card.headers).not.toContain('00200081');
+      expect(card.verifiedPins).toStrictEqual([]);
       expect(areAllResetAndReleased([reader], contexts)).toBe(true);
     },
   );
@@ -72,7 +72,7 @@ describe('runSignCommand with a blocked PIN', () => {
         'ykwallet setup, which offers to wipe it',
     );
     expect(stderr).toEndWith(errorLine(YUBIKEY_MESSAGES.noCompliantKey));
-    expect(card.headers).not.toContain('00200081');
+    expect(card.verifiedPins).toStrictEqual([]);
   });
 });
 
@@ -80,19 +80,24 @@ describe('runSignCommand on the last PIN try', () => {
   it('signs on the last try only after "yes"', async () => {
     const card = fakeCard({ pwStatus: '00 7F 7F 7F 01 00 03' });
     const reader = new FakeReader(readerName, { card });
-    const { exitCode, stdout, stderr } = await runSign([txJson], [[reader]], ['y\r', 'sign\r', 'yes\r', `${pin}\r`]);
+    const { exitCode, stdout, stderr } = await runSign(
+      [txJson],
+      [[reader]],
+      ['y\r', 'yes\r', `${pin}\r`, 'sign\r', 'yes\r', `${pin}\r`],
+    );
     expect(exitCode).toBe(0);
     expect(await signerOfHash(stdout)).toBe(card.address);
     expect(stderr).toContain(`PIN tries left: 1\n${visiblePrompt('Only 1 PIN try left')}`);
-    expect(card.verifiedPins).toStrictEqual([derivePinVerifier(Buffer.from(pin), card.kdf)]);
+    const verifier = derivePinVerifier(Buffer.from(pin), card.kdf);
+    expect(card.verifiedPins).toStrictEqual([verifier, verifier, verifier]);
   });
 
   it('aborts on the last try without "yes", sending no VERIFY', async () => {
     const card = fakeCard({ pwStatus: '00 7F 7F 7F 01 00 03' });
     const reader = new FakeReader(readerName, { card });
-    const { exitCode, stderr } = await runSign([txJson], [[reader]], ['y\r', 'sign\r', 'ye\r']);
+    const { exitCode, stderr } = await runSign([txJson], [[reader]], ['y\r', 'ye\r']);
     expect(exitCode).toBe(1);
     expect(stderr).toEndWith('Error: PIN entry aborted by user\n');
-    expect(card.headers).not.toContain('00200081');
+    expect(card.verifiedPins).toStrictEqual([]);
   });
 });

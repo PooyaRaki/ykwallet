@@ -9,7 +9,7 @@ import { FAKE_CARD_RESPONSE } from '#src/testing/testing.constants.ts';
 import { fakeBytes, fakeScalar, fakeSerial } from '#src/testing/faker.ts';
 import { applicationRelatedData } from '#src/testing/application-related-data.ts';
 import { PW_STATUS_LAYOUT, FINGERPRINT_LENGTH } from '#src/core/openpgp/openpgp.constants.ts';
-import type { FakeCard, FakeCardMemory, FakeCardOptions } from '#src/testing/testing.types.ts';
+import type { FakeCard, PinScript, FakeCardMemory, FakeCardOptions } from '#src/testing/testing.types.ts';
 
 /**
  * Builds the three fingerprints a fake card reports: the signature slot's (zero for an empty slot), the decryption
@@ -123,17 +123,18 @@ function fixedResponses(
 
 /**
  * Makes the card refuse the VERIFY it is about to answer, as a real YubiKey refuses a wrong PIN: 6982, one user PIN
- * try spent. Once `wrongPins` have been refused, VERIFY succeeds.
+ * try spent. The first `acceptedPins` succeed, then `wrongPins` are refused, then VERIFY succeeds again.
  *
  * @param {Map<string, Buffer>} responses - The card's fixed answers; its VERIFY answers and PW status are updated.
  * @param {number} verifies - How many VERIFYs the card received, this one included.
- * @param {number | undefined} wrongPins - How many to refuse; `undefined` leaves the answers as they are.
+ * @param {PinScript} script - Which to refuse; without `wrongPins` the answers stay as they are.
  */
-function scriptVerify(responses: Map<string, Buffer>, verifies: number, wrongPins: number | undefined): void {
+function scriptVerify(responses: Map<string, Buffer>, verifies: number, script: PinScript): void {
+  const { acceptedPins = 0, wrongPins } = script;
   if (wrongPins === undefined) {
     return;
   }
-  const isWrong = verifies <= wrongPins;
+  const isWrong = verifies > acceptedPins && verifies <= acceptedPins + wrongPins;
   const reply = isWrong ? FAKE_CARD_RESPONSE.SECURITY_NOT_SATISFIED : FAKE_CARD_RESPONSE.OK;
   responses.set('00200081', reply).set('00200082', reply);
   const pwStatus = responses.get('00CA00C4');
@@ -153,8 +154,8 @@ function scriptVerify(responses: Map<string, Buffer>, verifies: number, wrongPin
  * @returns {Buffer} The data object and `9000`, `9000` after a write, or `6982` while locked.
  */
 function configKeyReply(apdu: Buffer, header: string, memory: FakeCardMemory): Buffer {
-  if (!memory.isConfigKeyUnlocked) {
-    return hexBytes('69 82');
+  if (!memory.isOtherUnlocked) {
+    return FAKE_CARD_RESPONSE.SECURITY_NOT_SATISFIED;
   }
   if (header === '00CA0103') {
     return Buffer.concat([memory.configKeyDo, hexBytes('90 00')]);
@@ -164,13 +165,52 @@ function configKeyReply(apdu: Buffer, header: string, memory: FakeCardMemory): B
 }
 
 /**
+ * Records a VERIFY and unlocks its PIN mode when the script accepts it.
+ *
+ * @param {Buffer} apdu - The command APDU.
+ * @param {string} header - Its header: mode 81 or 82.
+ * @param {FakeCardMemory} memory - What the card remembers.
+ * @param {{ responses: Map<string, Buffer>; pins: PinScript }} script - The scripted responses, and which VERIFYs to
+ * refuse.
+ */
+function recordVerify(
+  apdu: Buffer,
+  header: string,
+  memory: FakeCardMemory,
+  { responses, pins }: { responses: Map<string, Buffer>; pins: PinScript },
+): void {
+  memory.verifiedPins.push(Buffer.from(apdu.subarray(5, 5 + (apdu[4] ?? 0))));
+  scriptVerify(responses, memory.verifiedPins.length, pins);
+  const isAccepted = responses.get(header)?.toString('hex') === '9000';
+  memory.isSignatureUnlocked ||= header === '00200081' && isAccepted;
+  memory.isOtherUnlocked ||= header === '00200082' && isAccepted;
+}
+
+/**
+ * Whether the PIN allows a signature now. One with the signature key uses the PIN up.
+ *
+ * @param {string} header - The header of the signing command.
+ * @param {FakeCardMemory} memory - What the card remembers.
+ *
+ * @returns {boolean} `false` when the card must refuse.
+ */
+function canSignNow(header: string, memory: FakeCardMemory): boolean {
+  if (header === '00880000') {
+    return memory.isOtherUnlocked;
+  }
+  const isUnlocked = memory.isSignatureUnlocked;
+  memory.isSignatureUnlocked = false;
+  return isUnlocked;
+}
+
+/**
  * Answers a command that does not sign: the PIN check, the configuration key's DO, or a scripted response.
  *
  * @param {Buffer} apdu - The command APDU.
  * @param {string} header - Its header, upper-case hex.
  * @param {FakeCardMemory} memory - What the card remembers; a VERIFY is recorded there.
- * @param {{ responses: Map<string, Buffer>; wrongPins: number | undefined }} script - The scripted responses, and how
- * many VERIFYs to refuse first.
+ * @param {{ responses: Map<string, Buffer>; pins: PinScript }} script - The scripted responses, and which VERIFYs to
+ * refuse.
  *
  * @returns {Promise<Buffer>} The response, or a rejection naming a header the card has no answer for.
  */
@@ -178,20 +218,17 @@ function dataReply(
   apdu: Buffer,
   header: string,
   memory: FakeCardMemory,
-  script: { responses: Map<string, Buffer>; wrongPins: number | undefined },
+  script: { responses: Map<string, Buffer>; pins: PinScript },
 ): Promise<Buffer> {
-  const { responses, wrongPins } = script;
   if (header === '00CA0103' || header === '00DA0103') {
     return Promise.resolve(configKeyReply(apdu, header, memory));
   }
   if (header === '00200081' || header === '00200082') {
-    memory.verifiedPins.push(Buffer.from(apdu.subarray(5, 5 + (apdu[4] ?? 0))));
-    scriptVerify(responses, memory.verifiedPins.length, wrongPins);
-    memory.isConfigKeyUnlocked ||= header === '00200082' && responses.get(header)?.toString('hex') === '9000';
+    recordVerify(apdu, header, memory, script);
   }
   // READ PUBLIC KEY names its slot in the data (CRT B6 00 or A4 00), so the key includes it.
   const key = header === '00478100' ? `${header}${apdu.subarray(5, 7).toString('hex').toUpperCase()}` : header;
-  const response = responses.get(key);
+  const response = script.responses.get(key);
   return response === undefined ? Promise.reject(new Error(`unexpected ${header}`)) : Promise.resolve(response);
 }
 
@@ -214,8 +251,13 @@ export function fakeCard(options: FakeCardOptions = {}): FakeCard {
     headers: [],
     verifiedPins: [],
     configKeyDo: Buffer.from(options.configKeyDo ?? Buffer.alloc(0)),
-    isConfigKeyUnlocked: false,
+    isSignatureUnlocked: false,
+    isOtherUnlocked: false,
   };
+  const signingKeys = new Map([
+    ['002A9E9A', options.signingKey ?? privateKey],
+    ['00880000', options.authSigningKey ?? authPrivateKey],
+  ]);
   const responses = fixedResponses(options, { serial, kdfDo, publicKey, authPrivateKey });
   /**
    * Answers one APDU like the card would, recording its header (and the PIN verifier for VERIFY).
@@ -223,18 +265,18 @@ export function fakeCard(options: FakeCardOptions = {}): FakeCard {
    * @param {Buffer} apdu - The command APDU.
    *
    * @returns {Promise<Buffer>} The scripted response, or a signature over the digest for PSO:CDS and INTERNAL
-   * AUTHENTICATE.
+   * AUTHENTICATE, which are refused with 6982 until their PIN mode is verified.
    */
   const transmit: Transmit = (apdu: Buffer): Promise<Buffer> => {
     const header = apdu.subarray(0, 4).toString('hex').toUpperCase();
     memory.headers.push(header);
-    if (header === '002A9E9A') {
-      return signReply(apdu, options.signingKey ?? privateKey, options);
+    const signingKey = signingKeys.get(header);
+    if (signingKey === undefined) {
+      return dataReply(apdu, header, memory, { responses, pins: options });
     }
-    if (header === '00880000') {
-      return signReply(apdu, options.authSigningKey ?? authPrivateKey, options);
-    }
-    return dataReply(apdu, header, memory, { responses, wrongPins: options.wrongPins });
+    return canSignNow(header, memory)
+      ? signReply(apdu, signingKey, options)
+      : Promise.resolve(FAKE_CARD_RESPONSE.SECURITY_NOT_SATISFIED);
   };
   return {
     transmit,
@@ -245,5 +287,9 @@ export function fakeCard(options: FakeCardOptions = {}): FakeCard {
     serial,
     kdf: parseKdfDo(kdfDo),
     configKeyDo: (): Buffer => Buffer.from(memory.configKeyDo),
+    reset: (): void => {
+      memory.isSignatureUnlocked = false;
+      memory.isOtherUnlocked = false;
+    },
   };
 }

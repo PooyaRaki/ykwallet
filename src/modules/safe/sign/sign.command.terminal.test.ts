@@ -63,7 +63,7 @@ async function signalAtTouch(signal: string): Promise<{
   const run = await runSign(
     [txJson, '--signer', card.address],
     readers.map((reader) => [reader]),
-    ['sign\r', `${pin}\r`],
+    [`${pin}\r`, 'sign\r', `${pin}\r`],
     { signals, terminal },
   );
   return { run, signals, readers, handlersDuringTouch, rawModesAtExit };
@@ -115,7 +115,7 @@ async function signWithTypeAhead(): Promise<{ run: Run; card: FakeCard; typedAhe
   const pending = runSign(
     [txJson],
     readers.map((reader) => [reader]),
-    ['y\r', 'sign\r', `${pin}\r`],
+    ['y\r', `${pin}\r`, 'sign\r', `${pin}\r`],
     { terminal },
   );
   terminal.type('n\r', 'sign\r', `${typedAhead[0] ?? ''}\r`);
@@ -130,7 +130,8 @@ describe('runSignCommand signals', () => {
   ])('on %s during the touch wait, resets the card and exits %d', async (signal, code) => {
     const { run, signals, readers } = await signalAtTouch(signal);
     expect(signals.exitCodes).toStrictEqual([code]);
-    expect(readers[1]?.disconnectCount).toBe(1);
+    // Locked once for the review, once by the signal.
+    expect(readers[1]?.disconnectCount).toBe(2);
     expect(areAllResetAndReleased(readers, run.contexts)).toBe(true);
     expect(run.stdout).toBe('');
   });
@@ -167,7 +168,7 @@ describe('runSignCommand interactive-phase signals', () => {
     const { exitCode, signals } = await runSign(
       [txJson, '--signer', card.address],
       [[discovery], [session]],
-      ['sign\r', `${pin}\r`],
+      [`${pin}\r`, 'sign\r', `${pin}\r`],
     );
     expect(exitCode).toBe(0);
     expect(signals.handlerCount()).toBe(0);
@@ -179,7 +180,8 @@ describe('runSignCommand terminal input', () => {
     const { run, card } = await signWithTypeAhead();
     expect(run.exitCode).toBe(0);
     expect(await signerOfHash(run.stdout)).toBe(card.address);
-    expect(card.verifiedPins).toStrictEqual([derivePinVerifier(Buffer.from(pin), card.kdf)]);
+    const verifier = derivePinVerifier(Buffer.from(pin), card.kdf);
+    expect(card.verifiedPins).toStrictEqual([verifier, verifier, verifier]);
   });
 
   it('never shows keystrokes typed ahead, and zeroes every chunk of input', async () => {
@@ -194,12 +196,12 @@ describe('runSignCommand terminal input', () => {
     const { stdout, contexts } = await runSign(
       [txJson, '--signer', card.address],
       [[discovery], [session]],
-      ['sign\r', `${pin}\r`],
+      [`${pin}\r`, 'sign\r', `${pin}\r`],
       { signals, terminal },
     );
     expect(signals.raised).toStrictEqual(['SIGINT']);
     expect(signals.exitCodes).toStrictEqual([130]);
-    expect(session.disconnectCount).toBe(1);
+    expect(session.disconnectCount).toBe(2);
     expect(areAllResetAndReleased([discovery, session], contexts)).toBe(true);
     expect(terminal.rawModes).toStrictEqual([true, false]);
     expect(stdout).toBe('');
@@ -208,9 +210,9 @@ describe('runSignCommand terminal input', () => {
 
 describe('runSignCommand end of terminal input', () => {
   it.each([['end'], ['error']] as const)(
-    'fails with exit 1 and resets the card when stdin emits %s during the PIN prompt',
+    'fails with exit 1 and resets the card when stdin emits %s during the second PIN prompt',
     async (event) => {
-      const terminal = new FakeTerminal().willType('sign\r').willEmit(event);
+      const terminal = new FakeTerminal().willType(`${pin}\r`).willType('sign\r').willEmit(event);
       const card = fakeCard();
       const [discovery, session] = [new FakeReader(readerName, { card }), new FakeReader(readerName, { card })];
       const { exitCode, stdout, stderr, contexts } = await runSign(
@@ -221,8 +223,8 @@ describe('runSignCommand end of terminal input', () => {
       );
       expect({ exitCode, stdout }).toStrictEqual({ exitCode: 1, stdout: '' });
       expect(stderr).toEndWith('Error: Terminal input closed\n');
-      expect(card.verifiedPins).toStrictEqual([]);
-      expect(session.disconnectCount).toBe(1);
+      expect(card.verifiedPins).toHaveLength(1);
+      expect(session.disconnectCount).toBe(2);
       expect(areAllResetAndReleased([discovery, session], contexts)).toBe(true);
       expect(terminal.rawModes).toStrictEqual([true, false]);
     },

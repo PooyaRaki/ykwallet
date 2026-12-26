@@ -9,9 +9,6 @@ export const EN = {
   apiKeyHint: ' (check the API key)',
   /** The answer is not JSON; the URL follows. */
   responseNotJson: (url: string): string => `${url} did not answer with JSON`,
-  /** No Transaction Service is configured for the chain; its id follows. */
-  noTxService: (chainId: number): string =>
-    `No Transaction Service is set for chain ${chainId}: run the command in a terminal to be asked for it`,
   /** The transaction was executed already; its hash follows. */
   executed: (safeTxHash: string): string => `Transaction ${safeTxHash} is already executed: there is nothing to sign`,
   /** The service's fields hash to another hash: the hash asked for, then the computed one. */
@@ -25,8 +22,6 @@ export const EN = {
   safeVersionFormat: 'version must be a Safe version such as 1.4.1',
   /** A signature that is not 65 bytes ending in v 27 or 28. */
   signatureFormat: 'must be 0x and 130 hex digits ending in 1b or 1c, as ykwallet safe sign prints it',
-  /** No Queue Service is configured. */
-  noQueueService: 'No Queue Service is set: run the command in a terminal to be asked for it',
   /** No Transaction Service is set for the chain yet, before asking for one; its id follows. */
   txServiceMissing: (chainId: number): string => `No Transaction Service is set for chain ${chainId} yet.`,
   /** Asks for the Transaction Service of a chain; its id follows. */

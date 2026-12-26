@@ -49,7 +49,7 @@ describe('runSignCommand transaction verification', () => {
     const { exitCode, stdout, stderr } = await runSign(
       [json, '--signer', card.address],
       [[reader]],
-      ['sign\r', `${pin}\r`],
+      [`${pin}\r`, 'sign\r', `${pin}\r`],
     );
     expect(exitCode).toBe(0);
     expect(await signerOf(stdout, hash)).toBe(card.address);
@@ -63,84 +63,81 @@ describe('runSignCommand transaction verification', () => {
     ).toStrictEqual([]);
   });
 
-  it('aborts with exit 1 before the PIN prompt unless the user types exactly "sign"', async () => {
+  it('aborts with exit 1 before the second PIN prompt unless the user types exactly "sign"', async () => {
     const json = txJsonWith();
     const card = fakeCard();
     const reader = new FakeReader(readerName, { card });
     const { exitCode, stdout, stderr, contexts, terminal } = await runSign(
       [json, '--signer', card.address],
       [[reader]],
-      ['Sign\r', `${pin}\r`],
+      [`${pin}\r`, 'Sign\r', `${pin}\r`],
     );
     expect({ exitCode, stdout }).toStrictEqual({ exitCode: 1, stdout: '' });
     expect(stderr).toEndWith(
       `(anything else aborts): ****\n${errorLine('Invalid Confirmation: not an accepted answer')}`,
     );
-    expect(stderr).not.toContain('YubiKey user PIN');
-    expect(card.headers.filter((header) => header === '00200081' || header === '002A9E9A')).toStrictEqual([]);
+    expect(card.headers.filter((header) => header.startsWith('0020'))).toStrictEqual(['00200082']);
+    expect(card.headers).not.toContain('002A9E9A');
     expect(areAllResetAndReleased([reader], contexts)).toBe(true);
     expect(terminal.rawModes).toStrictEqual([true, false]);
   });
 });
 
+/**
+ * Runs the command on a transaction it must refuse before it looks for a YubiKey, so a typing mistake costs no PIN.
+ *
+ * @param {string} json - The transaction JSON.
+ *
+ * @returns {Promise<string>} What the screen showed.
+ * @throws {Error} If the command does anything but refuse without a card.
+ */
+async function refusalOf(json: string): Promise<string> {
+  const { exitCode, stdout, stderr, contexts } = await runSign([json], [[]]);
+  if (exitCode !== 1 || stdout !== '' || contexts.length > 0) {
+    throw new Error(`Expected a refusal before any card, got exit code ${exitCode}:\n${stderr}`);
+  }
+  return stderr;
+}
+
 describe('runSignCommand DELEGATECALL refusal', () => {
-  it('refuses a DELEGATECALL dressed up as an ERC-20 transfer before discovery, touching no card', async () => {
+  it('refuses a DELEGATECALL dressed up as an ERC-20 transfer before any card', async () => {
     const to = fakeAddress();
-    const json = txJsonWith({ operation: 1, to });
-    const card = fakeCard();
-    const reader = new FakeReader(readerName, { card });
-    const { exitCode, stdout, stderr, contexts } = await runSign([json, '--signer', card.address], [[reader]]);
-    expect(exitCode).toBe(1);
-    expect(stdout).toBe('');
-    expect(stderr).toBe(
+    expect(await refusalOf(txJsonWith({ operation: 1, to }))).toBe(
       errorLine(
         `DELEGATECALL to ${to} refused: only the canonical Safe MultiSend and MultiSendCallOnly contracts may be ` +
           "DELEGATECALLed, because the target's code runs as the Safe and can take it over",
       ),
     );
-    expect(contexts).toStrictEqual([]);
-    expect(card.headers).toStrictEqual([]);
   });
 });
 
 describe('runSignCommand transaction JSON validation', () => {
-  it('refuses an invalid transaction before discovery', async () => {
-    const json = txJsonWith({ safeVersion: '1.2.0' });
-    const { exitCode, stderr, contexts } = await runSign([json], []);
-    expect(exitCode).toBe(1);
-    expect(stderr).toStartWith(`${EMOJI.error} Error: Invalid transaction: `);
-    expect(stderr).toContain('safeVersion');
-    expect(contexts).toStrictEqual([]);
+  it('refuses an invalid transaction before any card', async () => {
+    const refusal = await refusalOf(txJsonWith({ safeVersion: '1.2.0' }));
+    expect(refusal).toStartWith(`${EMOJI.error} Error: Invalid transaction: `);
+    expect(refusal).toContain('safeVersion');
   });
 
-  it('refuses a safeTxHash that does not match before discovery', async () => {
-    const json = txJsonWith({ safeTxHash: fakeHash() });
-    const { exitCode, stderr, contexts } = await runSign([json], []);
-    expect(exitCode).toBe(1);
-    expect(stderr).toContain('does not match the hash computed from its fields');
-    expect(contexts).toStrictEqual([]);
+  it('refuses a safeTxHash that does not match before any card', async () => {
+    const refusal = await refusalOf(txJsonWith({ safeTxHash: fakeHash() }));
+    expect(refusal).toStartWith(EMOJI.error);
+    expect(refusal).toContain('does not match the hash computed from its fields');
   });
 
   it.each<[string, Hex]>([
     ['malformed', '0x0001'],
     ['empty', '0x'],
-  ])('refuses a %s MultiSend payload before discovery, touching no card', async (_, payload) => {
+  ])('refuses a %s MultiSend payload before any card', async (_, payload) => {
     const json = txJsonWith({ to: fakeMultiSendAddress(), data: multiSendData(payload), operation: 1 });
-    const card = fakeCard();
-    const reader = new FakeReader(readerName, { card });
-    const { exitCode, stderr, contexts } = await runSign([json, '--signer', card.address], [[reader]]);
-    expect(exitCode).toBe(1);
-    expect(stderr).toBe(errorLine('Malformed MultiSend payload'));
-    expect(contexts).toStrictEqual([]);
-    expect(card.headers).toStrictEqual([]);
+    expect(await refusalOf(json)).toBe(errorLine('Malformed MultiSend payload'));
   });
 
-  it('refuses a duplicate key before discovery', async () => {
-    const json = JSON.stringify(transactionJson(fixture));
-    const duplicated = `{"nonce":"${fakeUint()}",${json.slice(1)}`;
-    const { exitCode, stderr, contexts } = await runSign([duplicated], []);
-    expect(exitCode).toBe(1);
-    expect(stderr).toBe(errorLine('Duplicate key in transaction JSON: nonce'));
-    expect(contexts).toStrictEqual([]);
+  it('refuses text that is not JSON before any card', async () => {
+    expect(await refusalOf('{"to":')).toStartWith(`${EMOJI.error} Error: Transaction is not valid JSON`);
+  });
+
+  it('refuses a duplicate key before any card', async () => {
+    const duplicated = `{"nonce":"${fakeUint()}",${JSON.stringify(transactionJson(fixture)).slice(1)}`;
+    expect(await refusalOf(duplicated)).toBe(errorLine('Duplicate key in transaction JSON: nonce'));
   });
 });

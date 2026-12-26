@@ -13,13 +13,11 @@ import { BTC_MESSAGES } from '#src/modules/btc/btc.messages.ts';
 import { HELP_MESSAGES } from '#src/modules/help/help.messages.ts';
 import { SAFE_MESSAGES } from '#src/modules/safe/safe.messages.ts';
 import type { FakePackageJson } from '#src/testing/testing.types.ts';
-import { CONFIG_MESSAGES } from '#src/core/config/config.messages.ts';
 import { ROUTER_MESSAGES } from '#src/core/router/router.messages.ts';
 import { SETUP_MESSAGES } from '#src/modules/setup/setup.messages.ts';
 import { PUSH_MESSAGES } from '#src/modules/safe/push/push.messages.ts';
 import { SIGN_MESSAGES } from '#src/modules/safe/sign/sign.messages.ts';
 import { UPDATE_MESSAGES } from '#src/modules/update/update.messages.ts';
-import { YUBIKEY_MESSAGES } from '#src/core/yubikey/yubikey.messages.ts';
 import { BTC_SEND_MESSAGES } from '#src/modules/btc/send/send.messages.ts';
 import { FETCH_MESSAGES } from '#src/modules/safe/fetch/fetch.messages.ts';
 import { ADDRESS_MESSAGES } from '#src/modules/address/address.messages.ts';
@@ -31,12 +29,10 @@ import { COMPLETION_MESSAGES } from '#src/modules/completion/completion.messages
 import {
   fakeHash,
   fakeBytes,
-  fakeChainId,
   fakeVersion,
   fakeTimestamp,
   fakeGlobalRoot,
   fakePackageJson,
-  fakeOwnerSignature,
 } from '#src/testing/faker.ts';
 
 /** A command path from before `safe`, or the old `help` command, as help text might still name them. */
@@ -173,25 +169,6 @@ describe('createAppModule routing', () => {
     expect(await createAppModule(runtime).run(args)).toBe(1);
     expect(runtime.stderr.text).toBe(errorLine(message));
     expect(runtime.stdout.text).toBe('');
-  });
-});
-
-describe('createAppModule configuration', () => {
-  it.each([
-    [['safe', 'fetch', fakeHash(), '--chain-id', String(fakeChainId())]],
-    [['safe', 'push', fakeHash(), fakeOwnerSignature()]],
-  ])('needs a terminal for the PIN of an encrypted configuration before %j', async (args) => {
-    const configSources = fakeConfig({ config: {} }).sources;
-    const runtime = { ...fakeRuntime(), terminal: new FakeTerminal(false), configSources };
-    expect(await createAppModule(runtime).run(args)).toBe(1);
-    expect(runtime.stderr.text).toBe(errorLine(YUBIKEY_MESSAGES.configNeedsTerminal));
-  });
-
-  it('refuses a plain configuration', async () => {
-    const config = fakeConfig({ text: JSON.stringify({}) });
-    const runtime = { ...fakeRuntime(), configSources: config.sources };
-    expect(await createAppModule(runtime).run(['btc', 'balance'])).toBe(1);
-    expect(runtime.stderr.text).toBe(errorLine(CONFIG_MESSAGES.configPlain(config.configPath)));
   });
 });
 

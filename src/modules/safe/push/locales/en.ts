@@ -10,8 +10,8 @@ export const EN = {
     'Safe{Wallet} as a confirmation. The service checks that the signature is from an owner of the Safe;\n' +
     "that owner's address is printed on stdout.\n" +
     '\n' +
-    'The first time, the Queue Service is asked for and saved in\n' +
-    '~/.config/ykwallet/config.json (see docs/services.md).\n' +
+    'It asks for a YubiKey and its user PIN first: the service is in its configuration. The first time, the Queue\n' +
+    'Service is asked for and saved there (see docs/services.md).\n' +
     '\n' +
     'Options:\n' +
     '  -h, --help   Show this help',

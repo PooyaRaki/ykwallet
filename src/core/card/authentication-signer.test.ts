@@ -2,37 +2,34 @@ import { faker } from '@faker-js/faker';
 import { fakeCard } from '#src/testing/fake-card.ts';
 import { expect, describe, test as it } from 'vitest';
 import { secp256k1 } from '@noble/curves/secp256k1.js';
-import { pinEntryOf } from '#src/testing/pin-entry-of.ts';
 import type { FakeCard } from '#src/testing/testing.types.ts';
 import { CARD_MESSAGES } from '#src/core/card/card.messages.ts';
+import { verifyUserPin } from '#src/core/openpgp/openpgp-commands.ts';
 import { fakePin, fakeBytes, fakeScalar } from '#src/testing/faker.ts';
 import { SECP256K1_HALF_N } from '#src/core/crypto/crypto.constants.ts';
-import type { AuthenticationSigningRequest } from '#src/core/card/card.types.ts';
 import { signWithAuthenticationKey } from '#src/core/card/authentication-signer.ts';
 
 /**
- * Builds a signing request against a fake card, with a fresh PIN and no-op touch notice unless overridden.
+ * Verifies a PIN on a fake card, then signs the digests.
  *
  * @param {FakeCard} card - The card that signs.
  * @param {readonly Buffer[]} digests - The 32-byte digests to sign.
- * @param {Partial<AuthenticationSigningRequest>} [overrides] - Fields to replace.
+ * @param {(index: number, total: number) => void} [onAwaitingTouch] - Called before each touch.
  *
- * @returns {AuthenticationSigningRequest} The request.
+ * @returns {Promise<Buffer[]>} The signatures.
  */
-function requestFor(
+async function unlockAndSign(
   card: FakeCard,
   digests: readonly Buffer[],
-  overrides?: Partial<AuthenticationSigningRequest>,
-): AuthenticationSigningRequest {
-  return {
+  onAwaitingTouch?: (index: number, total: number) => void,
+): Promise<Buffer[]> {
+  await verifyUserPin(card.transmit, Buffer.from(fakePin()), card.kdf);
+  return await signWithAuthenticationKey({
     transmit: card.transmit,
     digests,
     publicKey: card.bitcoinPublicKey,
-    kdf: { kind: 'none' },
-    pinEntry: pinEntryOf(() => Promise.resolve(Buffer.from(fakePin()))),
-    onAwaitingTouch: () => undefined,
-    ...overrides,
-  };
+    onAwaitingTouch: onAwaitingTouch ?? ((): void => undefined),
+  });
 }
 
 /**
@@ -64,7 +61,7 @@ describe('signWithAuthenticationKey', () => {
     const card = fakeCard();
     const digests = fakeDigests(3);
 
-    const signatures = await signWithAuthenticationKey(requestFor(card, digests));
+    const signatures = await unlockAndSign(card, digests);
 
     expect(card.headers.filter((header) => header === '00200082')).toHaveLength(1);
     expect(card.headers.filter((header) => header === '00880000')).toHaveLength(3);
@@ -77,13 +74,9 @@ describe('signWithAuthenticationKey', () => {
     const card = fakeCard();
     const touches: [number, number][] = [];
 
-    await signWithAuthenticationKey(
-      requestFor(card, fakeDigests(3), {
-        onAwaitingTouch: (index: number, total: number): void => {
-          touches.push([index, total]);
-        },
-      }),
-    );
+    await unlockAndSign(card, fakeDigests(3), (index: number, total: number): void => {
+      touches.push([index, total]);
+    });
 
     expect(touches).toStrictEqual([
       [1, 3],
@@ -96,7 +89,7 @@ describe('signWithAuthenticationKey', () => {
     const card = fakeCard({ highS: true });
     const digests = fakeDigests(faker.number.int({ min: 1, max: 4 }));
 
-    const signatures = await signWithAuthenticationKey(requestFor(card, digests));
+    const signatures = await unlockAndSign(card, digests);
 
     for (const [index, signature] of signatures.entries()) {
       expect(signature).toHaveLength(64);
@@ -110,31 +103,7 @@ describe('signWithAuthenticationKey when the card misbehaves', () => {
   it('refuses a signature from another key, and stops after the first digest', async () => {
     const card = fakeCard({ authSigningKey: fakeScalar() });
 
-    await expect(signWithAuthenticationKey(requestFor(card, fakeDigests(3)))).rejects.toThrow(
-      CARD_MESSAGES.bitcoinSignatureMismatch,
-    );
+    await expect(unlockAndSign(card, fakeDigests(3))).rejects.toThrow(CARD_MESSAGES.bitcoinSignatureMismatch);
     expect(card.headers.filter((header) => header === '00880000')).toHaveLength(1);
-  });
-
-  it('zeroes the PIN buffer', async () => {
-    const card = fakeCard();
-    const pin = Buffer.from(fakePin());
-
-    await signWithAuthenticationKey(
-      requestFor(card, fakeDigests(1), { pinEntry: pinEntryOf(() => Promise.resolve(pin)) }),
-    );
-
-    expect(pin.every((byte) => byte === 0)).toBe(true);
-  });
-
-  it('zeroes the PIN buffer when VERIFY fails, and signs nothing', async () => {
-    const card = fakeCard({ verifyResponse: '6A 80' });
-    const pin = Buffer.from(fakePin());
-
-    await expect(
-      signWithAuthenticationKey(requestFor(card, fakeDigests(1), { pinEntry: pinEntryOf(() => Promise.resolve(pin)) })),
-    ).rejects.toThrow('SW=6A80');
-    expect(pin.every((byte) => byte === 0)).toBe(true);
-    expect(card.headers).not.toContain('00880000');
   });
 });

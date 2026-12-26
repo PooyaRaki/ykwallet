@@ -1,76 +1,62 @@
+import { configSlotOf } from '#src/core/yubikey/config-slot.ts';
+import { unlockWithPin } from '#src/core/yubikey/pin-unlock.ts';
 import { selectYubiKey } from '#src/core/yubikey/key-selection.ts';
-import type { ConfigKeyStore } from '#src/core/config/config.types.ts';
-import type { PromptContext } from '#src/core/terminal/terminal.types.ts';
-import type { BitcoinNetwork } from '#src/shared/bitcoin/bitcoin.types.ts';
-import { createConfigKeyStore } from '#src/core/yubikey/config-key-store.ts';
-import type { CardInfo, OldFirmwareRule } from '#src/core/card/card.types.ts';
-import { signWithPin, signDigestsWithPin } from '#src/core/yubikey/pin-signing.ts';
+import { openCardSession } from '#src/core/yubikey/card-session.ts';
+import { withKeySession } from '#src/core/yubikey/yubikey-session.ts';
+import { signHash, signDigests } from '#src/core/yubikey/card-signing.ts';
+import { sameKey, sameCard, sameBitcoinKey } from '#src/core/yubikey/same-card.ts';
 import { policyRefusal, bitcoinPolicyRefusal } from '#src/core/card/card-policy.ts';
 import { discoverYubiKeys, discoverBitcoinKeys, discoverSetupCandidates } from '#src/core/yubikey/yubikey-discovery.ts';
-import {
-  withKeySession,
-  withVerifiedKeySession,
-  withVerifiedCardSession,
-  withVerifiedBitcoinKeySession,
-} from '#src/core/yubikey/yubikey-session.ts';
 import type {
+  CardInfo,
+  KeyIdentity,
+  SlotIdentity,
+  OldFirmwareRule,
+  BitcoinKeyIdentity,
+} from '#src/core/card/card.types.ts';
+import type {
+  OpenCard,
   SessionWork,
   SessionAccess,
   YubiKeyModule,
   BitcoinYubiKey,
   AvailableYubiKey,
   ChoosableYubiKey,
-  VerifiedCardWork,
   DiscoveredYubiKey,
   SelectableYubiKey,
-  VerifiedSessionWork,
   YubiKeyModuleDependencies,
-  ConfigKeyStoreDependencies,
-  VerifiedBitcoinSessionWork,
 } from '#src/core/yubikey/yubikey.types.ts';
 
 /**
- * Builds the YubiKey module: discovery with the card policy, the key choice, card sessions and PIN signing, bound
- * once to the PC/SC factory and reader timing. The commands receive it from the app module and never reach PC/SC
- * themselves.
+ * Builds the YubiKey module: discovery with the card policy, the key choice, card sessions, the PIN and signing, bound
+ * once to the PC/SC factory and reader timing. The guard and setup receive it from the app module; nothing above it
+ * reaches PC/SC itself.
  *
  * @param {YubiKeyModuleDependencies} deps - The PC/SC factory and reader timing.
  *
- * @returns {YubiKeyModule} What the commands may do with YubiKeys.
+ * @returns {YubiKeyModule} What may be done with YubiKeys.
  */
 export function createYubiKeyModule(deps: YubiKeyModuleDependencies): YubiKeyModule {
   const { createPcscContext, timing } = deps;
-  const module: YubiKeyModule = {
+  return {
     discoverCompliant: (oldFirmware: OldFirmwareRule): Promise<DiscoveredYubiKey[]> =>
       discoverYubiKeys(createPcscContext, timing, (info: CardInfo) => policyRefusal(info, oldFirmware)),
     discoverSetupCandidates: (): Promise<DiscoveredYubiKey<SelectableYubiKey>[]> =>
       discoverSetupCandidates(createPcscContext, timing),
-    discoverBitcoin: (
-      oldFirmware: OldFirmwareRule,
-      network: BitcoinNetwork,
-    ): Promise<DiscoveredYubiKey<BitcoinYubiKey>[]> =>
-      discoverBitcoinKeys(
-        createPcscContext,
-        timing,
-        (info: CardInfo) => bitcoinPolicyRefusal(info, oldFirmware),
-        network,
-      ),
+    discoverBitcoin: (oldFirmware: OldFirmwareRule): Promise<DiscoveredYubiKey<BitcoinYubiKey>[]> =>
+      discoverBitcoinKeys(createPcscContext, timing, (info: CardInfo) => bitcoinPolicyRefusal(info, oldFirmware)),
     select: selectYubiKey,
     withSession: <T>(key: ChoosableYubiKey, access: SessionAccess, work: SessionWork<T>): Promise<T> =>
       withKeySession(deps, key, access, work),
-    withVerifiedCard: <T>(key: SelectableYubiKey, access: SessionAccess, work: VerifiedCardWork<T>): Promise<T> =>
-      withVerifiedCardSession(deps, key, access, work),
-    withVerifiedSession: <T>(key: AvailableYubiKey, access: SessionAccess, work: VerifiedSessionWork<T>): Promise<T> =>
-      withVerifiedKeySession(deps, key, access, work),
-    withVerifiedBitcoinSession: <T>(
-      key: BitcoinYubiKey,
-      access: SessionAccess,
-      work: VerifiedBitcoinSessionWork<T>,
-    ): Promise<T> => withVerifiedBitcoinKeySession(deps, key, access, work),
-    signWithPin,
-    signDigestsWithPin,
-    configKeyStore: (io: ConfigKeyStoreDependencies['io']): ConfigKeyStore<PromptContext> =>
-      createConfigKeyStore({ yubiKey: module, io }),
+    openCard: (key: SelectableYubiKey): Promise<OpenCard<SlotIdentity>> =>
+      openCardSession(deps, key.readerName, sameCard(key)),
+    openKey: (key: AvailableYubiKey): Promise<OpenCard<KeyIdentity>> =>
+      openCardSession(deps, key.readerName, sameKey(key)),
+    openBitcoinKey: (key: BitcoinYubiKey): Promise<OpenCard<BitcoinKeyIdentity>> =>
+      openCardSession(deps, key.readerName, sameBitcoinKey(key)),
+    unlock: unlockWithPin,
+    signHash,
+    signDigests,
+    configSlot: configSlotOf,
   };
-  return module;
 }

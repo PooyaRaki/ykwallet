@@ -8,8 +8,9 @@ export const FR = {
     'forme du JSON de transaction qu’accepte ykwallet safe sign. Le service n’est pas considéré comme fiable : la\n' +
     'transaction est validée, et refusée si le hash de ses champs n’est pas le safeTxHash que vous avez demandé.\n' +
     '\n' +
-    'La première fois qu’une chaîne est utilisée, son Transaction\n' +
-    'Service vous est demandé et enregistré dans ~/.config/ykwallet/config.json (voir docs/services.md).\n' +
+    'Une YubiKey et son code PIN utilisateur sont demandés en premier : les services sont dans sa configuration. La\n' +
+    'première fois qu’une chaîne est utilisée, son Transaction Service vous est demandé et y est enregistré (voir\n' +
+    'docs/services.md).\n' +
     '\n' +
     'Options :\n' +
     '  --chain-id <id>   La chaîne du Safe, p. ex. 1 pour Ethereum\n' +

@@ -7,6 +7,7 @@ import { visiblePrompt } from '#src/testing/screen-text.ts';
 import { runSign, signerOf } from '#src/testing/sign-run.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
 import { SIGN_MESSAGES } from '#src/modules/safe/sign/sign.messages.ts';
+import { YUBIKEY_MESSAGES } from '#src/core/yubikey/yubikey.messages.ts';
 import { SAFE_API_MESSAGES } from '#src/modules/safe/api/api.messages.ts';
 import { request, transactionJson } from '#src/testing/safe-tx-fixture.ts';
 import type { FakeConfigOptions } from '#src/testing/fake-services.types.ts';
@@ -45,7 +46,7 @@ async function signThenPush(
   return await runSign(
     [txJson, '--signer', card.address],
     [[new FakeReader(fakeReaderName(), { card })]],
-    ['sign\r', `${pin}\r`],
+    [`${pin}\r`, 'sign\r', `${pin}\r`],
     { ...services, config: { ...services.config, serial: card.serial }, push },
   );
 }
@@ -60,7 +61,7 @@ describe('runSignCommand, by safeTxHash', () => {
     const { exitCode, stdout, contexts } = await runSign(
       [safeTxHash, '--chain-id', String(chainId), '--signer', card.address],
       [[new FakeReader(fakeReaderName(), { card })]],
-      ['sign\r', `${pin}\r`],
+      [`${pin}\r`, 'sign\r', `${pin}\r`],
       { http, config: { config: { txServices: { [chainId]: txService } }, serial: card.serial } },
     );
     expect(exitCode).toBe(0);
@@ -69,22 +70,23 @@ describe('runSignCommand, by safeTxHash', () => {
       `${txService}/api/v2/multisig-transactions/${safeTxHash}/`,
       `${txService}/api/v1/safes/${fixture.safeAddress}/`,
     ]);
-    expect(contexts).toHaveLength(2);
+    expect(contexts).toHaveLength(3);
   });
 
-  it('refuses a transaction that does not hash to the hash asked for, before touching a card', async () => {
-    const chainId = fakeChainId();
-    const asked = fakeHash();
+  it('refuses a transaction that does not hash to the hash asked for, before the review', async () => {
+    const [chainId, asked] = [fakeChainId(), fakeHash()];
     const { hash: computed } = request(fixture, { chainId });
-    const config = { txServices: { [chainId]: fakeServiceUrl() } };
-    const { exitCode, stdout, stderr, contexts } = await runSign([asked, '--chain-id', String(chainId)], [[]], [], {
+    const card = fakeCard();
+    const readers = [new FakeReader(fakeReaderName(), { card })];
+    const config = { config: { txServices: { [chainId]: fakeServiceUrl() } } };
+    const words = [asked, '--chain-id', String(chainId)];
+    const { exitCode, stdout, stderr } = await runSign(words, [readers], ['y\r', `${pin}\r`], {
       http: new FakeHttp(transactionAnswers(fixture)),
-      config: { config },
+      config,
     });
-    expect(exitCode).toBe(1);
-    expect(stdout).toBe('');
+    expect({ exitCode, stdout }).toStrictEqual({ exitCode: 1, stdout: '' });
     expect(stderr).toContain(SAFE_API_MESSAGES.hashMismatch(asked, computed));
-    expect(contexts).toStrictEqual([]);
+    expect(card.verifiedPins).toHaveLength(1);
   });
 });
 
@@ -110,11 +112,13 @@ describe('runSignCommand, push offer', () => {
   it("asks for the Queue Service the first time, offering Safe's hosted one", async () => {
     const card = fakeCard();
     const http = new FakeHttp([signatureAdded(card.address, hash, fakeOwnerSignature())]);
-    const { exitCode, stderr } = await signThenPush(card, ['y\r', '\r'], {
+    const { exitCode, stdout, stderr } = await signThenPush(card, ['y\r', '\r'], {
       http,
       config: { config: {} },
     });
     expect(exitCode).toBe(0);
+    expect(await signerOf(stdout, hash)).toBe(card.address);
+    expect(stderr.split(YUBIKEY_MESSAGES.pinPrompt)).toHaveLength(3);
     expect(stderr).toContain(SAFE_API_MESSAGES.queueServiceMissing);
     expect(http.requests[0]?.url).toStartWith('https://api.safe.global/queue/');
   });

@@ -1,4 +1,4 @@
-// The flow of `ykwallet btc send`: plan, show, confirm, sign on the card, broadcast. No stdout here.
+// The flow of `ykwallet btc send`: plan, show, confirm, sign, broadcast. No stdout here.
 import { formatBtc } from '#src/modules/btc/tx/amount.ts';
 import { writeLine } from '#src/core/terminal/painter.ts';
 import { planSpend } from '#src/modules/btc/tx/spend-plan.ts';
@@ -7,10 +7,11 @@ import { errorMessage } from '#src/shared/text/error-message.ts';
 import { feeWarnings } from '#src/modules/btc/tx/fee-warnings.ts';
 import { MIN_FEE_RATE } from '#src/modules/btc/tx/tx.constants.ts';
 import { isAnsweredYes } from '#src/core/terminal/yes-no-prompt.ts';
+import { p2wpkhAddress } from '#src/core/crypto/bitcoin-address.ts';
+import type { PromptIo } from '#src/core/terminal/terminal.types.ts';
 import { BTC_TX_MESSAGES } from '#src/modules/btc/tx/tx.messages.ts';
 import { outputScriptFor } from '#src/modules/btc/tx/destination.ts';
-import type { BitcoinYubiKey } from '#src/core/yubikey/yubikey.types.ts';
-import { BITCOIN_SIGN_COMMANDS } from '#src/core/apdu/apdu.constants.ts';
+import type { BitcoinWallet } from '#src/core/wallet/wallet.types.ts';
 import type { BitcoinNetwork } from '#src/shared/bitcoin/bitcoin.types.ts';
 import { BTC_SEND_MESSAGES } from '#src/modules/btc/send/send.messages.ts';
 import { assertFundingOutput } from '#src/modules/btc/tx/funding-output.ts';
@@ -20,7 +21,6 @@ import { EsploraStatusError } from '#src/modules/btc/api/esplora-status-error.ts
 import type { PaymentNetwork, PlannedPayment } from '#src/modules/btc/send/send.types.ts';
 import type { SendRequest, BtcSendModuleDependencies } from '#src/modules/btc/send/send.types.ts';
 import { HTTP_CLIENT_ERROR, MAX_ESTIMATED_FEE_RATE } from '#src/modules/btc/send/send.constants.ts';
-import type { PromptIo, PromptContext, InteractivePhase } from '#src/core/terminal/terminal.types.ts';
 import { inputDigests, buildTransaction, finalizeTransaction } from '#src/modules/btc/tx/transaction.ts';
 import type { SpendPlan, FeeEstimates, SpendScripts, SignedTransaction } from '#src/modules/btc/tx/tx.types.ts';
 import {
@@ -31,24 +31,25 @@ import {
 } from '#src/modules/btc/api/esplora.ts';
 
 /**
- * Loads the network, names it and its server on stderr, and checks the recipient belongs to it, before any request is sent.
+ * Loads the network, names it and its server on stderr, and checks the recipient belongs to it, before any request is
+ * sent.
  *
  * @param {SendRequest} request - The payment as typed.
- * @param {PromptContext} prompts - The open interactive phase, for the PIN of an encrypted configuration.
- * @param {BtcSendModuleDependencies} deps - The config module, the stream and the network.
+ * @param {BitcoinWallet} wallet - The wallet, whose settings name the network.
+ * @param {BtcSendModuleDependencies} deps - The network.
  *
  * @returns {Promise<PaymentNetwork>} The network, its Esplora server, and the recipient's output script.
- * @throws {Error} If the configuration is invalid or the recipient is not an address of the network.
+ * @throws {Error} If the settings are invalid or the recipient is not an address of the network.
  */
 async function openPayment(
   request: SendRequest,
-  prompts: PromptContext,
+  wallet: BitcoinWallet,
   deps: BtcSendModuleDependencies,
 ): Promise<PaymentNetwork> {
-  const { network, esplora } = (await deps.config.load(prompts)).bitcoin;
+  const { network, esplora } = (await wallet.settings.load()).bitcoin;
   const baseUrl = esplora[network];
-  deps.stderr.write(`${BTC_TX_MESSAGES.networkNotice(network)}\n`);
-  deps.stderr.write(`${BTC_TX_MESSAGES.serverNotice(new URL(baseUrl).host)}\n`);
+  wallet.io.stderr.write(`${BTC_TX_MESSAGES.networkNotice(network)}\n`);
+  wallet.io.stderr.write(`${BTC_TX_MESSAGES.serverNotice(new URL(baseUrl).host)}\n`);
   return {
     network,
     server: { http: deps.http, baseUrl },
@@ -80,7 +81,7 @@ function pickFeeRate(typed: number | undefined, estimate: number): number {
  * transaction is fetched once, however many of the outputs it made.
  *
  * @param {SpendPlan} plan - The planned payment.
- * @param {Uint8Array} script - The card's own output script.
+ * @param {Uint8Array} script - The wallet's own output script.
  * @param {EsploraDependencies} esplora - The network and the server's base URL.
  * @param {PromptIo} io - Where the progress line is written.
  *
@@ -106,9 +107,9 @@ async function verifyInputs(
  * estimates.
  *
  * @param {SendRequest} request - The payment as typed.
- * @param {string} address - The card's address, whose outputs are spent.
+ * @param {string} address - The wallet's address, whose outputs are spent.
  * @param {SpendScripts} scripts - The recipient's output script (checked against the network) and the change script
- * (the card's own address).
+ * (the wallet's own address).
  * @param {EsploraDependencies} esplora - The network and the server's base URL.
  *
  * @returns {Promise<{ plan: SpendPlan; estimates: FeeEstimates }>} The plan and the estimates it was judged against.
@@ -194,31 +195,24 @@ async function confirmPayment(
 }
 
 /**
- * Signs the planned payment on the card, in one session: the user PIN once, then one touch per input.
+ * Has the user review the planned payment, then signs it.
  *
- * @param {BitcoinYubiKey} key - The chosen card.
  * @param {PlannedPayment} payment - The plan and the recipient's output script.
- * @param {InteractivePhase} phase - The raw terminal and the installed signal handlers.
- * @param {BtcSendModuleDependencies} deps - The streams and the YubiKey module.
+ * @param {BitcoinWallet} wallet - The wallet that pays.
+ * @param {() => Promise<void>} review - Shows the payment and asks; throws when it is not confirmed.
  *
  * @returns {Promise<SignedTransaction>} The signed transaction, its signatures and fee checked.
- * @throws {Error} If the card changed, the PIN is refused, a card command fails, or a signature or the fee does not
- * check.
+ * @throws {Error} If the review stops, the wallet does not sign, or a signature or the fee does not check.
  */
 async function signPayment(
-  key: BitcoinYubiKey,
   payment: PlannedPayment,
-  phase: InteractivePhase,
-  deps: BtcSendModuleDependencies,
+  wallet: BitcoinWallet,
+  review: () => Promise<void>,
 ): Promise<SignedTransaction> {
-  const io = { terminal: phase.terminal, stderr: deps.stderr };
-  const access = { allowlist: BITCOIN_SIGN_COMMANDS, guard: phase.signalHandlers.guardSession };
-  return await deps.yubiKey.withVerifiedBitcoinSession(key, access, async (transmit, identity) => {
-    const tx = buildTransaction(payment.plan, payment.recipientScript, key.publicKey);
-    const digests = inputDigests(tx, payment.plan, key.publicKey);
-    const signatures = await deps.yubiKey.signDigestsWithPin({ transmit, identity, digests, io });
-    return finalizeTransaction(tx, payment.plan, key.publicKey, signatures);
-  });
+  const { publicKey } = wallet;
+  const tx = buildTransaction(payment.plan, payment.recipientScript, publicKey);
+  const signatures = await wallet.sign(inputDigests(tx, payment.plan, publicKey), review);
+  return finalizeTransaction(tx, payment.plan, publicKey, signatures);
 }
 
 /**
@@ -263,41 +257,40 @@ async function broadcastPayment(server: EsploraDependencies, signed: SignedTrans
 }
 
 /**
- * Sends bitcoin from a YubiKey's address, with the terminal already in raw mode. The flow:
+ * Sends bitcoin from the address of the wallet. The flow:
  *
- * 1. Load the configuration, name the network on stderr, and check the recipient belongs to it, before any request.
- * 2. Discover the YubiKeys under the Bitcoin card policy and pick one; refuse it if another card holds the key of an
- *    encrypted configuration.
- * 3. Fetch the address's outputs and the fee estimates, plan the payment (confirmed outputs only, RBF), and check each
+ * 1. Load the settings, name the network on stderr, and check the recipient belongs to it, before any request.
+ * 2. Fetch the address's outputs and the fee estimates, plan the payment (confirmed outputs only, RBF), and check each
  *    output it spends against the transaction that made it.
- * 4. Show the payment and every warning, and ask; anything but `y` stops here, before the PIN.
- * 5. Open one session (Bitcoin signing allowlist), verify the user PIN once, and sign each input (one touch each).
- * 6. Check the signatures and the fee, show the transaction id, and broadcast; the server must answer that same id. A
+ * 3. Show the payment and every warning, and ask; anything but `y` stops here.
+ * 4. Sign each input.
+ * 5. Check the signatures and the fee, show the transaction id, and broadcast; the server must answer that same id. A
  *    failed broadcast says what to check before sending again.
  *
  * @param {SendRequest} request - The payment as typed.
- * @param {InteractivePhase} phase - The raw terminal and the installed signal handlers.
- * @param {BtcSendModuleDependencies} deps - The streams, the YubiKey and config modules, and the network.
+ * @param {BitcoinWallet} wallet - The wallet the command works with.
+ * @param {BtcSendModuleDependencies} deps - The network.
  *
  * @returns {Promise<string>} The id of the broadcast transaction.
  * @throws {Error} If the recipient is not an address of the network, the plan fails, the user does not confirm
- * (`aborted`), the card refuses, a signature or the fee does not check, or the server refuses the transaction.
+ * (`aborted`), the wallet does not sign, a signature or the fee does not check, or the server refuses the transaction.
  */
 export async function sendBitcoin(
   request: SendRequest,
-  phase: InteractivePhase,
+  wallet: BitcoinWallet,
   deps: BtcSendModuleDependencies,
 ): Promise<string> {
-  const io = { terminal: phase.terminal, stderr: deps.stderr };
-  const prompts = { io, guard: phase.signalHandlers.guardSession };
-  const { network, server, recipientScript } = await openPayment(request, prompts, deps);
+  const { io } = wallet;
+  const { network, server, recipientScript } = await openPayment(request, wallet, deps);
 
-  const key = await deps.yubiKey.select(await deps.yubiKey.discoverBitcoin('refuse', network), undefined, io);
-  await deps.config.requireCard(key.serial);
-  const changeScript = outputScriptFor(key.address, network);
-  const { plan, estimates } = await planPayment(request, key.address, { recipientScript, changeScript }, server);
+  const address = p2wpkhAddress(wallet.publicKey, network);
+  const changeScript = outputScriptFor(address, network);
+  const { plan, estimates } = await planPayment(request, address, { recipientScript, changeScript }, server);
   await verifyInputs(plan, changeScript, server, io);
 
-  await confirmPayment(plan, request.destination, paymentWarnings(plan, estimates, network), io);
-  return await broadcastPayment(server, await signPayment(key, { plan, recipientScript }, phase, deps), io);
+  const warnings = paymentWarnings(plan, estimates, network);
+  const signed = await signPayment({ plan, recipientScript }, wallet, () =>
+    confirmPayment(plan, request.destination, warnings, io),
+  );
+  return await broadcastPayment(server, signed, io);
 }

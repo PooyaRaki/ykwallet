@@ -24,14 +24,16 @@ function configFolder(sources: ConfigSources): string {
 }
 
 /**
- * Finds the encrypted configuration, `config.json` in the tool's folder.
+ * Finds the encrypted configuration of a card, `config-<serial>.json` in the tool's folder. Each card has its own, as
+ * only that card holds the key of its file.
  *
  * @param {ConfigSources} sources - The environment and the home directory.
+ * @param {string} serial - Serial of the card, as 8 upper-case hex digits.
  *
  * @returns {string} The path of the file, which may not exist.
  */
-export function configPath(sources: ConfigSources): string {
-  return join(configFolder(sources), CONFIG_FILE);
+export function configPath(sources: ConfigSources, serial: string): string {
+  return join(configFolder(sources), `${CONFIG_FILE.PREFIX}${serial}${CONFIG_FILE.EXTENSION}`);
 }
 
 /**

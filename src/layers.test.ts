@@ -4,6 +4,7 @@ import { glob, readFile } from 'node:fs/promises';
 import { expect, describe, test as it } from 'vitest';
 import {
   LAYER_RANK,
+  CARD_LAYERS,
   OPEN_LAYERS,
   GROUP_FOLDERS,
   LOCALES_FOLDER,
@@ -55,19 +56,23 @@ function rankOf(layer: string): number {
 
 /**
  * Tells whether one file may import another across layers: the target must sit lower, and unless its layer is open,
- * the import must reach the module's public face (its `<name>.module.ts`, types, constants, schemas or text).
+ * the import must reach the module's public face (its `<name>.module.ts`, types, constants, schemas or text). A relative
+ * path is refused: every project import starts with `#src/`.
  *
  * @param {string} layer - The importing file's layer.
- * @param {string} path - The imported file, relative to `src/`.
+ * @param {string} path - The imported file, relative to `src/`, or a relative path as written.
  *
- * @returns {boolean} `true` when the import breaks the layer order or reaches past the module's public face.
+ * @returns {boolean} `true` when the import is relative, breaks the layer order or reaches past the module's public face.
  */
 function isForbidden(layer: string, path: string): boolean {
+  if (path.startsWith('.')) {
+    return true;
+  }
   const target = layerOf(path);
   if (target === layer) {
     return false;
   }
-  if (rankOf(target) >= rankOf(layer) || doesReachIntoPrivateGroup(layer, target)) {
+  if (rankOf(target) >= rankOf(layer) || doesReachIntoPrivateGroup(layer, target) || doesBypassWallet(layer, target)) {
     return true;
   }
   return !(OPEN_LAYERS.has(target) || layer === 'testing' || PUBLIC_FILE_PATTERN.test(path));
@@ -90,6 +95,18 @@ function doesReachIntoPrivateGroup(layer: string, target: string): boolean {
 }
 
 /**
+ * Tells whether a command reaches past its wallet, to the card or what guards it.
+ *
+ * @param {string} layer - The importing file's layer.
+ * @param {string} target - The imported file's layer.
+ *
+ * @returns {boolean} `true` when a feature module other than `setup`, whose job is the card, imports such a layer.
+ */
+function doesBypassWallet(layer: string, target: string): boolean {
+  return layer.startsWith('modules/') && layer !== 'modules/setup' && CARD_LAYERS.has(target);
+}
+
+/**
  * Lists the imports of one file that break the layer order or a module boundary.
  *
  * @param {string} file - The importing file, relative to `src/`.
@@ -104,6 +121,17 @@ function violations(file: string, imports: readonly string[]): string[] {
 }
 
 /**
+ * Lists what a source file imports from the project, however the import is written.
+ *
+ * @param {string} source - The file's text.
+ *
+ * @returns {string[]} The paths after `#src/`, and relative paths as they are.
+ */
+function importsOf(source: string): string[] {
+  return Array.from(source.matchAll(SOURCE_IMPORT_PATTERN), ([path]) => path);
+}
+
+/**
  * Reads every source file except the tests, which may import the test helpers from any layer.
  *
  * @returns {Promise<Map<string, string[]>>} Each file, relative to `src/`, with the `#src/` paths it imports.
@@ -115,7 +143,7 @@ async function sourceImports(): Promise<Map<string, string[]>> {
   const entries = await Promise.all(
     files.map(async (file): Promise<[string, string[]]> => {
       const source = await readFile(join(SOURCE_DIR, file), 'utf8');
-      return [file, Array.from(source.matchAll(SOURCE_IMPORT_PATTERN), ([path]) => path)];
+      return [file, importsOf(source)];
     }),
   );
   return new Map(entries);
@@ -141,7 +169,7 @@ describe('layers', () => {
 
   it('refuses an import that reaches past the public face of a lower module', () => {
     const module = faker.system.commonFileName('ts');
-    expect(violations(`modules/safe/sign/${module}`, [`core/yubikey/${module}`])).toHaveLength(1);
+    expect(violations(`modules/safe/sign/${module}`, [`core/config/${module}`])).toHaveLength(1);
     expect(violations('app.module.ts', [`core/pcsc/${module}`, `modules/setup/${module}`])).toHaveLength(2);
   });
 
@@ -152,15 +180,52 @@ describe('layers', () => {
       `modules/safe/sign/safe/${module}`,
       `modules/safe/api/${module}`,
       `modules/safe/tx/${module}`,
-      'core/yubikey/yubikey.module.ts',
-      'core/yubikey/yubikey.types.ts',
-      `core/apdu/${module}`,
+      'core/config/config.schemas.ts',
+      'core/wallet/wallet.types.ts',
+      `core/crypto/${module}`,
       `core/terminal/${module}`,
       `shared/${faker.system.directoryPath().slice(1)}/${module}`,
     ];
     expect(violations(`modules/safe/sign/${module}`, imports)).toStrictEqual([]);
     expect(violations(`testing/${module}`, [`core/yubikey/${module}`])).toStrictEqual([]);
     expect(violations('app.module.ts', ['modules/safe/safe.module.ts', 'cli/cli.module.ts'])).toStrictEqual([]);
+  });
+});
+
+describe('an import', () => {
+  it.each([
+    ['a type', (path: string): string => `import type { A } from '${path}';`],
+    ['a re-export', (path: string): string => `export { a } from '${path}';`],
+    ['an inline type', (path: string): string => `type A = import('${path}').A;`],
+    ['a dynamic import', (path: string): string => `const a = await import(\n  '${path}'\n);`],
+    ['a side effect', (path: string): string => `import '${path}';`],
+  ])('is seen when it is %s', (_name, write) => {
+    const path = `core/card/${faker.system.commonFileName('ts')}`;
+    expect(importsOf(write(`#src/${path}`))).toStrictEqual([path]);
+    expect(importsOf(write(`../../${path}`))).toStrictEqual([`../../${path}`]);
+    expect(importsOf(write('node:fs'))).toStrictEqual([]);
+    expect(importsOf(write('../package.json'))).toStrictEqual([]);
+  });
+
+  it('is refused when its path is relative', () => {
+    const module = faker.system.commonFileName('ts');
+    expect(violations(`modules/address/${module}`, [`../../core/card/${module}`, `./${module}`])).toHaveLength(2);
+  });
+});
+
+describe('the wallet', () => {
+  it.each([...CARD_LAYERS])('is all a command sees: it cannot import %s', (target) => {
+    const module = faker.system.commonFileName('ts');
+    const path = `${target}/${target.replace('core/', '')}.types.ts`;
+    expect(violations(`modules/safe/sign/${module}`, [path])).toHaveLength(1);
+    expect(violations(`modules/address/${module}`, [path])).toHaveLength(1);
+    expect(violations(`modules/btc/${module}`, [path])).toHaveLength(1);
+    expect(violations(`modules/address/${module}`, ['core/wallet/wallet.types.ts'])).toStrictEqual([]);
+  });
+
+  it('does not stand between setup and the card', () => {
+    const module = faker.system.commonFileName('ts');
+    expect(violations(`modules/setup/${module}`, [`core/card/${module}`])).toStrictEqual([]);
   });
 });
 
