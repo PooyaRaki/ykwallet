@@ -2,20 +2,9 @@ import { join } from 'node:path';
 import { faker } from '@faker-js/faker';
 import { expect, describe, test as it } from 'vitest';
 import type { ReadText } from '#src/shared/files/files.types.ts';
+import { fakeBundledPackage, fakePackageName } from '#src/testing/faker.ts';
 import { LICENSE_FILE } from '#src/packaging/packaging.constants.ts';
 import { chunkName, packageFolder, readBundledPackage } from '#src/packaging/bundled-package.ts';
-
-/**
- * Makes an npm package name.
- *
- * @param {boolean} isScoped - Whether it has a scope, `@scope/name`.
- *
- * @returns {string} The name.
- */
-function fakePackageName(isScoped: boolean): string {
-  const name = faker.string.alpha({ length: 8, casing: 'lower' });
-  return isScoped ? `@${faker.string.alpha({ length: 6, casing: 'lower' })}/${name}` : name;
-}
 
 /**
  * Reads files from a table instead of the disk.
@@ -55,8 +44,7 @@ describe('packageFolder', () => {
 describe('readBundledPackage', () => {
   it('reads the name, version and license of a package, and the text of its license', async () => {
     const folder = `/node_modules/${fakePackageName(false)}`;
-    const manifest = { name: fakePackageName(true), version: faker.system.semver(), license: 'MIT' };
-    const licenseText = faker.lorem.paragraph();
+    const { licenseText, ...manifest } = fakeBundledPackage(fakePackageName(true));
     const files = new Map([
       [join(folder, 'package.json'), JSON.stringify({ ...manifest, main: faker.system.fileName() })],
       [join(folder, LICENSE_FILE), licenseText],
@@ -66,7 +54,7 @@ describe('readBundledPackage', () => {
 
   it('fails for a package without a license file', async () => {
     const folder = `/node_modules/${fakePackageName(false)}`;
-    const manifest = { name: fakePackageName(false), version: faker.system.semver(), license: 'MIT' };
+    const { licenseText: _, ...manifest } = fakeBundledPackage();
     const files = new Map([[join(folder, 'package.json'), JSON.stringify(manifest)]]);
     await expect(readBundledPackage(folder, readFrom(files))).rejects.toThrow(LICENSE_FILE);
   });

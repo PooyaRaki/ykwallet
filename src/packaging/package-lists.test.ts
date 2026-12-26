@@ -1,33 +1,18 @@
 import { faker } from '@faker-js/faker';
+import { fakeBundledPackage } from '#src/testing/faker.ts';
 import { expect, describe, test as it } from 'vitest';
 import type { BundledPackage } from '#src/packaging/packaging.types.ts';
 import { sbom, uniquePackages, thirdPartyNotices } from '#src/packaging/package-lists.ts';
 
-/**
- * Makes a bundled package.
- *
- * @param {string} [name] - Its name; a random one by default.
- *
- * @returns {BundledPackage} The package.
- */
-function fakePackage(name?: string): BundledPackage {
-  return {
-    name: name ?? faker.string.alpha({ length: 8, casing: 'lower' }),
-    version: faker.system.semver(),
-    license: 'MIT',
-    licenseText: faker.lorem.paragraph(),
-  };
-}
-
 describe('uniquePackages', () => {
   it('lists a package installed in two folders once, and sorts by name', () => {
-    const first = fakePackage('a');
-    const second = fakePackage('b');
+    const first = fakeBundledPackage('a');
+    const second = fakeBundledPackage('b');
     expect(uniquePackages([second, first, { ...second }])).toStrictEqual([first, second]);
   });
 
   it('keeps two versions of one package', () => {
-    const older: BundledPackage = { ...fakePackage(), version: '1.0.0' };
+    const older: BundledPackage = { ...fakeBundledPackage(), version: '1.0.0' };
     const newer: BundledPackage = { ...older, version: '2.0.0' };
     expect(uniquePackages([newer, older])).toStrictEqual([older, newer]);
   });
@@ -35,7 +20,7 @@ describe('uniquePackages', () => {
 
 describe('thirdPartyNotices', () => {
   it('holds the name, version, license and license text of every package', () => {
-    const packages = [fakePackage(), fakePackage()];
+    const packages = [fakeBundledPackage(), fakeBundledPackage()];
     const notices = thirdPartyNotices(packages);
     for (const { name, version, license, licenseText } of packages) {
       expect(notices).toContain(`${name} ${version} (${license})\n\n${licenseText}\n`);
@@ -46,7 +31,7 @@ describe('thirdPartyNotices', () => {
 describe('sbom', () => {
   it('lists every package as a CycloneDX component of this version', () => {
     const version = faker.system.semver();
-    const library = fakePackage('@noble/curves');
+    const library = fakeBundledPackage('@noble/curves');
     const purl = `pkg:npm/%40noble/curves@${library.version}`;
     expect(JSON.parse(sbom([library], version))).toStrictEqual({
       bomFormat: 'CycloneDX',

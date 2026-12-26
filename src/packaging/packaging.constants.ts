@@ -10,9 +10,6 @@ export const NOTICES_FILE = 'THIRD-PARTY-NOTICES.txt';
 /** The list of bundled packages, inside `dist/`; scanners know a CycloneDX file by this ending. */
 export const SBOM_FILE = 'sbom.cdx.json';
 
-/** The name this package is published under. */
-export const PACKAGE_NAME = 'ykwallet';
-
 /** The line between two licenses. */
 export const NOTICE_SEPARATOR: string = '-'.repeat(80);
 

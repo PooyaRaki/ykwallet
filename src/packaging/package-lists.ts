@@ -1,5 +1,6 @@
+import { PACKAGE_NAME } from '#src/core/npm/npm.constants.ts';
 import type { BundledPackage, PackageVersion } from '#src/packaging/packaging.types.ts';
-import { SBOM_INDENT, PACKAGE_NAME, NOTICE_SEPARATOR } from '#src/packaging/packaging.constants.ts';
+import { SBOM_INDENT, NOTICE_SEPARATOR } from '#src/packaging/packaging.constants.ts';
 
 /**
  * Names a package version the way scanners do.
