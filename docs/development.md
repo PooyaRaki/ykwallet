@@ -57,6 +57,8 @@ and `yarn address` are short for `yarn ykwallet safe sign`, `yarn ykwallet setup
   gets dependency review. Its `package` jobs bind the system PC/SC library, pack the tarball as a release does,
   install it with Yarn into an empty project and run it, on Linux, macOS and Windows. Each job has only the
   permissions it needs, stops after 5 minutes, and on Linux reaches only the hosts it lists (Harden-Runner).
+  The macOS job also stops about 5 minutes after the run starts, even while it still waits for a runner: `macos-timer`
+  waits, then `macos-limit` takes its place in their concurrency group.
   [.github/zizmor.yml](../.github/zizmor.yml) lists the zizmor exceptions and why. Dependabot proposes dependency and
   GitHub Actions updates weekly; the versions pinned inside the workflows (Corepack, Trivy, zizmor, the actionlint
   image) it does not see, so bump those by hand. [audit.yml](../.github/workflows/audit.yml) audits the locked
