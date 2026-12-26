@@ -7,6 +7,7 @@ import type {
   CardInfo,
   KeyIdentity,
   SlotIdentity,
+  AddressIdentity,
   FirmwareVersion,
   OldFirmwareRule,
   BitcoinKeyIdentity,
@@ -45,6 +46,9 @@ export interface IdentifiedCard {
  */
 export type SameCardCheck<I extends IdentifiedCard> = (transmit: Transmit) => Promise<I>;
 
+/** The part of a session that signing with the Bitcoin key needs. */
+export type BitcoinSigningCard = Pick<OpenCard<BitcoinKeyIdentity>, 'identity' | 'transmitWith'>;
+
 /** One exclusive session to the chosen card, held for a whole command. */
 export interface OpenCard<I extends IdentifiedCard> {
   /** What the card reported when it was last checked. */
@@ -60,10 +64,10 @@ export interface OpenCard<I extends IdentifiedCard> {
 }
 
 /**
- * What a user PIN entry unlocks: one signature with the signature key (mode 81), the Bitcoin key and the configuration
- * key until the card is reset (mode 82), or both with the one PIN typed.
+ * What a user PIN entry unlocks: the Bitcoin key and the configuration key until the card is reset (`other`, mode 82),
+ * or with the one PIN typed also one signature with the signature key (`both`, modes 81 and 82).
  */
-export type PinUse = 'signature' | 'other' | 'both';
+export type PinUse = 'other' | 'both';
 
 /** How long to wait for readers. */
 export interface ReaderTiming {
@@ -191,6 +195,8 @@ export interface YubiKeyModule {
   readonly openCard: (key: SelectableYubiKey) => Promise<OpenCard<SlotIdentity>>;
   /** Opens a session to the chosen Ethereum key, once the card is checked to hold it still. */
   readonly openKey: (key: AvailableYubiKey) => Promise<OpenCard<KeyIdentity>>;
+  /** As {@link openKey}, reading the Bitcoin key of the card too. */
+  readonly openAddressKeys: (key: AvailableYubiKey) => Promise<OpenCard<AddressIdentity>>;
   /** Opens a session to the chosen Bitcoin key, once the card is checked to hold it still. */
   readonly openBitcoinKey: (key: BitcoinYubiKey) => Promise<OpenCard<BitcoinKeyIdentity>>;
   /** Asks for the user PIN and has the card check it, for the uses named. */
@@ -198,11 +204,7 @@ export interface YubiKeyModule {
   /** Signs a hash on an unlocked card, once the user touches the key. */
   readonly signHash: (card: OpenCard<KeyIdentity>, hash: Hex, io: PromptIo) => Promise<Hex>;
   /** Signs each digest with the Bitcoin key of an unlocked card, one touch each. */
-  readonly signDigests: (
-    card: OpenCard<BitcoinKeyIdentity>,
-    digests: readonly Buffer[],
-    io: PromptIo,
-  ) => Promise<Buffer[]>;
+  readonly signDigests: (card: BitcoinSigningCard, digests: readonly Buffer[], io: PromptIo) => Promise<Buffer[]>;
   /** The configuration key of an unlocked card: DO 0103. */
   readonly configSlot: (card: OpenCard<IdentifiedCard>, io: PromptIo) => ConfigKeySlot;
 }

@@ -1,7 +1,7 @@
 # Network services
 
-`ykwallet` uses the network only for a command that needs it. `ykwallet setup`, `ykwallet address` and
-`ykwallet btc address` never do. `ykwallet safe sign` does not either when you give it the transaction as JSON or build
+`ykwallet` uses the network only for a command that needs it. `ykwallet setup` and `ykwallet address`
+never do. `ykwallet safe sign` does not either when you give it the transaction as JSON or build
 it in the terminal, and answer no to pushing the signature: you carry it to Safe{Wallet} yourself.
 
 These are the services it talks to, and the commands that do:
@@ -111,7 +111,7 @@ How it works:
 - A save writes `config-<serial>.json.tmp` first, then the card, then moves the file into place. If the move fails, the next run
   finishes it once the temporary file matches the card.
 - `ykwallet setup` never unlocks the configuration or uses the network, and prints the mainnet Bitcoin address;
-  `ykwallet btc address` prints the one of your network. It warns before it wipes a card that holds a configuration's key.
+  `ykwallet address` prints the one of your network. It warns before it wipes a card that holds a configuration's key.
 
 Its limits:
 

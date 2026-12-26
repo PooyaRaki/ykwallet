@@ -126,7 +126,6 @@ export const LAYER_RANK: ReadonlyMap<string, number> = new Map([
   ['modules/safe/api', 7],
   ['modules/btc/tx', 6],
   ['modules/btc/api', 7],
-  ['modules/btc/address', 8],
   ['modules/btc/balance', 8],
   ['modules/btc/send', 8],
   ['modules/setup', 8],

@@ -113,11 +113,9 @@ export async function unlockWithPin(card: OpenCard<IdentifiedCard>, use: PinUse,
   const signing = card.transmitWith(SIGN_COMMANDS);
   const other = card.transmitWith(CONFIG_KEY_COMMANDS);
   await verifyTypedPin(signing, createPinEntry(info, io), async (pin) => {
-    if (use !== 'other') {
+    if (use === 'both') {
       await verifySigningPin(signing, pin, info.kdf);
     }
-    if (use !== 'signature') {
-      await verifyUserPin(other, pin, info.kdf);
-    }
+    await verifyUserPin(other, pin, info.kdf);
   });
 }

@@ -1,7 +1,12 @@
 import { fakeCard } from '#src/testing/fake-card.ts';
 import { expect, describe, test as it } from 'vitest';
 import { CARD_MESSAGES } from '#src/core/card/card.messages.ts';
-import { readKeyIdentity, readSlotIdentity, readBitcoinIdentity } from '#src/core/card/card-identity.ts';
+import {
+  readKeyIdentity,
+  readSlotIdentity,
+  readAddressIdentity,
+  readBitcoinIdentity,
+} from '#src/core/card/card-identity.ts';
 
 describe('readKeyIdentity', () => {
   it('selects OpenPGP, reads the card info and then the signature key, read-only', async () => {
@@ -100,5 +105,37 @@ describe('readBitcoinIdentity', () => {
     const card = fakeCard({ emptySlot: true });
 
     expect((await readBitcoinIdentity(card.transmit)).publicKey).toStrictEqual(card.bitcoinPublicKey);
+  });
+});
+
+describe('readAddressIdentity', () => {
+  it('reads both keys', async () => {
+    const card = fakeCard();
+    const { address, bitcoinKey } = await readAddressIdentity(card.transmit);
+    expect(address).toBe(card.address);
+    expect(bitcoinKey).toStrictEqual({ available: true, publicKey: card.bitcoinPublicKey });
+  });
+
+  it.each([
+    ['is missing', { emptyAuthSlot: true }, CARD_MESSAGES.emptyBitcoinSlot],
+    ['is another kind of key', { foreignAuthKey: true }, CARD_MESSAGES.notBitcoinKey],
+    [
+      'signs without a touch',
+      { authUif: '00 20' },
+      CARD_MESSAGES.policyRefused(CARD_MESSAGES.authenticationTouchPolicy('off')),
+    ],
+  ])(
+    'still gives the address, and says why the Bitcoin key cannot be used, when it %s',
+    async (_case, options, reason) => {
+      const card = fakeCard(options);
+      const { address, bitcoinKey } = await readAddressIdentity(card.transmit);
+      expect(address).toBe(card.address);
+      expect(bitcoinKey).toStrictEqual({ available: false, reason });
+    },
+  );
+
+  it('refuses a card without an Ethereum key', async () => {
+    const card = fakeCard({ emptySlot: true });
+    await expect(readAddressIdentity(card.transmit)).rejects.toThrow(CARD_MESSAGES.emptySlot);
   });
 });

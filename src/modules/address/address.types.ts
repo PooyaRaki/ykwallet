@@ -5,9 +5,9 @@ import type { RandomBytes } from '#src/shared/secrets/secrets.types.ts';
 
 /** What the address module is built from: stdout and randomness. */
 export interface AddressModuleDependencies {
-  /** Where the proven address is printed. */
+  /** Where the proven addresses are printed. */
   readonly stdout: TextOutput;
-  /** Source of the random challenge (`node:crypto` randomBytes in production). */
+  /** Source of the random challenges (`node:crypto` randomBytes in production). */
   readonly random: RandomBytes;
 }
 

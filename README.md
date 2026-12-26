@@ -20,14 +20,13 @@ transactions, and `ykwallet btc` to receive and send bitcoin.
 | Command                       | Does                                                                       |
 | ----------------------------- | -------------------------------------------------------------------------- |
 | `ykwallet setup`              | Creates or restores the key on a YubiKey and sets its PINs                 |
-| `ykwallet address`            | Proves the key with the user PIN, then prints its signer address           |
+| `ykwallet address`            | Proves both keys, then prints the Ethereum and Bitcoin addresses           |
 | `ykwallet config`             | Stores the API key in the encrypted configuration                          |
 | `ykwallet update`             | Installs the latest release, once you say yes                              |
 | `ykwallet completion install` | Sets up Tab completion for zsh or bash                                     |
 | `ykwallet safe sign`          | Signs a Safe transaction, given as JSON, built in the terminal, or fetched |
 | `ykwallet safe fetch`         | Fetches a pending Safe transaction as JSON                                 |
 | `ykwallet safe push`          | Adds a signature to a pending Safe transaction                             |
-| `ykwallet btc address`        | Proves the Bitcoin key with the user PIN, then prints its address          |
 | `ykwallet btc balance`        | Prints the Bitcoin balance and unspent outputs                             |
 | `ykwallet btc send`           | Sends bitcoin, signed on the card, one touch per input                     |
 
@@ -46,9 +45,9 @@ The key and the card, for every command:
 - 🛡️ **Enforces a [card policy](SECURITY.md#card-policy).** Checked once, right after the cards are found: signing and
   `ykwallet address` never offer a card that breaks it or has a blocked user or admin PIN. Only firmware older than 5.7
   can be let through, by `ykwallet safe sign --i-accept-old-firmware`.
-- 🪪 **Proven addresses.** `ykwallet address` prints a key's signer address only after the card signs a random challenge
-  with the user PIN that recovers to it, so a device cannot report an address whose key it does not hold.
-- 🔌 **Network only when a command needs it.** `ykwallet setup`, `ykwallet address` and `ykwallet btc address`
+- 🪪 **Proven addresses.** `ykwallet address` prints the Ethereum and the Bitcoin address only after each key signs a
+  random challenge, behind the user PIN, so a device cannot report an address whose key it does not hold.
+- 🔌 **Network only when a command needs it.** `ykwallet setup` and `ykwallet address`
   never use it, nor does signing a transaction you give as JSON or build in the terminal, unless you push the signature. See [network services](docs/services.md).
 - 🔐 **An encrypted configuration.** The settings are encrypted with a key kept on your YubiKey behind its user PIN, so
   the service URLs in them cannot be read or changed without the card, and the API key can be stored there. A plain
@@ -135,11 +134,11 @@ another Node.js with a version manager, its global packages live elsewhere: run 
 
 ## Quick start
 
-Set up the key once per YubiKey, then check its address any time:
+Set up the key once per YubiKey, then check its addresses any time:
 
 ```sh
 ykwallet setup    # writes the key to the card, prints its address
-ykwallet address  # proves the key with the user PIN, prints its address
+ykwallet address  # proves both keys with the user PIN, prints the Ethereum and Bitcoin addresses
 ```
 
 Sign a Safe transaction without the network, from JSON or built in the terminal:
@@ -159,7 +158,7 @@ ykwallet safe sign 0x<safeTxHash> --chain-id 1  # fetches, signs, then offers to
 Receive and send bitcoin ([Bitcoin](docs/btc.md)):
 
 ```sh
-ykwallet btc address              # proves the Bitcoin key, prints its bc1q… address
+ykwallet address                  # prints the bc1q… address on its second line
 ykwallet btc send bc1q… 0.015     # shows the payment, signs on the card, broadcasts
 ```
 
@@ -181,7 +180,7 @@ Read these in order the first time:
 1. [Hardware checklist](docs/setup-hardware-checklist.md): manual checks of `ykwallet setup` on a spare YubiKey
 2. [Setting up a YubiKey](docs/setup.md): seed or on-card key, the setup steps, failures and interrupts
 3. [Signing a Safe transaction](docs/sign.md): the steps of `ykwallet safe sign`, its options and exit codes
-4. [Bitcoin](docs/btc.md): the one-address model, `ykwallet btc address`, `balance` and `send`, networks
+4. [Bitcoin](docs/btc.md): the one-address model, `ykwallet btc balance` and `send`, networks
 5. [Verify a release](docs/verify.md): provenance, checksums, and rebuilding from the tag
 
 Reference:

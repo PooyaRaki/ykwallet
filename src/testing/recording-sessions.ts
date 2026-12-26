@@ -1,5 +1,5 @@
 import type { Transmit, AllowedCommand } from '#src/core/apdu/apdu.types.ts';
-import type { KeyIdentity, SlotIdentity, BitcoinKeyIdentity } from '#src/core/card/card.types.ts';
+import type { KeyIdentity, SlotIdentity, AddressIdentity, BitcoinKeyIdentity } from '#src/core/card/card.types.ts';
 import type {
   OpenCard,
   SessionWork,
@@ -68,6 +68,8 @@ export function recordingSessions(yubiKey: YubiKeyModule): {
     },
     openCard: async (key: SelectableYubiKey): Promise<OpenCard<SlotIdentity>> => recorded(await yubiKey.openCard(key)),
     openKey: async (key: AvailableYubiKey): Promise<OpenCard<KeyIdentity>> => recorded(await yubiKey.openKey(key)),
+    openAddressKeys: async (key: AvailableYubiKey): Promise<OpenCard<AddressIdentity>> =>
+      recorded(await yubiKey.openAddressKeys(key)),
     openBitcoinKey: async (key: BitcoinYubiKey): Promise<OpenCard<BitcoinKeyIdentity>> =>
       recorded(await yubiKey.openBitcoinKey(key)),
   };

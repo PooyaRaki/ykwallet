@@ -44,6 +44,18 @@ export interface BitcoinKeyIdentity {
   readonly publicKey: Buffer;
 }
 
+/** The Bitcoin key of a card, when it may be used, or why it may not. */
+export type BitcoinKeyStatus =
+  /** The authentication key's public key, 33 bytes compressed. */
+  | { readonly available: true; readonly publicKey: Buffer }
+  /** One line for the user: the slot is empty, holds another kind of key, or breaks the card policy. */
+  | { readonly available: false; readonly reason: string };
+
+/** What identifies both keys of a card: the Ethereum key it must have, and the Bitcoin key it may have. */
+export interface AddressIdentity extends KeyIdentity {
+  readonly bitcoinKey: BitcoinKeyStatus;
+}
+
 /** How unlocking a card asks for the user PIN (PW1), again after each wrong one. */
 export interface PinEntry {
   /** User PIN tries the card reported before the first entry. */

@@ -21,11 +21,29 @@ export interface Wallet {
   readonly settings: WalletSettings;
 }
 
-/** An Ethereum address that can be proven, and nothing else. */
+/** A Bitcoin key that can be proven, and nothing else. */
+export interface ProvableBitcoinKey {
+  readonly available: true;
+  /** The compressed public key, 33 bytes. */
+  readonly publicKey: Buffer;
+  /** Proves the wallet holds the key, by signing a random 32-byte challenge. Throws when it does not. */
+  readonly prove: (challenge: Buffer) => Promise<void>;
+}
+
+/** Why a wallet has no Bitcoin key to prove. */
+export interface MissingBitcoinKey {
+  readonly available: false;
+  /** One line for the user. */
+  readonly reason: string;
+}
+
+/** An Ethereum address and a Bitcoin key that can be proven, and settings that can be read: nothing else. */
 export interface AddressWallet extends Pick<Wallet, 'io'> {
+  readonly settings: Pick<WalletSettings, 'load'>;
   readonly address: Hex;
   /** Proves the wallet holds the key of its address, by signing a random challenge. Throws when it does not. */
   readonly prove: (challenge: Hex) => Promise<void>;
+  readonly bitcoin: ProvableBitcoinKey | MissingBitcoinKey;
 }
 
 /** A wallet that signs with its Ethereum key. */
@@ -39,8 +57,6 @@ export interface SigningWallet extends Wallet {
 export interface BitcoinWallet extends Wallet {
   /** The compressed public key, 33 bytes. */
   readonly publicKey: Buffer;
-  /** Proves the wallet holds its key, by signing a random 32-byte challenge. Throws when it does not. */
-  readonly prove: (challenge: Buffer) => Promise<void>;
   /** As {@link SigningWallet.sign}, for several 32-byte digests; the signatures come in the same order. */
   readonly sign: (digests: readonly Buffer[], review: () => Promise<void>) => Promise<Buffer[]>;
 }

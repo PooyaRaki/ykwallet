@@ -307,5 +307,5 @@ export const EN = {
   /** One line on `ykwallet setup`, for the overview. */
   summary: 'Set up a YubiKey for signing (writes to the card)',
   /** Shown under the Bitcoin address when there is a configuration: setup does not unlock it to read the network. */
-  mainnetAddress: 'This Bitcoin address is for mainnet. For another network, run ykwallet btc address.',
+  mainnetAddress: 'This Bitcoin address is for mainnet. For another network, run ykwallet address.',
 };

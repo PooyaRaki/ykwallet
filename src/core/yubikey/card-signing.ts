@@ -2,12 +2,12 @@
 import type { Hex } from 'viem';
 import { writeLine } from '#src/core/terminal/painter.ts';
 import { signWithCard } from '#src/core/card/card-signer.ts';
+import type { KeyIdentity } from '#src/core/card/card.types.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
-import type { OpenCard } from '#src/core/yubikey/yubikey.types.ts';
 import type { PromptIo } from '#src/core/terminal/terminal.types.ts';
 import { YUBIKEY_MESSAGES } from '#src/core/yubikey/yubikey.messages.ts';
-import type { KeyIdentity, BitcoinKeyIdentity } from '#src/core/card/card.types.ts';
 import { signWithAuthenticationKey } from '#src/core/card/authentication-signer.ts';
+import type { OpenCard, BitcoinSigningCard } from '#src/core/yubikey/yubikey.types.ts';
 import { SIGN_COMMANDS, BITCOIN_SIGN_COMMANDS } from '#src/core/apdu/apdu.constants.ts';
 
 /**
@@ -33,7 +33,7 @@ export async function signHash(card: OpenCard<KeyIdentity>, hash: Hex, io: Promp
  * Signs digests with the Bitcoin key: announces each touch (`n of N` when there are several) and checks each signature
  * against the card's Bitcoin key.
  *
- * @param {OpenCard<BitcoinKeyIdentity>} card - The session, unlocked for mode 82.
+ * @param {BitcoinSigningCard} card - The session, unlocked for mode 82.
  * @param {readonly Buffer[]} digests - The 32-byte digests to sign, in order.
  * @param {PromptIo} io - Where the touches are announced.
  *
@@ -41,7 +41,7 @@ export async function signHash(card: OpenCard<KeyIdentity>, hash: Hex, io: Promp
  * @throws {Error} If the card refuses (it is locked, say), or a signature does not verify.
  */
 export async function signDigests(
-  card: OpenCard<BitcoinKeyIdentity>,
+  card: BitcoinSigningCard,
   digests: readonly Buffer[],
   io: PromptIo,
 ): Promise<Buffer[]> {

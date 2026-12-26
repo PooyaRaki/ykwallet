@@ -5,6 +5,7 @@ import type { Transmit } from '#src/core/apdu/apdu.types.ts';
 import { CARD_MESSAGES } from '#src/core/card/card.messages.ts';
 import type { KeySlot } from '#src/core/openpgp/openpgp.types.ts';
 import { ApduStatusError } from '#src/core/apdu/apdu-response.ts';
+import { bitcoinPolicyRefusal } from '#src/core/card/card-policy.ts';
 import { parseSlotFingerprint } from '#src/core/openpgp/card-data.ts';
 import { DATA_OBJECT_TAG } from '#src/core/openpgp/openpgp.constants.ts';
 import { compressPublicKey } from '#src/core/crypto/compress-public-key.ts';
@@ -13,6 +14,8 @@ import type {
   CardInfo,
   KeyIdentity,
   SlotIdentity,
+  AddressIdentity,
+  BitcoinKeyStatus,
   AuthenticationKey,
   BitcoinKeyIdentity,
 } from '#src/core/card/card.types.ts';
@@ -96,6 +99,27 @@ export async function readKeyIdentity(transmit: Transmit): Promise<KeyIdentity> 
 }
 
 /**
+ * Reads the Bitcoin key from the authentication slot, whatever the card policy says of it. Read-only; the OpenPGP
+ * application must be selected.
+ *
+ * @param {Transmit} transmit - Sends one raw APDU to the card.
+ *
+ * @returns {Promise<BitcoinKeyStatus>} The key, or that the slot is empty (`emptyBitcoinSlot`) or holds a key that is
+ * not secp256k1 (`notBitcoinKey`).
+ * @throws {Error} If GET DATA 6E fails.
+ */
+async function readBitcoinKey(transmit: Transmit): Promise<BitcoinKeyStatus> {
+  const key = await readAuthenticationKey(transmit);
+  if (key.kind === 'bitcoin') {
+    return { available: true, publicKey: Buffer.from(compressPublicKey(key.publicKey)) };
+  }
+  return {
+    available: false,
+    reason: key.kind === 'empty' ? CARD_MESSAGES.emptyBitcoinSlot : CARD_MESSAGES.notBitcoinKey,
+  };
+}
+
+/**
  * Reads what identifies the Bitcoin key on a card: SELECT, card info, the fingerprints, then the authentication
  * public key. Read-only.
  *
@@ -108,14 +132,27 @@ export async function readKeyIdentity(transmit: Transmit): Promise<KeyIdentity> 
 export async function readBitcoinIdentity(transmit: Transmit): Promise<BitcoinKeyIdentity> {
   await selectOpenPgp(transmit);
   const info = await readCardInfo(transmit);
-  const key = await readAuthenticationKey(transmit);
-  if (key.kind === 'empty') {
-    throw new Error(CARD_MESSAGES.emptyBitcoinSlot);
+  const key = await readBitcoinKey(transmit);
+  if (!key.available) {
+    throw new Error(key.reason);
   }
-  if (key.kind === 'other') {
-    throw new Error(CARD_MESSAGES.notBitcoinKey);
-  }
-  return { info, publicKey: Buffer.from(compressPublicKey(key.publicKey)) };
+  return { info, publicKey: key.publicKey };
+}
+
+/**
+ * Reads what identifies both keys on a card. The Ethereum key must be there; a Bitcoin key that is missing, or that the
+ * Bitcoin card policy refuses, is reported with the reason. Read-only.
+ *
+ * @param {Transmit} transmit - Sends one raw APDU to the card.
+ *
+ * @returns {Promise<AddressIdentity>} The card info, the signer address, and the Bitcoin key or why it cannot be used.
+ * @throws {Error} If the card is not an OpenPGP YubiKey, returns malformed data, or its signature slot is empty.
+ */
+export async function readAddressIdentity(transmit: Transmit): Promise<AddressIdentity> {
+  const identity = await readKeyIdentity(transmit);
+  const bitcoinKey = await readBitcoinKey(transmit);
+  const refusal = bitcoinKey.available ? bitcoinPolicyRefusal(identity.info, 'refuse') : undefined;
+  return { ...identity, bitcoinKey: refusal === undefined ? bitcoinKey : { available: false, reason: refusal } };
 }
 
 /**

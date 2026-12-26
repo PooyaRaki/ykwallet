@@ -4,13 +4,14 @@ import { selectYubiKey } from '#src/core/yubikey/key-selection.ts';
 import { openCardSession } from '#src/core/yubikey/card-session.ts';
 import { withKeySession } from '#src/core/yubikey/yubikey-session.ts';
 import { signHash, signDigests } from '#src/core/yubikey/card-signing.ts';
-import { sameKey, sameCard, sameBitcoinKey } from '#src/core/yubikey/same-card.ts';
 import { policyRefusal, bitcoinPolicyRefusal } from '#src/core/card/card-policy.ts';
+import { sameKey, sameCard, sameBitcoinKey, sameAddressKeys } from '#src/core/yubikey/same-card.ts';
 import { discoverYubiKeys, discoverBitcoinKeys, discoverSetupCandidates } from '#src/core/yubikey/yubikey-discovery.ts';
 import type {
   CardInfo,
   KeyIdentity,
   SlotIdentity,
+  AddressIdentity,
   OldFirmwareRule,
   BitcoinKeyIdentity,
 } from '#src/core/card/card.types.ts';
@@ -52,6 +53,8 @@ export function createYubiKeyModule(deps: YubiKeyModuleDependencies): YubiKeyMod
       openCardSession(deps, key.readerName, sameCard(key)),
     openKey: (key: AvailableYubiKey): Promise<OpenCard<KeyIdentity>> =>
       openCardSession(deps, key.readerName, sameKey(key)),
+    openAddressKeys: (key: AvailableYubiKey): Promise<OpenCard<AddressIdentity>> =>
+      openCardSession(deps, key.readerName, sameAddressKeys(key)),
     openBitcoinKey: (key: BitcoinYubiKey): Promise<OpenCard<BitcoinKeyIdentity>> =>
       openCardSession(deps, key.readerName, sameBitcoinKey(key)),
     unlock: unlockWithPin,

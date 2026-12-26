@@ -2,8 +2,13 @@
 // connection is reset.
 import type { Transmit } from '#src/core/apdu/apdu.types.ts';
 import { YUBIKEY_MESSAGES } from '#src/core/yubikey/yubikey.messages.ts';
-import type { KeyIdentity, SlotIdentity, BitcoinKeyIdentity } from '#src/core/card/card.types.ts';
-import { readKeyIdentity, readSlotIdentity, readBitcoinIdentity } from '#src/core/card/card-identity.ts';
+import type { KeyIdentity, SlotIdentity, AddressIdentity, BitcoinKeyIdentity } from '#src/core/card/card.types.ts';
+import {
+  readKeyIdentity,
+  readSlotIdentity,
+  readAddressIdentity,
+  readBitcoinIdentity,
+} from '#src/core/card/card-identity.ts';
 import type {
   SameCardCheck,
   BitcoinYubiKey,
@@ -56,6 +61,17 @@ export function sameCard(key: SelectableYubiKey): SameCardCheck<SlotIdentity> {
  */
 export function sameKey(key: AvailableYubiKey): SameCardCheck<KeyIdentity> {
   return checkOf(key, readKeyIdentity, (identity) => identity.address === key.address);
+}
+
+/**
+ * The check for an Ethereum key that also reads the Bitcoin key next to it.
+ *
+ * @param {AvailableYubiKey} key - The chosen key.
+ *
+ * @returns {SameCardCheck<AddressIdentity>} Accepts the same serial with the same signature key.
+ */
+export function sameAddressKeys(key: AvailableYubiKey): SameCardCheck<AddressIdentity> {
+  return checkOf(key, readAddressIdentity, (identity) => identity.address === key.address);
 }
 
 /**

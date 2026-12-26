@@ -11,11 +11,10 @@ import { createBtcModule } from '#src/modules/btc/btc.module.ts';
 import { fakeP2wpkhAddress } from '#src/testing/faker-bitcoin.ts';
 import { namesAndSummaries } from '#src/testing/names-and-summaries.ts';
 import { BTC_SEND_MESSAGES } from '#src/modules/btc/send/send.messages.ts';
-import { BTC_ADDRESS_MESSAGES } from '#src/modules/btc/address/address.messages.ts';
 import { BTC_BALANCE_MESSAGES } from '#src/modules/btc/balance/balance.messages.ts';
 
 /**
- * Builds the Bitcoin module over fakes that refuse any use: no randomness, a network that answers nothing.
+ * Builds the Bitcoin module over fakes that refuse any use: a network that answers nothing.
  *
  * @returns {BtcModule} The module.
  */
@@ -23,9 +22,6 @@ function idleBtcModule(): BtcModule {
   return createBtcModule({
     stdout: new FakeOutput(),
     http: new FakeHttp([]).fetch,
-    random: (): never => {
-      throw new Error('no randomness in this test');
-    },
   });
 }
 
@@ -35,15 +31,9 @@ describe('createBtcRoute', () => {
     expect(route.kind).toBe('group');
     expect(route.summary).toBe(BTC_MESSAGES.summary);
     expect(await namesAndSummaries(route.children)).toStrictEqual([
-      [['address'], BTC_ADDRESS_MESSAGES.summary],
       [['balance'], BTC_BALANCE_MESSAGES.summary],
       [['send'], BTC_SEND_MESSAGES.summary],
     ]);
-  });
-
-  it('checks the arguments of btc address without running it', async () => {
-    const { check } = await idleBtcModule().address();
-    expect(() => check([faker.string.alpha(8)])).toThrow(BTC_ADDRESS_MESSAGES.noArguments(BTC_ADDRESS_MESSAGES.usage));
   });
 
   it('checks the arguments of btc balance and btc send without running them', async () => {

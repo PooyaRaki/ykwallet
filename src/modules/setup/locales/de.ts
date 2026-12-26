@@ -230,5 +230,5 @@ export const DE = {
     'verwenden',
   summary: 'Einen YubiKey zum Signieren einrichten (schreibt auf die Karte)',
   mainnetAddress:
-    'Diese Bitcoin-Adresse gilt für das Mainnet. Führen Sie für ein anderes Netzwerk ykwallet btc address aus.',
+    'Diese Bitcoin-Adresse gilt für das Mainnet. Führen Sie für ein anderes Netzwerk ykwallet address aus.',
 };

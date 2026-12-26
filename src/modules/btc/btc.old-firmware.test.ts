@@ -9,7 +9,6 @@ import { fakeP2wpkhAddress } from '#src/testing/faker-bitcoin.ts';
 
 describe('ykwallet btc with firmware older than 5.7', () => {
   it.each<{ words: readonly [keyof BtcModule, ...string[]] }>([
-    { words: ['address'] },
     { words: ['balance'] },
     { words: ['send', fakeP2wpkhAddress('mainnet'), 'max'] },
   ])('refuses the card, offering no override ($words.0)', async ({ words }) => {
