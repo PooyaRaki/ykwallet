@@ -382,7 +382,7 @@ export async function setUpYubiKey(phase: InteractivePhase, deps: SetupModuleDep
   const io = { terminal, stderr: deps.stderr };
 
   const keys = await deps.yubiKey.discoverSetupCandidates();
-  const yubiKey = await deps.yubiKey.select(keys, undefined, io);
+  const yubiKey = await deps.yubiKey.select(keys, {}, io);
   const config = await deps.config.state(yubiKey.serial);
 
   const access = { allowlist: SETUP_COMMANDS, guard: signalHandlers.guardSession };

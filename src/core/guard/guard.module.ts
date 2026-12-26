@@ -31,6 +31,7 @@ export function createGuardModule(deps: GuardModuleDependencies): GuardModule {
   return {
     card: createPinGuard(deps, {
       discover: yubiKey.discoverSetupCandidates,
+      canKeyRepeat: true,
       open: yubiKey.openCard,
       use: 'other',
       contextOf: (unlocked: UnlockedSession): Wallet => walletOf(deps, unlocked),

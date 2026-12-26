@@ -20,6 +20,7 @@ import {
   fakeWord,
   fakeBytes,
   fakeApiKey,
+  fakeScalar,
   fakeReaderName,
   fakeReaderNames,
 } from '#src/testing/faker.ts';
@@ -111,6 +112,20 @@ describe.each(everyGuard)('the %s guard, when a run fails', (_name, pick) => {
     expect(run.exitCode).toBe(1);
     expect(run.stderr).toEndWith(`${reason}\n`);
     expect(areAllResetAndReleased([reader], run.contexts)).toBe(true);
+  });
+});
+
+describe.each(everyGuard)('the %s guard, with two YubiKeys that hold the same keys', (kind, pick) => {
+  it('lets only a command that uses neither key choose between them', async () => {
+    const keys = { privateKey: fakeScalar(), authPrivateKey: fakeScalar() };
+    const readers = fakeReaderNames(2).map((name) => new FakeReader(name, { card: fakeCard(keys) }));
+
+    const run = await runBehindGuard(pick, { readerSets: [readers], typed: ['2\r', `${fakePin()}\r`] }, () =>
+      Promise.resolve(),
+    );
+
+    expect(run.exitCode).toBe(kind === 'card' ? 0 : 1);
+    expect(run.stderr.includes(YUBIKEY_MESSAGES.duplicateIdentity)).toBe(kind !== 'card');
   });
 });
 

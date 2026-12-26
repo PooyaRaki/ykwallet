@@ -160,6 +160,17 @@ export interface SessionAccess {
 /** Work to run with the card in an open session. */
 export type SessionWork<T> = (transmit: Transmit) => Promise<T>;
 
+/** How one of the discovered keys is chosen. */
+export interface KeyChoice {
+  /** The only address to accept; without it the user picks. */
+  readonly signer?: string | undefined;
+  /**
+   * Whether two cards may hold the same key, as two restored from one seed phrase do: only for a command that uses no
+   * such key, so that nothing but the serial matters.
+   */
+  readonly canKeyRepeat?: boolean | undefined;
+}
+
 /** The YubiKey module: finds, chooses and opens YubiKeys, bound once to its PC/SC dependencies. */
 export interface YubiKeyModule {
   /** Discovers the connected YubiKeys and applies the card policy to each (see `policyRefusal`). */
@@ -171,7 +182,7 @@ export interface YubiKeyModule {
   /** Chooses one key: the `signer` match, or the user's pick. */
   readonly select: <K extends ChoosableYubiKey>(
     keys: readonly DiscoveredYubiKey<K>[],
-    signer: string | undefined,
+    choice: KeyChoice,
     io: PromptIo,
   ) => Promise<K>;
   /** Runs `work` in one exclusive session to the key, closed with a card reset. */

@@ -67,7 +67,7 @@ async function select<K extends ChoosableYubiKey>(
     terminal.willType(typed);
   }
   const raw = RawTerminal.open(terminal, { onInterrupt: () => undefined, drainMs: 0 });
-  const outcome = await resultOrError(selectYubiKey(keys, signer, { terminal: raw, stderr: terminal.screen }));
+  const outcome = await resultOrError(selectYubiKey(keys, { signer }, { terminal: raw, stderr: terminal.screen }));
   raw.close();
   return { outcome, stderr: terminal.screen.text };
 }

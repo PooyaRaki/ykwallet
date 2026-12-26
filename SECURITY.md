@@ -51,10 +51,12 @@ What the tool does about each:
   "Terminal input closed", so the session closes and resets the card.
 
   If two usable devices report the same serial or the same address, the tool refuses ("possible counterfeit
-  device"). This check has limits: the serial and the public key are public values, so a counterfeit CCID device
-  could replay the identity of your YubiKey, alone, and the tool would show it as that key. It still cannot sign for
-  that key (the signature must recover to the chosen address), but it could capture the PIN and whatever you confirm.
-  Only connect devices you trust.
+  device"). Only `ykwallet config api-key`, `ykwallet safe fetch` and `ykwallet safe push` accept two with the same
+  address, such as two restored from one seed phrase: they don't use that key, and you pick the device by its serial.
+  This check has limits: the serial and the public key are public values, so a counterfeit CCID device could replay the
+  identity of your YubiKey, alone, and the tool would show it as that key. It still cannot sign for that key (the
+  signature must recover to the chosen address), but it could capture the PIN and whatever you confirm. Only connect
+  devices you trust.
 - **Address proof.** Reading a card's address needs no PIN, so a device can report any address. `ykwallet address`
   prints one only after the card, unlocked with the user PIN, signs 32 random bytes from the host's CSPRNG and the
   signature recovers to that address. The challenge is made on the host and the signature is thrown away, so the

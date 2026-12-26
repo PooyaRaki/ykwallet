@@ -57,6 +57,8 @@ export interface GuardKind<K extends ChoosableYubiKey, I extends IdentifiedCard,
   readonly discover: (args: readonly string[]) => Promise<DiscoveredYubiKey<K>[]>;
   /** The only address to accept, if the arguments name one. */
   readonly signerOf?: (args: readonly string[]) => Hex | undefined;
+  /** Whether two cards may hold the same key: only when the command uses neither. */
+  readonly canKeyRepeat?: boolean;
   /** Opens a session to the chosen one. */
   readonly open: (key: K) => Promise<OpenCard<I>>;
   /** What the first PIN unlocks. */
