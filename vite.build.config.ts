@@ -1,8 +1,9 @@
 // Vite builds the published package: src/main.ts and the PC/SC worker become plain ES modules in dist/, flat,
 // unminified and with source maps, so the code users run reads like the reviewed source. The runtime dependencies are
-// bundled too, at the versions yarn.lock pins, in files apart from this project's code, so an install is exactly what
-// was tested and signed. The build also writes their licenses and an SBOM that lists them, the `ykwallet` command, which
-// loads the bundle, and the Tab completion scripts, generated from the commands.
+// bundled too, at the versions yarn.lock pins, in files apart from this project's code, so an install runs the
+// versions CI tested; src/packaging/bundle.system.test.ts builds with this file and runs the result. The build also
+// writes their licenses and an SBOM that lists them, the `ykwallet` command, which loads the bundle, and the Tab
+// completion scripts, generated from the commands.
 import { readFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import packageJson from './package.json' with { type: 'json' };
