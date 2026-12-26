@@ -1,4 +1,5 @@
 import type { parseArgs } from 'node:util';
+import type { Loader } from '#src/shared/async/async.types.ts';
 
 /** Runs a command with the arguments typed after its path, and resolves its exit code. */
 export type CommandHandler = (args: readonly string[]) => Promise<number>;
@@ -20,10 +21,6 @@ export interface RouteOption {
 export interface CommandRoute {
   /** Discriminates a command from a group. */
   readonly kind: 'command';
-  /** The words that reach it: `['sign']`, or a flag's spellings, `['-v', '--version']`. */
-  readonly names: readonly string[];
-  /** Other spellings of the help route, accepted but never listed in a help text or suggested by Tab completion. */
-  readonly aliases?: readonly string[];
   /** One line for the overview of its level. */
   readonly summary: string;
   /** The full help, for `<path> --help`; left out only by the help route itself. */
@@ -36,13 +33,8 @@ export interface CommandRoute {
    */
   readonly words?: readonly (readonly string[])[];
   /**
-   * Validates the arguments after the path without running the command. `run` validates them itself; the help route's
-   * check refuses any word.
-   */
-  readonly check: ArgumentsCheck;
-  /**
-   * Runs the command with the arguments after the path. The help route alone is given, instead, the path whose help it
-   * prints (`[]`, `['safe']`, `['safe', 'sign']`).
+   * Loads the command's module and runs it with the arguments after the path. The help route alone is given, instead,
+   * the path whose help it prints (`[]`, `['safe']`, `['safe', 'sign']`).
    */
   readonly run: CommandHandler;
   /** `true` when {@link RouteGuard} runs before the command; left out when nothing does. */
@@ -70,22 +62,42 @@ export type RouteGuardFor<Choice, Context> = (choose: (args: readonly string[]) 
  * A command route that needs a context only its guard can give. It is not a {@link Route}: the route tree takes it
  * only through `guardRoute`, so it cannot be registered without its guard.
  */
-export type GuardedRoute<Context> = Omit<CommandRoute, 'run' | 'check' | 'isGuarded'> & ContextCommand<Context>;
+export interface GuardedRoute<Context> extends Omit<CommandRoute, 'run' | 'isGuarded'> {
+  /** Loads the command, when it is about to run. */
+  readonly load: Loader<ContextCommand<Context>>;
+}
 
 /** A route that holds other routes, as `safe` holds `fetch`, `sign` and `push`. */
 export interface GroupRoute {
   /** Discriminates a group from a command. */
   readonly kind: 'group';
-  /** The words that reach it, `['safe']`. */
-  readonly names: readonly string[];
   /** One line for the overview of its level. */
   readonly summary: string;
   /** The routes one level down. */
-  readonly children: readonly Route[];
+  readonly children: readonly RouteEntry[];
 }
 
-/** One node of the route tree. */
+/** What some words reach: a command or a group. It holds text and flags only; the command's code loads when it runs. */
 export type Route = CommandRoute | GroupRoute;
+
+/** A place in the route tree: the words that reach a route, and how to load it once they are typed. */
+export interface LazyRoute<R extends Route = Route> {
+  /** The words that reach it: `['sign']`, or a flag's spellings, `['-v', '--version']`. */
+  readonly names: readonly string[];
+  /** Loads the route, for its help, its line in an overview, or to run it. */
+  readonly load: Loader<R>;
+}
+
+/** The place of the help route, reached by the help flags. The tree has exactly one, at the top. */
+export interface HelpEntry extends LazyRoute<CommandRoute> {
+  /** Tells it from every other entry. */
+  readonly isHelp: true;
+  /** Other spellings of its flags, accepted but never listed in a help text or suggested by Tab completion. */
+  readonly aliases: readonly string[];
+}
+
+/** One entry of the route tree. */
+export type RouteEntry = LazyRoute | HelpEntry;
 
 /** The typed words reached a route, or none at all. */
 export interface RouteFound {

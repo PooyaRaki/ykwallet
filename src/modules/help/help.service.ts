@@ -2,44 +2,45 @@ import { isFlagRoute } from '#src/core/router/flag-route.ts';
 import { unknownWord } from '#src/core/router/unknown-word.ts';
 import { resolveRoute } from '#src/core/router/resolve-route.ts';
 import { HELP_MESSAGES } from '#src/modules/help/help.messages.ts';
-import type { Route, RouteFound } from '#src/core/router/router.types.ts';
+import type { RouteEntry, RouteFound } from '#src/core/router/router.types.ts';
 import type { OptionSummary, CommandSummary } from '#src/modules/help/help.types.ts';
 
 /**
  * Lists the command routes of one level, for "Commands".
  *
- * @param {readonly Route[]} routes - The routes of that level.
+ * @param {readonly RouteEntry[]} routes - The routes of that level.
  *
- * @returns {CommandSummary[]} Each route that is not a flag, by its first name.
+ * @returns {Promise<CommandSummary[]>} Each route that is not a flag, by its first name.
  */
-function commandSummaries(routes: readonly Route[]): CommandSummary[] {
-  return routes
-    .filter((route) => !isFlagRoute(route))
-    .map((route) => ({ name: route.names[0] ?? '', summary: route.summary }));
+async function commandSummaries(routes: readonly RouteEntry[]): Promise<CommandSummary[]> {
+  const commands = routes.filter((entry) => !isFlagRoute(entry));
+  return await Promise.all(
+    commands.map(async ({ names, load }) => ({ name: names[0] ?? '', summary: (await load()).summary })),
+  );
 }
 
 /**
  * Lists the flag routes for "Options".
  *
- * @param {readonly Route[]} routes - The flag routes to list.
+ * @param {readonly RouteEntry[]} routes - The flag routes to list.
  *
- * @returns {OptionSummary[]} Each route's names and summary.
+ * @returns {Promise<OptionSummary[]>} Each route's names and summary.
  */
-function optionSummaries(routes: readonly Route[]): OptionSummary[] {
-  return routes.map((route) => ({ names: route.names, summary: route.summary }));
+async function optionSummaries(routes: readonly RouteEntry[]): Promise<OptionSummary[]> {
+  return await Promise.all(routes.map(async ({ names, load }) => ({ names, summary: (await load()).summary })));
 }
 
 /**
  * Finds the route a help path names.
  *
- * @param {readonly Route[]} routes - The top-level routes.
+ * @param {readonly RouteEntry[]} routes - The top-level routes.
  * @param {readonly string[]} path - The path asked about, as typed.
  *
- * @returns {RouteFound} The route the whole path reaches; `undefined` as its route for an empty path.
+ * @returns {Promise<RouteFound>} The route the whole path reaches; `undefined` as its route for an empty path.
  * @throws {Error} For a word that names nothing at its level, or words after a command.
  */
-function findHelpRoute(routes: readonly Route[], path: readonly string[]): RouteFound {
-  const match = resolveRoute(routes, path);
+async function findHelpRoute(routes: readonly RouteEntry[], path: readonly string[]): Promise<RouteFound> {
+  const match = await resolveRoute(routes, path);
   if (match.kind === 'unknown') {
     throw unknownWord(match.word, match.path);
   }
@@ -52,23 +53,24 @@ function findHelpRoute(routes: readonly Route[], path: readonly string[]): Route
 
 /**
  * Builds the help text of a path: the top overview, a group's overview, or a command's help. A group's options are
- * the help flags alone, since the other flags work only at the top.
+ * the help flags alone, since the other flags work only at the top. An overview loads the routes of its level, for their
+ * summaries, and none of their commands.
  *
- * @param {readonly Route[]} routes - The top-level routes.
+ * @param {readonly RouteEntry[]} routes - The top-level routes.
  * @param {readonly string[]} path - The path asked about, as typed.
  *
- * @returns {string} The help text, without a final newline.
+ * @returns {Promise<string>} The help text, without a final newline.
  * @throws {Error} For a word that names nothing at its level, words after a command, or a route without help.
  */
-export function describeRoute(routes: readonly Route[], path: readonly string[]): string {
-  const match = findHelpRoute(routes, path);
+export async function describeRoute(routes: readonly RouteEntry[], path: readonly string[]): Promise<string> {
+  const match = await findHelpRoute(routes, path);
   const flags = routes.filter(isFlagRoute);
   if (match.route === undefined) {
-    return HELP_MESSAGES.overview([], commandSummaries(routes), optionSummaries(flags));
+    return HELP_MESSAGES.overview([], await commandSummaries(routes), await optionSummaries(flags));
   }
   if (match.route.kind === 'group') {
-    const help = flags.filter((route) => route.kind === 'command' && route.help === undefined);
-    return HELP_MESSAGES.overview(match.path, commandSummaries(match.route.children), optionSummaries(help));
+    const options = await optionSummaries(flags.filter((entry) => 'isHelp' in entry));
+    return HELP_MESSAGES.overview(match.path, await commandSummaries(match.route.children), options);
   }
   if (match.route.help === undefined) {
     throw unknownWord(match.path.at(-1) ?? '', match.path.slice(0, -1));

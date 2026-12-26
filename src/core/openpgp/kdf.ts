@@ -1,9 +1,9 @@
 import type { Hash } from '@noble/hashes/utils.js';
+import { HASHES } from '#src/core/openpgp/kdf.constants.ts';
 import type { RandomBytes } from '#src/shared/secrets/secrets.types.ts';
 import { OPENPGP_MESSAGES } from '#src/core/openpgp/openpgp.messages.ts';
 import type { KdfDoSetup, PinReference, KdfParameters } from '#src/core/openpgp/openpgp.types.ts';
 import {
-  HASHES,
   KDF_TAG,
   KDF_HASH_ID,
   KDF_ALGORITHM,

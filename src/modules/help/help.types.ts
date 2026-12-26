@@ -1,5 +1,5 @@
 import type { TextOutput } from '#src/core/terminal/terminal.types.ts';
-import type { Route, ArgumentsCheck, CommandHandler } from '#src/core/router/router.types.ts';
+import type { RouteEntry, ArgumentsCheck, CommandHandler } from '#src/core/router/router.types.ts';
 
 /** What the help module needs. */
 export interface HelpModuleDependencies {
@@ -8,7 +8,7 @@ export interface HelpModuleDependencies {
   /** Where an error is reported. */
   readonly stderr: TextOutput;
   /** The top-level routes, read when help runs: the tree holds the help route itself, so it is built after it. */
-  readonly routes: () => readonly Route[];
+  readonly routes: () => readonly RouteEntry[];
 }
 
 /** The help module: prints the help of a path. */

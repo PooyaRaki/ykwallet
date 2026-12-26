@@ -1,3 +1,4 @@
+import { loaderOf } from '#src/testing/loader-of.ts';
 import type { Run } from '#src/testing/testing.types.ts';
 import { runGuarded } from '#src/testing/guarded-run.ts';
 import type { FakeReader } from '#src/testing/fake-reader.ts';
@@ -15,7 +16,7 @@ import type { RunFakes, GuardedApp } from '#src/testing/run-fakes.types.ts';
  * @returns {GroupRoute} The group, its commands guarded.
  */
 function safeRoute({ guards, stdout, http }: GuardedApp): GroupRoute {
-  return createSafeRoute(createSafeModule({ stdout, http }), guards.card, guards.signer);
+  return createSafeRoute(loaderOf(createSafeModule({ stdout, http })), loaderOf(guards.card), loaderOf(guards.signer));
 }
 
 /**

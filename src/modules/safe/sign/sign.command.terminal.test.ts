@@ -90,6 +90,7 @@ async function signalBeforeSession(signal: string): Promise<{
     signals,
     terminal,
   });
+  await terminal.opened;
   const handlersBeforeSession = signals.handlerCount();
   signals.emit(signal);
   const rawModesAtExit = [...terminal.rawModes];
@@ -118,6 +119,7 @@ async function signWithTypeAhead(): Promise<{ run: Run; card: FakeCard; typedAhe
     ['y\r', `${pin}\r`, 'sign\r', `${pin}\r`],
     { terminal },
   );
+  await terminal.opened;
   terminal.type('n\r', 'sign\r', `${typedAhead[0] ?? ''}\r`);
   return { run: await pending, card, typedAhead };
 }

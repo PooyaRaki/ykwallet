@@ -1,6 +1,7 @@
 import type { Hex } from 'viem';
 import { FakeHttp } from '#src/testing/fake-http.ts';
 import { fakeCard } from '#src/testing/fake-card.ts';
+import { loaderOf } from '#src/testing/loader-of.ts';
 import { expect, describe, test as it } from 'vitest';
 import { char, escaped } from '#src/testing/unicode.ts';
 import { FakeOutput } from '#src/testing/fake-output.ts';
@@ -278,9 +279,9 @@ describe('runSignCommand reset failures', () => {
       timing,
     });
     const io = { terminal, stdout, stderr: terminal.screen, signals: new FakeSignals() };
-    const config = boundConfig(fakeConfig());
+    const guards = createGuardModule({ ...io, yubiKey, config: boundConfig(fakeConfig()) });
     const module = createSignModule({ stdout, http: new FakeHttp([]).fetch });
-    const exitCode = await createSignRoute(module, createGuardModule({ ...io, yubiKey, config }).signer).run([txJson]);
+    const exitCode = await createSignRoute(loaderOf(module), loaderOf(guards.signer)).run([txJson]);
     expect(exitCode).toBe(1);
     expect(terminal.screen.text).toBe(printed);
     expect(terminal.rawModes).toStrictEqual([true, false]);

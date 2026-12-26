@@ -11,8 +11,7 @@ import type { HelpModuleDependencies } from '#src/modules/help/help.types.ts';
  * @returns {Promise<number>} 0 once printed, 1 for a path that names nothing.
  */
 export async function runHelpCommand(path: readonly string[], deps: HelpModuleDependencies): Promise<number> {
-  return await runCommand(deps.stderr, (): Promise<void> => {
-    deps.stdout.write(`${describeRoute(deps.routes(), path)}\n`);
-    return Promise.resolve();
+  return await runCommand(deps.stderr, async (): Promise<void> => {
+    deps.stdout.write(`${await describeRoute(deps.routes(), path)}\n`);
   });
 }

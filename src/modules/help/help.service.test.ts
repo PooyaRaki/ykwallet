@@ -1,31 +1,20 @@
 import { expect, describe, test as it } from 'vitest';
 import { describeRoute } from '#src/modules/help/help.service.ts';
 import { HELP_MESSAGES } from '#src/modules/help/help.messages.ts';
-import type { CommandRoute } from '#src/core/router/router.types.ts';
 import { ROUTER_MESSAGES } from '#src/core/router/router.messages.ts';
-import { fakeFlag, fakeWord, fakeGroupRoute, fakeCommandRoute } from '#src/testing/faker.ts';
+import { fakeFlag, fakeWord, fakeHelpRoute, fakeGroupRoute, fakeCommandRoute } from '#src/testing/faker.ts';
 
 /** Any mention of the affiliation statement, which never appears in help. */
 const AFFILIATION = /affiliated/iu;
 
-/**
- * The help route as the help module builds it: reached by `-h` and `--help`, with no help text of its own.
- *
- * @returns {CommandRoute} The route.
- */
-function helpRoute(): CommandRoute {
-  const { kind, summary, check, run } = fakeCommandRoute();
-  return { kind, names: ['-h', '--help'], summary, check, run };
-}
-
 describe('describeRoute', () => {
-  it('describes the top level: commands from the command routes, options from every flag route', () => {
-    const help = helpRoute();
+  it('describes the top level: commands from the command routes, options from every flag route', async () => {
+    const help = fakeHelpRoute();
     const version = fakeCommandRoute({ names: [`-${fakeWord().charAt(0)}`, fakeFlag()] });
     const command = fakeCommandRoute();
     const group = fakeGroupRoute([fakeCommandRoute()]);
     const routes = [command, group, help, version];
-    expect(describeRoute(routes, [])).toBe(
+    expect(await describeRoute(routes, [])).toBe(
       HELP_MESSAGES.overview(
         [],
         [
@@ -40,13 +29,13 @@ describe('describeRoute', () => {
     );
   });
 
-  it('describes a group with only the help option', () => {
-    const help = helpRoute();
+  it('describes a group with only the help option', async () => {
+    const help = fakeHelpRoute();
     const child = fakeCommandRoute();
     const group = fakeGroupRoute([child]);
     const version = fakeCommandRoute({ names: [fakeFlag()] });
     const [name = ''] = group.names;
-    expect(describeRoute([group, help, version], [name])).toBe(
+    expect(await describeRoute([group, help, version], [name])).toBe(
       HELP_MESSAGES.overview(
         [name],
         [{ name: child.names[0] ?? '', summary: child.summary }],
@@ -55,43 +44,45 @@ describe('describeRoute', () => {
     );
   });
 
-  it('returns the help of a command in a group', () => {
+  it('returns the help of a command in a group', async () => {
     const child = fakeCommandRoute();
     const group = fakeGroupRoute([child]);
-    expect(describeRoute([group, helpRoute()], [group.names[0] ?? '', child.names[0] ?? ''])).toBe(child.help);
+    expect(await describeRoute([group, fakeHelpRoute()], [group.names[0] ?? '', child.names[0] ?? ''])).toBe(
+      child.help,
+    );
   });
 });
 
 describe('describeRoute refusals', () => {
-  it('refuses an unknown word at the level it was typed', () => {
+  it('refuses an unknown word at the level it was typed', async () => {
     const group = fakeGroupRoute([fakeCommandRoute()]);
     const [name = ''] = group.names;
     const word = fakeWord();
-    expect(() => describeRoute([group, helpRoute()], [name, word])).toThrow(
+    await expect(describeRoute([group, fakeHelpRoute()], [name, word])).rejects.toThrow(
       ROUTER_MESSAGES.unknownCommand(word, [name]),
     );
   });
 
-  it('refuses words after a command', () => {
+  it('refuses words after a command', async () => {
     const child = fakeCommandRoute();
     const group = fakeGroupRoute([child]);
     const path = [group.names[0] ?? '', child.names[0] ?? ''];
     const word = fakeWord();
-    expect(() => describeRoute([group, helpRoute()], [...path, word])).toThrow(
+    await expect(describeRoute([group, fakeHelpRoute()], [...path, word])).rejects.toThrow(
       ROUTER_MESSAGES.unknownCommand(word, path),
     );
   });
 
-  it('refuses a route that has no help of its own', () => {
-    const help = helpRoute();
-    expect(() => describeRoute([help], ['--help'])).toThrow(ROUTER_MESSAGES.unknownOption('--help', []));
+  it('refuses a route that has no help of its own', async () => {
+    const help = fakeHelpRoute({ names: ['--help'] });
+    await expect(describeRoute([help], ['--help'])).rejects.toThrow(ROUTER_MESSAGES.unknownOption('--help', []));
   });
 
-  it('never mentions affiliation', () => {
+  it('never mentions affiliation', async () => {
     const group = fakeGroupRoute([fakeCommandRoute()]);
-    const routes = [group, helpRoute()];
-    expect(describeRoute(routes, [])).not.toMatch(AFFILIATION);
-    expect(describeRoute(routes, [group.names[0] ?? ''])).not.toMatch(AFFILIATION);
+    const routes = [group, fakeHelpRoute()];
+    expect(await describeRoute(routes, [])).not.toMatch(AFFILIATION);
+    expect(await describeRoute(routes, [group.names[0] ?? ''])).not.toMatch(AFFILIATION);
   });
 });
 

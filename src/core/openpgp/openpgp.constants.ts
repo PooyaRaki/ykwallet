@@ -1,4 +1,3 @@
-import { sha256, sha512 } from '@noble/hashes/sha2.js';
 import type { KeySlot, KeySlotTags, TouchPolicy, KdfParameters } from '#src/core/openpgp/openpgp.types.ts';
 
 /** OpenPGP card application identifier. */
@@ -265,6 +264,3 @@ export const ABSENT_STATUS_WORDS: readonly number[] = [0x6a_88, 0x6a_82, 0x6b_00
 
 /** KDF parameters of a card without KDF. */
 export const KDF_NONE: KdfParameters = { kind: 'none' };
-
-/** Hash constructors for the supported KDF hash algorithms. */
-export const HASHES = { sha256, sha512 } as const;

@@ -1,5 +1,6 @@
 import { join } from 'node:path';
 import { faker } from '@faker-js/faker';
+import { loaderOf } from '#src/testing/loader-of.ts';
 import { expect, describe, test as it } from 'vitest';
 import { errorLine } from '#src/testing/screen-text.ts';
 import { FakeOutput } from '#src/testing/fake-output.ts';
@@ -8,6 +9,7 @@ import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import { fakeConfigFiles } from '#src/testing/fake-config.ts';
 import { ROUTER_MESSAGES } from '#src/core/router/router.messages.ts';
 import { startupLine } from '#src/modules/completion/startup-file.ts';
+import { namesAndSummaries } from '#src/testing/names-and-summaries.ts';
 import { TERMINAL_MESSAGES } from '#src/core/terminal/terminal.messages.ts';
 import { COMPLETION_FILE } from '#src/modules/completion/completion.constants.ts';
 import { createCompletionRoute } from '#src/modules/completion/completion.route.ts';
@@ -235,7 +237,7 @@ describe('completion install refusals', () => {
 });
 
 describe('completion route', () => {
-  it('is the group completion with the command install, which checks its arguments without running', () => {
+  it('is the group completion with the command install, which checks its arguments without running', async () => {
     const module = createCompletionModule({
       terminal: new FakeTerminal(),
       stdout: new FakeOutput(),
@@ -247,13 +249,10 @@ describe('completion route', () => {
       packageFolder: fakeGlobalRoot(),
       ...fileFunctions(new Map()),
     });
-    const route = createCompletionRoute(module);
-    expect(route).toMatchObject({ kind: 'group', names: ['completion'], children: [{ names: ['install'] }] });
-    const [install] = route.children;
-    if (install?.kind !== 'command') {
-      throw new TypeError('completion install is not a command');
-    }
-    expect(() => install.check(['zsh'])).not.toThrow();
-    expect(() => install.check([fakeWord()])).toThrow(COMPLETION_MESSAGES.shellFormat);
+    const route = createCompletionRoute(loaderOf(module));
+    expect(route).toMatchObject({ kind: 'group', summary: COMPLETION_MESSAGES.summary });
+    expect(await namesAndSummaries(route.children)).toStrictEqual([[['install'], COMPLETION_MESSAGES.installSummary]]);
+    expect(() => module.check(['zsh'])).not.toThrow();
+    expect(() => module.check([fakeWord()])).toThrow(COMPLETION_MESSAGES.shellFormat);
   });
 });

@@ -1,6 +1,7 @@
 import { runSafe } from '#src/testing/safe-run.ts';
 import { FakeHttp } from '#src/testing/fake-http.ts';
 import { fakeCard } from '#src/testing/fake-card.ts';
+import { loaderOf } from '#src/testing/loader-of.ts';
 import { expect, describe, test as it } from 'vitest';
 import { errorLine } from '#src/testing/screen-text.ts';
 import { FakeOutput } from '#src/testing/fake-output.ts';
@@ -20,6 +21,7 @@ import { createSafeModule } from '#src/modules/safe/safe.module.ts';
 import type { FakeConfig } from '#src/testing/fake-services.types.ts';
 import { PUSH_MESSAGES } from '#src/modules/safe/push/push.messages.ts';
 import { SIGN_MESSAGES } from '#src/modules/safe/sign/sign.messages.ts';
+import { namesAndSummaries } from '#src/testing/names-and-summaries.ts';
 import { YUBIKEY_MESSAGES } from '#src/core/yubikey/yubikey.messages.ts';
 import { SAFE_API_MESSAGES } from '#src/modules/safe/api/api.messages.ts';
 import { FETCH_MESSAGES } from '#src/modules/safe/fetch/fetch.messages.ts';
@@ -61,28 +63,29 @@ function safeModule(): SafeModule {
  */
 function safeRoute(): GroupRoute {
   const guards = idleGuards();
-  return createSafeRoute(safeModule(), guards.card, guards.signer);
+  return createSafeRoute(loaderOf(safeModule()), loaderOf(guards.card), loaderOf(guards.signer));
 }
 
 describe('createSafeRoute', () => {
-  it('creates the safe group with fetch, sign and push, in that order', () => {
+  it('creates the safe group with fetch, sign and push, in that order', async () => {
     const route = safeRoute();
     expect(route.kind).toBe('group');
-    expect(route.names).toStrictEqual(['safe']);
     expect(route.summary).toBe(SAFE_MESSAGES.summary);
-    expect(route.children.map((child) => [child.names, child.summary])).toStrictEqual([
+    expect(await namesAndSummaries(route.children)).toStrictEqual([
       [['fetch'], FETCH_MESSAGES.summary],
       [['sign'], SIGN_MESSAGES.summary],
       [['push'], PUSH_MESSAGES.summary],
     ]);
   });
 
-  it('checks the arguments of fetch and push without running them', () => {
-    const safe = safeModule();
-    expect(() => safe.fetch.check([fakeHash(), '--chain-id', String(fakeChainId())])).not.toThrow();
-    expect(() => safe.fetch.check([fakeHash()])).toThrow(FETCH_MESSAGES.noChainId(FETCH_MESSAGES.usage));
-    expect(() => safe.push.check([fakeHash(), fakeOwnerSignature()])).not.toThrow();
-    expect(() => safe.push.check([fakeHash()])).toThrow(PUSH_MESSAGES.twoArguments(PUSH_MESSAGES.usage));
+  it('checks the arguments of fetch and push without running them', async () => {
+    const { fetch, push } = safeModule();
+    const { check: checkFetch } = await fetch();
+    const { check: checkPush } = await push();
+    expect(() => checkFetch([fakeHash(), '--chain-id', String(fakeChainId())])).not.toThrow();
+    expect(() => checkFetch([fakeHash()])).toThrow(FETCH_MESSAGES.noChainId(FETCH_MESSAGES.usage));
+    expect(() => checkPush([fakeHash(), fakeOwnerSignature()])).not.toThrow();
+    expect(() => checkPush([fakeHash()])).toThrow(PUSH_MESSAGES.twoArguments(PUSH_MESSAGES.usage));
   });
 });
 

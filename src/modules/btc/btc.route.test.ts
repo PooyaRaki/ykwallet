@@ -1,5 +1,6 @@
 import { faker } from '@faker-js/faker';
 import { FakeHttp } from '#src/testing/fake-http.ts';
+import { loaderOf } from '#src/testing/loader-of.ts';
 import { expect, describe, test as it } from 'vitest';
 import { FakeOutput } from '#src/testing/fake-output.ts';
 import { idleGuards } from '#src/testing/idle-guards.ts';
@@ -8,6 +9,7 @@ import { createBtcRoute } from '#src/modules/btc/btc.route.ts';
 import { BTC_MESSAGES } from '#src/modules/btc/btc.messages.ts';
 import { createBtcModule } from '#src/modules/btc/btc.module.ts';
 import { fakeP2wpkhAddress } from '#src/testing/faker-bitcoin.ts';
+import { namesAndSummaries } from '#src/testing/names-and-summaries.ts';
 import { BTC_SEND_MESSAGES } from '#src/modules/btc/send/send.messages.ts';
 import { BTC_ADDRESS_MESSAGES } from '#src/modules/btc/address/address.messages.ts';
 import { BTC_BALANCE_MESSAGES } from '#src/modules/btc/balance/balance.messages.ts';
@@ -28,30 +30,25 @@ function idleBtcModule(): BtcModule {
 }
 
 describe('createBtcRoute', () => {
-  it('creates the btc group with its commands, in order', () => {
-    const route = createBtcRoute(idleBtcModule(), idleGuards().bitcoin);
+  it('creates the btc group with its commands, in order', async () => {
+    const route = createBtcRoute(loaderOf(idleBtcModule()), loaderOf(idleGuards().bitcoin));
     expect(route.kind).toBe('group');
-    expect(route.names).toStrictEqual(['btc']);
     expect(route.summary).toBe(BTC_MESSAGES.summary);
-    expect(route.children.map((child) => [child.names, child.summary])).toStrictEqual([
+    expect(await namesAndSummaries(route.children)).toStrictEqual([
       [['address'], BTC_ADDRESS_MESSAGES.summary],
       [['balance'], BTC_BALANCE_MESSAGES.summary],
       [['send'], BTC_SEND_MESSAGES.summary],
     ]);
   });
 
-  it('checks the arguments of btc address without running it', () => {
-    const [address] = createBtcRoute(idleBtcModule(), idleGuards().bitcoin).children;
-    if (address?.kind !== 'command') {
-      throw new TypeError('btc address is not a command');
-    }
-    expect(() => address.check([faker.string.alpha(8)])).toThrow(
-      BTC_ADDRESS_MESSAGES.noArguments(BTC_ADDRESS_MESSAGES.usage),
-    );
+  it('checks the arguments of btc address without running it', async () => {
+    const { check } = await idleBtcModule().address();
+    expect(() => check([faker.string.alpha(8)])).toThrow(BTC_ADDRESS_MESSAGES.noArguments(BTC_ADDRESS_MESSAGES.usage));
   });
 
-  it('checks the arguments of btc balance and btc send without running them', () => {
-    const { balance, send } = idleBtcModule();
+  it('checks the arguments of btc balance and btc send without running them', async () => {
+    const module = idleBtcModule();
+    const [balance, send] = await Promise.all([module.balance(), module.send()]);
     const word = faker.string.alpha(8);
     expect(() => balance.check([])).not.toThrow();
     expect(() => balance.check([word])).toThrow(BTC_BALANCE_MESSAGES.noArguments(BTC_BALANCE_MESSAGES.usage));

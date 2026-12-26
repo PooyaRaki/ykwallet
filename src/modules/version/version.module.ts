@@ -3,7 +3,7 @@ import { runVersionCommand, checkVersionArguments } from '#src/modules/version/v
 import type { VersionModule, VersionModuleDependencies } from '#src/modules/version/version.types.ts';
 
 /**
- * Builds the version module, reading the version once, so a broken `package.json` stops the tool before anything runs.
+ * Builds the version module, reading the version once, so a broken `package.json` stops it before it runs.
  *
  * @param {VersionModuleDependencies} deps - The outputs and the `package.json`.
  *

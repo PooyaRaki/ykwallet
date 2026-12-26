@@ -1,3 +1,4 @@
+import type { Loader } from '#src/shared/async/async.types.ts';
 import type { HttpFetch } from '#src/shared/http/http.types.ts';
 import type { TextOutput } from '#src/core/terminal/terminal.types.ts';
 import type { RandomBytes } from '#src/shared/secrets/secrets.types.ts';
@@ -15,12 +16,12 @@ export interface BtcModuleDependencies {
   readonly random: RandomBytes;
 }
 
-/** The Bitcoin module: its commands. */
+/** The Bitcoin module: its commands, each loaded when it runs. */
 export interface BtcModule {
   /** `address`: the wallet's Bitcoin address, proven with a signature. */
-  readonly address: BtcAddressModule;
+  readonly address: Loader<BtcAddressModule>;
   /** `balance`: what the wallet's address holds, from the Esplora server. */
-  readonly balance: BtcBalanceModule;
+  readonly balance: Loader<BtcBalanceModule>;
   /** `send`: a payment from the wallet's address, signed and broadcast. */
-  readonly send: BtcSendModule;
+  readonly send: Loader<BtcSendModule>;
 }

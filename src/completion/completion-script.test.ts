@@ -13,7 +13,7 @@ describe.each(Object.values(SHELL))('completionScript in %s', (shell) => {
     const [group, subgroup, command] = [fakeWord(), fakeWord(), fakeWord()];
     const words = [fakeWord(), fakeWord()];
     const inner = fakeCommandRoute({ names: [command], words: [[], words] });
-    const script = completionScript(shell, [fakeGroupRoute([fakeGroupRoute([inner], [subgroup])], [group])]);
+    const script = await completionScript(shell, [fakeGroupRoute([fakeGroupRoute([inner], [subgroup])], [group])]);
     const line = ['ykwallet', group, subgroup, command, fakeWord(), ''];
     expect(await suggestions(shell, script, line)).toStrictEqual(words);
   });
@@ -23,7 +23,7 @@ describe.each(Object.values(SHELL))('completionScript in %s', (shell) => {
     const mark = faker.string.uuid();
     const file = join(tmpdir(), mark);
     const summary = `${fakeWord()}'; touch ${file}; ' $(touch ${file}) \`touch ${file}\` "$HOME" \\n: ${fakeWord()}`;
-    const script = completionScript(shell, [fakeCommandRoute({ names: [name], summary })]);
+    const script = await completionScript(shell, [fakeCommandRoute({ names: [name], summary })]);
     const expected = shell === SHELL.ZSH ? `${name}:${summary}` : name;
     expect(await suggestions(shell, script, ['ykwallet', ''])).toStrictEqual([expected]);
     expect(await Array.fromAsync(glob(mark, { cwd: tmpdir() }))).toStrictEqual([]);

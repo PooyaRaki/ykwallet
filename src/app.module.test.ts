@@ -140,6 +140,11 @@ describe('createAppModule', () => {
 describe('createAppModule routing', () => {
   it.each([
     [['setup', 'extra'], SETUP_MESSAGES.usage],
+    [
+      ['config', 'api-key', 'extra'],
+      CONFIG_COMMAND_MESSAGES.noArguments(CONFIG_COMMAND_MESSAGES.usage('config api-key')),
+    ],
+    [['safe', 'sign', 'extra', 'extra'], SIGN_MESSAGES.oneTransaction(SIGN_MESSAGES.usage)],
     [['safe', 'fetch', 'extra'], FETCH_MESSAGES.noChainId(FETCH_MESSAGES.usage)],
     [['safe', 'push', 'extra'], PUSH_MESSAGES.twoArguments(PUSH_MESSAGES.usage)],
     [['completion', 'install', 'zsh', 'extra'], COMPLETION_MESSAGES.oneShell(COMPLETION_MESSAGES.usage)],

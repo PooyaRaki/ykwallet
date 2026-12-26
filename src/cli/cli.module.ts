@@ -9,15 +9,15 @@ import { minimumNodeSchema } from '#src/shared/version/node-engine.schemas.ts';
  * Builds the CLI module: the router over the route tree, behind the check that refuses a Node.js older than
  * `engines.node` before anything else runs. The configuration's sealed copy is destroyed when the command ends.
  *
- * @param {CliModuleDependencies} deps - The `package.json`, the running Node.js, stderr, the top-level routes and the
- * configuration.
+ * @param {CliModuleDependencies} deps - The `package.json`, the running Node.js, stderr, the top-level routes and what to
+ * clean up.
  *
  * @returns {CliModule} The command line, ready to run.
  * @throws {Error} If `package.json` has no `engines.node`, the Node.js version is malformed, or no route is the help
  * route.
  */
 export function createCliModule(deps: CliModuleDependencies): CliModule {
-  const { stderr, routes, config } = deps;
+  const { stderr, routes, cleanUp } = deps;
   const node = { current: versionSchema.parse(deps.nodeVersion), minimum: minimumNodeSchema.parse(deps.packageJson) };
   findHelpRoute(routes);
   return {
@@ -25,8 +25,7 @@ export function createCliModule(deps: CliModuleDependencies): CliModule {
       try {
         return refuseUnsupportedNode(node, stderr) ?? (await runCli({ args, stderr, routes }));
       } finally {
-        // The decrypted configuration is kept sealed for the run only.
-        config.destroy();
+        cleanUp();
       }
     },
   };

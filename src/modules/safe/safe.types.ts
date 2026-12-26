@@ -1,3 +1,4 @@
+import type { Loader } from '#src/shared/async/async.types.ts';
 import type { HttpFetch } from '#src/shared/http/http.types.ts';
 import type { PushModule } from '#src/modules/safe/push/push.types.ts';
 import type { SignModule } from '#src/modules/safe/sign/sign.types.ts';
@@ -12,12 +13,12 @@ export interface SafeModuleDependencies {
   readonly http: HttpFetch;
 }
 
-/** The Safe module: its three commands. */
+/** The Safe module: its three commands, each loaded when it runs. */
 export interface SafeModule {
   /** `fetch`: a pending transaction from the Transaction Service. */
-  readonly fetch: FetchModule;
+  readonly fetch: Loader<FetchModule>;
   /** `sign`: a Safe transaction signed with the wallet. */
-  readonly sign: SignModule;
+  readonly sign: Loader<SignModule>;
   /** `push`: a signature added to a pending transaction. */
-  readonly push: PushModule;
+  readonly push: Loader<PushModule>;
 }

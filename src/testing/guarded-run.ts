@@ -1,6 +1,7 @@
 import { fakeBytes } from '#src/testing/faker.ts';
 import { FakeHttp } from '#src/testing/fake-http.ts';
 import { fakePcsc } from '#src/testing/fake-pcsc.ts';
+import { loaderOf } from '#src/testing/loader-of.ts';
 import type { Run } from '#src/testing/testing.types.ts';
 import { FakeOutput } from '#src/testing/fake-output.ts';
 import { FakeSignals } from '#src/testing/fake-signals.ts';
@@ -24,7 +25,8 @@ import type { GuardedApp, GuardedRunSetup } from '#src/testing/run-fakes.types.t
  * @throws {TypeError} If the words reach no command.
  */
 async function runRoute(route: Route, words: readonly string[]): Promise<number> {
-  const match = resolveRoute([route], words);
+  const [name = ''] = words;
+  const match = await resolveRoute([{ names: [name], load: loaderOf(route) }], words);
   if (match.kind !== 'found' || match.route?.kind !== 'command') {
     throw new TypeError(`Not a command: ${words.join(' ')}`);
   }

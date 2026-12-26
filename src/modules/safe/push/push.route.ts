@@ -1,4 +1,5 @@
 import { guardRoute } from '#src/core/router/guard-route.ts';
+import type { Loader } from '#src/shared/async/async.types.ts';
 import type { Wallet } from '#src/core/wallet/wallet.types.ts';
 import type { PushModule } from '#src/modules/safe/push/push.types.ts';
 import { PUSH_MESSAGES } from '#src/modules/safe/push/push.messages.ts';
@@ -7,18 +8,16 @@ import type { RouteGuard, CommandRoute } from '#src/core/router/router.types.ts'
 /**
  * Registers the `push` module as the route `push`, behind its guard.
  *
- * @param {PushModule} module - The `push` module.
- * @param {RouteGuard<Wallet>} guard - Gives the wallet whose settings name the Queue Service.
+ * @param {Loader<PushModule>} load - Loads the `push` module.
+ * @param {Loader<RouteGuard<Wallet>>} loadGuard - Loads the guard, which gives the wallet whose settings name the Queue Service.
  *
  * @returns {CommandRoute} The route, with its summary and its help.
  */
-export function createPushRoute(module: PushModule, guard: RouteGuard<Wallet>): CommandRoute {
-  return guardRoute(guard, {
+export function createPushRoute(load: Loader<PushModule>, loadGuard: Loader<RouteGuard<Wallet>>): CommandRoute {
+  return guardRoute(loadGuard, {
     kind: 'command',
-    names: ['push'],
     summary: PUSH_MESSAGES.summary,
     help: PUSH_MESSAGES.help,
-    check: module.check,
-    run: module.run,
+    load,
   });
 }

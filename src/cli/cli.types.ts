@@ -1,6 +1,5 @@
-import type { Route } from '#src/core/router/router.types.ts';
+import type { RouteEntry } from '#src/core/router/router.types.ts';
 import type { Version } from '#src/shared/version/version.types.ts';
-import type { ConfigModule } from '#src/core/config/config.types.ts';
 import type { TextOutput } from '#src/core/terminal/terminal.types.ts';
 
 /** The running Node.js and the oldest one the package supports. */
@@ -18,7 +17,7 @@ export interface CliDependencies {
   /** Where an unknown word or a misplaced help flag is reported. */
   readonly stderr: TextOutput;
   /** The top-level routes; one of them is the help route. */
-  readonly routes: readonly Route[];
+  readonly routes: readonly RouteEntry[];
 }
 
 /** What the CLI module is built from. */
@@ -30,9 +29,9 @@ export interface CliModuleDependencies {
   /** Where errors go. */
   readonly stderr: TextOutput;
   /** The top-level routes; one of them is the help route. */
-  readonly routes: readonly Route[];
-  /** Destroyed when the command ends, with the decrypted settings it keeps sealed. */
-  readonly config: ConfigModule;
+  readonly routes: readonly RouteEntry[];
+  /** Called when the command ends, whatever its outcome: destroys the decrypted settings the run kept sealed. */
+  readonly cleanUp: () => void;
 }
 
 /** The `ykwallet` command line, ready to run. */
