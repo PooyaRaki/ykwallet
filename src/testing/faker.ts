@@ -10,6 +10,7 @@ import { mnemonicText } from '#src/testing/mnemonic-words.ts';
 import { formatVersion } from '#src/shared/version/version.ts';
 import type { Version } from '#src/shared/version/version.types.ts';
 import { NEW_PIN_RULES } from '#src/modules/setup/setup.constants.ts';
+import type { BundledPackage } from '#src/packaging/packaging.types.ts';
 import type { PinReference } from '#src/core/openpgp/openpgp.types.ts';
 import type { BitcoinNetwork } from '#src/shared/bitcoin/bitcoin.types.ts';
 import { BITCOIN_NETWORK } from '#src/shared/bitcoin/bitcoin.constants.ts';
@@ -482,4 +483,31 @@ export function fakeGlobalRoot(): string {
  */
 export function fakeAbsoluteFolder(): string {
   return resolve(faker.system.directoryPath(), faker.string.uuid());
+}
+
+/**
+ * A random npm package name.
+ *
+ * @param {boolean} isScoped - Whether it has a scope, `@scope/name`.
+ *
+ * @returns {string} The name, lower-case.
+ */
+export function fakePackageName(isScoped: boolean): string {
+  return isScoped ? `@${fakeWord()}/${fakeWord()}` : fakeWord();
+}
+
+/**
+ * A random npm package whose code is in the bundle.
+ *
+ * @param {string} [name] - Its name (default random, without a scope).
+ *
+ * @returns {BundledPackage} The package, under the MIT license with a random text.
+ */
+export function fakeBundledPackage(name?: string): BundledPackage {
+  return {
+    name: name ?? fakePackageName(false),
+    version: faker.system.semver(),
+    license: 'MIT',
+    licenseText: faker.lorem.paragraph(),
+  };
 }

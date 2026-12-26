@@ -12,6 +12,7 @@ src/
   app.module.ts      builds every module and wires them; no logic of its own (Nest's AppModule)
   app.route.ts       registers each feature module's route at the top level (Nest's RouterModule)
   cli/               the router: an old Node.js refused, the words walked down the route tree
+  packaging/         names the bundled dependencies and writes their licenses and the SBOM; only the build uses it
   completion/        generates the zsh and bash completion scripts from the route tree; only the build uses it, and it
                      writes them into dist/share/
   modules/           the commands; they never import each other
@@ -130,7 +131,7 @@ A file may import from its own layer or from a lower one, never from a higher on
 import each other, so the feature modules cannot see one another.
 
 ```text
- completion     used by the build only
+ completion  packaging     used by the build only
   │
  app            main.ts, app.module.ts, app.route.ts
   │

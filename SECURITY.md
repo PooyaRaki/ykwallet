@@ -86,9 +86,8 @@ services](docs/services.md).
   the PIN as you type it. See [the encrypted configuration](docs/services.md#the-encrypted-configuration).
 - **Updates.** `ykwallet update` is the only command that starts another program: npm, run in your home directory. It
   installs only after you answer `y`, and exactly the version shown, never a tag, from the public registry, with
-  install scripts off (your own npm settings can still name another registry for a dependency's scope). ykwallet
-  accepts only a plain `major.minor.patch` from the registry, never offers an older release, and warns about one less
-  than 7 days old. It asks for no admin rights and does not use the YubiKey. An update trusts npm as the first install
+  install scripts off. ykwallet accepts only a plain `major.minor.patch` from the registry, never offers an older
+  release, and warns about one less than 7 days old. It asks for no admin rights and does not use the YubiKey. An update trusts npm as the first install
   did: [verify the release](docs/verify.md) before you sign with it.
 
 ## The PIN
@@ -426,14 +425,20 @@ exchange is a backup: if the YubiKey is lost, the owner key can be restored.
   and a release uses none. zizmor and actionlint check the workflows on every run; a pull request that adds a
   dependency with a known vulnerability, or a license outside the allowed ones, fails dependency review.
 - Installed from npm, `ykwallet` runs the bundle in `dist/`, which the [release workflow](.github/workflows/release.yml)
-  builds from a tag on `main`, attests (a signed build provenance for the tarball and every script in `dist/`) and
+  builds from a tag on `main`, attests (a signed build provenance for the tarball and the files of `dist/` it lists) and
   publishes with npm provenance, only after a maintainer approves the publish job and the job has checked the attestation;
-  [docs/verify.md](docs/verify.md) shows four ways to check it. The bundle is not minified, ships its source map, and inlines no dependency. npm installs the exact
-  versions in `dependencies`, but resolves their own dependencies without `yarn.lock` and without the age gate above.
+  [docs/verify.md](docs/verify.md) shows four ways to check it. The bundle is not minified and ships its source map.
+- The bundle holds the code of the runtime dependencies and of everything they need, at the versions `yarn.lock` pins,
+  in `dist/npm-*.js` files apart from this project's code. The published package has no `dependencies`, so npm fetches
+  nothing else, and the attestation covers all the code that runs. The cost: a fix in a dependency reaches you only in a
+  new release of `ykwallet`, and `npm audit` does not see the bundled packages. `dist/sbom.cdx.json` lists them for
+  scanners that read CycloneDX files, and a [daily job](.github/workflows/audit.yml) audits the locked versions on
+  `main` and the bundled ones of the latest release tag. GitHub pauses that job after 60 days without a
+  commit. Run `ykwallet update` to stay on the newest release.
 - From a clone, `yarn sign`, `yarn setup` and `yarn address` run `node` on the sources from `src/main.ts`, with the
   locked dependencies in `node_modules`. Node never installs anything at run time.
-- The runtime dependencies are `@noble/ciphers`, `@noble/curves`, `@noble/hashes`, `@scure/bip39`, `viem` and
-  `zod`, all plain JavaScript. None runs an install script (`enableScripts: false`, no exception).
+- The runtime dependencies are `@noble/ciphers`, `@noble/curves`, `@noble/hashes`, `@scure/bip39`,
+  `@scure/btc-signer`, `viem` and `zod`, all plain JavaScript. None runs an install script (`enableScripts: false`, no exception).
 - The card is reached through the operating system's own PC/SC library (`libpcsclite`, `PCSC.framework` or
   `winscard.dll`), loaded with Node's `node:ffi` in a worker thread (`src/core/pcsc/`). Review changes there with
   particular care: they handle every APDU, the PIN included, and a wrong struct layout corrupts memory.
