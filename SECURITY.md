@@ -434,6 +434,10 @@ exchange is a backup: if the YubiKey is lost, the owner key can be restored.
   locked dependencies in `node_modules`. Node never installs anything at run time.
 - The runtime dependencies are `@noble/ciphers`, `@noble/curves`, `@noble/hashes`, `@scure/bip39`, `viem` and
   `zod`, all plain JavaScript. None runs an install script (`enableScripts: false`, no exception).
+- To start faster, `ykwallet` keeps the code Node compiled in `ykwallet/` in `$XDG_CACHE_HOME` (when it is an absolute
+  path), or in `~/.cache`, created for your user only. It holds code, never a key, a PIN or a setting. Node runs that
+  code without a signature check, so the folder needs the same trust as the installed package; the provenance checks
+  above do not cover it. Delete it at any time, or set `NODE_DISABLE_COMPILE_CACHE=1` to run without it.
 - The card is reached through the operating system's own PC/SC library (`libpcsclite`, `PCSC.framework` or
   `winscard.dll`), loaded with Node's `node:ffi` in a worker thread (`src/core/pcsc/`). Review changes there with
   particular care: they handle every APDU, the PIN included, and a wrong struct layout corrupts memory.

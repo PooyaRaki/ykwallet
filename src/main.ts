@@ -8,10 +8,12 @@ import process from 'node:process';
 import { dirname } from 'node:path';
 import fileSystem from 'node:fs/promises';
 import { randomBytes } from 'node:crypto';
+import { enableCompileCache } from 'node:module';
 import type { Locale } from '#src/shared/i18n/i18n.types.ts';
 import packageJson from '../package.json' with { type: 'json' };
 import type { ConfigSources } from '#src/core/config/config.types.ts';
 import { LANGUAGE_VARIABLE } from '#src/shared/i18n/i18n.constants.ts';
+import { startCompileCache } from '#src/shared/process/compile-cache.ts';
 import { createSourcesModule } from '#src/core/config/sources.module.ts';
 import { createLanguageModule } from '#src/core/config/language.module.ts';
 import { createProcessSignals } from '#src/core/terminal/process-signals.ts';
@@ -20,6 +22,14 @@ const configSources: ConfigSources = createSourcesModule({
   environment: process.env,
   homeDirectory: homedir(),
   fileSystem,
+});
+
+// Only what loads after this is cached: the app and the dependencies this file does not import itself.
+await startCompileCache({
+  environment: configSources.environment,
+  homeDirectory: configSources.homeDirectory,
+  makePrivateFolder: configSources.files.makeDirectory,
+  enable: enableCompileCache,
 });
 
 const language: Locale | undefined = await createLanguageModule(configSources).load();

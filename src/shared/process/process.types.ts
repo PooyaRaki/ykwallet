@@ -21,3 +21,13 @@ export interface ProgramResult {
 
 /** Runs a program and waits for it (a child process in production, a fake in tests). */
 export type RunProgram = (request: ProgramRequest) => Promise<ProgramResult>;
+
+/** What the compile cache is turned on with. */
+export interface CompileCacheDependencies {
+  readonly environment: Readonly<Record<string, string | undefined>>;
+  readonly homeDirectory: string;
+  /** Creates a folder, and those above it, that only its owner can use; one that exists stays as it is. */
+  readonly makePrivateFolder: (path: string) => Promise<void>;
+  /** Makes Node keep its compiled code in a folder; it must not throw. */
+  readonly enable: (path: string) => void;
+}
