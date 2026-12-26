@@ -44,7 +44,7 @@ export interface BitcoinKeyIdentity {
   readonly publicKey: Buffer;
 }
 
-/** How a signing asks for the user PIN (PW1), again after each wrong one. */
+/** How unlocking a card asks for the user PIN (PW1), again after each wrong one. */
 export interface PinEntry {
   /** User PIN tries the card reported before the first entry. */
   readonly triesLeft: number;
@@ -52,7 +52,7 @@ export interface PinEntry {
    * Reads the user PIN once.
    *
    * @param triesLeft - Tries the card has left now.
-   * @returns The PIN bytes; ownership passes to the signer, which zeroes them after VERIFY.
+   * @returns The PIN bytes; ownership passes to `verifyTypedPin`, which zeroes them after VERIFY.
    */
   readonly readPin: (triesLeft: number) => Promise<Buffer>;
   /** Called after each PIN the card refuses, before it is asked again or the signing gives up. */

@@ -136,7 +136,7 @@ export interface Run {
   readonly terminal: FakeTerminal;
   readonly contexts: FakeContext[];
   readonly signals: FakeSignals;
-  /** The commands each card session of the run was allowed to send, in order. */
+  /** Every allowlist the run's card sessions were used with, each once, in the order of first use. */
   readonly allowlists: readonly (readonly AllowedCommand[])[];
 }
 

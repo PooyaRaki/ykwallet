@@ -73,10 +73,10 @@ What the tool does about each:
   JSON or built in the terminal, unless you answer yes to pushing the signature. `ykwallet` has no switch that blocks
   the network: to rule it out, disconnect the machine. Only the services in the configuration are contacted (by
   default, mempool.space for Bitcoin and no Safe service), and the public npm registry, by `ykwallet update` alone.
-  None is contacted before the card has accepted the user PIN. `ykwallet safe sign` pushes a signature only after you
-  answered yes. The card stays connected, and unlocked for the configuration, while a service answers; a signature still
-  needs a touch, and a Safe signature the PIN again. A fetched transaction is
-  validated as given JSON is and refused unless its fields hash to the `safeTxHash` you asked for, so a service cannot
+  No configured service is contacted before the card has accepted the user PIN. `ykwallet safe sign` pushes a signature
+  only after you answered yes. The card stays connected, and unlocked for the configuration and the Bitcoin key, while a
+  service answers and while you are asked whether to push; a signature still needs a touch, and a Safe signature the PIN
+  again. A fetched transaction is validated as given JSON is and refused unless its fields hash to the `safeTxHash` you asked for, so a service cannot
   change a field unnoticed. Redirects are refused, so the API key goes only to the configured host. The API key comes
   from `YKWALLET_API_KEY`, or from the encrypted configuration, so it is never stored in plain text. See [network
 services](docs/services.md).
