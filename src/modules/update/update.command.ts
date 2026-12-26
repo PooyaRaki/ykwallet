@@ -14,7 +14,7 @@ import { UPDATE_PATH, UPDATE_OPTIONS } from '#src/modules/update/update.constant
  *
  * @throws {Error} For any positional or option.
  */
-export function checkUpdateArguments(args: readonly string[]): void {
+function checkUpdateArguments(args: readonly string[]): void {
   parseArguments(updateArgumentsSchema, readArguments(args, UPDATE_OPTIONS, UPDATE_PATH));
 }
 

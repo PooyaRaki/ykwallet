@@ -11,6 +11,4 @@ export const DE = {
   repeatedOption: (flag: string, path: readonly string[]): string =>
     `Die Option „${flag}“ ist mehrfach angegeben. Hilfe: ${['ykwallet', ...path].join(' ')} --help`,
   noOptionSummary: (flag: string): string => `Die Option „${flag}“ hat keine Kurzbeschreibung.`,
-  helpAlone: (flag: string, path: readonly string[]): string =>
-    `Die Option „${flag}“ nimmt keine weiteren Argumente an. Hilfe: ${['ykwallet', ...path].join(' ')} --help`,
 };

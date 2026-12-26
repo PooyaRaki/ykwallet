@@ -2,9 +2,9 @@ import type { Address } from 'viem';
 import type { SlotIdentity } from '#src/core/card/card.types.ts';
 import type { DerivedKeys } from '#src/core/crypto/crypto.types.ts';
 import type { ConfigModule } from '#src/core/config/config.types.ts';
+import type { CommandHandler } from '#src/core/router/router.types.ts';
 import type { RandomBytes } from '#src/shared/secrets/secrets.types.ts';
 import type { KeySlot, KdfParameters } from '#src/core/openpgp/openpgp.types.ts';
-import type { ArgumentsCheck, CommandHandler } from '#src/core/router/router.types.ts';
 import type { YubiKeyModule, SelectableYubiKey } from '#src/core/yubikey/yubikey.types.ts';
 import type { CommandIo, TerminalIo, SignalHandlers } from '#src/core/terminal/terminal.types.ts';
 
@@ -205,8 +205,6 @@ export type AdminPinEntry =
 export interface SetupModule {
   /** Runs the command with the arguments after its path. */
   readonly run: CommandHandler;
-  /** Validates those arguments without running the command. */
-  readonly check: ArgumentsCheck;
 }
 
 /** Which keys the key step of setup has written so far: none, the Ethereum key only, or both. */

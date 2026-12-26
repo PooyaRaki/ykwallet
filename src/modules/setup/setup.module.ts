@@ -1,4 +1,4 @@
-import { runSetupCommand, parseSetupArguments } from '#src/modules/setup/setup.command.ts';
+import { runSetupCommand } from '#src/modules/setup/setup.command.ts';
 import type { SetupModule, SetupModuleDependencies } from '#src/modules/setup/setup.types.ts';
 
 /**
@@ -11,8 +11,5 @@ import type { SetupModule, SetupModuleDependencies } from '#src/modules/setup/se
 export function createSetupModule(deps: SetupModuleDependencies): SetupModule {
   return {
     run: (args: readonly string[]): Promise<number> => runSetupCommand(args, deps),
-    check: (args: readonly string[]): void => {
-      parseSetupArguments(args);
-    },
   };
 }

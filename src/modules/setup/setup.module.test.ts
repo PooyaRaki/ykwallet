@@ -1,5 +1,6 @@
 import { fakePcsc } from '#src/testing/fake-pcsc.ts';
 import { expect, describe, test as it } from 'vitest';
+import { errorLine } from '#src/testing/screen-text.ts';
 import { FakeOutput } from '#src/testing/fake-output.ts';
 import { FakeSignals } from '#src/testing/fake-signals.ts';
 import { timing } from '#src/testing/testing.constants.ts';
@@ -11,10 +12,10 @@ import { createYubiKeyModule } from '#src/core/yubikey/yubikey.module.ts';
 import { fakeWord, fakeBytes, fakeTimestamp } from '#src/testing/faker.ts';
 
 describe('createSetupModule', () => {
-  it('checks the arguments without touching a card or the terminal', () => {
+  it('refuses an argument without touching a card or the terminal', async () => {
     const terminal = new FakeTerminal();
     const { factory, contexts } = fakePcsc();
-    const { check } = createSetupModule({
+    const { run } = createSetupModule({
       terminal,
       stdout: new FakeOutput(),
       stderr: terminal.screen,
@@ -24,8 +25,8 @@ describe('createSetupModule', () => {
       yubiKey: createYubiKeyModule({ createPcscContext: factory, timing }),
       config: boundConfig(fakeConfig()),
     });
-    expect(() => check([])).not.toThrow();
-    expect(() => check([fakeWord()])).toThrow(SETUP_MESSAGES.usage);
+    expect(await run([fakeWord()])).toBe(1);
+    expect(terminal.screen.text).toBe(errorLine(SETUP_MESSAGES.usage));
     expect(terminal.rawModes).toStrictEqual([]);
     expect(contexts).toStrictEqual([]);
   });

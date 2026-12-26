@@ -1,5 +1,5 @@
 import type { TextOutput } from '#src/core/terminal/terminal.types.ts';
-import type { RouteEntry, ArgumentsCheck, CommandHandler } from '#src/core/router/router.types.ts';
+import type { RouteEntry, CommandHandler } from '#src/core/router/router.types.ts';
 
 /** What the help module needs. */
 export interface HelpModuleDependencies {
@@ -18,8 +18,6 @@ export interface HelpModule {
    * that path, not the words after its own.
    */
   readonly run: CommandHandler;
-  /** Refuses any argument: help takes none of its own. The CLI never calls it; it guards any other caller. */
-  readonly check: ArgumentsCheck;
 }
 
 /** One line under "Commands" in an overview. */

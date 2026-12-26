@@ -272,7 +272,7 @@ describe('update route', () => {
   it('shows its texts without loading the command, then runs it with its arguments', async () => {
     const [exitCode, args] = [faker.number.int({ min: 0, max: 255 }), [fakeWord()]];
     const run = vi.fn<UpdateModule['run']>(() => Promise.resolve(exitCode));
-    const load = vi.fn<() => Promise<UpdateModule>>(() => Promise.resolve({ run, check: (): void => undefined }));
+    const load = vi.fn<() => Promise<UpdateModule>>(() => Promise.resolve({ run }));
     const route = createUpdateRoute(load);
 
     expect(route).toMatchObject({ kind: 'command', summary: UPDATE_MESSAGES.summary, help: UPDATE_MESSAGES.help });
@@ -281,13 +281,15 @@ describe('update route', () => {
     expect(run).toHaveBeenCalledExactlyOnceWith(args);
   });
 
-  it('accepts no arguments', () => {
-    const { check } = createUpdateModule({
+  it('refuses an argument before it asks npm anything', async () => {
+    const stderr = new FakeOutput();
+    const http = new FakeHttp([]);
+    const { run } = createUpdateModule({
       terminal: new FakeTerminal(),
       stdout: new FakeOutput(),
-      stderr: new FakeOutput(),
+      stderr,
       signals: new FakeSignals(),
-      http: new FakeHttp([]).fetch,
+      http: http.fetch,
       npm: npmOver(new FakePrograms()),
       now: Date.now,
       nodeVersion: formatVersion(fakeVersion()),
@@ -295,7 +297,8 @@ describe('update route', () => {
       packageFolder: fakeGlobalRoot(),
       readText: (): Promise<string> => Promise.resolve(''),
     });
-    expect(() => check([])).not.toThrow();
-    expect(() => check([fakeWord()])).toThrow(UPDATE_MESSAGES.noArguments(UPDATE_MESSAGES.usage));
+    expect(await run([fakeWord()])).toBe(1);
+    expect(stderr.text).toBe(errorLine(UPDATE_MESSAGES.noArguments(UPDATE_MESSAGES.usage)));
+    expect(http.requests).toStrictEqual([]);
   });
 });

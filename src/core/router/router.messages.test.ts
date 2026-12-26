@@ -15,10 +15,4 @@ describe('ROUTER_MESSAGES', () => {
       'Option "--signer" is given more than once. Run ykwallet safe sign --help.',
     );
   });
-
-  it('points a help flag with other arguments to the help of the path typed before it', () => {
-    expect(ROUTER_MESSAGES.helpAlone('--help', [])).toBe(
-      'Option "--help" takes no other arguments. Run ykwallet --help.',
-    );
-  });
 });

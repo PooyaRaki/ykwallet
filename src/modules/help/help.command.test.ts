@@ -69,11 +69,9 @@ describe('help command', () => {
     );
   });
 
-  it('builds its route with no help text, and takes no arguments', () => {
-    const { route, help } = helpRun([]);
+  it('builds its route with no help text', () => {
+    const { route } = helpRun([]);
     expect(route.summary).toBe(HELP_MESSAGES.summary);
     expect(route.help).toBeUndefined();
-    expect(() => help.check([])).not.toThrow();
-    expect(() => help.check([fakeWord()])).toThrow(ROUTER_MESSAGES.helpAlone('--help', []));
   });
 });

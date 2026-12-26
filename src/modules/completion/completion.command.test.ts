@@ -237,11 +237,12 @@ describe('completion install refusals', () => {
 });
 
 describe('completion route', () => {
-  it('is the group completion with the command install, which checks its arguments without running', async () => {
+  it('is the group completion with the command install, which refuses an unknown shell', async () => {
+    const stderr = new FakeOutput();
     const module = createCompletionModule({
       terminal: new FakeTerminal(),
       stdout: new FakeOutput(),
-      stderr: new FakeOutput(),
+      stderr,
       signals: new FakeSignals(),
       environment: {},
       homeDirectory: fakeAbsoluteFolder(),
@@ -252,7 +253,7 @@ describe('completion route', () => {
     const route = createCompletionRoute(loaderOf(module));
     expect(route).toMatchObject({ kind: 'group', summary: COMPLETION_MESSAGES.summary });
     expect(await namesAndSummaries(route.children)).toStrictEqual([[['install'], COMPLETION_MESSAGES.installSummary]]);
-    expect(() => module.check(['zsh'])).not.toThrow();
-    expect(() => module.check([fakeWord()])).toThrow(COMPLETION_MESSAGES.shellFormat);
+    expect(await module.run([fakeWord()])).toBe(1);
+    expect(stderr.text).toContain(COMPLETION_MESSAGES.shellFormat);
   });
 });
