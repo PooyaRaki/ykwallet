@@ -4,6 +4,7 @@ import { selectYubiKey } from '#src/core/yubikey/key-selection.ts';
 import { openCardSession } from '#src/core/yubikey/card-session.ts';
 import { withKeySession } from '#src/core/yubikey/yubikey-session.ts';
 import { signHash, signDigests } from '#src/core/yubikey/card-signing.ts';
+import { replaceUserPin, unlockBlockedPin } from '#src/core/yubikey/pin-reset.ts';
 import { sameKey, sameCard, sameBitcoinKey } from '#src/core/yubikey/same-card.ts';
 import { policyRefusal, bitcoinPolicyRefusal } from '#src/core/card/card-policy.ts';
 import { discoverYubiKeys, discoverBitcoinKeys, discoverSetupCandidates } from '#src/core/yubikey/yubikey-discovery.ts';
@@ -55,6 +56,8 @@ export function createYubiKeyModule(deps: YubiKeyModuleDependencies): YubiKeyMod
     openBitcoinKey: (key: BitcoinYubiKey): Promise<OpenCard<BitcoinKeyIdentity>> =>
       openCardSession(deps, key.readerName, sameBitcoinKey(key)),
     unlock: unlockWithPin,
+    unlockBlockedPin,
+    replaceUserPin,
     signHash,
     signDigests,
     configSlot: configSlotOf,

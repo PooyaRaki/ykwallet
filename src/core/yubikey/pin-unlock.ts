@@ -1,16 +1,18 @@
+import { writeLine } from '#src/core/terminal/painter.ts';
 import { retryEntry } from '#src/core/terminal/entry-retry.ts';
 import { CARD_MESSAGES } from '#src/core/card/card.messages.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
+import { confirmPinTries } from '#src/core/yubikey/pin-tries.ts';
+import { readMaskedInput } from '#src/core/terminal/tty-input.ts';
 import { verifyTypedPin } from '#src/core/card/pin-verification.ts';
 import type { PromptIo } from '#src/core/terminal/terminal.types.ts';
-import { writeLine, painterFor } from '#src/core/terminal/painter.ts';
 import type { CardInfo, PinEntry } from '#src/core/card/card.types.ts';
+import { PIN_TRIES_TEXT } from '#src/core/yubikey/yubikey.constants.ts';
 import { PW1_MAX_LENGTH } from '#src/core/openpgp/openpgp.constants.ts';
 import { OPENPGP_MESSAGES } from '#src/core/openpgp/openpgp.messages.ts';
 import { YUBIKEY_MESSAGES } from '#src/core/yubikey/yubikey.messages.ts';
 import { isValidPinLength } from '#src/core/openpgp/openpgp-validators.ts';
 import { EntryRefusedError } from '#src/core/terminal/entry-refused-error.ts';
-import { readMaskedInput, readVisibleLine } from '#src/core/terminal/tty-input.ts';
 import { SIGN_COMMANDS, CONFIG_KEY_COMMANDS } from '#src/core/apdu/apdu.constants.ts';
 import { verifyUserPin, verifySigningPin } from '#src/core/openpgp/openpgp-commands.ts';
 import type { PinUse, OpenCard, IdentifiedCard } from '#src/core/yubikey/yubikey.types.ts';
@@ -38,36 +40,6 @@ async function readUserPin(io: PromptIo): Promise<Buffer> {
 }
 
 /**
- * Runs right before the PIN prompt: prints the remaining PIN tries and, on the last try, requires the user to type
- * `yes` first, so a mistyped PIN does not block the card unnoticed. A blocked PIN is refused earlier, by the card
- * policy gate; it is refused here too, as a second line of defence.
- *
- * @param {number} triesLeft - Tries the card reports as remaining for the PIN.
- * @param {PromptIo} io - The terminal to read from and the stream to print to.
- *
- * @throws {Error} If the PIN is blocked, or on the last try if the answer is not `yes`.
- * @throws {InputCancelledError} On Ctrl+C or Ctrl+D.
- */
-export async function confirmPinTries(triesLeft: number, io: PromptIo): Promise<void> {
-  const line = `${EMOJI.tries} ${YUBIKEY_MESSAGES.pinTriesLabel}: ${triesLeft}`;
-  io.stderr.write(`${triesLeft > 1 ? line : painterFor(io.stderr)(line, 'danger')}\n`);
-  if (triesLeft === 0) {
-    throw new Error(CARD_MESSAGES.pinBlocked);
-  }
-  if (triesLeft > 1) {
-    return;
-  }
-  const answer = await readVisibleLine(io.terminal, io.stderr, {
-    prompt: YUBIKEY_MESSAGES.lastPinTryPrompt,
-    label: YUBIKEY_MESSAGES.lastPinTryLabel,
-    validAnswers: [YUBIKEY_MESSAGES.lastPinTryAnswer],
-  });
-  if (answer !== YUBIKEY_MESSAGES.lastPinTryAnswer) {
-    throw new Error(YUBIKEY_MESSAGES.pinEntryAborted);
-  }
-}
-
-/**
  * Builds the PIN entry of a card session: each time, it shows the PIN tries left (asking for `yes` on the last one), then
  * reads the user PIN masked. A PIN of the wrong length is asked again without spending a try.
  *
@@ -85,9 +57,11 @@ function createPinEntry(info: CardInfo, io: PromptIo): PinEntry {
     throw new Error(CARD_MESSAGES.kdfOff);
   }
   return {
+    reference: 'user',
     triesLeft: info.pinTriesLeft,
+    blockedMessage: PIN_TRIES_TEXT.user.blocked,
     readPin: async (triesLeft: number): Promise<Buffer> => {
-      await confirmPinTries(triesLeft, io);
+      await confirmPinTries('user', triesLeft, io);
       return await retryEntry(() => readUserPin(io), io);
     },
     onWrongPin: (): void => writeLine(io.stderr, `${EMOJI.unavailable} ${YUBIKEY_MESSAGES.wrongPin}`, 'warning'),

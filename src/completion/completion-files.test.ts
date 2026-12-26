@@ -74,7 +74,7 @@ describe.each(Object.values(SHELL))('shipped completion in %s', (shell) => {
   it.each<{ line: readonly string[]; expected: readonly string[] }>([
     { line: [''], expected: ['setup', 'config', 'update', 'completion', 'address', 'safe', 'btc'] },
     { line: ['-'], expected: ['-h', '--help', '-v', '--version'] },
-    { line: ['config', ''], expected: ['api-key'] },
+    { line: ['config', ''], expected: ['api-key', 'unblock-pin'] },
     { line: ['safe', ''], expected: ['fetch', 'sign', 'push'] },
     { line: ['safe', '-'], expected: ['-h', '--help'] },
     { line: ['completion', 'install', 'zsh', '-'], expected: ['-h', '--help'] },

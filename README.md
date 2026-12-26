@@ -21,7 +21,7 @@ transactions, and `ykwallet btc` to receive and send bitcoin.
 | ----------------------------- | -------------------------------------------------------------------------- |
 | `ykwallet setup`              | Creates or restores the key on a YubiKey and sets its PINs                 |
 | `ykwallet address`            | Proves the key with the user PIN, then prints its signer address           |
-| `ykwallet config`             | Stores the API key in the encrypted configuration                          |
+| `ykwallet config`             | Stores the API key, or unblocks the user PIN with the admin PIN            |
 | `ykwallet update`             | Installs the latest release, once you say yes                              |
 | `ykwallet completion install` | Sets up Tab completion for zsh or bash                                     |
 | `ykwallet safe sign`          | Signs a Safe transaction, given as JSON, built in the terminal, or fetched |
@@ -40,8 +40,10 @@ The key and the card, for every command:
 
 - 🔑 **The PIN comes first.** Every command that uses a YubiKey starts with its user PIN, so nobody holding your key can use
   `ykwallet` to see its addresses or start anything without it. `ykwallet safe sign` and `ykwallet btc send` ask for it again after you
-  confirm, because it is never kept. Only `ykwallet setup` works without it, with the admin PIN.
-- 🔒 **Signing cannot change your keys.** Only `ykwallet setup` writes keys, PINs and card settings. Saving the
+  confirm, because it is never kept. Only `ykwallet setup` and `ykwallet config unblock-pin` work without it, with the
+  admin PIN.
+- 🔒 **Signing cannot change your keys.** Only `ykwallet setup` writes keys and card settings, and only it and
+  `ykwallet config unblock-pin` set a PIN. Saving the
   configuration, such as a service URL `ykwallet safe sign` asked for, writes one thing: the key that encrypts it.
 - 🛡️ **Enforces a [card policy](SECURITY.md#card-policy).** Checked once, right after the cards are found: signing and
   `ykwallet address` never offer a card that breaks it or has a blocked user or admin PIN. Only firmware older than 5.7

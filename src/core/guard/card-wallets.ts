@@ -5,7 +5,13 @@ import type { AppConfig, ConfigChange } from '#src/core/config/config.types.ts';
 import type { KeyIdentity, BitcoinKeyIdentity } from '#src/core/card/card.types.ts';
 import type { PinUse, BitcoinYubiKey, AvailableYubiKey } from '#src/core/yubikey/yubikey.types.ts';
 import type { UnlockedCard, UnlockedSession, WalletDependencies } from '#src/core/guard/guard.types.ts';
-import type { Wallet, AddressWallet, BitcoinWallet, SigningWallet } from '#src/core/wallet/wallet.types.ts';
+import type {
+  Wallet,
+  AddressWallet,
+  BitcoinWallet,
+  BlockedWallet,
+  SigningWallet,
+} from '#src/core/wallet/wallet.types.ts';
 
 /**
  * Has the user review something with the card locked, then unlocks it again with a second PIN.
@@ -48,6 +54,18 @@ export function walletOf({ yubiKey, config }: WalletDependencies, { io, card }: 
       setApiKey: (apiKey: string): Promise<void> => config.setApiKey(apiKey, slot),
     },
   };
+}
+
+/**
+ * What a YubiKey with a blocked user PIN gives, once its admin PIN was accepted.
+ *
+ * @param {WalletDependencies} deps - The YubiKey module.
+ * @param {UnlockedSession} unlocked - The terminal and the session.
+ *
+ * @returns {BlockedWallet} The choice of a new user PIN.
+ */
+export function blockedWalletOf({ yubiKey }: WalletDependencies, { io, card }: UnlockedSession): BlockedWallet {
+  return { chooseNewPin: (): Promise<void> => yubiKey.replaceUserPin(card, io) };
 }
 
 /**

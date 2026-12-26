@@ -65,6 +65,16 @@ export interface OpenCard<I extends IdentifiedCard> {
  */
 export type PinUse = 'signature' | 'other' | 'both';
 
+/** What the check of a PIN's remaining tries shows. */
+export interface PinTriesText {
+  /** Label of the tries line (a colon and the number follow). */
+  readonly label: string;
+  /** Asked before the last try. */
+  readonly lastTryPrompt: string;
+  /** The error when no try is left. */
+  readonly blocked: string;
+}
+
 /** How long to wait for readers. */
 export interface ReaderTiming {
   /** How long to wait for the first matching reader with a card. */
@@ -195,6 +205,10 @@ export interface YubiKeyModule {
   readonly openBitcoinKey: (key: BitcoinYubiKey) => Promise<OpenCard<BitcoinKeyIdentity>>;
   /** Asks for the user PIN and has the card check it, for the uses named. */
   readonly unlock: (card: OpenCard<IdentifiedCard>, use: PinUse, io: PromptIo) => Promise<void>;
+  /** Asks for the admin PIN and has the card check it, to set a new user PIN: only on a card whose user PIN is blocked. */
+  readonly unlockBlockedPin: (card: OpenCard<IdentifiedCard>, io: PromptIo) => Promise<void>;
+  /** Asks for a new user PIN, twice, and sets it on a card whose admin PIN was accepted. */
+  readonly replaceUserPin: (card: OpenCard<IdentifiedCard>, io: PromptIo) => Promise<void>;
   /** Signs a hash on an unlocked card, once the user touches the key. */
   readonly signHash: (card: OpenCard<KeyIdentity>, hash: Hex, io: PromptIo) => Promise<Hex>;
   /** Signs each digest with the Bitcoin key of an unlocked card, one touch each. */

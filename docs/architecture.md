@@ -17,7 +17,8 @@ src/
                      writes them into dist/share/
   modules/           the commands; they never import each other
     setup/           ykwallet setup: prompts, seed phrase entry and display, card writer, card reset, the check after
-    config/          ykwallet config: api-key, which stores the Safe API key in the encrypted configuration
+    config/          ykwallet config: api-key stores the Safe API key in the encrypted configuration, and
+                     unblock-pin sets a new user PIN in place of a blocked one
     update/          ykwallet update: looks up the latest release on npm, asks, and has npm install it
     completion/      ykwallet completion install: adds the line that loads Tab completion to the shell's startup file
     address/         ykwallet address: proves the key with a signed random challenge, then prints its address
@@ -133,17 +134,18 @@ with Nest's `@UseGuards`, and the guard makes the wallet:
 return guardRoute(loadGuard, { kind: 'command', summary, help, load });
 ```
 
-The guard checks the arguments, lists the YubiKeys with the card policy, has the user pick one, asks for its user PIN, and
-only then calls `run(args, wallet)`. It holds the card session and the raw terminal for the whole command, resets the card
-at the end or on a signal, and turns any error into the exit code. The PIN itself never leaves it. `createGuardModule`
-([`core/guard`](../src/core/guard/)) builds one guard per kind of wallet:
+The guard checks the arguments, lists the YubiKeys with the card policy, has the user pick one, asks for its user PIN
+(`blockedPin` asks for the admin PIN), and only then calls `run(args, wallet)`. It holds the card session and the raw
+terminal for the whole command, resets the card at the end or on a signal, and turns any error into the exit code. The
+PIN itself never leaves it. `createGuardModule` ([`core/guard`](../src/core/guard/)) builds one guard per kind of wallet:
 
-| Guard     | For                                   | The command gets                                                  |
-| --------- | ------------------------------------- | ----------------------------------------------------------------- |
-| `card`    | `config api-key`, `safe fetch`/`push` | `Wallet`: the terminal and the settings                           |
-| `proof`   | `address`                             | `AddressWallet`: the terminal, the address and `prove`            |
-| `signer`  | `safe sign`                           | `SigningWallet`: a `Wallet` with an address and `sign`            |
-| `bitcoin` | every `btc` command                   | `BitcoinWallet`: a `Wallet` with a public key, `prove` and `sign` |
+| Guard        | For                                   | The command gets                                                  |
+| ------------ | ------------------------------------- | ----------------------------------------------------------------- |
+| `card`       | `config api-key`, `safe fetch`/`push` | `Wallet`: the terminal and the settings                           |
+| `proof`      | `address`                             | `AddressWallet`: the terminal, the address and `prove`            |
+| `signer`     | `safe sign`                           | `SigningWallet`: a `Wallet` with an address and `sign`            |
+| `bitcoin`    | every `btc` command                   | `BitcoinWallet`: a `Wallet` with a public key, `prove` and `sign` |
+| `blockedPin` | `config unblock-pin`                  | `BlockedWallet`: `chooseNewPin`, and nothing else                 |
 
 `sign(what, review)` runs the review and then signs; that the guard locks the card meanwhile, warns about old firmware and
 asks for the PIN again is its own business ([`card-wallets.ts`](../src/core/guard/card-wallets.ts)). So a change to what

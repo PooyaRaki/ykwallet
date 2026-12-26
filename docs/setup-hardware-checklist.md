@@ -183,6 +183,17 @@ The card session is held for a whole command, and reset before a review. That ha
 8. Run it again and unplug the YubiKey right after the last touch. Expected: the transaction id is still printed, with exit
    code `0`. Note whether a warning says the YubiKey could not be locked.
 
+## 13. A blocked user PIN
+
+Unblocking the user PIN has only been tested with a fake card.
+
+1. Set up a card with `ykwallet setup`, then run `ykwallet address` and type three wrong PINs. Expected: the last error
+   says to run `ykwallet config unblock-pin`.
+2. Run `ykwallet config unblock-pin`. Type a wrong admin PIN, then the right one, then a new user PIN twice. Expected: the
+   tries left go down by one, then it says the user PIN is unblocked, with exit code `0`.
+3. Run `ykwallet address` with the new PIN. Expected: the same address as before. A configuration saved before still opens.
+4. Run `ykwallet config unblock-pin` again. Expected: it says the user PIN is not blocked, and asks for no PIN.
+
 ## Result
 
 | Item                                   | Passed | Notes |
@@ -203,5 +214,6 @@ The card session is held for a whole command, and reset before a review. That ha
 | 10. Update: Windows                    |        |       |
 | 11. A card with a Resetting Code       |        |       |
 | 12. The PIN before every command       |        |       |
+| 13. A blocked user PIN                 |        |       |
 
 Only when every item has passed, use `ykwallet setup` for a real key.

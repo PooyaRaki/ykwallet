@@ -38,8 +38,7 @@ describe('runSignCommand with a blocked PIN', () => {
       const { exitCode, stdout, stderr } = await runSign([txJson, ...extra], [[reader]], ['y\r']);
       expect(exitCode).toBe(1);
       expect(stderr).toContain(
-        'unavailable: The user PIN is blocked; unblock it with the admin PIN: gpg --card-edit, then admin, passwd and ' +
-          'option 2',
+        'unavailable: The user PIN is blocked; unblock it with the admin PIN: run ykwallet config unblock-pin',
       );
       expect(stderr).toEndWith(errorLine(YUBIKEY_MESSAGES.noCompliantKey));
       expect(stdout).toBe('');

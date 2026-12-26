@@ -63,7 +63,7 @@ describe('policyRefusal blocked PINs', () => {
   it.each(rules)('refuses a blocked user PIN before any other gap (%s)', (rule) => {
     const info: CardInfo = { ...insecure, pinTriesLeft: 0, adminPinTriesLeft: faker.number.int({ min: 1, max: 3 }) };
     expect(policyRefusal(info, rule)).toBe(
-      'The user PIN is blocked; unblock it with the admin PIN: gpg --card-edit, then admin, passwd and option 2',
+      'The user PIN is blocked; unblock it with the admin PIN: run ykwallet config unblock-pin',
     );
   });
 

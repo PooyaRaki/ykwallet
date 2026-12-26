@@ -29,8 +29,8 @@ export const FR = {
   policyRefused: (violations: string): string => `politique de la carte : ${violations}`,
   oldFirmwareOverrideHint: ' (pour passer outre, utilisez --i-accept-old-firmware)',
   pinBlocked:
-    'Le code PIN utilisateur est bloqué ; débloquez-le avec le code PIN administrateur : gpg --card-edit, puis admin, ' +
-    'passwd et l’option 2',
+    'Le code PIN utilisateur est bloqué ; débloquez-le avec le code PIN administrateur : exécutez ykwallet config ' +
+    'unblock-pin',
   adminPinBlocked:
     'Le code PIN administrateur est bloqué, il est donc possible que quelqu’un ait essayé de le deviner ; la carte ne ' +
     'peut plus qu’être effacée : exécutez ykwallet setup, qui propose de l’effacer',

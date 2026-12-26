@@ -52,3 +52,9 @@ export interface SignerChoice {
   /** Whether the user accepts a key with old firmware. */
   readonly acceptOldFirmware: boolean;
 }
+
+/** A wallet whose user PIN is blocked, once its admin PIN was accepted: a new user PIN can be chosen, nothing else. */
+export interface BlockedWallet {
+  /** Has the user choose a new user PIN and sets it, which unblocks the wallet. Throws when it is not set. */
+  readonly chooseNewPin: () => Promise<void>;
+}

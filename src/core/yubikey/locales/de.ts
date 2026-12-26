@@ -21,6 +21,11 @@ export const DE = {
   lastPinTryPrompt:
     'Nur noch 1 PIN-Versuch: Eine falsche PIN sperrt die PIN. Geben Sie "yes" ein, um mit der PIN fortzufahren (alles ' +
     'andere bricht ab): ',
+  lastAdminPinTryPrompt:
+    'Nur noch 1 Versuch für die Admin-PIN: Eine falsche PIN sperrt sie endgültig, und die Karte kann dann samt ihren ' +
+    'Schlüsseln nur noch gelöscht werden. Geben Sie "yes" ein, um mit der Admin-PIN fortzufahren (alles andere bricht ' +
+    'ab): ',
+  pinNotBlocked: 'Die Benutzer-PIN dieses YubiKeys ist nicht gesperrt: Es gibt nichts zu entsperren',
   lastPinTryAnswer: 'yes',
   lastPinTryLabel: 'Bestätigung des letzten PIN-Versuchs',
   pinEntryAborted: 'PIN-Eingabe vom Benutzer abgebrochen',

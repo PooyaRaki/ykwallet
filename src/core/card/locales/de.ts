@@ -29,8 +29,7 @@ export const DE = {
   policyRefused: (violations: string): string => `Kartenrichtlinie: ${violations}`,
   oldFirmwareOverrideHint: ' (mit --i-accept-old-firmware trotzdem zulassen)',
   pinBlocked:
-    'Die Benutzer-PIN ist gesperrt; entsperren Sie sie mit der Admin-PIN: gpg --card-edit, dann admin, passwd und ' +
-    'Option 2',
+    'Die Benutzer-PIN ist gesperrt; entsperren Sie sie mit der Admin-PIN: Führen Sie ykwallet config unblock-pin aus',
   adminPinBlocked:
     'Die Admin-PIN ist gesperrt, also hat vielleicht jemand versucht, sie zu erraten; die Karte kann nur noch gelöscht ' +
     'werden: Führen Sie ykwallet setup aus, das die Löschung anbietet',

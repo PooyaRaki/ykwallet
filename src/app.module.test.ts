@@ -116,7 +116,10 @@ describe('createAppModule', () => {
   it.each([[['config']], [['config', '--help']]])('shows the config overview for %j', async (args) => {
     const runtime = fakeRuntime();
     expect(await createAppModule(runtime).run(args)).toBe(0);
-    const commands = [{ name: 'api-key', summary: CONFIG_COMMAND_MESSAGES.apiKeySummary }];
+    const commands = [
+      { name: 'api-key', summary: CONFIG_COMMAND_MESSAGES.apiKeySummary },
+      { name: 'unblock-pin', summary: CONFIG_COMMAND_MESSAGES.unblockPinSummary },
+    ];
     const options = [{ names: ['-h', '--help'], summary: HELP_MESSAGES.summary }];
     expect(runtime.stdout.text).toBe(`${HELP_MESSAGES.overview(['config'], commands, options)}\n`);
   });
@@ -219,6 +222,7 @@ describe('createAppModule help text', () => {
     [['setup']],
     [['config']],
     [['config', 'api-key']],
+    [['config', 'unblock-pin']],
     [['address']],
     [['safe']],
     [['safe', 'fetch']],

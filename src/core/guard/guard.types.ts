@@ -1,22 +1,22 @@
 import type { Hex } from 'viem';
 import type { ConfigModule } from '#src/core/config/config.types.ts';
-import type { CommandIo, TerminalIo } from '#src/core/terminal/terminal.types.ts';
 import type { RouteGuard, RouteGuardFor } from '#src/core/router/router.types.ts';
+import type { PromptIo, CommandIo, TerminalIo } from '#src/core/terminal/terminal.types.ts';
 import type {
-  Wallet,
-  SignerChoice,
-  AddressWallet,
-  BitcoinWallet,
-  SigningWallet,
-} from '#src/core/wallet/wallet.types.ts';
-import type {
-  PinUse,
   OpenCard,
   YubiKeyModule,
   IdentifiedCard,
   ChoosableYubiKey,
   DiscoveredYubiKey,
 } from '#src/core/yubikey/yubikey.types.ts';
+import type {
+  Wallet,
+  SignerChoice,
+  AddressWallet,
+  BitcoinWallet,
+  BlockedWallet,
+  SigningWallet,
+} from '#src/core/wallet/wallet.types.ts';
 
 /** What the guard module is built from: the process streams and signals, the YubiKey module and the settings. */
 export interface GuardModuleDependencies extends CommandIo {
@@ -39,6 +39,8 @@ export interface GuardModule {
   readonly signer: RouteGuardFor<SignerChoice, SigningWallet>;
   /** A YubiKey with a Bitcoin key. */
   readonly bitcoin: RouteGuard<BitcoinWallet>;
+  /** A YubiKey whose user PIN is blocked: it asks for the admin PIN instead, to choose a new user PIN. */
+  readonly blockedPin: RouteGuard<BlockedWallet>;
 }
 
 /** An unlocked YubiKey: the terminal, the key chosen and the session to it. */
@@ -61,8 +63,8 @@ export interface GuardKind<K extends ChoosableYubiKey, I extends IdentifiedCard,
   readonly canKeyRepeat?: boolean;
   /** Opens a session to the chosen one. */
   readonly open: (key: K) => Promise<OpenCard<I>>;
-  /** What the first PIN unlocks. */
-  readonly use: PinUse;
+  /** Asks for the PIN that lets the command start, and has the card check it. */
+  readonly unlock: (card: OpenCard<I>, io: PromptIo) => Promise<void>;
   /** Builds what the command gets. */
   readonly contextOf: (unlocked: UnlockedCard<K, I>) => Context;
 }
