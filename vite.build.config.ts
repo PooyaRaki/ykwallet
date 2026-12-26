@@ -1,14 +1,17 @@
 // Vite builds the published package: src/main.ts and the PC/SC worker become plain ES modules in dist/, flat,
-// unminified and with source maps, so the code users run reads like the reviewed source. Every runtime dependency and
-// every Node builtin stays an import, installed from npm as a normal dependency, never inlined. The build also writes
-// the `ykwallet` command, which loads the bundle, and the Tab completion scripts, generated from the commands.
+// unminified and with source maps, so the code users run reads like the reviewed source. The runtime dependencies are
+// bundled too, at the versions yarn.lock pins, in files apart from this project's code, so an install is exactly what
+// was tested and signed. The build also writes their licenses and an SBOM that lists them, the `ykwallet` command, which
+// loads the bundle, and the Tab completion scripts, generated from the commands.
+import { readFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import packageJson from './package.json' with { type: 'json' };
 import { completionFiles } from '#src/completion/completion-files.ts';
+import type { BundledPackage } from '#src/packaging/packaging.types.ts';
+import { SBOM_FILE, NOTICES_FILE } from '#src/packaging/packaging.constants.ts';
 import { type Plugin, defineConfig, type Rolldown, type UserConfig } from 'vite';
-
-/** The runtime dependencies, which the bundle imports instead of inlining. */
-const DEPENDENCIES: readonly string[] = Object.keys(packageJson.dependencies);
+import { sbom, uniquePackages, thirdPartyNotices } from '#src/packaging/package-lists.ts';
+import { chunkName, packageFolder, readBundledPackage } from '#src/packaging/bundled-package.ts';
 
 /** The absolute path of this package's `package.json`, which `src/main.ts` imports for its version. */
 const PACKAGE_JSON_PATH: string = resolve(import.meta.dirname, 'package.json');
@@ -70,19 +73,65 @@ function shellCompletion(): Plugin {
   };
 }
 
+/** The package in each folder a bundled module came from, filled while the modules load. */
+const packagesByFolder = new Map<string, BundledPackage>();
+
 /**
- * Tells whether an import stays an import in the bundle: a Node builtin, a runtime dependency or one of its subpaths.
+ * Finds the package a loaded module belongs to.
  *
- * @param {string} id - The import specifier, as written in the source.
+ * @param {string} moduleId - The path of the module.
  *
- * @returns {boolean} `true` when the bundle keeps the import as it is.
+ * @returns {BundledPackage | undefined} The package, or `undefined` for this project's code.
  */
-function isExternal(id: string): boolean {
-  return id.startsWith('node:') || DEPENDENCIES.some((name) => id === name || id.startsWith(`${name}/`));
+function packageOf(moduleId: string): BundledPackage | undefined {
+  return packagesByFolder.get(packageFolder(moduleId) ?? '');
+}
+
+/**
+ * Picks the file a module is bundled into: one per dependency, so this project's code stays apart from
+ * them. The bundler may put a package that a dependency builds on in the dependency's file.
+ *
+ * @param {string} moduleId - The path of the module.
+ *
+ * @returns {string | undefined} The name of its package's file, or `undefined` for this project's code.
+ */
+function dependencyChunk(moduleId: string): string | undefined {
+  const bundled = packageOf(moduleId);
+  return bundled === undefined ? undefined : chunkName(bundled);
+}
+
+/**
+ * Reads the package of every module as it loads, then writes the licenses of the bundled packages and the SBOM that
+ * lists them. The build fails on a package that does not say its version and license, or ships no license file.
+ *
+ * @returns {Plugin} The Vite plugin.
+ */
+function packageLists(): Plugin {
+  return {
+    name: 'ykwallet-package-lists',
+    async transform(_: string, id: string): Promise<void> {
+      const folder = packageFolder(id);
+      if (folder !== undefined && !packagesByFolder.has(folder)) {
+        packagesByFolder.set(folder, await readBundledPackage(folder, (path) => readFile(path, 'utf8')));
+      }
+    },
+    generateBundle(
+      this: Rolldown.PluginContext,
+      _: Rolldown.NormalizedOutputOptions,
+      bundle: Rolldown.OutputBundle,
+    ): void {
+      const moduleIds = Object.values(bundle).flatMap((file) => (file.type === 'chunk' ? file.moduleIds : []));
+      const packages = uniquePackages(moduleIds.map(packageOf).filter((bundled) => bundled !== undefined));
+      this.emitFile({ type: 'asset', fileName: NOTICES_FILE, source: thirdPartyNotices(packages) });
+      this.emitFile({ type: 'asset', fileName: SBOM_FILE, source: sbom(packages, packageJson.version) });
+    },
+  };
 }
 
 const config: UserConfig = defineConfig({
-  plugins: [packageVersionOnly(), commandFile(), shellCompletion()],
+  plugins: [packageVersionOnly(), commandFile(), shellCompletion(), packageLists()],
+  // Vite leaves dependencies out of a Node build unless told otherwise; Node's own modules always stay imports.
+  ssr: { noExternal: true },
   build: {
     ssr: true,
     outDir: 'dist',
@@ -92,12 +141,12 @@ const config: UserConfig = defineConfig({
     target: 'node26',
     rolldownOptions: {
       input: { ykwallet: 'src/main.ts', 'pcsc-worker': 'src/core/pcsc/pcsc-worker.ts' },
-      external: isExternal,
       output: {
         format: 'es',
         // Every bundled file sits flat in dist/, so pcscWorkerUrl(import.meta.url) finds the worker from any chunk.
         entryFileNames: '[name].js',
         chunkFileNames: '[name]-[hash].js',
+        codeSplitting: { groups: [{ debugName: 'dependencies', name: dependencyChunk }] },
       },
     },
   },

@@ -30,7 +30,11 @@ and `yarn address` are short for `yarn ykwallet safe sign`, `yarn ykwallet setup
   holds its settings.
 - **The published package.** Node does not strip types inside `node_modules`, so the package ships JavaScript.
   `yarn build` ([vite.build.config.ts](../vite.build.config.ts)) bundles `src/main.ts` and the PC/SC worker into
-  `dist/`, unminified, with source maps, and every dependency left as an import. It also writes
+  `dist/`, unminified, with source maps. The `dependencies` are bundled too, at the versions `yarn.lock` pins, into
+  `dist/npm-<package>-<version>-<hash>.js` files apart from this project's code; the pack action leaves them out of the
+  published `package.json`, so an install fetches nothing else. The build writes their licenses to
+  `dist/THIRD-PARTY-NOTICES.txt` and lists them in `dist/sbom.cdx.json`
+  ([src/packaging/](../src/packaging/)), and fails on a package without a license file. It also writes
   the `ykwallet` command, `dist/bin/ykwallet.js`, which only loads the bundle, and the zsh and bash completion scripts,
   under `dist/share/`. bash-completion finds its script through that `bin` folder, so keep the two side by side. The build is reproducible: two builds give the same bytes. `yarn pack` builds first.
 - **Entry point.** [src/main.ts](../src/main.ts) reads the language setting first, then only
@@ -98,6 +102,11 @@ every real version, `0.1.0` included, comes from the workflow with provenance an
    security key.
 6. On GitHub, in Settings → Security, check that private vulnerability reporting is on: [SECURITY.md](../SECURITY.md)
    sends reports there.
+
+### When a dependency needs a security fix
+
+The bundle carries its dependencies, so users get the fix only from a new release: when the daily audit fails or
+Dependabot opens a security update for a runtime dependency, merge the update and release.
 
 ### Each release
 

@@ -10,7 +10,7 @@ runs:
       shell: bash
       run: yarn build
 
-    # An install needs none of these, and `imports` points at src/, which the tarball does not hold. Without `scripts`,
+    # An install needs none of these: the bundle holds the code of the `dependencies`, and `imports` points at src/, which the tarball does not hold. Without `scripts`,
     # packing runs no prepack, so dist/ is the one built above. `packageManager` goes too, so Corepack is told which
     # Yarn to run, with its SHA-512, on the command line instead.
     - name: Pack
@@ -20,7 +20,7 @@ runs:
         node --eval "
           const fs = require('node:fs');
           const manifest = JSON.parse(fs.readFileSync('package.json', 'utf8'));
-          for (const field of ['scripts', 'devDependencies', 'resolutions', 'packageManager', 'imports']) {
+          for (const field of ['scripts', 'dependencies', 'devDependencies', 'resolutions', 'packageManager', 'imports']) {
             delete manifest[field];
           }
           fs.writeFileSync('package.json', JSON.stringify(manifest, null, 2) + '\n');
