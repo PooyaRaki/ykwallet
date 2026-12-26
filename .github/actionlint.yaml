@@ -1,0 +1,5 @@
+# actionlint 1.7.12, the latest release, does not know GitHub's ubuntu-26.04 runner yet. This setting is its only way to
+# add a label; the runner is GitHub-hosted. Remove this file once a release knows the label.
+self-hosted-runner:
+  labels:
+    - ubuntu-26.04

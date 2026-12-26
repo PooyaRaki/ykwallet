@@ -21,7 +21,7 @@ permissions: {}
 jobs:
   build:
     name: build
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
       contents: read
@@ -81,7 +81,7 @@ jobs:
   attest:
     name: attest
     needs: build
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
       id-token: write # Sign the attestation with the workflow's identity, through Sigstore.
@@ -115,7 +115,7 @@ jobs:
   publish:
     name: publish
     needs: attest
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     # Protected by required reviewers in the repository settings, and named in npm's trusted publisher settings: npm
     # accepts a publish only from this environment.
@@ -171,7 +171,7 @@ jobs:
   github-release:
     name: github release
     needs: publish
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
       contents: write # Create the GitHub release.
