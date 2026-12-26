@@ -1,9 +1,10 @@
 import { z } from 'zod';
-import type { Hex, Address } from 'viem';
 import { lowerCaseHex } from '#src/shared/encoding/hex.ts';
+import { type Hex, zeroAddress, type Address } from 'viem';
+import { chainIdSchema } from '#src/core/config/config.schemas.ts';
 import { SAFE_API_MESSAGES } from '#src/modules/safe/api/api.messages.ts';
-import type { ServiceTransaction } from '#src/modules/safe/api/api.types.ts';
 import { addressSchema } from '#src/shared/validation/validation.schemas.ts';
+import type { QueuedTransaction, ServiceTransaction } from '#src/modules/safe/api/api.types.ts';
 import {
   L2_VERSION_SUFFIX,
   SERVICE_VERSION_PATTERN,
@@ -21,10 +22,9 @@ export const errorDetailSchema: z.ZodType<string, unknown> = z.union([
   z.object({ message: z.string() }).transform(({ message }) => message),
 ]);
 
-/** A multisig transaction from the Transaction Service (v2): the fields this command uses; the others are ignored. */
-export const serviceTransactionSchema: z.ZodType<ServiceTransaction, unknown> = z.object({
+/** The fields both services send alike: the ones this tool uses. */
+const sharedTransactionSchema = z.object({
   safe: addressSchema,
-  to: addressSchema,
   value: z.string(),
   data: z.string().nullable(),
   operation: z.number(),
@@ -34,8 +34,29 @@ export const serviceTransactionSchema: z.ZodType<ServiceTransaction, unknown> = 
   gasToken: addressSchema.nullable(),
   refundReceiver: addressSchema.nullable(),
   nonce: z.string(),
+});
+
+/** A multisig transaction from the Transaction Service (v2): the fields this tool uses; the others are ignored. */
+export const serviceTransactionSchema: z.ZodType<ServiceTransaction, unknown> = sharedTransactionSchema.extend({
+  to: addressSchema,
   isExecuted: z.boolean(),
 });
+
+/**
+ * A multisig transaction from the Queue Service: the fields this tool uses; the others are ignored. The chain id comes
+ * as decimal text, `to` is `null` for the zero address, and an executed transaction is one with a `txHash`.
+ */
+export const queuedTransactionSchema: z.ZodType<QueuedTransaction, unknown> = sharedTransactionSchema
+  .extend({
+    chainId: chainIdSchema,
+    to: addressSchema.nullable(),
+    txHash: z.string().nullable(),
+  })
+  .transform(({ to, txHash, ...transaction }) => ({
+    ...transaction,
+    to: to ?? zeroAddress,
+    isExecuted: txHash !== null,
+  }));
 
 /** A Safe from the Transaction Service, transformed to its version without the `+L2` suffix. */
 export const safeVersionSchema: z.ZodType<string, unknown> = z

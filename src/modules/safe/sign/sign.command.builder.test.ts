@@ -5,7 +5,7 @@ import { expect, describe, test as it } from 'vitest';
 import { FakeReader } from '#src/testing/fake-reader.ts';
 import { request } from '#src/testing/safe-tx-fixture.ts';
 import { runSign, signerOf } from '#src/testing/sign-run.ts';
-import { transactionAnswers } from '#src/testing/service-answers.ts';
+import { queuedAnswers } from '#src/testing/service-answers.ts';
 import type { Run, SafeTxFixture } from '#src/testing/testing.types.ts';
 import { TERMINAL_MESSAGES } from '#src/core/terminal/terminal.messages.ts';
 import { SUPPORTED_SAFE_VERSIONS } from '#src/modules/safe/tx/tx.constants.ts';
@@ -41,12 +41,12 @@ async function signBuilt(
 }
 
 describe('runSignCommand without a transaction', () => {
-  it('fetches it by the safeTxHash and chain typed', async () => {
+  it('fetches it by the safeTxHash typed, asking for no chain', async () => {
     const chainId = fakeChainId();
     const { hash } = request(fixture, { chainId });
-    const config = { txServices: { [chainId]: fakeServiceUrl() } };
-    const http = new FakeHttp(transactionAnswers(fixture));
-    const { run, address } = await signBuilt([`${BUILD_METHOD.FETCH}\r`, `${hash}\r`, `${chainId}\r`], {
+    const config = { queueService: fakeServiceUrl(), txServices: { [chainId]: fakeServiceUrl() } };
+    const http = new FakeHttp(queuedAnswers(fixture, chainId));
+    const { run, address } = await signBuilt([`${BUILD_METHOD.FETCH}\r`, `${hash}\r`], {
       http,
       config,
     });

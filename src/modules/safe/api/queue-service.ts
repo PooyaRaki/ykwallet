@@ -1,12 +1,38 @@
-// The Safe Queue Service: a signature added to a pending transaction.
-import type { Address } from 'viem';
+// The Safe Queue Service, which serves every chain: a pending transaction, and a signature added to one.
+import type { Hex, Address } from 'viem';
 import type { HttpFetch } from '#src/shared/http/http.types.ts';
 import { parseWith } from '#src/shared/validation/validation.ts';
 import { requestJson } from '#src/modules/safe/api/service-request.ts';
 import { SAFE_API_MESSAGES } from '#src/modules/safe/api/api.messages.ts';
-import { confirmationsSchema } from '#src/modules/safe/api/api.schemas.ts';
-import type { ServiceAccount, SignatureRequest } from '#src/modules/safe/api/api.types.ts';
 import { SIGNATURES_SUFFIX, QUEUE_TRANSACTION_PATH } from '#src/modules/safe/api/api.constants.ts';
+import { confirmationsSchema, queuedTransactionSchema } from '#src/modules/safe/api/api.schemas.ts';
+import type { ServiceAccount, SignatureRequest, QueuedTransaction } from '#src/modules/safe/api/api.types.ts';
+
+/**
+ * Fetches a transaction from the Queue Service, which finds it by its hash alone and says which chain it is on, and
+ * refuses one already executed.
+ *
+ * @param {ServiceAccount} service - The Queue Service and the API key.
+ * @param {HttpFetch} http - Sends the request.
+ * @param {Hex} safeTxHash - The transaction's hash, lower-case.
+ *
+ * @returns {Promise<QueuedTransaction>} The transaction and its chain, as the service describes them: not checked
+ * against the hash yet.
+ * @throws {Error} If the service does not know the transaction, its answer is invalid, or it is already executed.
+ */
+export async function fetchQueuedTransaction(
+  service: ServiceAccount,
+  http: HttpFetch,
+  safeTxHash: Hex,
+): Promise<QueuedTransaction> {
+  const url = `${service.baseUrl}${QUEUE_TRANSACTION_PATH}${safeTxHash}`;
+  const answer = await requestJson(http, { url, apiKey: service.apiKey });
+  const transaction = parseWith(queuedTransactionSchema, answer, SAFE_API_MESSAGES.queuedTransactionContext);
+  if (transaction.isExecuted) {
+    throw new Error(SAFE_API_MESSAGES.executed(safeTxHash));
+  }
+  return transaction;
+}
 
 /**
  * Adds a signature to a pending transaction on the Queue Service, which checks it is from an owner of the Safe and

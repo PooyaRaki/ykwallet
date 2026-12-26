@@ -13,9 +13,14 @@ export const EN = {
   executed: (safeTxHash: string): string => `Transaction ${safeTxHash} is already executed: there is nothing to sign`,
   /** The service's fields hash to another hash: the hash asked for, then the computed one. */
   hashMismatch: (asked: string, computed: string): string =>
-    `The Transaction Service sent a transaction whose fields hash to ${computed}, not to ${asked}: refusing it`,
-  /** Name of the transaction the service sent, in errors about it. */
+    `The service sent a transaction whose fields hash to ${computed}, not to ${asked}: refusing it`,
+  /** The transaction is on another chain than `--chain-id`: its hash, the chain asked for, then its own. */
+  chainMismatch: (safeTxHash: string, asked: number, actual: number): string =>
+    `Transaction ${safeTxHash} is on chain ${actual}, not on chain ${asked} given with --chain-id: refusing it`,
+  /** Name of the transaction the Transaction Service sent, in errors about it. */
   transactionContext: 'transaction from the Transaction Service',
+  /** Name of the transaction the Queue Service sent, in errors about it. */
+  queuedTransactionContext: 'transaction from the Queue Service',
   /** Name of the Safe the service sent, in errors about it. */
   safeContext: 'Safe from the Transaction Service',
   /** The service reports no version, or one in another format. */

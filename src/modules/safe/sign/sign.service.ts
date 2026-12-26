@@ -15,7 +15,7 @@ import { InvalidAnswerError } from '#src/core/terminal/invalid-answer-error.ts';
 import { InputCancelledError } from '#src/core/terminal/input-cancelled-error.ts';
 import { parseSigningRequest } from '#src/modules/safe/sign/safe/safe-transaction.ts';
 import { askTransactionSource } from '#src/modules/safe/sign/builder/transaction-builder.ts';
-import { postUpstreamSignature, fetchUpstreamTransaction } from '#src/modules/safe/api/upstream.ts';
+import { postUpstreamSignature, fetchUpstreamQueuedTransaction } from '#src/modules/safe/api/upstream.ts';
 import { describeTransaction, renderTransactionReport } from '#src/modules/safe/sign/safe/transaction-display.ts';
 import type {
   SignedTransaction,
@@ -38,10 +38,10 @@ function pushWarning(error: unknown, retry: string): string {
 }
 
 /**
- * Gets the transaction JSON: as given, built by the user (asked how first), or fetched from the Transaction Service,
- * which checks it hashes to the hash asked for (see `fetchUpstreamTransaction`).
+ * Gets the transaction JSON: as given, built by the user (asked how first), or fetched from the Queue Service and
+ * checked to hash to the hash asked for (see `fetchUpstreamQueuedTransaction`).
  *
- * @param {TransactionSource} source - The JSON, the hash and chain to fetch, or nothing yet.
+ * @param {TransactionSource} source - The JSON, the hash to fetch, or nothing yet.
  * @param {Wallet} wallet - The wallet, whose terminal asks how to give the transaction or for a missing
  * service.
  * @param {SignModuleDependencies} deps - The network.
@@ -61,7 +61,7 @@ async function transactionJson(
     return source.json;
   }
   const upstream = { http: deps.http, wallet };
-  return JSON.stringify(await fetchUpstreamTransaction(upstream, source.request));
+  return JSON.stringify(await fetchUpstreamQueuedTransaction(upstream, source.request));
 }
 
 /**
@@ -91,7 +91,7 @@ export async function confirmSigningRequest(request: SigningRequest, signer: Hex
  * Signs a Safe transaction with the wallet. The flow:
  *
  * 1. Load the settings: refused ones stop here, before anything is shown to sign.
- * 2. Take the transaction JSON, have the user build it, or fetch it by its hash from the Transaction Service. Validate it
+ * 2. Take the transaction JSON, have the user build it, or fetch it by its hash from the Queue Service. Validate it
  *    and compute its safeTxHash locally.
  * 3. Show the decoded transaction and require the user to type `sign`.
  * 4. Sign the locally computed hash.

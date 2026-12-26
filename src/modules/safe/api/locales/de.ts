@@ -9,8 +9,11 @@ export const DE = {
   executed: (safeTxHash: string): string =>
     `Die Transaktion ${safeTxHash} ist bereits ausgeführt: Es gibt nichts zu signieren`,
   hashMismatch: (asked: string, computed: string): string =>
-    `Der Transaction Service hat eine Transaktion gesendet, deren Felder den Hash ${computed} ergeben, nicht ${asked}: Sie wird abgelehnt`,
+    `Der Dienst hat eine Transaktion gesendet, deren Felder den Hash ${computed} ergeben, nicht ${asked}: Sie wird abgelehnt`,
+  chainMismatch: (safeTxHash: string, asked: number, actual: number): string =>
+    `Die Transaktion ${safeTxHash} liegt auf Chain ${actual}, nicht auf der mit --chain-id angegebenen Chain ${asked}: Sie wird abgelehnt`,
   transactionContext: 'Transaktion vom Transaction Service',
+  queuedTransactionContext: 'Transaktion vom Queue Service',
   safeContext: 'Safe vom Transaction Service',
   safeVersionFormat: 'version muss eine Safe-Version wie 1.4.1 sein',
   signatureFormat:

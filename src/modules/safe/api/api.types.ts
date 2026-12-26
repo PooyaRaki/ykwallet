@@ -18,6 +18,14 @@ export interface TransactionRequest {
   readonly chainId: number;
 }
 
+/** Which pending transaction to fetch from the Queue Service, which needs no chain to find it. */
+export interface QueuedTransactionRequest {
+  /** The transaction's hash, lower-case. */
+  readonly safeTxHash: Hex;
+  /** The chain the transaction must be on, when the user names one. */
+  readonly chainId: number | undefined;
+}
+
 /** A signature to add to a pending transaction. */
 export interface SignatureRequest {
   /** The transaction the signature confirms, lower-case. */
@@ -27,8 +35,7 @@ export interface SignatureRequest {
 }
 
 /**
- * A multisig transaction as the Transaction Service sends it, read only as far as turning it into the transaction JSON
- * needs: the JSON is then validated with the Safe transaction schema, and its hash checked.
+ * A multisig transaction as a Safe service sends it, read only as far as turning it into the transaction JSON needs: the JSON is then validated with the Safe transaction schema, and its hash checked.
  */
 export interface ServiceTransaction {
   readonly safe: Address;
@@ -43,6 +50,11 @@ export interface ServiceTransaction {
   readonly refundReceiver: Address | null;
   readonly nonce: string;
   readonly isExecuted: boolean;
+}
+
+/** A multisig transaction from the Queue Service, which serves every chain and so says which one it is on. */
+export interface QueuedTransaction extends ServiceTransaction {
+  readonly chainId: number;
 }
 
 /** The transaction JSON `ykwallet safe sign` takes (see docs/transaction-json.md), in its field order. */

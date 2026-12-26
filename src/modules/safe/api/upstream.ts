@@ -6,9 +6,10 @@ import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
 import type { PromptIo } from '#src/core/terminal/terminal.types.ts';
 import { serviceUrlSchema } from '#src/core/config/config.schemas.ts';
 import type { ConfigSettings } from '#src/core/config/config.types.ts';
-import { fetchTransaction } from '#src/modules/safe/api/tx-service.ts';
-import { postSignature } from '#src/modules/safe/api/queue-service.ts';
 import { SAFE_API_MESSAGES } from '#src/modules/safe/api/api.messages.ts';
+import { fetchSafeVersion, fetchTransaction } from '#src/modules/safe/api/tx-service.ts';
+import { postSignature, fetchQueuedTransaction } from '#src/modules/safe/api/queue-service.ts';
+import { toTransactionJson, assertValidTransaction } from '#src/modules/safe/api/transaction-json.ts';
 import {
   MAX_URL_LENGTH,
   HOSTED_CHAIN_NAMES,
@@ -17,10 +18,12 @@ import {
 } from '#src/modules/safe/api/api.constants.ts';
 import type {
   MissingService,
+  ServiceAccount,
   TransactionJson,
   SignatureRequest,
   TransactionRequest,
   UpstreamDependencies,
+  QueuedTransactionRequest,
 } from '#src/modules/safe/api/api.types.ts';
 
 /**
@@ -96,6 +99,36 @@ async function askAndSave(deps: UpstreamDependencies, service: MissingService): 
 }
 
 /**
+ * Finds the Transaction Service of a chain in the settings; one not set yet is asked for and saved.
+ *
+ * @param {UpstreamDependencies} deps - The network and the wallet.
+ * @param {number} chainId - The chain.
+ *
+ * @returns {Promise<ServiceAccount>} The service and the API key.
+ * @throws {Error} If the settings are invalid or cannot be saved.
+ * @throws {InputCancelledError} On Ctrl+C or Ctrl+D at the question.
+ */
+async function txServiceAccount(deps: UpstreamDependencies, chainId: number): Promise<ServiceAccount> {
+  const { apiKey, txServices } = await deps.wallet.settings.load();
+  const baseUrl = txServices[String(chainId)] ?? (await askAndSave(deps, { kind: 'txService', chainId }));
+  return { baseUrl, apiKey };
+}
+
+/**
+ * Finds the Queue Service in the settings; when it is not set yet, it is asked for and saved.
+ *
+ * @param {UpstreamDependencies} deps - The network and the wallet.
+ *
+ * @returns {Promise<ServiceAccount>} The service and the API key.
+ * @throws {Error} If the settings are invalid or cannot be saved.
+ * @throws {InputCancelledError} On Ctrl+C or Ctrl+D at the question.
+ */
+async function queueServiceAccount(deps: UpstreamDependencies): Promise<ServiceAccount> {
+  const { apiKey, queueService } = await deps.wallet.settings.load();
+  return { baseUrl: queueService ?? (await askAndSave(deps, { kind: 'queueService' })), apiKey };
+}
+
+/**
  * Fetches and checks a pending transaction from the Transaction Service of its chain (see `fetchTransaction`). A
  * chain without a service is asked for and saved first.
  *
@@ -109,10 +142,36 @@ export async function fetchUpstreamTransaction(
   deps: UpstreamDependencies,
   request: TransactionRequest,
 ): Promise<TransactionJson> {
-  const { apiKey, txServices } = await deps.wallet.settings.load();
-  const { chainId } = request;
-  const baseUrl = txServices[String(chainId)] ?? (await askAndSave(deps, { kind: 'txService', chainId }));
-  return await fetchTransaction({ baseUrl, apiKey }, deps.http, request);
+  return await fetchTransaction(await txServiceAccount(deps, request.chainId), deps.http, request);
+}
+
+/**
+ * Fetches and checks a pending transaction by its hash alone. The Queue Service, which serves every chain, sends the
+ * transaction and its chain; the Safe's version, which it does not send, comes from the Transaction Service of that
+ * chain. A service not set yet is asked for and saved first. Neither is trusted: the transaction is refused unless its
+ * fields, the chain included, hash to the hash that was asked for.
+ *
+ * @param {UpstreamDependencies} deps - The network and the wallet.
+ * @param {QueuedTransactionRequest} request - The safeTxHash, and the chain it must be on, if the user named one.
+ *
+ * @returns {Promise<TransactionJson>} The transaction JSON for `ykwallet safe sign`.
+ * @throws {Error} If the settings are invalid, or the transaction cannot be fetched, is on another chain than the one
+ * named, or is refused.
+ */
+export async function fetchUpstreamQueuedTransaction(
+  deps: UpstreamDependencies,
+  request: QueuedTransactionRequest,
+): Promise<TransactionJson> {
+  const { safeTxHash } = request;
+  const transaction = await fetchQueuedTransaction(await queueServiceAccount(deps), deps.http, safeTxHash);
+  const { chainId, safe } = transaction;
+  if (request.chainId !== undefined && request.chainId !== chainId) {
+    throw new Error(SAFE_API_MESSAGES.chainMismatch(safeTxHash, request.chainId, chainId));
+  }
+  const safeVersion = await fetchSafeVersion(await txServiceAccount(deps, chainId), deps.http, safe);
+  const json = toTransactionJson(transaction, { safeTxHash, chainId }, safeVersion);
+  assertValidTransaction(json, SAFE_API_MESSAGES.queuedTransactionContext);
+  return json;
 }
 
 /**
@@ -129,7 +188,5 @@ export async function postUpstreamSignature(
   deps: UpstreamDependencies,
   request: SignatureRequest,
 ): Promise<readonly Address[]> {
-  const { apiKey, queueService } = await deps.wallet.settings.load();
-  const baseUrl = queueService ?? (await askAndSave(deps, { kind: 'queueService' }));
-  return await postSignature({ baseUrl, apiKey }, deps.http, request);
+  return await postSignature(await queueServiceAccount(deps), deps.http, request);
 }

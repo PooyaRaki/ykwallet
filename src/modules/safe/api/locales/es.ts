@@ -8,8 +8,11 @@ export const ES = {
   responseNotJson: (url: string): string => `${url} no ha respondido con JSON`,
   executed: (safeTxHash: string): string => `La transacción ${safeTxHash} ya se ha ejecutado: no hay nada que firmar`,
   hashMismatch: (asked: string, computed: string): string =>
-    `El Transaction Service ha enviado una transacción cuyos campos dan el hash ${computed}, no ${asked}: se rechaza`,
+    `El servicio ha enviado una transacción cuyos campos dan el hash ${computed}, no ${asked}: se rechaza`,
+  chainMismatch: (safeTxHash: string, asked: number, actual: number): string =>
+    `La transacción ${safeTxHash} está en la cadena ${actual}, no en la cadena ${asked} indicada con --chain-id: se rechaza`,
   transactionContext: 'transacción del Transaction Service',
+  queuedTransactionContext: 'transacción del Queue Service',
   safeContext: 'Safe del Transaction Service',
   safeVersionFormat: 'version debe ser una versión de Safe como 1.4.1',
   signatureFormat:

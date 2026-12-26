@@ -1,9 +1,9 @@
 # Signing a transaction
 
 ```sh
-ykwallet safe sign '<safe-tx-json>' [options]                # the transaction JSON
-ykwallet safe sign <safeTxHash> --chain-id <id> [options]    # fetch it
-ykwallet safe sign [options]                                 # choose, or build it here
+ykwallet safe sign '<safe-tx-json>' [options]                  # the transaction JSON
+ykwallet safe sign <safeTxHash> [--chain-id <id>] [options]    # fetch it
+ykwallet safe sign [options]                                   # choose, or build it here
 ```
 
 Run it in an interactive terminal. There are three ways to give the transaction:
@@ -11,8 +11,9 @@ Run it in an interactive terminal. There are three ways to give the transaction:
 - **The JSON.** Pass the [transaction JSON](transaction-json.md), in single quotes so the shell leaves it alone (it may
   span several lines), or from a file with `ykwallet safe sign "$(cat tx.json)"`. No network is used, so this works on an
   air-gapped machine.
-- **Its hash.** Pass the `safeTxHash` from Safe{Wallet} and the chain id. The pending transaction is fetched
-  from the [Transaction Service](services.md), and refused unless its fields hash to that `safeTxHash`.
+- **Its hash.** Pass the `safeTxHash` from Safe{Wallet}. The pending transaction is fetched from the
+  [Queue Service](services.md), which serves every chain and says which one it is on, and refused unless its fields,
+  the chain included, hash to that `safeTxHash`. The version of the Safe comes from the Transaction Service of that chain.
 - **Nothing.** It asks how to give the transaction: fetch it by its `safeTxHash`, enter its fields one by one, or
   fill in a form, moving between the fields with ↑ and ↓ and pressing Enter to edit one. Each field is checked
   as you enter it, and the ones most transactions leave alone (`value`, `data`, `operation` and the gas fields) start
@@ -21,8 +22,8 @@ Run it in an interactive terminal. There are three ways to give the transaction:
 | Option                    | Meaning                                                                                                                                           |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `'<safe-tx-json>'`        | The transaction as JSON text. At most one of it or a `safeTxHash`; without either, you are asked.                                                 |
-| `<safeTxHash>`            | The hash of a pending transaction to fetch. Needs `--chain-id`.                                                                                   |
-| `--chain-id <id>`         | The chain of the Safe, with a `safeTxHash` only: the JSON carries its own.                                                                        |
+| `<safeTxHash>`            | The hash of a pending transaction to fetch.                                                                                                       |
+| `--chain-id <id>`         | Refuse the transaction if it is on another chain. Optional, with a `safeTxHash` only: the JSON carries its own.                                   |
 | `--signer 0x<address>`    | Use the YubiKey whose key has this address instead of asking. All lower case or a valid EIP-55 checksum.                                          |
 | `--i-accept-old-firmware` | Sign with firmware older than 5.7 (EUCLEAK). Every other part of the [card policy](../SECURITY.md#card-policy) still applies. ⚠️ Not recommended. |
 | `-h`, `--help`            | Print the help and exit, without touching a card.                                                                                                 |

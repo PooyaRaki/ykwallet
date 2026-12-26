@@ -29,10 +29,10 @@ export const SERVICE_VERSION_PATTERN = /^\d+\.\d+\.\d+(?:\+L2)?$/u;
 /** The `+L2` suffix of an L2 deployment's version, which shares the EIP-712 domain of the plain one. */
 export const L2_VERSION_SUFFIX = /\+L2$/u;
 
-/** Path of a multisig transaction on the Queue Service; the safeTxHash and {@link SIGNATURES_SUFFIX} follow. */
+/** Path of a multisig transaction on the Queue Service; the safeTxHash follows, without a final `/`. */
 export const QUEUE_TRANSACTION_PATH = '/api/v1/multisig-transactions/';
 
-/** Ends the path that adds signatures to a transaction (no final `/` on the Queue Service). */
+/** After {@link QUEUE_TRANSACTION_PATH} and the safeTxHash, the path that adds signatures (no final `/`). */
 export const SIGNATURES_SUFFIX = '/signatures';
 
 /** The hex digits of an owner signature after `0x`: r and s (64 bytes), then v as 27 (`1b`) or 28 (`1c`). */

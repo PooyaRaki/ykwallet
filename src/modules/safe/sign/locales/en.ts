@@ -1,18 +1,18 @@
 /** The English text of `ykwallet safe sign`: the reference every other locale follows. */
 export const EN = {
   /** Usage line: the two flows, from the transaction JSON and from its hash. */
-  usage: "Usage: ykwallet safe sign ['<safe-tx-json>' | <safeTxHash> --chain-id <id>] [options]",
+  usage: "Usage: ykwallet safe sign ['<safe-tx-json>' | <safeTxHash> [--chain-id <id>]] [options]",
   /** Help of `ykwallet safe sign --help`: the usage line, the two flows and the options. */
   help:
-    "Usage: ykwallet safe sign ['<safe-tx-json>' | <safeTxHash> --chain-id <id>] [options]\n" +
+    "Usage: ykwallet safe sign ['<safe-tx-json>' | <safeTxHash> [--chain-id <id>]] [options]\n" +
     '\n' +
     'Shows a Safe transaction, asks you to confirm it, and signs its hash with the OpenPGP key of a YubiKey.\n' +
     'The user PIN is asked first, and again once you confirm.\n' +
     '\n' +
     'Ways to give the transaction:\n' +
     "  '<safe-tx-json>'               The transaction JSON (see docs/transaction-json.md). Works offline.\n" +
-    '  <safeTxHash> --chain-id <id>   Fetch the pending transaction from the Transaction Service; it is\n' +
-    '                                 refused unless it hashes to that safeTxHash.\n' +
+    '  <safeTxHash>                   Fetch the pending transaction from the Queue Service, which finds its\n' +
+    '                                 chain; it is refused unless it hashes to that safeTxHash.\n' +
     '  nothing                        Choose: fetch it by its safeTxHash, enter its fields one by one, or\n' +
     '                                 fill in a form you move through with the arrow keys.\n' +
     '\n' +
@@ -20,14 +20,12 @@ export const EN = {
     'docs/services.md.\n' +
     '\n' +
     'Options:\n' +
-    '  --chain-id <id>           The chain of the Safe (with a safeTxHash only)\n' +
+    '  --chain-id <id>           Refuse a transaction on another chain (with a safeTxHash only)\n' +
     '  --signer 0x<address>      Sign only with the YubiKey whose key has this address\n' +
     '  --i-accept-old-firmware   Sign even with firmware whose key can be extracted (EUCLEAK)\n' +
     '  -h, --help                Show this help',
   /** No transaction, or more than one; the usage line follows. */
   oneTransaction: (usage: string): string => `Expected at most one transaction JSON or safeTxHash argument. ${usage}`,
-  /** A safeTxHash without `--chain-id`; the usage line follows. */
-  noChainId: (usage: string): string => `A safeTxHash needs --chain-id. ${usage}`,
   /** `--chain-id` with transaction JSON, which carries its own chain; the usage line follows. */
   chainIdWithJson: (usage: string): string => `--chain-id goes only with a safeTxHash. ${usage}`,
   /** Asked after the signature is printed; no ends the command. */
@@ -52,7 +50,7 @@ export const EN = {
   /** One line on each option, for Tab completion. */
   options: {
     signer: 'Sign only with the YubiKey whose key has this address',
-    'chain-id': 'The chain of the Safe (with a safeTxHash only)',
+    'chain-id': 'Refuse a transaction on another chain (with a safeTxHash only)',
     'i-accept-old-firmware': 'Sign even with firmware whose key can be extracted (EUCLEAK)',
   },
   /** One line on `ykwallet safe sign`, for the overview. */

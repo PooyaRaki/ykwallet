@@ -6,10 +6,12 @@ it in the terminal, and answer no to pushing the signature: you carry it to Safe
 
 These are the services it talks to, and the commands that do:
 
-- The **Transaction Service**: `ykwallet safe fetch`, and `ykwallet safe sign <safeTxHash>`, get a pending transaction from it, so you
-  do not have to copy its fields by hand.
-- The **Queue Service**: `ykwallet safe push`, and the question `ykwallet safe sign` asks after it prints a signature, add your
-  signature to the pending transaction, so it shows in Safe{Wallet} as a confirmation.
+- The **Transaction Service**, one per chain: `ykwallet safe fetch` gets a pending transaction from it, and
+  `ykwallet safe sign <safeTxHash>` the version of the Safe, which the Queue Service does not send.
+- The **Queue Service**, one for every chain: `ykwallet safe sign <safeTxHash>` gets the pending transaction and its
+  chain from it, so you do not have to copy its fields by hand. `ykwallet safe push`, and the question
+  `ykwallet safe sign` asks after it prints a signature, add your signature to the pending transaction, so it shows in
+  Safe{Wallet} as a confirmation.
 - An **Esplora server** (mempool.space by default): `ykwallet btc balance` and `ykwallet btc send` read the address's
   unspent outputs from it. `btc send` also reads the fee estimates and the transactions that made the outputs it spends,
   and broadcasts through it. See [Bitcoin](btc.md).
@@ -131,10 +133,11 @@ Its limits:
 Copy the `safeTxHash` from the transaction details in Safe{Wallet}, then:
 
 ```sh
-ykwallet safe sign 0x<safeTxHash> --chain-id 1
+ykwallet safe sign 0x<safeTxHash>
 ```
 
-`ykwallet safe sign` asks for the PIN, fetches the transaction, shows it and asks you to confirm it as usual. Once it has printed the
+`ykwallet safe sign` asks for the PIN, fetches the transaction from the Queue Service, which knows its chain, shows it
+and asks you to confirm it as usual. With `--chain-id <id>`, a transaction on another chain is refused. Once it has printed the
 signature, it asks whether to push it to the Queue Service; no ends there. `ykwallet safe sign` without an argument offers the
 same fetch among its choices.
 
@@ -145,12 +148,12 @@ machines need a YubiKey: the connected one for its configuration, and it need no
 
 ## What the commands trust
 
-- **The Transaction Service is not trusted.** A fetched transaction is validated with the same schema as the JSON
-  `ykwallet safe sign` takes, its `safeTxHash` is computed from the fields, and it is refused unless that is the hash you
+- **Neither Safe service is trusted.** A fetched transaction is validated with the same schema as the JSON
+  `ykwallet safe sign` takes, its `safeTxHash` is computed from the fields and the chain, and it is refused unless that is the hash you
   asked for, so a service that changes any field is caught before anything is shown or signed. What remains is to check
   that the hash you copied is the one you mean to sign. An already executed transaction is refused, and the `+L2`
   suffix of an L2 Safe's version is dropped, as it shares the EIP-712 domain of the plain one.
-- **Only the signature goes to the Queue Service.** The service checks that it comes from an owner of the Safe, and
+- **Only the hash and the signature go to the Queue Service.** The service checks that it comes from an owner of the Safe, and
   the owner it was added for is printed: `ykwallet safe push` writes its address alone on stdout, for a script. A refusal, such as a signature this owner already gave, is shown with the
   service's own message. A failed push after `ykwallet safe sign` is a warning with the `ykwallet safe push` command to retry with:
   the signature is already printed.

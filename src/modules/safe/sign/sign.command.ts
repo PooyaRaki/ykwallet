@@ -8,8 +8,8 @@ import { parseSigningRequest } from '#src/modules/safe/sign/safe/safe-transactio
 import type { CliArguments, SignModuleDependencies } from '#src/modules/safe/sign/sign.types.ts';
 
 /**
- * Parses and validates the command-line arguments: at most one transaction JSON or safeTxHash (with `--chain-id`), plus
- * the optional `--signer` address and `--i-accept-old-firmware` flag.
+ * Parses and validates the command-line arguments: at most one transaction JSON or safeTxHash (with an optional
+ * `--chain-id`), plus the optional `--signer` address and `--i-accept-old-firmware` flag.
  *
  * @param {readonly string[]} args - Arguments after the script name (`process.argv.slice(2)`).
  *

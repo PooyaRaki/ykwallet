@@ -2,7 +2,19 @@
 import { faker } from '@faker-js/faker';
 import type { SafeTxFixture } from '#src/testing/testing.types.ts';
 import type { FakeHttpAnswer } from '#src/testing/fake-services.types.ts';
-import { serviceTransactionAnswer } from '#src/testing/safe-tx-fixture.ts';
+import { queuedTransactionAnswer, serviceTransactionAnswer } from '#src/testing/safe-tx-fixture.ts';
+
+/**
+ * The Transaction Service's answer for a Safe.
+ *
+ * @param {SafeTxFixture} fixture - The Safe.
+ * @param {unknown} version - Its version, as the service reports it.
+ *
+ * @returns {FakeHttpAnswer} A 200 with the Safe.
+ */
+function safeAnswer(fixture: SafeTxFixture, version: unknown): FakeHttpAnswer {
+  return { status: 200, body: JSON.stringify({ address: fixture.safeAddress, version, threshold: 1 }) };
+}
 
 /**
  * The answers of a Transaction Service that knows the transaction and its Safe.
@@ -20,7 +32,28 @@ export function transactionAnswers(
 ): FakeHttpAnswer[] {
   return [
     { status: 200, body: JSON.stringify(serviceTransactionAnswer(fixture, overrides)) },
-    { status: 200, body: JSON.stringify({ address: fixture.safeAddress, version, threshold: 1 }) },
+    safeAnswer(fixture, version),
+  ];
+}
+
+/**
+ * The answers to a transaction fetched by its hash alone: the Queue Service's, then the Transaction Service's for the
+ * Safe.
+ *
+ * @param {SafeTxFixture} fixture - The Safe, token, transfer and nonce of the transaction.
+ * @param {number} chainId - The chain the Queue Service says the transaction is on.
+ * @param {Record<string, unknown>} [overrides] - Fields of the transaction to replace or add.
+ *
+ * @returns {FakeHttpAnswer[]} The transaction's answer, then the Safe's.
+ */
+export function queuedAnswers(
+  fixture: SafeTxFixture,
+  chainId: number,
+  overrides: Record<string, unknown> = {},
+): FakeHttpAnswer[] {
+  return [
+    { status: 200, body: JSON.stringify(queuedTransactionAnswer(fixture, chainId, overrides)) },
+    safeAnswer(fixture, '1.4.1'),
   ];
 }
 

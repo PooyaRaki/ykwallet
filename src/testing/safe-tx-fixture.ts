@@ -162,3 +162,21 @@ export function serviceTransactionAnswer(
     ...overrides,
   };
 }
+
+/**
+ * The Queue Service's answer for a fixture's pending transaction, with fields this tool ignores.
+ *
+ * @param {SafeTxFixture} fixture - The Safe, token, transfer and nonce to use.
+ * @param {number} chainId - The chain the transaction is on.
+ * @param {Record<string, unknown>} [overrides] - Fields to replace or add.
+ *
+ * @returns {Record<string, unknown>} The answer, as JSON values.
+ */
+export function queuedTransactionAnswer(
+  fixture: SafeTxFixture,
+  chainId: number,
+  overrides: Record<string, unknown> = {},
+): Record<string, unknown> {
+  const { isExecuted: _isExecuted, confirmationsRequired: _required, ...shared } = serviceTransactionAnswer(fixture);
+  return { ...shared, chainId: String(chainId), proposedVia: 'OWNER', failed: null, txHash: null, ...overrides };
+}

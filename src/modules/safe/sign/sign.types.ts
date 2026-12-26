@@ -2,15 +2,15 @@ import type { Hex } from 'viem';
 import type { HttpFetch } from '#src/shared/http/http.types.ts';
 import type { ContextCommand } from '#src/core/router/router.types.ts';
 import type { TextOutput } from '#src/core/terminal/terminal.types.ts';
-import type { TransactionRequest } from '#src/modules/safe/api/api.types.ts';
+import type { QueuedTransactionRequest } from '#src/modules/safe/api/api.types.ts';
 import type { SignerChoice, SigningWallet } from '#src/core/wallet/wallet.types.ts';
 
 /** Where the transaction to sign comes from. */
 export type TransactionSource =
   /** The transaction JSON, given on the command line. */
   | { readonly kind: 'json'; readonly json: string }
-  /** A pending transaction, fetched from the chain's Transaction Service by its hash. */
-  | { readonly kind: 'service'; readonly request: TransactionRequest }
+  /** A pending transaction, fetched from the Queue Service by its hash. */
+  | { readonly kind: 'service'; readonly request: QueuedTransactionRequest }
   /** No transaction on the command line: the user is asked how to give it. */
   | { readonly kind: 'ask' };
 
