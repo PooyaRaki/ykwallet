@@ -142,7 +142,7 @@ export interface SetupModuleDependencies extends CommandIo {
   readonly random: RandomBytes;
   /** The current time in milliseconds since the Unix epoch, for the key creation time (`Date.now` in production). */
   readonly now: () => number;
-  /** The configuration, never opened: whether the card has one, and whether it is encrypted. */
+  /** The configuration, never opened: whether the card has one, whether it is encrypted, and moving it aside. */
   readonly config: ConfigModule;
 }
 
@@ -170,6 +170,8 @@ export interface SetupSessionContext {
   readonly hasConfig: boolean;
   /** Whether that configuration is encrypted, so the card holds its key. */
   readonly holdsConfigKey: boolean;
+  /** Moves the encrypted configuration of the wiped card aside; gives its new path, or `undefined` without one. */
+  readonly setConfigAside: () => Promise<string | undefined>;
 }
 
 /** The keys setup put on the card, as the check after the write compares them. */

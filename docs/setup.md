@@ -49,8 +49,9 @@ step 6 changes only the card's counter: each wrong PIN uses up one of its tries.
    wiped, which deletes every OpenPGP key on it (signature, encryption and authentication) and puts both PINs back to
    the factory values. The box names the Ethereum and the Bitcoin key when the card holds them.
    `Wipe the card now? (y/N)`: only `y` wipes; `n`, Enter or any other key stops with nothing changed. A wipe also
-   turns PIN hashing (KDF) off; the next setup run turns it back on. After a wipe setup stops: run it again to set up
-   the blank card.
+   turns PIN hashing (KDF) off; the next setup run turns it back on. The card also
+   loses the key of its [configuration](services.md#the-encrypted-configuration), so setup moves that file to
+   `config-<serial>.json.old`. After a wipe setup stops: run it again to set up the blank card.
 3. **Confirm an overwrite.** If either slot holds a key, setup names each and warns that they are destroyed for good:
    the Ethereum key (accounts that depend on it are lost, on every EVM chain) and the Bitcoin key (its bitcoin is
    lost), both unless you keep the seed phrase, or another key in the authentication slot, such as an SSH key. Type

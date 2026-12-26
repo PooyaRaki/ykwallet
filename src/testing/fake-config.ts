@@ -149,6 +149,7 @@ export function boundConfig(files: FakeConfig, slot: ConfigKeySlot = files.slot)
     update: (change: ConfigChange): Promise<AppConfig> => config.update(change, slot),
     setApiKey: (apiKey: string): Promise<void> => config.setApiKey(apiKey, slot),
     state: (serial?: string): Promise<ConfigState> => config.state(serial ?? slot.serial),
+    setAside: (serial?: string): Promise<string | undefined> => config.setAside(serial ?? slot.serial),
     destroy: config.destroy,
   };
 }

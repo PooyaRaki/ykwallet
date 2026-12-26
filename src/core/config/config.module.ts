@@ -1,5 +1,6 @@
 import { ConfigCache } from '#src/core/config/config-cache.ts';
 import type { RandomBytes } from '#src/shared/secrets/secrets.types.ts';
+import { setConfigurationAside } from '#src/core/config/config-aside.ts';
 import { storeApiKey, updateConfiguration } from '#src/core/config/config-writer.ts';
 import { loadConfiguration, configurationState } from '#src/core/config/config-reader.ts';
 import type {
@@ -27,6 +28,7 @@ export function createConfigModule(sources: ConfigSources, random: RandomBytes):
     load: (slot: ConfigKeySlot): Promise<AppConfig> => loadConfiguration(deps, slot),
     update: (change: ConfigChange, slot: ConfigKeySlot): Promise<AppConfig> => updateConfiguration(deps, change, slot),
     state: (serial: string): Promise<ConfigState> => configurationState(deps, serial),
+    setAside: (serial: string): Promise<string | undefined> => setConfigurationAside(deps, serial),
     setApiKey: (apiKey: string, slot: ConfigKeySlot): Promise<void> => storeApiKey(deps, apiKey, slot),
     destroy: (): void => cache.clear(),
   };

@@ -80,3 +80,6 @@ export const CARD_SERIAL_PATTERN = /^[0-9A-F]{8}$/u;
 
 /** Added to the configuration file's path for the file a save writes before it replaces the old one. */
 export const CONFIG_TEMP_SUFFIX = '.tmp';
+
+/** Added to the configuration file's path when it is moved aside, as no card holds its key any more. */
+export const CONFIG_OLD_SUFFIX = '.old';

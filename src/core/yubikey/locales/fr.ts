@@ -35,4 +35,6 @@ export const FR = {
     `La YubiKey du lecteur « ${readerName} » n’est pas celle sélectionnée (le numéro de série ou l’adresse a changé) ; opération interrompue`,
   configKeyReplace:
     'Cette YubiKey contient déjà une clé de configuration, peut-être celle d’une configuration sur un autre ordinateur. La remplacer (cette configuration ne pourra plus être lue) ?',
+  configStartOver:
+    'Cette YubiKey a été réinitialisée : la configuration sur cet ordinateur ne peut plus être lue. Mettre ce fichier de côté et repartir des valeurs par défaut ?',
 };

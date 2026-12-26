@@ -1,6 +1,7 @@
 import { faker } from '@faker-js/faker';
 import { expect, describe, test as it } from 'vitest';
 import { FakeReader } from '#src/testing/fake-reader.ts';
+import { fakeConfig } from '#src/testing/fake-config.ts';
 import { FakeSignals } from '#src/testing/fake-signals.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import { isStillPending } from '#src/testing/is-still-pending.ts';
@@ -169,6 +170,34 @@ describe('runSetupCommand reset of the configuration card', () => {
     const { exitCode, stderr } = await runSetup([], [[reader]], ['y\r', 'y\r'], { config });
     expect(exitCode).toBe(1);
     expect(stderr.includes(SETUP_MESSAGES.wipeWarningItem.configKey[0] ?? '')).toBe(holdsConfigKey);
+  });
+
+  it('moves the configuration aside once the card is wiped, and says where', async () => {
+    const { card, reader } = cardInReader({ adminPinTries: 0, publicKey: fakePublicKey() });
+    const files = fakeConfig({ serial: card.serial, config: {} });
+    const [text, aside] = [files.text(), `${files.configPath}.old`];
+    const { stderr } = await runSetup([], [[reader]], ['y\r', 'y\r'], { configSources: files.sources });
+    expect([files.text(), files.textAt(aside)]).toStrictEqual([undefined, text]);
+    expect(stderr).toContain(SETUP_MESSAGES.configSetAside(aside));
+    expect(errorLines(stderr)).toStrictEqual([`Error: ${SETUP_MESSAGES.cardReset}`]);
+  });
+
+  it('still reports the reset when the configuration cannot be moved', async () => {
+    const { card, reader } = cardInReader({ adminPinTries: 0, publicKey: fakePublicKey() });
+    const files = fakeConfig({ serial: card.serial, config: {} });
+    files.failNextRename();
+    const { stderr } = await runSetup([], [[reader]], ['y\r', 'y\r'], { configSources: files.sources });
+    expect(files.text()).toBeDefined();
+    expect(stderr).toContain(SETUP_MESSAGES.configNotSetAside(`EIO: rename ${files.configPath}`));
+    expect(errorLines(stderr)).toStrictEqual([`Error: ${SETUP_MESSAGES.cardReset}`]);
+  });
+
+  it('keeps the configuration when the card is not wiped', async () => {
+    const { card, reader } = cardInReader({ adminPinTries: 0, publicKey: fakePublicKey() });
+    const files = fakeConfig({ serial: card.serial, config: {} });
+    const text = files.text();
+    await runSetup([], [[reader]], ['y\r', 'n\r'], { configSources: files.sources });
+    expect(files.text()).toBe(text);
   });
 
   it('warns before the final admin PIN try of the configuration card', async () => {

@@ -222,6 +222,10 @@ export const DE = {
   cardReset:
     'Der YubiKey wurde zurückgesetzt: Alle OpenPGP-Schlüssel darauf sind gelöscht, und beide PINs sind die ' +
     `Werksvorgaben (Benutzer ${DEFAULT_USER_PIN}, Admin ${DEFAULT_ADMIN_PIN}). Führen Sie ykwallet setup erneut aus, um ihn einzurichten.`,
+  configSetAside: (path: string): string =>
+    `Ihre alte Konfiguration ist nicht mehr lesbar. Sie wurde nach ${path} verschoben, und es gelten die Voreinstellungen, bis Sie Ihre Dienste erneut einstellen.`,
+  configNotSetAside: (reason: string): string =>
+    `Ihre alte Konfiguration ist nicht mehr lesbar und konnte nicht verschoben werden. Löschen Sie sie, bevor Sie diesen YubiKey verwenden: ${reason}`,
   resetRefused: 'Die Admin-PIN ist nicht gesperrt; die Karte wird nicht zurückgesetzt',
   resetStopped:
     'Das Zurücksetzen der Karte wurde abgebrochen, bevor etwas gelöscht wurde: Die Karte hat ihre Benutzer-PIN nicht wie ' +

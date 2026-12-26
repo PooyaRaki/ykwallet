@@ -117,7 +117,10 @@ How it works:
 Its limits:
 
 - **No backup.** A lost card, or one wiped by `ykwallet setup` or `ykman openpgp reset`, loses its configuration:
-  delete its file, then set the services and the API key again. A second YubiKey keeps its own.
+  nothing can open its file any more. `ykwallet setup` moves that file to `config-<serial>.json.old` once the wipe is
+  done. After a reset with another tool, `ykwallet config api-key` offers to do the same. Until then, the commands that
+  need the services stop, and you can also delete the file yourself. Then the defaults hold: set the services and the
+  API key again. A second YubiKey keeps its own.
 - **One computer at a time.** The card remembers only the last file saved. A copy of the file works on another computer
   until either one saves: after that, the older copy is refused. Without a file there, `ykwallet` uses its defaults, and
   asks before a save replaces the key on the card.

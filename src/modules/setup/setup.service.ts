@@ -1,9 +1,9 @@
 // The flow of `ykwallet setup`, from the key choice to the checked card. It knows nothing of arguments or stdout.
 import { publicKeyToAddress } from 'viem/accounts';
 import { bufferToHex } from '#src/shared/encoding/hex.ts';
-import { painterFor } from '#src/core/terminal/painter.ts';
-import type { Transmit } from '#src/core/apdu/apdu.types.ts';
+import { toPrintable } from '#src/shared/text/printable.ts';
 import type { CardInfo } from '#src/core/card/card.types.ts';
+import type { Transmit } from '#src/core/apdu/apdu.types.ts';
 import { deriveSigningKeys } from '#src/core/crypto/seed.ts';
 import { createMnemonic } from '#src/core/crypto/mnemonic.ts';
 import { sectionHeading } from '#src/core/terminal/layout.ts';
@@ -19,7 +19,9 @@ import { showSettings } from '#src/modules/setup/setup-choices.ts';
 import type { DerivedKeys } from '#src/core/crypto/crypto.types.ts';
 import { p2wpkhAddress } from '#src/core/crypto/bitcoin-address.ts';
 import { resetOpenPgpCard } from '#src/modules/setup/card-reset.ts';
+import { printableError } from '#src/shared/text/printable-error.ts';
 import { SETUP_MESSAGES } from '#src/modules/setup/setup.messages.ts';
+import { writeLine, painterFor } from '#src/core/terminal/painter.ts';
 import { DEFAULT_SETTINGS } from '#src/core/config/config.constants.ts';
 import type { SelectableYubiKey } from '#src/core/yubikey/yubikey.types.ts';
 import { readCheckedAdminPin } from '#src/modules/setup/admin-pin-entry.ts';
@@ -78,7 +80,24 @@ async function readSetupSlot(transmit: Transmit, context: SetupSessionContext): 
 }
 
 /**
- * Wipes the card's OpenPGP app, with signals held back so it cannot stop half way, then ends the run: setup stops and
+ * Moves the configuration of the wiped card aside, as its key is gone, and says so. A failure is only a warning: the
+ * card is wiped already, and the user must hear that.
+ *
+ * @param {SetupSessionContext} context - The terminal and the configuration.
+ */
+async function setConfigAside({ io, ...context }: SetupSessionContext): Promise<void> {
+  try {
+    const aside = await context.setConfigAside();
+    if (aside !== undefined) {
+      writeLine(io.stderr, `  ${EMOJI.settings} ${SETUP_MESSAGES.configSetAside(toPrintable(aside))}`, 'muted');
+    }
+  } catch (error) {
+    writeLine(io.stderr, `  ${EMOJI.alert} ${SETUP_MESSAGES.configNotSetAside(printableError(error))}`, 'warning');
+  }
+}
+
+/**
+ * Wipes the card's OpenPGP app and moves its configuration aside, with signals held back so it cannot stop half way, then ends the run: setup stops and
  * the user runs it again on the blank card.
  *
  * @param {Transmit} transmit - Sends one raw APDU to the card in the session.
@@ -89,7 +108,10 @@ async function readSetupSlot(transmit: Transmit, context: SetupSessionContext): 
  */
 async function wipeCard(transmit: Transmit, context: SetupSessionContext): Promise<never> {
   context.io.stderr.write(`  ${EMOJI.step} ${SETUP_MESSAGES.resetProgress}\n`);
-  await context.deferWhile(() => resetOpenPgpCard(transmit, context.random));
+  await context.deferWhile(async () => {
+    await resetOpenPgpCard(transmit, context.random);
+    await setConfigAside(context);
+  });
   throw new Error(SETUP_MESSAGES.cardReset);
 }
 
@@ -408,6 +430,7 @@ export async function setUpYubiKey(phase: InteractivePhase, deps: SetupModuleDep
     deferWhile: signalHandlers.deferWhile,
     hasConfig: config.kind !== 'none',
     holdsConfigKey: config.kind === 'encrypted',
+    setConfigAside: (): Promise<string | undefined> => deps.config.setAside(yubiKey.serial),
   };
   return await deps.yubiKey.withSession(yubiKey, access, (transmit) => setUpInSession(transmit, context));
 }

@@ -146,6 +146,8 @@ export interface ConfigKeySlot {
   readonly write: (record: Buffer) => Promise<void>;
   /** Asks whether to replace a data object that already holds something; `false` keeps it. */
   readonly confirmReplace: () => Promise<boolean>;
+  /** Asks whether to start over from the defaults when the card holds no key for the file; `false` keeps the file. */
+  readonly confirmStartOver: () => Promise<boolean>;
 }
 
 /** What reading or writing the encrypted file needs besides the card. */
@@ -194,11 +196,17 @@ export interface ConfigModule {
   readonly load: (slot: ConfigKeySlot) => Promise<AppConfig>;
   /**
    * Changes the card's configuration: applies `change`, validates the result and writes it encrypted under a new key.
-   * Without a file it starts from the defaults. A plain file is refused.
+   * Without a file it starts from the defaults, and so it does, once the person agrees, when the card was reset and
+   * holds no key for the file. A plain file is refused.
    */
   readonly update: (change: ConfigChange, slot: ConfigKeySlot) => Promise<AppConfig>;
   /** Tells what is on the disk for the card with this serial, without the card. */
   readonly state: (serial: string) => Promise<ConfigState>;
+  /**
+   * Moves the encrypted file of a card that was just wiped aside, since nothing can open it any more. Gives its new
+   * path, or `undefined` when there is no encrypted file: one that is refused stays where it is.
+   */
+  readonly setAside: (serial: string) => Promise<string | undefined>;
   /** Stores the API key in the card's configuration, creating it when there is none. */
   readonly setApiKey: (apiKey: string, slot: ConfigKeySlot) => Promise<void>;
   /** Destroys the sealed copy kept for the run. */

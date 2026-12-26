@@ -50,6 +50,8 @@ export interface BoundConfig {
   readonly setApiKey: (apiKey: string) => Promise<void>;
   /** Tells what is on the disk for a card; by default the given one. */
   readonly state: (serial?: string) => Promise<ConfigState>;
+  /** Moves the file of a card aside; by default the given one. */
+  readonly setAside: (serial?: string) => Promise<string | undefined>;
   /** Destroys the sealed copy kept for the run. */
   readonly destroy: () => void;
 }

@@ -236,6 +236,10 @@ export const FR = {
   cardReset:
     'La YubiKey a été réinitialisée : toutes les clés OpenPGP qu’elle contenait ont disparu et les deux codes PIN sont ' +
     `ceux d’usine (utilisateur ${DEFAULT_USER_PIN}, administrateur ${DEFAULT_ADMIN_PIN}). Exécutez à nouveau ykwallet setup pour la configurer.`,
+  configSetAside: (path: string): string =>
+    `Votre ancienne configuration ne peut plus être lue. Elle a été déplacée vers ${path}, et les valeurs par défaut s’appliquent jusqu’à ce que vous définissiez à nouveau vos services.`,
+  configNotSetAside: (reason: string): string =>
+    `Votre ancienne configuration ne peut plus être lue et n’a pas pu être déplacée. Supprimez-la avant d’utiliser cette YubiKey : ${reason}`,
   resetRefused: 'Le code PIN administrateur n’est pas bloqué ; la carte ne sera pas réinitialisée',
   resetStopped:
     'La réinitialisation de la carte s’est arrêtée avant toute suppression : la carte n’a pas bloqué son code PIN ' +
