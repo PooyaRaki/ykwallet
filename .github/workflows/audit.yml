@@ -1,0 +1,48 @@
+name: Audit
+
+# The published bundle carries its dependencies, so a fix for one reaches users only in a release of ykwallet, and
+# their own scanners may not see it is needed. This checks the locked dependencies every day, not only when code
+# changes. GitHub mails whoever last changed the schedule when a run fails, and pauses the schedule after 60 days
+# without a commit.
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch: {}
+
+concurrency:
+  group: audit
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  audit:
+    name: daily audit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+
+    steps:
+      - name: Harden the runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: block
+          disable-telemetry: true
+          allowed-endpoints: >-
+            github.com:443 api.github.com:443 raw.githubusercontent.com:443 objects.githubusercontent.com:443
+            release-assets.githubusercontent.com:443 nodejs.org:443 registry.npmjs.org:443 repo.yarnpkg.com:443
+            azure.archive.ubuntu.com:80 *.ec2.archive.ubuntu.com:80 archive.ubuntu.com:80 archive.ubuntu.com:443
+            security.ubuntu.com:80 security.ubuntu.com:443 esm.ubuntu.com:443
+            packages.microsoft.com:443 ppa.launchpadcontent.net:443
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up
+        uses: ./.github/actions/setup
+
+      - name: Audit the locked dependencies
+        run: yarn run audit

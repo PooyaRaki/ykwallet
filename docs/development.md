@@ -54,7 +54,7 @@ and `yarn address` are short for `yarn ykwallet safe sign`, `yarn ykwallet setup
   install it with Yarn into an empty project and run it, on Linux, macOS and Windows. Each job has only the
   permissions it needs, stops after 5 minutes, and on Linux reaches only the hosts it lists (Harden-Runner).
   [.github/zizmor.yml](../.github/zizmor.yml) lists the zizmor exceptions and why. Dependabot proposes dependency and
-  GitHub Actions updates weekly; the versions pinned inside the workflows (Corepack, Trivy, zizmor, the actionlint
+  GitHub Actions updates weekly, and [audit.yml](../.github/workflows/audit.yml) audits the locked ones every day; the versions pinned inside the workflows (Corepack, Trivy, zizmor, the actionlint
   image) it does not see, so bump those by hand.
 
 [Architecture](architecture.md) explains how `src/` is layered. Contributors (human or agent) follow
