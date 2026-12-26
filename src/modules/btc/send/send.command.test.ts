@@ -5,11 +5,13 @@ import { secp256k1 } from '@noble/curves/secp256k1.js';
 import { formatBtc } from '#src/modules/btc/tx/amount.ts';
 import type { FakeCard } from '#src/testing/testing.types.ts';
 import { p2pkh, SigHash, Transaction } from '@scure/btc-signer';
+import { GUARD_MESSAGES } from '#src/core/guard/guard.messages.ts';
 import type { UnspentOutput } from '#src/modules/btc/tx/tx.types.ts';
 import { BTC_TX_MESSAGES } from '#src/modules/btc/tx/tx.messages.ts';
 import { outputScriptFor } from '#src/modules/btc/tx/destination.ts';
-import { BITCOIN_SIGN_COMMANDS } from '#src/core/apdu/apdu.constants.ts';
+import { YUBIKEY_MESSAGES } from '#src/core/yubikey/yubikey.messages.ts';
 import { BTC_SEND_MESSAGES } from '#src/modules/btc/send/send.messages.ts';
+import { CONFIG_KEY_COMMANDS, BITCOIN_SIGN_COMMANDS } from '#src/core/apdu/apdu.constants.ts';
 import { fakeSats, fakeFeeRate, fakeP2wpkhAddress, fakeUnspentOutput } from '#src/testing/faker-bitcoin.ts';
 
 /** Virtual size of a payment with one P2WPKH input, a P2WPKH recipient and change: ceil(10.5 + 68 + 2 × 31). */
@@ -91,28 +93,36 @@ describe('runBtcSendCommand', () => {
     const { run, http } = await runSend([fakeP2wpkhAddress('mainnet'), 'max'], options);
     const { networkNotice, serverNotice } = BTC_TX_MESSAGES;
     const { host } = new URL(http.requests[0]?.url ?? '');
-    expect(run.stderr).toStartWith(`${networkNotice('mainnet')}\n${serverNotice(host)}\n`);
+    expect(run.stderr.split(YUBIKEY_MESSAGES.pinPrompt)[1]).toContain(
+      `${networkNotice('mainnet')}\n${serverNotice(host)}\n`,
+    );
   });
 
-  it('asks one PIN and one touch per input', async () => {
+  it('asks for the PIN before anything else, again after the confirmation, and one touch per input', async () => {
     const outputs = [fakeUnspentOutput(), fakeUnspentOutput(), fakeUnspentOutput()];
     const { run, card } = await runSend([fakeP2wpkhAddress('mainnet'), 'max'], { outputs, estimates: { 3: 1 } });
     expect(run.exitCode).toBe(0);
-    expect(card.headers.filter((header) => header === '00200082')).toHaveLength(1);
+    expect(card.headers.filter((header) => header === '00200082')).toHaveLength(2);
+    const [beforePin, review, afterReview] = run.stderr.split(YUBIKEY_MESSAGES.pinPrompt);
+    expect(beforePin).not.toContain(BTC_TX_MESSAGES.networkNotice('mainnet'));
+    expect(review).toContain(BTC_SEND_MESSAGES.confirmQuestion);
+    expect(afterReview).not.toContain(BTC_SEND_MESSAGES.confirmQuestion);
     expect(card.headers.filter((header) => header === '00880000')).toHaveLength(outputs.length);
     expect(run.stderr).toContain(`(3 of ${outputs.length})`);
   });
 
-  it('shows the fee warning before the PIN', async () => {
+  it('shows the fee warning before the PIN that signs', async () => {
     const fastest = fakeFeeRate();
     const args = [fakeP2wpkhAddress('mainnet'), formatBtc(fakeSats(100_000n, 500_000n)), '--fee-rate'];
     const estimates = { 1: fastest, 3: fastest };
     const { run } = await runSend([...args, String(3 * fastest)], { outputs: [largeOutput()], estimates });
     const warning = BTC_TX_MESSAGES.feeRateWarning((3 * fastest).toFixed(1), fastest.toFixed(1));
     expect(run.stderr.indexOf(warning)).toBeGreaterThan(0);
-    expect(run.stderr.indexOf(warning)).toBeLessThan(run.stderr.indexOf('YubiKey user PIN'));
+    expect(run.stderr.indexOf(warning)).toBeLessThan(run.stderr.lastIndexOf(YUBIKEY_MESSAGES.pinPrompt));
   });
+});
 
+describe('runBtcSendCommand amounts and fees', () => {
   it('max sends everything confirmed with no change output', async () => {
     const outputs = [fakeUnspentOutput(), fakeUnspentOutput(), fakeUnspentOutput({ confirmed: false })];
     const args = [fakeP2wpkhAddress('mainnet'), 'max'];
@@ -133,10 +143,25 @@ describe('runBtcSendCommand', () => {
 });
 
 describe('runBtcSendCommand session', () => {
-  it('may send only the Bitcoin signing commands', async () => {
+  it('may send only the PIN, configuration key and Bitcoin signing commands', async () => {
     const options = { outputs: [largeOutput()], estimates: { 3: fakeFeeRate() } };
     const { run } = await runSend([fakeP2wpkhAddress('mainnet'), 'max'], options);
-    expect(run.allowlists).toStrictEqual([BITCOIN_SIGN_COMMANDS]);
+    expect(run.allowlists).toStrictEqual([CONFIG_KEY_COMMANDS, BITCOIN_SIGN_COMMANDS]);
+  });
+});
+
+describe('runBtcSendCommand with a YubiKey pulled out at the end', () => {
+  it('still succeeds with the transaction id, and warns', async () => {
+    const options = { outputs: [largeOutput()], estimates: { 3: fakeFeeRate() } };
+    const { run, broadcast } = await runSend([fakeP2wpkhAddress('mainnet'), 'max'], {
+      ...options,
+      pulledOutAfterBroadcast: true,
+    });
+    expect({ exitCode: run.exitCode, stdout: run.stdout }).toStrictEqual({
+      exitCode: 0,
+      stdout: `${broadcastOf(broadcast).id}\n`,
+    });
+    expect(run.stderr).toContain(GUARD_MESSAGES.closeFailed);
   });
 });
 

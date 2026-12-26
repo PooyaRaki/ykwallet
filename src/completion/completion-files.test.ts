@@ -172,12 +172,12 @@ describe('shipped completion file', () => {
 });
 
 describe('completionRoutes', () => {
-  it('holds commands that do nothing: only their names and texts are read', async () => {
+  it('holds commands that cannot run: only their names and texts are read', () => {
     const [route] = completionRoutes();
     if (route?.kind !== 'command') {
       throw new Error('The first route is a command');
     }
-    expect(() => route.check([fakeWord()])).not.toThrow();
-    expect(await route.run([])).toBe(0);
+    expect(() => route.check([fakeWord()])).toThrow(TypeError);
+    expect(() => route.run([])).toThrow(TypeError);
   });
 });

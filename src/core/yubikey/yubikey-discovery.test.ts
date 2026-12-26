@@ -1,21 +1,16 @@
 import { faker } from '@faker-js/faker';
 import { fakeCard } from '#src/testing/fake-card.ts';
 import { expect, describe, test as it } from 'vitest';
+import { fakeReaderNames } from '#src/testing/faker.ts';
 import { FakeReader } from '#src/testing/fake-reader.ts';
 import { FakeContext } from '#src/testing/fake-context.ts';
 import type { CardInfo } from '#src/core/card/card.types.ts';
 import { CARD_MESSAGES } from '#src/core/card/card.messages.ts';
 import type { CardCheck } from '#src/core/yubikey/yubikey.types.ts';
-import { p2wpkhAddress } from '#src/core/crypto/bitcoin-address.ts';
 import { bitcoinPolicyRefusal } from '#src/core/card/card-policy.ts';
-import { BITCOIN_NETWORK } from '#src/shared/bitcoin/bitcoin.constants.ts';
-import { fakeReaderNames, fakeBitcoinNetwork } from '#src/testing/faker.ts';
 import { discoverYubiKeys, discoverBitcoinKeys, discoverSetupCandidates } from '#src/core/yubikey/yubikey-discovery.ts';
 
 const timing = { timeoutMs: 60 } as const;
-
-/** Start of every mainnet native SegWit (P2WPKH) address. */
-const MAINNET_P2WPKH = /^bc1q/u;
 
 /**
  * A card check that offers every card.
@@ -61,6 +56,7 @@ describe('discoverYubiKeys', () => {
         readerName: firstReader,
         serial: first.serial,
         firmwareVersion: { major: 5, minor: 7, patch: 2 },
+        keyId: first.address,
         address: first.address,
       },
       { available: false, readerName: busyReader, reason: 'Sharing violation' },
@@ -69,6 +65,7 @@ describe('discoverYubiKeys', () => {
         readerName: secondReader,
         serial: second.serial,
         firmwareVersion: { major: 5, minor: 4, patch: 3 },
+        keyId: second.address,
         address: second.address,
       },
     ]);
@@ -145,11 +142,11 @@ describe('empty cards in discovery', () => {
 });
 
 describe('discoverBitcoinKeys', () => {
-  it('lists a bitcoin key with its bc1q address', async () => {
+  it('lists a bitcoin key with its public key', async () => {
     const [reader = ''] = fakeReaderNames(1);
     const card = fakeCard();
     const found = await discoverWith(
-      (createContext) => discoverBitcoinKeys(createContext, timing, acceptAll, BITCOIN_NETWORK.MAINNET),
+      (createContext) => discoverBitcoinKeys(createContext, timing, acceptAll),
       [new FakeReader(reader, { card })],
     );
     expect(found).toStrictEqual([
@@ -158,11 +155,10 @@ describe('discoverBitcoinKeys', () => {
         readerName: reader,
         serial: card.serial,
         firmwareVersion: { major: 5, minor: 7, patch: 2 },
-        address: p2wpkhAddress(card.bitcoinPublicKey, BITCOIN_NETWORK.MAINNET),
+        keyId: card.bitcoinPublicKey.toString('hex'),
         publicKey: card.bitcoinPublicKey,
       },
     ]);
-    expect(found[0]).toHaveProperty('address', expect.stringMatching(MAINNET_P2WPKH));
     expect(card.headers).not.toContain('00200082');
     expect(card.headers).not.toContain('00880000');
   });
@@ -170,7 +166,7 @@ describe('discoverBitcoinKeys', () => {
   it('marks a card without a bitcoin key unavailable', async () => {
     const [reader = ''] = fakeReaderNames(1);
     const found = await discoverWith(
-      (createContext) => discoverBitcoinKeys(createContext, timing, acceptAll, fakeBitcoinNetwork()),
+      (createContext) => discoverBitcoinKeys(createContext, timing, acceptAll),
       [new FakeReader(reader, { card: fakeCard({ emptyAuthSlot: true }) })],
     );
     expect(found).toStrictEqual([{ available: false, readerName: reader, reason: CARD_MESSAGES.emptyBitcoinSlot }]);
@@ -180,12 +176,7 @@ describe('discoverBitcoinKeys', () => {
     const [reader = ''] = fakeReaderNames(1);
     const found = await discoverWith(
       (createContext) =>
-        discoverBitcoinKeys(
-          createContext,
-          timing,
-          (info: CardInfo) => bitcoinPolicyRefusal(info, 'refuse'),
-          fakeBitcoinNetwork(),
-        ),
+        discoverBitcoinKeys(createContext, timing, (info: CardInfo) => bitcoinPolicyRefusal(info, 'refuse')),
       [new FakeReader(reader, { card: fakeCard({ authUif: '00 20' }) })],
     );
     expect(found).toMatchObject([{ available: false, readerName: reader, refused: true }]);

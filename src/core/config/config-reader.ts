@@ -1,4 +1,4 @@
-// Reading the configuration: the file, unlocked on its card, or the defaults.
+// Reading a card's configuration: its file, decrypted with the key on the card, or the defaults.
 import { parseWith } from '#src/shared/validation/validation.ts';
 import { readConfigDisk } from '#src/core/config/config-loader.ts';
 import { openProtected } from '#src/core/config/config-encrypted.ts';
@@ -20,12 +20,12 @@ import type {
 /**
  * What the encrypted-file helpers need from the dependencies.
  *
- * @param {ConfigDependencies<Context>} deps - The sources and the randomness.
+ * @param {ConfigDependencies} deps - The sources and the randomness.
  * @param {string} path - The configuration file.
  *
  * @returns {EncryptedConfigIo} The file system, the path and the randomness.
  */
-export function ioOf<Context>(deps: ConfigDependencies<Context>, path: string): EncryptedConfigIo {
+export function ioOf(deps: ConfigDependencies, path: string): EncryptedConfigIo {
   return { files: deps.sources.files, path, random: deps.random };
 }
 
@@ -71,25 +71,20 @@ export function encryptedDisk(disk: ConfigDisk): EncryptedDisk | undefined {
 }
 
 /**
- * Reads the file again in an unlocked card session and decrypts it, keeping the settings sealed for the run. Reading it
- * here, not before the PIN prompt, means a save another run made while this one waited is what gets checked against the
- * card, rather than a stale copy that would look tampered with.
+ * Decrypts a card's file, keeping the settings sealed for the run.
  *
- * @param {ConfigDependencies<Context>} deps - The sources, the randomness and the cache.
+ * @param {ConfigDependencies} deps - The sources, the randomness and the cache.
+ * @param {EncryptedDisk} disk - The file, as read now.
  * @param {ConfigKeySlot} slot - DO 0103 of the unlocked card.
  *
- * @returns {Promise<{ disk: EncryptedDisk; settings: ProtectedSettings }>} The file as read now, and its settings.
- * @throws {Error} If the file is plain or gone now, the card holds no key, the file is not the latest or does not decrypt, or
- * its content is invalid.
+ * @returns {Promise<ProtectedSettings>} Its settings.
+ * @throws {Error} If the card holds no key, the file is not the latest or does not decrypt, or its content is invalid.
  */
-export async function decryptFresh<Context>(
-  deps: ConfigDependencies<Context>,
+export async function decryptSettings(
+  deps: ConfigDependencies,
+  disk: EncryptedDisk,
   slot: ConfigKeySlot,
-): Promise<{ disk: EncryptedDisk; settings: ProtectedSettings }> {
-  const disk = encryptedDisk(await readConfigDisk(deps.sources));
-  if (disk === undefined) {
-    throw new Error(CONFIG_MESSAGES.configNotEncrypted);
-  }
+): Promise<ProtectedSettings> {
   const json = await openProtected(ioOf(deps, disk.path), disk.content.text, slot);
   try {
     const settings = parseWith(
@@ -97,74 +92,46 @@ export async function decryptFresh<Context>(
       JSON.parse(json.toString('utf8')),
       CONFIG_MESSAGES.configContext,
     );
-    deps.cache.store(json);
-    return { disk, settings };
+    deps.cache.store(slot.serial, json);
+    return settings;
   } finally {
     json.fill(0);
   }
 }
 
 /**
- * Loads the configuration. The file is unlocked on the card it names, once per run, then read from the sealed copy.
- * Without a file the defaults hold, and no card is needed.
+ * Loads a card's configuration. The file is decrypted once per run, then read from the sealed copy. Without a file the
+ * defaults hold.
  *
- * @param {ConfigDependencies<Context>} deps - The sources, the card, the randomness and the cache.
- * @param {Context | undefined} context - The command's open interactive phase, if any.
+ * @param {ConfigDependencies} deps - The sources, the randomness and the cache.
+ * @param {ConfigKeySlot} slot - DO 0103 of the unlocked card.
  *
  * @returns {Promise<AppConfig>} The validated configuration.
- * @throws {Error} If the environment or the file is invalid, the file is plain, or the card refuses or does not match
- * it.
+ * @throws {Error} If the environment or the file is invalid, the file is plain, or the card's key does not match it.
  */
-export async function loadConfiguration<Context>(
-  deps: ConfigDependencies<Context>,
-  context: Context | undefined,
-): Promise<AppConfig> {
-  const read = await readConfigDisk(deps.sources);
+export async function loadConfiguration(deps: ConfigDependencies, slot: ConfigKeySlot): Promise<AppConfig> {
+  const read = await readConfigDisk(deps.sources, slot.serial);
   const disk = encryptedDisk(read);
   if (disk === undefined) {
     return appConfig(read, { ...DEFAULT_SETTINGS, apiKey: undefined });
   }
-  const cached = deps.cache.read();
-  if (cached !== undefined) {
-    return appConfig(disk, cached);
-  }
-  const { card } = disk.content.file.encrypted;
-  const fresh = await deps.keyStore.open(card, context, (slot) => decryptFresh(deps, slot));
-  return appConfig(fresh.disk, fresh.settings);
+  return appConfig(disk, deps.cache.read(slot.serial) ?? (await decryptSettings(deps, disk, slot)));
 }
 
 /**
- * Tells what is on the disk, and which card an encrypted file needs, without the card. It never fails: setup must not
- * be blocked by a file it does not read, so one that is plain or does not parse is only `refused` here, and the command
- * that loads it reports why.
+ * Tells what is on the disk for a card, without the card. It never fails: setup must not be blocked by a file it does
+ * not read, so one that is plain or does not parse is only `refused` here, and the command that loads it reports why.
  *
- * @param {ConfigDependencies<Context>} deps - The sources.
+ * @param {ConfigDependencies} deps - The sources.
+ * @param {string} serial - Serial of the card.
  *
- * @returns {Promise<ConfigState>} `none`, `refused`, or `encrypted` with the card's serial.
+ * @returns {Promise<ConfigState>} `none`, `refused` or `encrypted`.
  */
-export async function configurationState<Context>(deps: ConfigDependencies<Context>): Promise<ConfigState> {
+export async function configurationState(deps: ConfigDependencies, serial: string): Promise<ConfigState> {
   try {
-    const { content } = await readConfigDisk(deps.sources);
-    if (content.kind === 'encrypted') {
-      return { kind: 'encrypted', card: content.file.encrypted.card };
-    }
-    return { kind: content.kind === 'none' ? 'none' : 'refused' };
+    const { kind } = (await readConfigDisk(deps.sources, serial)).content;
+    return { kind: kind === 'plain' ? 'refused' : kind };
   } catch {
     return { kind: 'refused' };
-  }
-}
-
-/**
- * Checks a card chosen to sign: with an encrypted configuration, only the card that holds its key may sign.
- *
- * @param {ConfigDependencies<Context>} deps - The sources.
- * @param {string} serial - The card chosen to sign.
- *
- * @throws {Error} `CONFIG_MESSAGES.signerNotConfigCard` if another card holds the key.
- */
-export async function requireConfigCard<Context>(deps: ConfigDependencies<Context>, serial: string): Promise<void> {
-  const state = await configurationState(deps);
-  if (state.kind === 'encrypted' && state.card !== serial) {
-    throw new Error(CONFIG_MESSAGES.signerNotConfigCard(state.card));
   }
 }

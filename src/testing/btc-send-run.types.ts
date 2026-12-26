@@ -25,6 +25,10 @@ export interface SendRunOptions {
   readonly estimates: FeeEstimates;
   /** The answer to the confirmation question; `y` by default. */
   readonly confirm?: string;
+  /** The PINs typed after the confirmation; one by default. */
+  readonly signingPins?: readonly string[];
+  /** Whether the YubiKey is gone before its last session is closed. */
+  readonly pulledOutAfterBroadcast?: boolean;
   /** The card; a set-up one by default. */
   readonly card?: FakeCard;
   /** The broadcast answer; one accepting the transaction by default. */

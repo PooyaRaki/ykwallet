@@ -1,23 +1,29 @@
 import { faker } from '@faker-js/faker';
+import { runSafe } from '#src/testing/safe-run.ts';
 import { FakeHttp } from '#src/testing/fake-http.ts';
 import { expect, describe, test as it } from 'vitest';
+import { afterPin } from '#src/testing/screen-text.ts';
 import { errorLine } from '#src/testing/screen-text.ts';
-import { FakeOutput } from '#src/testing/fake-output.ts';
-import { FakeSignals } from '#src/testing/fake-signals.ts';
-import { FakeTerminal } from '#src/testing/fake-terminal.ts';
+import { cardReader } from '#src/testing/card-reader.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
 import { signatureAdded } from '#src/testing/service-answers.ts';
 import { PUSH_PATH } from '#src/modules/safe/push/push.constants.ts';
 import { ROUTER_MESSAGES } from '#src/core/router/router.messages.ts';
 import { PUSH_MESSAGES } from '#src/modules/safe/push/push.messages.ts';
-import { runPushCommand } from '#src/modules/safe/push/push.command.ts';
 import { SAFE_API_MESSAGES } from '#src/modules/safe/api/api.messages.ts';
-import { fakeConfig, fakeConfigModule } from '#src/testing/fake-config.ts';
 import type { FakeHttpAnswer, RecordedRequest } from '#src/testing/fake-services.types.ts';
-import { fakeFlag, fakeHash, fakeApiKey, fakeAddress, fakeServiceUrl, fakeOwnerSignature } from '#src/testing/faker.ts';
+import {
+  fakePin,
+  fakeFlag,
+  fakeHash,
+  fakeApiKey,
+  fakeAddress,
+  fakeServiceUrl,
+  fakeOwnerSignature,
+} from '#src/testing/faker.ts';
 
 /**
- * Runs `ykwallet safe push` against fake services.
+ * Runs `ykwallet safe push` against fake services, with a YubiKey and its PIN.
  *
  * @param {readonly string[]} args - The arguments after `push`.
  * @param {readonly FakeHttpAnswer[]} answers - The service's answers, in order.
@@ -25,7 +31,7 @@ import { fakeFlag, fakeHash, fakeApiKey, fakeAddress, fakeServiceUrl, fakeOwnerS
  * @param {string} [apiKey] - `YKWALLET_API_KEY`, if set.
  *
  * @returns {Promise<{ exitCode: number; stdout: string; stderr: string; requests: RecordedRequest[] }>} The exit code,
- * the outputs and the requests sent.
+ * the outputs (stderr from the PIN on) and the requests sent.
  */
 async function runPush(
   args: readonly string[],
@@ -33,20 +39,14 @@ async function runPush(
   config?: Readonly<Record<string, unknown>>,
   apiKey?: string,
 ): Promise<{ exitCode: number; stdout: string; stderr: string; requests: RecordedRequest[] }> {
-  const stdout = new FakeOutput();
-  const stderr = new FakeOutput();
   const environment = apiKey === undefined ? {} : { YKWALLET_API_KEY: apiKey };
-  const files = fakeConfig({ config: { ...config }, environment });
   const http = new FakeHttp(answers);
-  const exitCode = await runPushCommand(args, {
-    terminal: new FakeTerminal(false),
-    stdout,
-    stderr,
-    signals: new FakeSignals(),
-    config: fakeConfigModule(files),
-    http: http.fetch,
+  const typed = ['y\r', `${fakePin()}\r`];
+  const { exitCode, stdout, stderr } = await runSafe(['push', ...args], [[cardReader()]], typed, {
+    http,
+    config: { config: { ...config }, environment },
   });
-  return { exitCode, stdout: stdout.text, stderr: stderr.text, requests: http.requests };
+  return { exitCode, stdout, stderr: afterPin(stderr), requests: http.requests };
 }
 
 describe('runPushCommand', () => {
@@ -95,17 +95,6 @@ describe('runPushCommand', () => {
     });
     expect(exitCode).toBe(1);
     expect(stderr).toContain(`Invalid ${SAFE_API_MESSAGES.confirmationsContext}`);
-  });
-});
-
-describe('runPushCommand without the Queue Service', () => {
-  it('refuses to run without a Queue Service', async () => {
-    const { exitCode, stderr, requests } = await runPush([fakeHash(), fakeOwnerSignature()], [], {
-      txServices: { 1: fakeServiceUrl() },
-    });
-    expect(exitCode).toBe(1);
-    expect(stderr).toBe(errorLine(SAFE_API_MESSAGES.noQueueService));
-    expect(requests).toStrictEqual([]);
   });
 });
 

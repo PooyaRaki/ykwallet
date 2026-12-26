@@ -7,28 +7,22 @@ export const DE = {
   environmentContext: 'Umgebung',
   bitcoinNetworkFormat: 'muss mainnet oder signet sein',
   chainIdFormat: 'muss eine Chain-ID sein: eine positive Dezimalzahl',
-  noConfigKeyOnCard:
+  noConfigKeyOnCard: (path: string): string =>
     'der YubiKey enthält keinen Schlüssel für diese Konfiguration (vielleicht wurde er zurückgesetzt). Die ' +
-    'Konfiguration ist nicht lesbar: Löschen Sie ykwallet/config.json in Ihrem Konfigurationsordner ' +
-    '(standardmäßig ~/.config), und stellen Sie die Dienste erneut ein',
+    `Konfiguration ist nicht lesbar: Löschen Sie ${path}, und stellen Sie die Dienste erneut ein`,
   configTampered:
     'die Konfigurationsdatei wurde außerhalb von ykwallet geändert oder mit einem anderen Schlüssel verschlüsselt',
-  configNotLatest:
-    'die Konfigurationsdatei ist nicht die zuletzt von ykwallet geschriebene: Sie wurde bearbeitet, oder eine ältere ' +
-    'Kopie wurde zurückgelegt. Falls gleichzeitig ein anderer ykwallet-Befehl gespeichert hat, führen Sie diesen ' +
-    'erneut aus',
+  configNotLatest: (path: string): string =>
+    `${path} ist nicht die Konfiguration, die dieser YubiKey zuletzt gespeichert hat: Sie wurde bearbeitet, ` +
+    'eine ältere Kopie wurde zurückgelegt, oder der YubiKey hat auf einem anderen Computer eine andere ' +
+    'gespeichert. Legen Sie die neueste Kopie dorthin, oder löschen Sie die Datei, und stellen Sie die ' +
+    'Dienste erneut ein',
   configTempLeftover: (path: string): string =>
     `die Konfigurationsdatei passt nicht zum YubiKey, und der unvollständige Speichervorgang in ${path} auch nicht`,
   configPlain: (path: string): string =>
     `${path} ist nicht verschlüsselt, und ykwallet liest nur eine Konfiguration, die es selbst geschrieben hat. Falls ` +
     'die Datei nicht von Ihnen stammt, hat jemand Ihre ersetzt. Löschen Sie sie, und stellen Sie die Dienste erneut ein',
-  configAlreadyEncrypted: 'die Konfiguration ist bereits verschlüsselt',
-  configNotEncrypted: 'es gibt keine verschlüsselte Konfiguration',
   configEncryptAborted: 'Verschlüsselung abgebrochen: Der Schlüssel auf dem YubiKey wurde behalten',
   apiKeyContext: 'API-Schlüssel (Safe)',
   envelopeField: (field: string): string => `${field} ist kein gültiges Base64 der erwarteten Größe`,
-  signerNotConfigCard: (serial: string): string =>
-    `Dieser YubiKey enthält den Konfigurationsschlüssel nicht: Signieren Sie mit dem YubiKey ${serial}. Um stattdessen ` +
-    'mit diesem zu signieren, löschen Sie ykwallet/config.json in Ihrem Konfigurationsordner (standardmäßig ~/.config), ' +
-    'und stellen Sie die Dienste erneut ein',
 };

@@ -1,3 +1,4 @@
+import type { Wallet } from '#src/core/wallet/wallet.types.ts';
 import { readArguments } from '#src/core/router/read-arguments.ts';
 import { parseArguments } from '#src/core/router/parse-arguments.ts';
 import type { TransactionRequest } from '#src/modules/safe/api/api.types.ts';
@@ -5,7 +6,6 @@ import { fetchArgumentsSchema } from '#src/modules/safe/fetch/fetch.schemas.ts';
 import { fetchPendingTransaction } from '#src/modules/safe/fetch/fetch.service.ts';
 import type { FetchModuleDependencies } from '#src/modules/safe/fetch/fetch.types.ts';
 import { FETCH_PATH, FETCH_OPTIONS } from '#src/modules/safe/fetch/fetch.constants.ts';
-import { runCommand, withPromptsIfTerminal } from '#src/core/terminal/command-runner.ts';
 
 /**
  * Parses and validates the command-line arguments: exactly one safeTxHash and `--chain-id`.
@@ -20,19 +20,20 @@ export function parseFetchArguments(args: readonly string[]): TransactionRequest
 }
 
 /**
- * The `ykwallet safe fetch` command: parses the arguments, runs {@link fetchPendingTransaction}, and prints the transaction
- * JSON on one line to stdout. It needs no card. On a terminal it asks for a missing Transaction Service; without one
- * (a script) that is an error. An error is one `Error: …` line on stderr.
+ * The `ykwallet safe fetch` command: runs {@link fetchPendingTransaction} and prints the transaction JSON on one line to
+ * stdout. A missing Transaction Service is asked for.
  *
  * @param {readonly string[]} args - The arguments after `fetch`.
- * @param {FetchModuleDependencies} deps - The terminal, the streams, the configuration and the network.
+ * @param {Wallet} wallet - The wallet the command works with.
+ * @param {FetchModuleDependencies} deps - Stdout and the network.
  *
- * @returns {Promise<number>} The exit code: 0 on success, 1 on any error.
+ * @throws {Error} If the transaction cannot be fetched or is refused.
  */
-export async function runFetchCommand(args: readonly string[], deps: FetchModuleDependencies): Promise<number> {
-  return await runCommand(deps.stderr, async () => {
-    const request = parseFetchArguments(args);
-    const transaction = await withPromptsIfTerminal(deps, (prompts) => fetchPendingTransaction(request, deps, prompts));
-    deps.stdout.write(`${JSON.stringify(transaction)}\n`);
-  });
+export async function runFetchCommand(
+  args: readonly string[],
+  wallet: Wallet,
+  deps: FetchModuleDependencies,
+): Promise<void> {
+  const transaction = await fetchPendingTransaction(parseFetchArguments(args), wallet, deps);
+  deps.stdout.write(`${JSON.stringify(transaction)}\n`);
 }

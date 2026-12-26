@@ -1,18 +1,24 @@
-import { fakeBytes } from '#src/testing/faker.ts';
-import { fakePcsc } from '#src/testing/sign-run.ts';
 import type { Run } from '#src/testing/testing.types.ts';
-import { FakeOutput } from '#src/testing/fake-output.ts';
-import { FakeSignals } from '#src/testing/fake-signals.ts';
-import { timing } from '#src/testing/testing.constants.ts';
-import { FakeTerminal } from '#src/testing/fake-terminal.ts';
+import { runGuarded } from '#src/testing/guarded-run.ts';
 import type { FakeReader } from '#src/testing/fake-reader.ts';
-import type { RandomRunFakes } from '#src/testing/run-fakes.types.ts';
-import { recordingSessions } from '#src/testing/recording-sessions.ts';
-import { createYubiKeyModule } from '#src/core/yubikey/yubikey.module.ts';
+import type { CommandRoute } from '#src/core/router/router.types.ts';
+import { createAddressRoute } from '#src/modules/address/address.route.ts';
 import { createAddressModule } from '#src/modules/address/address.module.ts';
+import type { GuardedApp, RandomRunFakes } from '#src/testing/run-fakes.types.ts';
 
 /**
- * Runs the address command with fakes; the terminal's screen is stderr.
+ * Builds the route of `address` as the app does.
+ *
+ * @param {GuardedApp} app - The guards, stdout and randomness.
+ *
+ * @returns {CommandRoute} The guarded route.
+ */
+function addressRoute({ guards, stdout, random }: GuardedApp): CommandRoute {
+  return createAddressRoute(createAddressModule({ stdout, random }), guards.proof);
+}
+
+/**
+ * Runs `ykwallet address` with fakes, through its route and the real PIN guard; the terminal's screen is stderr.
  *
  * @param {readonly string[]} args - The command-line arguments after `address`.
  * @param {FakeReader[][]} readerSets - Readers per PC/SC context: the first for discovery, the second for the session.
@@ -27,20 +33,5 @@ export async function runAddress(
   typed: readonly string[] = [],
   fakes: RandomRunFakes = {},
 ): Promise<Run> {
-  const { signals = new FakeSignals(), terminal = new FakeTerminal(), random = fakeBytes } = fakes;
-  for (const keys of typed) {
-    terminal.willType(keys);
-  }
-  const stdout = new FakeOutput();
-  const { factory, contexts } = fakePcsc(...readerSets);
-  const { yubiKey, allowlists } = recordingSessions(createYubiKeyModule({ createPcscContext: factory, timing }));
-  const exitCode = await createAddressModule({
-    terminal,
-    stdout,
-    stderr: terminal.screen,
-    signals,
-    random,
-    yubiKey,
-  }).run(args);
-  return { exitCode, stdout: stdout.text, stderr: terminal.screen.text, terminal, contexts, signals, allowlists };
+  return await runGuarded(addressRoute, ['address', ...args], { readerSets, typed, fakes });
 }

@@ -5,6 +5,7 @@ export const ES = {
     "Uso: ykwallet safe sign ['<json-tx-safe>' | <safeTxHash> --chain-id <id>] [opciones]\n" +
     '\n' +
     'Muestra una transacción de Safe, le pide que la confirme y firma su hash con la clave OpenPGP de una YubiKey.\n' +
+    'El PIN de usuario se pide al principio y otra vez cuando confirma.\n' +
     '\n' +
     'Formas de indicar la transacción:\n' +
     "  '<json-tx-safe>'               El JSON de la transacción (consulte docs/transaction-json.md). Funciona sin\n" +
@@ -36,9 +37,6 @@ export const ES = {
   confirmAnswer: 'sign',
   confirmLabel: 'Confirmación',
   signingAborted: 'Firma cancelada por el usuario',
-  warningTitle: 'ADVERTENCIA',
-  oldFirmwareWarning:
-    'Se ha indicado --i-accept-old-firmware: se firma con un firmware cuya clave se puede extraer con acceso físico',
   options: {
     signer: 'Firmar solo con la YubiKey cuya clave tiene esta dirección',
     'chain-id': 'La cadena del Safe (solo con un safeTxHash)',

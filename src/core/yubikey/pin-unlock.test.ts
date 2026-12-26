@@ -1,20 +1,25 @@
 import { faker } from '@faker-js/faker';
+import { fakePin } from '#src/testing/faker.ts';
 import { asError } from '#src/testing/as-error.ts';
 import { fakeCard } from '#src/testing/fake-card.ts';
 import { hexBytes } from '#src/testing/hex-bytes.ts';
 import { expect, describe, test as it } from 'vitest';
-import { runPrompt } from '#src/testing/prompt-run.ts';
-import { fakePin, fakeBytes } from '#src/testing/faker.ts';
 import { visiblePrompt } from '#src/testing/screen-text.ts';
 import { derivePinVerifier } from '#src/core/openpgp/kdf.ts';
 import type { FakeCard } from '#src/testing/testing.types.ts';
+import { openFakeCard } from '#src/testing/open-fake-card.ts';
 import { CARD_MESSAGES } from '#src/core/card/card.messages.ts';
+import type { PinUse } from '#src/core/yubikey/yubikey.types.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
-import { readBitcoinIdentity } from '#src/core/card/card-identity.ts';
+import { readSlotIdentity } from '#src/core/card/card-identity.ts';
+import { runPrompt, withAllocations } from '#src/testing/prompt-run.ts';
 import { OPENPGP_MESSAGES } from '#src/core/openpgp/openpgp.messages.ts';
 import { YUBIKEY_MESSAGES } from '#src/core/yubikey/yubikey.messages.ts';
+import { unlockWithPin, confirmPinTries } from '#src/core/yubikey/pin-unlock.ts';
 import { InputCancelledError } from '#src/core/terminal/input-cancelled-error.ts';
-import { confirmPinTries, signDigestsWithPin } from '#src/core/yubikey/pin-signing.ts';
+
+/** VERIFY PW1 in mode 81 and in mode 82, as the fake card records the headers. */
+const [VERIFY_81, VERIFY_82] = ['00200081', '00200082'];
 
 const lastTryPrompt =
   'Only 1 PIN try left: a wrong PIN blocks the PIN. Type "yes" to enter the PIN (anything else aborts): ';
@@ -78,122 +83,115 @@ describe('confirmPinTries', () => {
 });
 
 /**
- * Signs digests with a fake card's Bitcoin key, typing the PIN (and `yes` first when asked).
+ * Unlocks a fake card with what the user types.
  *
- * @param {FakeCard} card - The card that signs.
- * @param {number} count - How many random digests to sign.
+ * @param {FakeCard} card - The card.
+ * @param {PinUse} use - What the PIN unlocks.
  * @param {readonly string[]} keys - What the user types, in order.
  *
- * @returns {Promise<{ outcome: unknown; screen: string }>} The signatures or the error, and everything shown.
+ * @returns {Promise<{ outcome: unknown; screen: string }>} `unlocked` or the error, and everything shown.
  */
-async function signDigests(
+async function unlock(
   card: FakeCard,
-  count: number,
+  use: PinUse,
   keys: readonly string[],
 ): Promise<{ outcome: unknown; screen: string }> {
-  const identity = await readBitcoinIdentity(card.transmit);
-  const digests = faker.helpers.multiple(() => fakeBytes(32), { count });
-  const { settled, screen } = await runPrompt(keys, (io) =>
-    signDigestsWithPin({ transmit: card.transmit, identity, digests, io }),
-  );
-  return { outcome: settled.status === 'fulfilled' ? settled.value : settled.reason, screen };
+  const session = await openFakeCard(card, readSlotIdentity);
+  const { settled, screen } = await runPrompt(keys, (io) => unlockWithPin(session, use, io));
+  await session.close();
+  return { outcome: settled.status === 'fulfilled' ? 'unlocked' : settled.reason, screen };
 }
 
-describe('signDigestsWithPin', () => {
+/**
+ * The PIN checks a card received.
+ *
+ * @param {FakeCard} card - The card.
+ *
+ * @returns {string[]} The VERIFY headers, in order.
+ */
+function verifiesOf(card: FakeCard): string[] {
+  return card.headers.filter((header) => header === VERIFY_81 || header === VERIFY_82);
+}
+
+describe('unlockWithPin', () => {
+  it.each<[PinUse, string[]]>([
+    ['signature', [VERIFY_81]],
+    ['other', [VERIFY_82]],
+    ['both', [VERIFY_81, VERIFY_82]],
+  ])('for %p, asks once and verifies the modes %j', async (use, modes) => {
+    const card = fakeCard();
+    const pin = fakePin();
+
+    const { outcome, screen } = await unlock(card, use, [`${pin}\r`]);
+
+    expect(outcome).toBe('unlocked');
+    expect(screen.split(YUBIKEY_MESSAGES.pinPrompt)).toHaveLength(2);
+    expect(verifiesOf(card)).toStrictEqual(modes);
+    const verifier = derivePinVerifier(Buffer.from(pin), card.kdf);
+    expect(card.verifiedPins).toStrictEqual(modes.map(() => verifier));
+  });
+
+  it('spends one try, not two, on a wrong PIN for both modes', async () => {
+    const card = fakeCard({ wrongPins: 1 });
+
+    const { outcome, screen } = await unlock(card, 'both', [`${fakePin()}\r`, `${fakePin()}\r`]);
+
+    expect(outcome).toBe('unlocked');
+    expect(verifiesOf(card)).toStrictEqual([VERIFY_81, VERIFY_81, VERIFY_82]);
+    expect(screen).toContain(`${EMOJI.unavailable} ${YUBIKEY_MESSAGES.wrongPin}\n${EMOJI.tries} PIN tries left: 2\n`);
+  });
+
+  it.each<PinUse>(['signature', 'other', 'both'])('leaves no copy of the PIN in memory for %p', async (use) => {
+    const pin = fakePin();
+
+    const { buffers } = await withAllocations(() => unlock(fakeCard(), use, [`${pin}\r`]));
+
+    expect(buffers.some((buffer) => buffer.includes(Buffer.from(pin, 'utf8')))).toBe(false);
+  });
+
   it('refuses a card whose PIN hashing is off, without asking for the PIN', async () => {
     const card = fakeCard({ kdfDo: hexBytes('81 01 00') });
-    const { outcome, screen } = await signDigests(card, 1, [`${fakePin()}\r`]);
+
+    const { outcome, screen } = await unlock(card, 'other', [`${fakePin()}\r`]);
+
     expect(asError(outcome).message).toBe(CARD_MESSAGES.kdfOff);
     expect(screen).toBe('');
     expect(card.verifiedPins).toStrictEqual([]);
   });
-
-  it('shows touch n of N for each digest', async () => {
-    const { outcome, screen } = await signDigests(fakeCard(), 3, [`${fakePin()}\r`]);
-
-    expect(outcome).toHaveLength(3);
-    for (const index of [1, 2, 3]) {
-      expect(screen).toContain(YUBIKEY_MESSAGES.touchRequestOf(index, 3));
-    }
-  });
-
-  it('shows the plain touch request for a single digest', async () => {
-    const { screen } = await signDigests(fakeCard(), 1, [`${fakePin()}\r`]);
-
-    expect(screen).toContain(YUBIKEY_MESSAGES.touchRequest);
-    expect(screen).not.toContain(YUBIKEY_MESSAGES.touchRequestOf(1, 1));
-  });
-
-  it('asks yes on the last PIN try before signing digests', async () => {
-    const card = fakeCard({ pwStatus: '00 7F 7F 7F 01 00 03' });
-
-    const { outcome, screen } = await signDigests(card, 2, ['yes\r', `${fakePin()}\r`]);
-
-    expect(outcome).toHaveLength(2);
-    expect(screen).toContain(visiblePrompt(lastTryPrompt));
-    expect(screen.indexOf(visiblePrompt(lastTryPrompt))).toBeLessThan(
-      screen.indexOf(YUBIKEY_MESSAGES.touchRequestOf(1, 2)),
-    );
-  });
-
-  it('sends the PIN hashed, never as typed', async () => {
-    const card = fakeCard();
-    const pin = fakePin();
-
-    await signDigests(card, 1, [`${pin}\r`]);
-
-    expect(card.verifiedPins).toStrictEqual([derivePinVerifier(Buffer.from(pin), card.kdf)]);
-  });
-
-  it('verifies the PIN in mode 82, once', async () => {
-    const card = fakeCard();
-
-    await signDigests(card, faker.number.int({ min: 2, max: 4 }), [`${fakePin()}\r`]);
-
-    expect(card.headers.filter((header) => header === '00200082')).toHaveLength(1);
-    expect(card.headers).not.toContain('00200081');
-  });
 });
 
-describe('signDigestsWithPin after a refused PIN', () => {
-  it('asks again after a wrong PIN, with the tries the card reports, then signs', async () => {
-    const card = fakeCard({ wrongPins: 1 });
-
-    const { outcome, screen } = await signDigests(card, 1, [`${fakePin()}\r`, `${fakePin()}\r`]);
-
-    expect(outcome).toHaveLength(1);
-    expect(screen).toContain(`${EMOJI.unavailable} ${YUBIKEY_MESSAGES.wrongPin}\n${EMOJI.tries} PIN tries left: 2\n`);
-  });
-
+describe('unlockWithPin after a refused PIN', () => {
   it('asks yes before the third PIN after two wrong ones', async () => {
     const card = fakeCard({ wrongPins: 2 });
-    const typed = [`${fakePin()}\r`, `${fakePin()}\r`, 'yes\r', `${fakePin()}\r`];
 
-    const { outcome, screen } = await signDigests(card, 1, typed);
+    const { outcome, screen } = await unlock(card, 'other', [
+      `${fakePin()}\r`,
+      `${fakePin()}\r`,
+      'yes\r',
+      `${fakePin()}\r`,
+    ]);
 
-    expect(outcome).toHaveLength(1);
+    expect(outcome).toBe('unlocked');
     expect(screen).toContain(visiblePrompt(lastTryPrompt));
     expect(card.verifiedPins).toHaveLength(3);
   });
 
-  it('stops after three wrong PINs, saying how to unblock the PIN, and signs nothing', async () => {
+  it('stops after three wrong PINs, saying how to unblock the PIN', async () => {
     const card = fakeCard({ wrongPins: 3 });
-    const typed = [`${fakePin()}\r`, `${fakePin()}\r`, 'yes\r', `${fakePin()}\r`];
 
-    const { outcome } = await signDigests(card, 1, typed);
+    const { outcome } = await unlock(card, 'both', [`${fakePin()}\r`, `${fakePin()}\r`, 'yes\r', `${fakePin()}\r`]);
 
     expect(asError(outcome).message).toBe(CARD_MESSAGES.pinBlocked);
     expect(card.verifiedPins).toHaveLength(3);
-    expect(card.headers).not.toContain('00880000');
   });
 
   it('asks again for a PIN of the wrong length, spending no try', async () => {
     const card = fakeCard();
     const short = faker.string.numeric({ length: { min: 1, max: 5 } });
 
-    const { outcome, screen } = await signDigests(card, 1, [`${short}\r`, `${fakePin()}\r`]);
+    const { outcome, screen } = await unlock(card, 'other', [`${short}\r`, `${fakePin()}\r`]);
 
-    expect(outcome).toHaveLength(1);
+    expect(outcome).toBe('unlocked');
     expect(screen).toContain(`${EMOJI.unavailable} ${OPENPGP_MESSAGES.pinLength}\n`);
     expect(card.verifiedPins).toHaveLength(1);
   });

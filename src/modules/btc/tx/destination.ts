@@ -22,6 +22,17 @@ function scriptOn(address: string, network: BitcoinNetwork): Uint8Array | undefi
 }
 
 /**
+ * Whether a text is an address of any network ykwallet knows, so a typo is caught before the configured one is known.
+ *
+ * @param {string} text - The recipient as typed.
+ *
+ * @returns {boolean} `true` for a valid address, checksum included.
+ */
+export function isBitcoinAddress(text: string): boolean {
+  return Object.values(BITCOIN_NETWORK).some((network) => scriptOn(text, network) !== undefined);
+}
+
+/**
  * Turns a recipient's address into the output script to pay. Any standard address type is accepted (P2PKH, P2SH,
  * P2WPKH, P2WSH, P2TR); its checksum guards against a typo.
  *

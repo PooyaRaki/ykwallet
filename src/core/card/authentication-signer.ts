@@ -2,9 +2,8 @@ import { secp256k1 } from '@noble/curves/secp256k1.js';
 import type { Transmit } from '#src/core/apdu/apdu.types.ts';
 import { CARD_MESSAGES } from '#src/core/card/card.messages.ts';
 import { parseRawSignature } from '#src/core/crypto/signature.ts';
-import { verifyTypedPin } from '#src/core/card/pin-verification.ts';
+import { internalAuthenticate } from '#src/core/openpgp/openpgp-commands.ts';
 import type { AuthenticationSigningRequest } from '#src/core/card/card.types.ts';
-import { verifyUserPin, internalAuthenticate } from '#src/core/openpgp/openpgp-commands.ts';
 
 /**
  * Normalises a raw `r ‖ s` signature to low-S, as Bitcoin's standardness rules require.
@@ -37,21 +36,18 @@ async function signDigest(transmit: Transmit, digest: Buffer, publicKey: Buffer)
 }
 
 /**
- * Signs digests with the authentication key in an open card session whose identity has been checked: reads the PIN,
- * verifies it once in mode 82 (KDF applied if enabled; a wrong PIN is asked again while tries are left) and zeroes it,
- * then for each digest announces the touch, runs INTERNAL AUTHENTICATE, normalises to low-S and checks the signature
- * against the slot's public key. It stops at the first signature that does not verify.
+ * Signs digests with the authentication key in a checked card session whose user PIN is verified in mode 82: for each
+ * digest it announces the touch, runs INTERNAL AUTHENTICATE, normalises to low-S and checks the signature against the
+ * slot's public key. It stops at the first signature that does not verify.
  *
- * @param {AuthenticationSigningRequest} request - The card transport, digests, public key, KDF, PIN entry and touch
- * notice.
+ * @param {AuthenticationSigningRequest} request - The card transport, digests, public key and touch notice.
  *
  * @returns {Promise<Buffer[]>} One 64-byte compact low-S signature per digest, in digest order.
- * @throws {Error} If the PIN is blocked or malformed, a card command fails, or a signature does not verify.
+ * @throws {Error} If a card command fails (the PIN is not verified, say), or a signature does not verify.
  */
 export async function signWithAuthenticationKey(request: AuthenticationSigningRequest): Promise<Buffer[]> {
-  const { transmit, digests, publicKey, kdf, pinEntry, onAwaitingTouch } = request;
+  const { transmit, digests, publicKey, onAwaitingTouch } = request;
 
-  await verifyTypedPin(transmit, pinEntry, (pin) => verifyUserPin(transmit, pin, kdf));
   const signatures: Buffer[] = [];
   for (const [index, digest] of digests.entries()) {
     onAwaitingTouch(index + 1, digests.length);

@@ -5,8 +5,9 @@ export const FR = {
   apiKeyHelp:
     'Utilisation : ykwallet config api-key\n' +
     '\n' +
-    'Demande la clé d’API Safe, sans l’afficher, et l’enregistre dans la configuration chiffrée. YKWALLET_API_KEY, si\n' +
-    'elle est définie, reste prioritaire sur la clé enregistrée.\n' +
+    'Demande la clé d’API Safe, sans l’afficher, et l’enregistre dans la configuration chiffrée d’une YubiKey, dont le\n' +
+    'code PIN utilisateur est demandé en premier. YKWALLET_API_KEY, si elle est définie, reste prioritaire sur la clé\n' +
+    'enregistrée.\n' +
     '\n' +
     'Options :\n' +
     '  -h, --help   Afficher cette aide',

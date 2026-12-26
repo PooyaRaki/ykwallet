@@ -1,12 +1,12 @@
 import { zeroAddress } from 'viem';
 import { faker } from '@faker-js/faker';
+import { runSafe } from '#src/testing/safe-run.ts';
 import { FakeHttp } from '#src/testing/fake-http.ts';
 import { expect, describe, test as it } from 'vitest';
+import { afterPin } from '#src/testing/screen-text.ts';
 import { errorLine } from '#src/testing/screen-text.ts';
-import { FakeOutput } from '#src/testing/fake-output.ts';
+import { cardReader } from '#src/testing/card-reader.ts';
 import { request } from '#src/testing/safe-tx-fixture.ts';
-import { FakeSignals } from '#src/testing/fake-signals.ts';
-import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import { transactionAnswers } from '#src/testing/service-answers.ts';
 import { CONFIG_MESSAGES } from '#src/core/config/config.messages.ts';
 import { ROUTER_MESSAGES } from '#src/core/router/router.messages.ts';
@@ -15,11 +15,10 @@ import { FETCH_PATH } from '#src/modules/safe/fetch/fetch.constants.ts';
 import type { FakeHttpAnswer } from '#src/testing/fake-services.types.ts';
 import { SAFE_API_MESSAGES } from '#src/modules/safe/api/api.messages.ts';
 import { FETCH_MESSAGES } from '#src/modules/safe/fetch/fetch.messages.ts';
-import { fakeConfig, fakeConfigModule } from '#src/testing/fake-config.ts';
-import { runFetchCommand } from '#src/modules/safe/fetch/fetch.command.ts';
 import { VALIDATION_MESSAGES } from '#src/shared/validation/validation.messages.ts';
 import { parseSigningRequest } from '#src/modules/safe/sign/safe/safe-transaction.ts';
 import {
+  fakePin,
   fakeFlag,
   fakeHash,
   fakeApiKey,
@@ -32,7 +31,7 @@ import {
 const fixture = fakeSafeTxFixture();
 
 /**
- * Runs `ykwallet safe fetch` against fake services configured for one chain.
+ * Runs `ykwallet safe fetch` against fake services configured for one chain, with a YubiKey and its PIN.
  *
  * @param {readonly string[]} args - The arguments after `fetch`.
  * @param {readonly FakeHttpAnswer[]} answers - The services' answers, in order.
@@ -40,7 +39,7 @@ const fixture = fakeSafeTxFixture();
  * @param {string} [apiKey] - `YKWALLET_API_KEY`, if set.
  *
  * @returns {Promise<{ exitCode: number; stdout: string; stderr: string; urls: string[] }>} The exit code, the
- * outputs and the URLs requested.
+ * outputs (stderr from the PIN on) and the URLs requested.
  */
 async function runFetch(
   args: readonly string[],
@@ -48,20 +47,14 @@ async function runFetch(
   config?: Readonly<Record<string, unknown>>,
   apiKey?: string,
 ): Promise<{ exitCode: number; stdout: string; stderr: string; urls: string[] }> {
-  const stdout = new FakeOutput();
-  const stderr = new FakeOutput();
   const environment = apiKey === undefined ? {} : { YKWALLET_API_KEY: apiKey };
-  const files = fakeConfig({ config: { ...config }, environment });
   const http = new FakeHttp(answers);
-  const exitCode = await runFetchCommand(args, {
-    terminal: new FakeTerminal(false),
-    stdout,
-    stderr,
-    signals: new FakeSignals(),
-    config: fakeConfigModule(files),
-    http: http.fetch,
+  const typed = ['y\r', `${fakePin()}\r`];
+  const { exitCode, stdout, stderr } = await runSafe(['fetch', ...args], [[cardReader()]], typed, {
+    http,
+    config: { config: { ...config }, environment },
   });
-  return { exitCode, stdout: stdout.text, stderr: stderr.text, urls: http.requests.map(({ url }) => url) };
+  return { exitCode, stdout, stderr: afterPin(stderr), urls: http.requests.map(({ url }) => url) };
 }
 
 describe('runFetchCommand', () => {
@@ -155,15 +148,6 @@ describe('runFetchCommand refusals', () => {
     expect(stdout).toBe('');
     expect(stderr).toBe(errorLine(SAFE_API_MESSAGES.executed(hash)));
     expect(urls).toHaveLength(1);
-  });
-
-  it('refuses a chain without a Transaction Service', async () => {
-    const chainId = fakeChainId();
-    const config = { txServices: { [chainId + 1]: fakeServiceUrl() } };
-    const { exitCode, stderr, urls } = await runFetch([fakeHash(), '--chain-id', String(chainId)], [], config);
-    expect(exitCode).toBe(1);
-    expect(stderr).toBe(errorLine(SAFE_API_MESSAGES.noTxService(chainId)));
-    expect(urls).toStrictEqual([]);
   });
 
   it.each([null, '1.4', faker.lorem.word()])('refuses a Safe whose version is %j', async (version) => {

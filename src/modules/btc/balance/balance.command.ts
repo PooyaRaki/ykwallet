@@ -1,8 +1,8 @@
 import { formatBtc } from '#src/modules/btc/tx/amount.ts';
 import { readArguments } from '#src/core/router/read-arguments.ts';
 import { parseArguments } from '#src/core/router/parse-arguments.ts';
+import type { BitcoinWallet } from '#src/core/wallet/wallet.types.ts';
 import { reportBalance } from '#src/modules/btc/balance/balance.service.ts';
-import { runCommand, withRawTerminal } from '#src/core/terminal/command-runner.ts';
 import { BTC_BALANCE_MESSAGES } from '#src/modules/btc/balance/balance.messages.ts';
 import { btcBalanceArgumentsSchema } from '#src/modules/btc/balance/balance.schemas.ts';
 import { BTC_BALANCE_PATH, BTC_BALANCE_OPTIONS } from '#src/modules/btc/balance/balance.constants.ts';
@@ -39,21 +39,15 @@ export function parseBtcBalanceArguments(args: readonly string[]): void {
 }
 
 /**
- * The `ykwallet btc balance` command: refuses any argument, runs {@link reportBalance} with the terminal in raw mode,
- * and prints the report to stdout. Prompts and errors go to stderr.
+ * The `ykwallet btc balance` command: runs {@link reportBalance} and prints the report to
+ * stdout.
  *
- * @param {readonly string[]} args - The arguments after `btc balance`.
- * @param {BtcBalanceModuleDependencies} deps - The streams, signals, the YubiKey and config modules, and the network.
+ * @param {BitcoinWallet} wallet - The wallet the command works with.
+ * @param {BtcBalanceModuleDependencies} deps - Stdout and the network.
  *
- * @returns {Promise<number>} The exit code: 0 on success, 1 on any error or refusal, 130 if the user cancelled.
+ * @throws {Error} If the settings are invalid, or the server cannot be reached or answers wrong.
  */
-export async function runBtcBalanceCommand(
-  args: readonly string[],
-  deps: BtcBalanceModuleDependencies,
-): Promise<number> {
-  return await runCommand(deps.stderr, async () => {
-    parseBtcBalanceArguments(args);
-    const report = await withRawTerminal(deps, (phase) => reportBalance(phase, deps));
-    deps.stdout.write(`${reportLines(report).join('\n')}\n`);
-  });
+export async function runBtcBalanceCommand(wallet: BitcoinWallet, deps: BtcBalanceModuleDependencies): Promise<void> {
+  const report = await reportBalance(wallet, deps);
+  deps.stdout.write(`${reportLines(report).join('\n')}\n`);
 }

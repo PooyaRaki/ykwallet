@@ -1,13 +1,13 @@
-import { fakePcsc } from '#src/testing/sign-run.ts';
+import { fakePcsc } from '#src/testing/fake-pcsc.ts';
 import { expect, describe, test as it } from 'vitest';
 import { FakeOutput } from '#src/testing/fake-output.ts';
 import { FakeSignals } from '#src/testing/fake-signals.ts';
 import { timing } from '#src/testing/testing.constants.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import { SETUP_MESSAGES } from '#src/modules/setup/setup.messages.ts';
+import { fakeConfig, boundConfig } from '#src/testing/fake-config.ts';
 import { createSetupModule } from '#src/modules/setup/setup.module.ts';
 import { createYubiKeyModule } from '#src/core/yubikey/yubikey.module.ts';
-import { fakeConfig, fakeConfigModule } from '#src/testing/fake-config.ts';
 import { fakeWord, fakeBytes, fakeTimestamp } from '#src/testing/faker.ts';
 
 describe('createSetupModule', () => {
@@ -22,7 +22,7 @@ describe('createSetupModule', () => {
       random: fakeBytes,
       now: fakeTimestamp,
       yubiKey: createYubiKeyModule({ createPcscContext: factory, timing }),
-      config: fakeConfigModule(fakeConfig()),
+      config: boundConfig(fakeConfig()),
     });
     expect(() => check([])).not.toThrow();
     expect(() => check([fakeWord()])).toThrow(SETUP_MESSAGES.usage);

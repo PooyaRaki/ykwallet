@@ -14,16 +14,17 @@ export const EN = {
   bitcoinNetworkFormat: 'must be mainnet or signet',
   /** A chain id that is not a positive decimal number. */
   chainIdFormat: 'must be a chain id: a positive decimal number',
-  /** The card holds no configuration key, or not one of the right size. */
-  noConfigKeyOnCard:
-    'the YubiKey holds no key for this configuration (it may have been reset). The configuration cannot be read: ' +
-    'delete ykwallet/config.json in your configuration folder (~/.config by default) and set the services again',
+  /** The card holds no configuration key, or not one of the right size; the file follows. */
+  noConfigKeyOnCard: (path: string): string =>
+    'the YubiKey holds no key for this configuration (it may have been reset). The configuration cannot be ' +
+    `read: delete ${path} and set the services again`,
   /** The encrypted file does not decrypt with the card's key. */
   configTampered: 'the configuration file was changed outside ykwallet or encrypted with another key',
-  /** The encrypted file is not the one whose digest the card holds. */
-  configNotLatest:
-    'the configuration file is not the one ykwallet last wrote: it was edited, or an older copy was put back. If ' +
-    'another ykwallet command was saving at the same time, run this one again',
+  /** The encrypted file is not the one whose digest the card holds; its path follows. */
+  configNotLatest: (path: string): string =>
+    `${path} is not the configuration this YubiKey last saved: it was edited, an older copy was put back, or ` +
+    'the YubiKey has saved another one on another computer. Put the latest copy there, or delete the file and' +
+    ' set the services again',
   /** A save stopped half-way and its temporary file does not match the card; its path follows. */
   configTempLeftover: (path: string): string =>
     `the configuration file does not match the YubiKey, and neither does the unfinished save in ${path}`,
@@ -31,18 +32,10 @@ export const EN = {
   configPlain: (path: string): string =>
     `${path} is not encrypted, and ykwallet reads only a configuration it wrote itself. If you did not put this file ` +
     'there, someone replaced yours. Delete it and set the services again',
-  /** Another run saved the first configuration while this one waited for the PIN. */
-  configAlreadyEncrypted: 'the configuration is already encrypted',
-  /** The encrypted file was deleted while the PIN was typed. */
-  configNotEncrypted: 'there is no encrypted configuration',
   /** The person kept the key already on the card. */
   configEncryptAborted: 'Encryption cancelled: the key already on the YubiKey was kept',
   /** Name of the typed API key, in errors about it. */
   apiKeyContext: 'API key',
   /** A base64 field of the encrypted file has the wrong size; the field's name follows. */
   envelopeField: (field: string): string => `${field} is not valid base64 of the expected size`,
-  /** The card chosen to sign is not the one that holds the encrypted configuration's key; that card's serial follows. */
-  signerNotConfigCard: (serial: string): string =>
-    `This YubiKey does not hold the configuration key: sign with YubiKey ${serial}. To sign with this one instead, delete ` +
-    'ykwallet/config.json in your configuration folder (~/.config by default) and set the services again',
 };

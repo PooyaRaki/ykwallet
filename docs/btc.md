@@ -11,7 +11,9 @@
 | `ykwallet btc send <address> <amount\|max> [--fee-rate <sat/vB>]` | Builds, shows, signs on the card and broadcasts a payment        |
 
 Every `btc` command names the network on its first line of stderr, and puts only its result on stdout: the address,
-the balance report, or the transaction id. `balance` and `send` name the server they contact on the next line.
+the balance report, or the transaction id. `balance` and `send` name the server they contact on the next line. Each one
+starts the same way: it lists the connected YubiKeys, you pick one, and you enter its user PIN. Nothing is shown or sent
+before the card accepts it.
 
 ## One address per card
 
@@ -35,7 +37,7 @@ the same.
 
 ## `ykwallet btc address`
 
-Lists the connected YubiKeys, lets you pick one, asks the user PIN, and has the card sign 32 random bytes with the
+After the PIN, has the card sign 32 random bytes with the
 authentication key (touch it when asked). The address is printed only once that signature verifies against the
 slot's public key, so a device cannot report an address whose key it does not hold. It sends nothing over the network
 and works offline.
@@ -43,8 +45,8 @@ and works offline.
 ## `ykwallet btc balance`
 
 Prints the address, then `Balance  <confirmed> BTC  (<unconfirmed> unconfirmed)`, then one line per unspent output,
-largest first: its amount, its outpoint (`txid:vout`), and `[unconfirmed]` when it is not in a block yet. The PIN
-is asked only to unlock a saved configuration.
+largest first: its amount, its outpoint (`txid:vout`), and `[unconfirmed]` when it is not in a block yet. Nothing
+is signed.
 
 ## `ykwallet btc send`
 
@@ -52,6 +54,8 @@ is asked only to unlock a saved configuration.
 ykwallet btc send bc1q… 0.015                 # 0.015 BTC, fee rate from the server's estimate
 ykwallet btc send bc1q… max --fee-rate 4      # everything confirmed, minus the fee, at 4 sat/vB
 ```
+
+After the PIN:
 
 1. The recipient is checked against the configured network before anything is sent: an address of another network
    is refused. Any standard address type of the network can receive.
@@ -66,8 +70,10 @@ ykwallet btc send bc1q… max --fee-rate 4      # everything confirmed, minus th
    number of inputs. A fee that is a large share of the amount, or a rate far above the server's fastest estimate,
    adds a warning line. On signet, a line warns that the key also controls your mainnet address. A warning never refuses:
    a high fee can be what you want.
-5. `Sign and send this payment? (y/N)`: only `y` goes on. Anything else stops before the PIN, with nothing signed.
-6. The user PIN is asked once (again after a wrong one, while the card has tries left). Then **each input needs its own
+5. `Sign and send this payment? (y/N)`: only `y` goes on. Anything else stops there, with nothing signed. The card is
+   locked while you decide.
+6. The user PIN is asked again, since `ykwallet` does not keep it (and once more after a wrong one, while the card has
+   tries left). Then **each input needs its own
    touch** (`Touch the YubiKey to sign (2 of 3)`): the card signs one digest per touch, and each input of a SegWit
    transaction has its own digest.
 7. Every signature is checked, the fee is recomputed from the signed transaction and must be the one shown, and the
@@ -92,7 +98,7 @@ have the seed phrase, another wallet restored from it can spend the output. Unti
 
 ## Networks and configuration
 
-The configuration holds the network, `mainnet` or `signet`, and an Esplora server for each. No command changes these
+The configuration of each YubiKey holds the network, `mainnet` or `signet`, and an Esplora server for each. No command changes these
 settings yet, so they are the defaults, mainnet and mempool.space:
 
 ```json

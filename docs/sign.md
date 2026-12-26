@@ -29,22 +29,24 @@ Run it in an interactive terminal. There are three ways to give the transaction:
 
 ## Steps
 
-1. **Validate.** It gets the transaction as you chose (fetched, given or built), checks it and computes the
-   `safeTxHash`. A `safeTxHash` in the JSON, or the one you passed, must match.
-2. **Pick a card.** It lists the connected YubiKeys (serial, firmware, signer address), reading them only, and applies
+1. **Pick a card.** It lists the connected YubiKeys (serial, firmware, whether it holds a key), reading them only, and applies
    the card policy to each: a card that breaks it is listed as unavailable, with the reason, and cannot be picked. Only
    old firmware can be let through, with `--i-accept-old-firmware`; a blocked PIN is always refused. Pick one by
    number, or confirm the only one with `y`. With `--signer`, exactly one key must have that address.
-3. **Check the card.** It opens an exclusive session and checks that the serial and address are unchanged.
    A blocked user PIN: unblock it with the admin PIN (`gpg --card-edit`, then `admin`, `passwd` and option 2). A
    blocked admin PIN, alone or with the user PIN, may mean someone tried to guess it, and the card can only be wiped:
    run `ykwallet setup`, which offers to wipe it (this destroys the key). `ykwallet safe sign` itself never changes the card's keys or PINs.
-4. **Review.** It shows the decoded transaction, the `safeTxHash`, the signer and any warnings. Type `sign` to go on;
+2. **Enter the user PIN.** It opens an exclusive session and checks that the serial and address are unchanged. It shows the
+   PIN tries left (with one left, type `yes` to go on). A wrong PIN is asked again until the card has no tries left, which
+   blocks the PIN. An entry of the wrong length is asked again too, without using up a try. Nothing is fetched or shown
+   before the card accepts the PIN.
+3. **Validate.** It gets the transaction as you chose (fetched, given or built), checks it and computes the
+   `safeTxHash`. A `safeTxHash` in the JSON, or the one you passed, must match.
+4. **Review.** It locks the card, then shows the decoded transaction, the `safeTxHash`, the signer and any warnings. Type `sign` to go on;
    anything else aborts.
-5. **Sign.** It shows the PIN tries left (with one left, type `yes` to go on). Enter the user PIN (PW1), then touch the
-   YubiKey. 👆 A wrong PIN is asked again until the card has no tries left, which blocks the PIN. An entry of the wrong
-   length is asked again too, without using up a try.
-6. **Push.** It closes the card session, prints the signature, then asks whether to push it to the Queue Service; no,
+5. **Sign.** It checks again that the card is the same one. Enter the user PIN a second time, since `ykwallet` does not
+   keep it, then touch the YubiKey. 👆
+6. **Push.** It prints the signature, then asks whether to push it to the Queue Service; no,
    the default, ends there. After a yes, a Queue Service not set yet is asked for first. A failed push, an answer other
    than yes or no, or Ctrl+C there, is a warning with the `ykwallet safe push` command to retry with, and the exit code
    stays 0: the signature is already printed.

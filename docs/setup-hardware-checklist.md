@@ -132,9 +132,9 @@ tests the layouts byte for byte and binds the library on Linux, macOS and Window
 this item on all three before a release.
 It writes no key, PIN or setting to the card.
 
-1. Run `ykwallet safe sign "$(cat tx.json)"` with the spare YubiKey plugged in. Expected: the YubiKey is listed, the transaction
-   is shown, and no `ExperimentalWarning` appears.
-2. Sign: type `sign`, the PIN, and touch the key. Expected: a 65-byte signature on stdout.
+1. Run `ykwallet safe sign "$(cat tx.json)"` with the spare YubiKey plugged in. Expected: the YubiKey is listed, the PIN
+   is asked, then the transaction is shown, and no `ExperimentalWarning` appears.
+2. Sign: type `sign`, the PIN again, and touch the key. Expected: a 65-byte signature on stdout.
 3. Run it again and press Ctrl+C while it waits for the touch. Expected: within 2 seconds (the card reset waits for the
    pending command, at most that long) the terminal is restored and the exit code is `130`.
 4. Run it with no YubiKey plugged in, and plug it in while it waits. Expected: it is found.
@@ -164,6 +164,25 @@ Setup replaces a Resetting Code by a random one. That write has only been tested
 3. Try the old code: `gpg --card-edit`, `unblock`. Expected: the card refuses it, and the new user PIN still works.
 4. If setup stops at the Resetting Code, note the error line, reset the spare card, and report it.
 
+## 12. The PIN before every command
+
+The card session is held for a whole command, and reset before a review. That has only been tested with a fake card.
+
+1. Run `ykwallet btc balance` and press Ctrl+C at the PIN prompt. Expected: no address, balance or network name was shown.
+2. Run it again with the PIN. Expected: one PIN, then the balance.
+3. Run `ykwallet safe fetch 0x<safeTxHash> --chain-id 1` with a card without a configuration. Expected: one PIN, also when
+   it asks for the Transaction Service and saves it.
+4. Run `ykwallet safe sign`, and at the `sign` prompt wait 5 minutes, then go on. Expected: the PIN is asked again, and
+   the signature is made with that one entry, also when you then push it and it asks for the Queue Service.
+5. Run it again, and at the `sign` prompt swap the YubiKey for another one. Expected: the other one is refused, and never
+   asked for its PIN.
+6. With two YubiKeys, repeat step 3 with the second. Expected: each has its own `config-<serial>.json`, and the first
+   still opens.
+7. Run `ykwallet btc send` with a small amount on signet or mainnet. Expected: the PIN at the start, the PIN again after `y`,
+   and one touch per input.
+8. Run it again and unplug the YubiKey right after the last touch. Expected: the transaction id is still printed, with exit
+   code `0`. Note whether a warning says the YubiKey could not be locked.
+
 ## Result
 
 | Item                                   | Passed | Notes |
@@ -183,5 +202,6 @@ Setup replaces a Resetting Code by a random one. That write has only been tested
 | 10. Update: macOS                      |        |       |
 | 10. Update: Windows                    |        |       |
 | 11. A card with a Resetting Code       |        |       |
+| 12. The PIN before every command       |        |       |
 
 Only when every item has passed, use `ykwallet setup` for a real key.

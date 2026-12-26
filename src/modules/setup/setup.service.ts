@@ -1,6 +1,7 @@
 // The flow of `ykwallet setup`, from the key choice to the checked card. It knows nothing of arguments or stdout.
 import { publicKeyToAddress } from 'viem/accounts';
 import { bufferToHex } from '#src/shared/encoding/hex.ts';
+import { painterFor } from '#src/core/terminal/painter.ts';
 import type { Transmit } from '#src/core/apdu/apdu.types.ts';
 import { deriveSigningKeys } from '#src/core/crypto/seed.ts';
 import { createMnemonic } from '#src/core/crypto/mnemonic.ts';
@@ -18,7 +19,6 @@ import type { DerivedKeys } from '#src/core/crypto/crypto.types.ts';
 import { p2wpkhAddress } from '#src/core/crypto/bitcoin-address.ts';
 import { resetOpenPgpCard } from '#src/modules/setup/card-reset.ts';
 import { SETUP_MESSAGES } from '#src/modules/setup/setup.messages.ts';
-import { painterFor } from '#src/core/terminal/painter.ts';
 import { DEFAULT_SETTINGS } from '#src/core/config/config.constants.ts';
 import type { CardInfo, SlotIdentity } from '#src/core/card/card.types.ts';
 import type { SelectableYubiKey } from '#src/core/yubikey/yubikey.types.ts';
@@ -345,10 +345,9 @@ async function setUpInSession(transmit: Transmit, context: SetupSessionContext):
 /**
  * Sets up a YubiKey for signing, with the terminal already in raw mode. The flow:
  *
- * 0. Look at the configuration without opening it, since setup must also run when the card holding its key is lost or
- *    blocked: whether there is one (the Bitcoin address is always the mainnet one, and a notice then says so), and which
- *    card holds its key (a wipe of that card warns that the configuration goes with it).
  * 1. Discover the connected YubiKeys, read-only (an empty signature slot is a valid choice), and let the user pick one.
+ *    Then look for its configuration, without opening it, since setup must also run when the PIN is blocked: a wipe
+ *    warns that the configuration goes with it, and a notice says that the Bitcoin address is always the mainnet one.
  * 2. Open one exclusive session to it (setup allowlist), check it is still the same card, and refuse firmware older
  *    than 5.7.0 or a blocked admin PIN.
  * 3. If either slot holds a key, name each (the Ethereum and Bitcoin addresses, or another key such as an SSH key in
@@ -382,9 +381,9 @@ export async function setUpYubiKey(phase: InteractivePhase, deps: SetupModuleDep
   const { terminal, signalHandlers } = phase;
   const io = { terminal, stderr: deps.stderr };
 
-  const config = await deps.config.state();
   const keys = await deps.yubiKey.discoverSetupCandidates();
   const yubiKey = await deps.yubiKey.select(keys, undefined, io);
+  const config = await deps.config.state(yubiKey.serial);
 
   const access = { allowlist: SETUP_COMMANDS, guard: signalHandlers.guardSession };
   const context = {
@@ -394,7 +393,7 @@ export async function setUpYubiKey(phase: InteractivePhase, deps: SetupModuleDep
     yubiKey,
     deferWhile: signalHandlers.deferWhile,
     hasConfig: config.kind !== 'none',
-    holdsConfigKey: config.kind === 'encrypted' && config.card === yubiKey.serial,
+    holdsConfigKey: config.kind === 'encrypted',
   };
   return await deps.yubiKey.withSession(yubiKey, access, (transmit) => setUpInSession(transmit, context));
 }

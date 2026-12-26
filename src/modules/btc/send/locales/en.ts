@@ -8,8 +8,8 @@ export const EN = {
     '\n' +
     "Sends bitcoin from the YubiKey's address. The amount is in BTC (such as 0.015), or max for everything confirmed\n" +
     'minus the fee. Only confirmed outputs are spent, change returns to the same address, and the transaction signals\n' +
-    'replace-by-fee. The payment is shown before anything is signed and is sent only on y. One user PIN, then one\n' +
-    'touch per input.\n' +
+    'replace-by-fee. The payment is shown before anything is signed and is sent only on y. The user PIN is asked\n' +
+    'first, and again after that y; then comes one touch per input.\n' +
     '\n' +
     'Options:\n' +
     "  --fee-rate <sat/vB>   Fee rate, at least 1 (default: the server's 3-block estimate)\n" +
@@ -40,7 +40,7 @@ export const EN = {
   estimateTooHigh: (estimate: string, maximum: string): string =>
     `The server estimates a fee rate of ${estimate} sat/vB, above the ${maximum} sat/vB ykwallet accepts by itself. ` +
     'Check the current rate at a source you trust and give it with --fee-rate',
-  /** Shown with the payment on signet: the card has the same key on mainnet. */
+  /** Shown with the payment on signet: the same key is used on mainnet. */
   signetWarning:
     'This key also controls your mainnet address, and a dishonest signet server could get a signature that spends the ' +
     'bitcoin there. For signet, use a card with its own seed phrase',

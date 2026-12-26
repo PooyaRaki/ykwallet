@@ -4,7 +4,7 @@ import { expect, describe, test as it } from 'vitest';
 import { fakeConfigSettings } from '#src/testing/config-run.ts';
 import type { FakeConfig } from '#src/testing/fake-services.types.ts';
 import { CONFIG_MESSAGES } from '#src/core/config/config.messages.ts';
-import { fakeConfig, fakeConfigModule } from '#src/testing/fake-config.ts';
+import { fakeConfig, boundConfig } from '#src/testing/fake-config.ts';
 import type { AppConfig, ConfigChange } from '#src/core/config/config.types.ts';
 import { fakeApiKey, fakeChainId, fakeServiceUrl } from '#src/testing/faker.ts';
 import { DEFAULT_ESPLORA, DEFAULT_SETTINGS } from '#src/core/config/config.constants.ts';
@@ -26,7 +26,7 @@ const INVALID_ESPLORA_KEY = /^Invalid configuration: .*esplora/su;
  * @returns {Promise<AppConfig>} The configuration.
  */
 function loadConfig(files: FakeConfig): Promise<AppConfig> {
-  return fakeConfigModule(files).load();
+  return boundConfig(files).load();
 }
 
 /**
@@ -38,7 +38,7 @@ function loadConfig(files: FakeConfig): Promise<AppConfig> {
  * @returns {Promise<AppConfig>} The configuration after the change.
  */
 function updateConfig(files: FakeConfig, change: ConfigChange): Promise<AppConfig> {
-  return fakeConfigModule(files).update(change);
+  return boundConfig(files).update(change);
 }
 
 describe('loadConfig', () => {
@@ -105,15 +105,8 @@ describe('loadConfig refusals', () => {
     const refusal = CONFIG_MESSAGES.configPlain(files.configPath);
     await expect(loadConfig(files)).rejects.toThrow(refusal);
     await expect(updateConfig(files, (settings) => settings)).rejects.toThrow(refusal);
-    await expect(fakeConfigModule(files).setApiKey(fakeApiKey())).rejects.toThrow(refusal);
-    expect([files.text(), files.store.opens]).toStrictEqual([text, 0]);
-  });
-
-  it('refuses a plain file put in the place of the encrypted one while the PIN is typed', async () => {
-    const files = fakeConfig({ config: {} });
-    const config = fakeConfigModule(files);
-    files.store.beforeWork = (): void => files.setText(files.configPath, JSON.stringify(fakeConfigSettings()));
-    await expect(config.load()).rejects.toThrow(CONFIG_MESSAGES.configPlain(files.configPath));
+    await expect(boundConfig(files).setApiKey(fakeApiKey())).rejects.toThrow(refusal);
+    expect([files.text(), files.slot.reads]).toStrictEqual([text, 0]);
   });
 });
 
@@ -132,7 +125,7 @@ describe('loadConfig file', () => {
   it('looks in $XDG_CONFIG_HOME when it is an absolute path', async () => {
     const configHome = faker.system.directoryPath();
     const files = fakeConfig({ config: {}, environment: { XDG_CONFIG_HOME: configHome } });
-    expect((await loadConfig(files)).path).toBe(join(configHome, 'ykwallet', 'config.json'));
+    expect((await loadConfig(files)).path).toBe(join(configHome, 'ykwallet', `config-${files.slot.serial}.json`));
   });
 
   it.each(['', faker.system.directoryPath().slice(1)])(
@@ -171,7 +164,7 @@ describe('loadConfig API key', () => {
 });
 
 describe('updateConfig', () => {
-  it('encrypts the change over the defaults when there is no file, on a card the person picks', async () => {
+  it('encrypts the change over the defaults when there is no file', async () => {
     const files = fakeConfig();
     const queueService = fakeServiceUrl();
     const config = await updateConfig(files, (settings) => ({ ...settings, queueService }));

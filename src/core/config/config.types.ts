@@ -131,8 +131,10 @@ export interface ConfigDisk {
 /** A configuration read from the disk whose file is encrypted. */
 export type EncryptedDisk = ConfigDisk & { readonly content: EncryptedContent };
 
-/** What is on the disk, read without the card: no file, one `ykwallet` refuses, or an encrypted one and its card. */
-export type ConfigState = { readonly kind: 'none' | 'refused' } | { readonly kind: 'encrypted'; readonly card: string };
+/** What is on the disk for a card, read without it: no file, one `ykwallet` refuses, or an encrypted one. */
+export interface ConfigState {
+  readonly kind: 'none' | 'refused' | 'encrypted';
+}
 
 /** Private-use DO 0103 of one card, inside a session whose user PIN is already verified. */
 export interface ConfigKeySlot {
@@ -146,22 +148,6 @@ export interface ConfigKeySlot {
   readonly confirmReplace: () => Promise<boolean>;
 }
 
-/**
- * The card side of the encrypted configuration, implemented above this layer (`core/yubikey`). `Context` is what a
- * command already inside an interactive phase passes so no second raw terminal is opened.
- */
-export interface ConfigKeyStore<Context> {
-  /**
-   * Runs `work` in one card session after asking for the user PIN once: on the card with `serial`, or on a card the
-   * person picks when `serial` is undefined.
-   */
-  readonly open: <T>(
-    serial: string | undefined,
-    context: Context | undefined,
-    work: (slot: ConfigKeySlot) => Promise<T>,
-  ) => Promise<T>;
-}
-
 /** What reading or writing the encrypted file needs besides the card. */
 export interface EncryptedConfigIo {
   /** Reads and writes the file system. */
@@ -172,12 +158,10 @@ export interface EncryptedConfigIo {
   readonly random: RandomBytes;
 }
 
-/** What a configuration operation needs: the sources, the card, randomness and the run's sealed copy. */
-export interface ConfigDependencies<Context> {
+/** What a configuration operation needs besides the card: the sources, randomness and the run's sealed copy. */
+export interface ConfigDependencies {
   /** The environment, the home directory and the file system. */
   readonly sources: ConfigSources;
-  /** The card side. */
-  readonly keyStore: ConfigKeyStore<Context>;
   /** Source of keys, IVs and the sealing of the cache. */
   readonly random: RandomBytes;
   /** The decrypted configuration of this run, sealed. */
@@ -186,10 +170,10 @@ export interface ConfigDependencies<Context> {
 
 /** Keeps the decrypted settings of one run sealed in memory. */
 export interface ProtectedSettingsCache {
-  /** Keeps a sealed copy of the JSON (not modified; the caller zeroes it). */
-  readonly store: (json: Buffer) => void;
-  /** The settings kept, or `undefined`. */
-  readonly read: () => ProtectedSettings | undefined;
+  /** Keeps a sealed copy of a card's JSON (not modified; the caller zeroes it). */
+  readonly store: (serial: string, json: Buffer) => void;
+  /** The settings kept for a card, or `undefined`. */
+  readonly read: (serial: string) => ProtectedSettings | undefined;
   /** Destroys the copy. */
   readonly clear: () => void;
 }
@@ -197,28 +181,26 @@ export interface ProtectedSettingsCache {
 /** Gives the settings a command wants saved, from those saved now. */
 export type ConfigChange = (settings: ConfigSettings) => ConfigSettings;
 
-/** The configuration of `ykwallet`, for the commands that need one. */
-export interface ConfigModule<Context> {
+/**
+ * The configuration of `ykwallet`, for the commands that need one. Each card has its own, encrypted with a key only that
+ * card holds, so every call takes the configuration key of an unlocked card.
+ */
+export interface ConfigModule {
   /**
-   * Reads and validates the configuration. It is read only when a command asks, so a missing or broken file never
-   * stops a command that does not need it. The file is unlocked once per run (card and PIN), then kept sealed in
-   * memory. Without a file the defaults hold, and no card is needed; a plain file is refused.
+   * Reads and validates the card's configuration. It is read only when a command asks, so a missing or broken file never
+   * stops a command that does not need it. It is decrypted once per run, then kept sealed in memory. Without a file the
+   * defaults hold; a plain file is refused.
    */
-  readonly load: (context?: Context) => Promise<AppConfig>;
+  readonly load: (slot: ConfigKeySlot) => Promise<AppConfig>;
   /**
-   * Changes the configuration: applies `change`, validates the result and writes it encrypted under a new key. Without
-   * a file it starts from the defaults, on a card the person picks. A plain file is refused.
+   * Changes the card's configuration: applies `change`, validates the result and writes it encrypted under a new key.
+   * Without a file it starts from the defaults. A plain file is refused.
    */
-  readonly update: (change: ConfigChange, context?: Context) => Promise<AppConfig>;
-  /** Tells what is on the disk, without the card. */
-  readonly state: () => Promise<ConfigState>;
-  /**
-   * Refuses to sign with a card other than the one that holds the key of an encrypted configuration (one card per
-   * configuration for now). Any card may sign when there is no configuration.
-   */
-  readonly requireCard: (serial: string) => Promise<void>;
-  /** Stores the API key in the configuration, creating it when there is none. */
-  readonly setApiKey: (apiKey: string, context?: Context) => Promise<void>;
+  readonly update: (change: ConfigChange, slot: ConfigKeySlot) => Promise<AppConfig>;
+  /** Tells what is on the disk for the card with this serial, without the card. */
+  readonly state: (serial: string) => Promise<ConfigState>;
+  /** Stores the API key in the card's configuration, creating it when there is none. */
+  readonly setApiKey: (apiKey: string, slot: ConfigKeySlot) => Promise<void>;
   /** Destroys the sealed copy kept for the run. */
   readonly destroy: () => void;
 }

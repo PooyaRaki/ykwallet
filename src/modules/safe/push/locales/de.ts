@@ -8,8 +8,8 @@ export const DE = {
     'sie in Safe{Wallet} als Bestätigung erscheint. Der Dienst prüft, dass die Signatur von einem Eigentümer des Safe\n' +
     'stammt; dessen Adresse wird auf stdout ausgegeben.\n' +
     '\n' +
-    'Beim ersten Mal werden Sie nach dem Queue Service gefragt; er wird\n' +
-    'in ~/.config/ykwallet/config.json gespeichert (siehe docs/services.md).\n' +
+    'Zuerst werden ein YubiKey und seine Benutzer-PIN abgefragt: Der Dienst steht in seiner Konfiguration. Beim ersten\n' +
+    'Mal werden Sie nach dem Queue Service gefragt; er wird dort gespeichert (siehe docs/services.md).\n' +
     '\n' +
     'Optionen:\n' +
     '  -h, --help   Diese Hilfe anzeigen',

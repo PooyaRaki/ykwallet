@@ -105,7 +105,8 @@ export const PCSC_FUNCTIONS: readonly PcscFunction[] = [
  * Rank of each layer, lowest first. A file may import from its own layer or from a layer of lower rank, never from a
  * higher one. Layers of the same rank cannot import each other: the feature modules never see one another, nor do the
  * core folders that share a rank. `app` holds the files at the root of `src/` (`main.ts`, `app.module.ts`). A new
- * folder under `src/`, `src/core/` or `src/modules/` needs a rank here before the layer test passes.
+ * folder under `src/`, `src/core/` or `src/modules/` needs a rank here before the layer test passes, and one that
+ * knows the card also belongs in {@link CARD_LAYERS}.
  */
 export const LAYER_RANK: ReadonlyMap<string, number> = new Map([
   ['shared', 0],
@@ -116,33 +117,35 @@ export const LAYER_RANK: ReadonlyMap<string, number> = new Map([
   ['core/terminal', 1],
   ['core/config', 1],
   ['core/router', 1],
+  ['core/wallet', 2],
   ['core/openpgp', 2],
   ['core/card', 3],
   ['core/yubikey', 4],
-  ['modules/safe/tx', 5],
-  ['modules/safe/api', 6],
-  ['modules/btc/tx', 5],
-  ['modules/btc/api', 6],
-  ['modules/btc/address', 7],
-  ['modules/btc/balance', 7],
-  ['modules/btc/send', 7],
-  ['modules/setup', 7],
-  ['modules/address', 7],
-  ['modules/config', 7],
-  ['modules/help', 7],
-  ['modules/version', 7],
-  ['modules/update', 7],
-  ['modules/completion', 7],
-  ['modules/safe/fetch', 7],
-  ['modules/safe/sign', 7],
-  ['modules/safe/push', 7],
-  ['modules/safe', 8],
-  ['modules/btc', 8],
-  ['cli', 9],
-  ['app', 10],
-  ['completion', 11],
-  ['packaging', 11],
-  ['testing', 12],
+  ['core/guard', 5],
+  ['modules/safe/tx', 6],
+  ['modules/safe/api', 7],
+  ['modules/btc/tx', 6],
+  ['modules/btc/api', 7],
+  ['modules/btc/address', 8],
+  ['modules/btc/balance', 8],
+  ['modules/btc/send', 8],
+  ['modules/setup', 8],
+  ['modules/address', 8],
+  ['modules/config', 8],
+  ['modules/help', 8],
+  ['modules/version', 8],
+  ['modules/update', 8],
+  ['modules/completion', 8],
+  ['modules/safe/fetch', 8],
+  ['modules/safe/sign', 8],
+  ['modules/safe/push', 8],
+  ['modules/safe', 9],
+  ['modules/btc', 9],
+  ['cli', 10],
+  ['app', 11],
+  ['completion', 12],
+  ['packaging', 12],
+  ['testing', 13],
 ]);
 
 /**
@@ -186,10 +189,26 @@ export const OPEN_LAYERS: ReadonlySet<string> = new Set([
  */
 export const PUBLIC_FILE_PATTERN = /\.(?:module|route|types|constants|schemas|messages)\.ts$/u;
 
-/** The path after `#src/` in an import of a project module (the match itself, without the quotes). */
-export const SOURCE_IMPORT_PATTERN = /(?<=from '#src\/)[^']+(?=')/gu;
+/**
+ * The layers that know the card and what guards it. A command never imports them: it works with the wallet it is given
+ * (`core/wallet`). Only `setup`, which sets a card up, does.
+ */
+export const CARD_LAYERS: ReadonlySet<string> = new Set([
+  'core/apdu',
+  'core/pcsc',
+  'core/openpgp',
+  'core/card',
+  'core/yubikey',
+  'core/guard',
+]);
 
-/** {@link SOURCE_IMPORT_PATTERN}, for the static imports that load the module: not `import type`, nor `import()`. */
+/**
+ * The path in any import of a project module: after `#src/`, or a relative path to a `.ts` file as it is (the match itself, without the
+ * quotes). Covers `from '...'`, `import '...'` and `import('...')`.
+ */
+export const SOURCE_IMPORT_PATTERN = /(?<=\b(?:from|import)\s*\(?\s*'(?:#src\/|(?=\.{1,2}\/[^']+\.ts')))[^']+(?=')/gu;
+
+/** Like {@link SOURCE_IMPORT_PATTERN}, for the static `#src/` imports that load the module: not `import type`, nor `import()`. */
 export const LOADED_IMPORT_PATTERN = /(?<=^import (?!type )[^;]*from '#src\/)[^']+(?=')/gmu;
 
 /** Test ABI for building calldata independently of the code under test. */
