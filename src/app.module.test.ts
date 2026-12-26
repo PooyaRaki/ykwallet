@@ -135,7 +135,7 @@ describe('createAppModule', () => {
     const runtime = fakeRuntime();
     expect(await createAppModule(runtime).run(['btc', 'address'])).toBe(1);
     expect(runtime.stdout.text).toBe('');
-    expect(runtime.stderr.text).toContain('address');
+    expect(runtime.stderr.text).toBe(errorLine(ROUTER_MESSAGES.unknownCommand('address', ['btc'])));
   });
 
   it('prints the version for -v', async () => {
