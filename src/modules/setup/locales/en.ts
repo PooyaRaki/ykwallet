@@ -297,12 +297,12 @@ export const EN = {
   cardReset:
     'The YubiKey was reset: every OpenPGP key on it is gone and both PINs are the factory defaults ' +
     `(user ${DEFAULT_USER_PIN}, admin ${DEFAULT_ADMIN_PIN}). Run ykwallet setup again to set it up.`,
-  /** After a wipe, the configuration file whose key is gone was renamed; its new path. */
-  configSetAside: (path: string): string =>
-    `Your old configuration can no longer be read. It was moved to ${path}, and the defaults hold until you set your services again.`,
-  /** After a wipe, that file could not be renamed; the reason follows. */
-  configNotSetAside: (reason: string): string =>
-    `Your old configuration can no longer be read, and moving it aside failed. Delete it before you use this YubiKey: ${reason}`,
+  /** After a wipe, the configuration file whose key is gone was deleted. */
+  configDeleted:
+    'Your old configuration could no longer be read and was deleted. The defaults hold until you set your services again.',
+  /** After a wipe, that file could not be deleted; the reason follows. */
+  configNotDeleted: (reason: string): string =>
+    `Your old configuration can no longer be read, and deleting it failed. Delete it before you use this YubiKey: ${reason}`,
   /** Refusal when the card reset is asked for while the admin PIN still has tries left. */
   resetRefused: 'The admin PIN is not blocked; refusing to reset the card',
   /** Failure when the reset stops before TERMINATE DF: nothing was deleted, and the admin PIN is still blocked. */

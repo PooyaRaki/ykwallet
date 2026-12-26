@@ -50,8 +50,8 @@ export interface BoundConfig {
   readonly setApiKey: (apiKey: string) => Promise<void>;
   /** Tells what is on the disk for a card; by default the given one. */
   readonly state: (serial?: string) => Promise<ConfigState>;
-  /** Moves the file of a card aside; by default the given one. */
-  readonly setAside: (serial?: string) => Promise<string | undefined>;
+  /** Deletes the file of a card; by default the given one. */
+  readonly remove: (serial?: string) => Promise<void>;
   /** Destroys the sealed copy kept for the run. */
   readonly destroy: () => void;
 }
@@ -78,4 +78,6 @@ export interface FakeConfig {
   readonly setText: (path: string, text: string) => void;
   /** Makes the next rename fail, as a full disk or a crash between two writes would. */
   readonly failNextRename: () => void;
+  /** Makes the next deletion fail, as a folder that is read-only would. */
+  readonly failNextRemoval: () => void;
 }

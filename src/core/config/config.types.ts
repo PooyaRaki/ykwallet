@@ -15,6 +15,8 @@ export interface ConfigFiles {
   readonly makeDirectory: (path: string) => Promise<void>;
   /** Moves a file over another in one step, replacing it. */
   readonly rename: (from: string, to: string) => Promise<void>;
+  /** Deletes a file; does nothing when there is none. */
+  readonly remove: (path: string) => Promise<void>;
 }
 
 /** Where the configuration comes from: the process environment, the home directory and the files. */
@@ -203,10 +205,10 @@ export interface ConfigModule {
   /** Tells what is on the disk for the card with this serial, without the card. */
   readonly state: (serial: string) => Promise<ConfigState>;
   /**
-   * Moves the encrypted file of a card that was just wiped aside, since nothing can open it any more. Gives its new
-   * path, or `undefined` when there is no encrypted file: one that is refused stays where it is.
+   * Deletes the encrypted file of a card that was just wiped, since nothing can open it any more. A file that is
+   * refused stays.
    */
-  readonly setAside: (serial: string) => Promise<string | undefined>;
+  readonly remove: (serial: string) => Promise<void>;
   /** Stores the API key in the card's configuration, creating it when there is none. */
   readonly setApiKey: (apiKey: string, slot: ConfigKeySlot) => Promise<void>;
   /** Destroys the sealed copy kept for the run. */

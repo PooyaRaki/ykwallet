@@ -35,5 +35,5 @@ export const DE = {
   configKeyReplace:
     'Dieser YubiKey enthält bereits einen Konfigurationsschlüssel, vielleicht für eine Konfiguration auf einem anderen Computer. Ersetzen (jene Konfiguration ist dann nicht mehr lesbar)?',
   configStartOver:
-    'Dieser YubiKey wurde zurückgesetzt, daher ist die Konfiguration auf diesem Computer nicht mehr lesbar. Diese Datei beiseitelegen und mit den Voreinstellungen neu beginnen?',
+    'Dieser YubiKey wurde zurückgesetzt, daher ist die Konfiguration auf diesem Computer nicht mehr lesbar. Diese Konfiguration löschen und mit den Voreinstellungen neu beginnen?',
 };

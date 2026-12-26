@@ -21,12 +21,11 @@ function resetRun(willStartOver?: boolean): { files: FakeConfig; wiped: FakeConf
   return { files, wiped, text: files.text() ?? '' };
 }
 
-describe('config.setAside', () => {
-  it('moves the file of the card aside, and the defaults hold again', async () => {
-    const { files, wiped, text } = resetRun();
-    const aside = `${files.configPath}.old`;
-    expect(await boundConfig(files, wiped).setAside()).toBe(aside);
-    expect([files.text(), files.textAt(aside)]).toStrictEqual([undefined, text]);
+describe('config.remove', () => {
+  it('deletes the file of the card, and the defaults hold again', async () => {
+    const { files, wiped } = resetRun();
+    await boundConfig(files, wiped).remove();
+    expect(files.text()).toBeUndefined();
     expect(await boundConfig(files, wiped).load()).toMatchObject(DEFAULT_SETTINGS);
   });
 
@@ -36,24 +35,23 @@ describe('config.setAside', () => {
     ['the file is not JSON', { text: faker.lorem.paragraph() }],
   ])('leaves the disk alone when %s', async (_name, options) => {
     const files = fakeConfig(options);
-    expect(await boundConfig(files).setAside()).toBeUndefined();
+    await boundConfig(files).remove();
     expect(files.text()).toBe('text' in options ? options.text : undefined);
   });
 
   it('leaves the file of another card alone', async () => {
     const { files, text } = resetRun();
-    expect(await boundConfig(files, new FakeConfigKeySlot()).setAside()).toBeUndefined();
+    await boundConfig(files, new FakeConfigKeySlot()).remove();
     expect(files.text()).toBe(text);
   });
 });
 
 describe('saving after a reset of the card', () => {
-  it('starts over from the defaults on yes, and keeps the old file aside', async () => {
-    const { files, wiped, text } = resetRun();
+  it('starts over from the defaults on yes, in place of the old file', async () => {
+    const { files, wiped } = resetRun();
     const apiKey = fakeApiKey();
     await boundConfig(files, wiped).setApiKey(apiKey);
     expect(await boundConfig(files, wiped).load()).toMatchObject({ ...DEFAULT_SETTINGS, apiKey });
-    expect(files.textAt(`${files.configPath}.old`)).toBe(text);
   });
 
   it('changes nothing on no, and says what to do', async () => {
@@ -64,7 +62,7 @@ describe('saving after a reset of the card', () => {
     expect([files.text(), wiped.writes]).toStrictEqual([text, []]);
   });
 
-  it('moves nothing when the new settings are invalid', async () => {
+  it('keeps the old file when the new settings are invalid', async () => {
     const { files, wiped, text } = resetRun();
     const change = boundConfig(files, wiped).update((saved) => ({ ...saved, queueService: faker.lorem.word() }));
     await expect(change).rejects.toThrow(CONFIG_MESSAGES.configContext);

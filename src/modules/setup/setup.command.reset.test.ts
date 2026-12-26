@@ -172,23 +172,22 @@ describe('runSetupCommand reset of the configuration card', () => {
     expect(stderr.includes(SETUP_MESSAGES.wipeWarningItem.configKey[0] ?? '')).toBe(holdsConfigKey);
   });
 
-  it('moves the configuration aside once the card is wiped, and says where', async () => {
+  it('deletes the configuration once the card is wiped, and says so', async () => {
     const { card, reader } = cardInReader({ adminPinTries: 0, publicKey: fakePublicKey() });
     const files = fakeConfig({ serial: card.serial, config: {} });
-    const [text, aside] = [files.text(), `${files.configPath}.old`];
     const { stderr } = await runSetup([], [[reader]], ['y\r', 'y\r'], { configSources: files.sources });
-    expect([files.text(), files.textAt(aside)]).toStrictEqual([undefined, text]);
-    expect(stderr).toContain(SETUP_MESSAGES.configSetAside(aside));
+    expect(files.text()).toBeUndefined();
+    expect(stderr).toContain(SETUP_MESSAGES.configDeleted);
     expect(errorLines(stderr)).toStrictEqual([`Error: ${SETUP_MESSAGES.cardReset}`]);
   });
 
-  it('still reports the reset when the configuration cannot be moved', async () => {
+  it('still reports the reset when the configuration cannot be deleted', async () => {
     const { card, reader } = cardInReader({ adminPinTries: 0, publicKey: fakePublicKey() });
     const files = fakeConfig({ serial: card.serial, config: {} });
-    files.failNextRename();
+    files.failNextRemoval();
     const { stderr } = await runSetup([], [[reader]], ['y\r', 'y\r'], { configSources: files.sources });
     expect(files.text()).toBeDefined();
-    expect(stderr).toContain(SETUP_MESSAGES.configNotSetAside(`EIO: rename ${files.configPath}`));
+    expect(stderr).toContain(SETUP_MESSAGES.configNotDeleted(`EIO: rm ${files.configPath}`));
     expect(errorLines(stderr)).toStrictEqual([`Error: ${SETUP_MESSAGES.cardReset}`]);
   });
 

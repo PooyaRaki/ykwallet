@@ -1,5 +1,4 @@
 // Saving a card's configuration: every save writes it encrypted under a new key, and nothing writes it plain.
-import { moveAside } from '#src/core/config/config-aside.ts';
 import { parseWith } from '#src/shared/validation/validation.ts';
 import { readConfigDisk } from '#src/core/config/config-loader.ts';
 import { sealProtected } from '#src/core/config/config-encrypted.ts';
@@ -43,19 +42,17 @@ async function confirmNewKey(slot: ConfigKeySlot): Promise<void> {
 }
 
 /**
- * Asks before a save starts over on a card that was reset, then moves the file aside.
+ * Asks before a save on a card that was reset replaces the file, which nothing can open any more.
  *
- * @param {ConfigDependencies} deps - The sources.
  * @param {string} path - The configuration file, whose key is gone.
  * @param {ConfigKeySlot} slot - DO 0103 of the unlocked card, which is empty.
  *
- * @throws {Error} `CONFIG_MESSAGES.noConfigKeyOnCard` if the person keeps the file, or if it cannot be moved.
+ * @throws {Error} `CONFIG_MESSAGES.noConfigKeyOnCard` if the person keeps the file.
  */
-async function startOver(deps: ConfigDependencies, path: string, slot: ConfigKeySlot): Promise<void> {
+async function confirmStartOver(path: string, slot: ConfigKeySlot): Promise<void> {
   if (!(await slot.confirmStartOver())) {
     throw new Error(CONFIG_MESSAGES.noConfigKeyOnCard(path));
   }
-  await moveAside(deps.sources.files, path);
 }
 
 /**
@@ -111,7 +108,7 @@ async function saveChange(
   if (disk === undefined) {
     await confirmNewKey(slot);
   } else if (isKeyLost) {
-    await startOver(deps, read.path, slot);
+    await confirmStartOver(read.path, slot);
   }
   await writeSettings(deps, read.path, changed, slot);
   return appConfig(read, changed);

@@ -1,7 +1,6 @@
 // The flow of `ykwallet setup`, from the key choice to the checked card. It knows nothing of arguments or stdout.
 import { publicKeyToAddress } from 'viem/accounts';
 import { bufferToHex } from '#src/shared/encoding/hex.ts';
-import { toPrintable } from '#src/shared/text/printable.ts';
 import type { CardInfo } from '#src/core/card/card.types.ts';
 import type { Transmit } from '#src/core/apdu/apdu.types.ts';
 import { deriveSigningKeys } from '#src/core/crypto/seed.ts';
@@ -80,24 +79,25 @@ async function readSetupSlot(transmit: Transmit, context: SetupSessionContext): 
 }
 
 /**
- * Moves the configuration of the wiped card aside, as its key is gone, and says so. A failure is only a warning: the
- * card is wiped already, and the user must hear that.
+ * Deletes the configuration of the wiped card, if it has one, as its key is gone, and says so. A failure is only a
+ * warning: the card is wiped already, and the user must hear that.
  *
  * @param {SetupSessionContext} context - The terminal and the configuration.
  */
-async function setConfigAside({ io, ...context }: SetupSessionContext): Promise<void> {
+async function deleteConfig({ io, ...context }: SetupSessionContext): Promise<void> {
+  if (!context.holdsConfigKey) {
+    return;
+  }
   try {
-    const aside = await context.setConfigAside();
-    if (aside !== undefined) {
-      writeLine(io.stderr, `  ${EMOJI.settings} ${SETUP_MESSAGES.configSetAside(toPrintable(aside))}`, 'muted');
-    }
+    await context.removeConfig();
+    writeLine(io.stderr, `  ${EMOJI.settings} ${SETUP_MESSAGES.configDeleted}`, 'muted');
   } catch (error) {
-    writeLine(io.stderr, `  ${EMOJI.alert} ${SETUP_MESSAGES.configNotSetAside(printableError(error))}`, 'warning');
+    writeLine(io.stderr, `  ${EMOJI.alert} ${SETUP_MESSAGES.configNotDeleted(printableError(error))}`, 'warning');
   }
 }
 
 /**
- * Wipes the card's OpenPGP app and moves its configuration aside, with signals held back so it cannot stop half way, then ends the run: setup stops and
+ * Wipes the card's OpenPGP app and deletes its configuration, with signals held back so it cannot stop half way, then ends the run: setup stops and
  * the user runs it again on the blank card.
  *
  * @param {Transmit} transmit - Sends one raw APDU to the card in the session.
@@ -110,7 +110,7 @@ async function wipeCard(transmit: Transmit, context: SetupSessionContext): Promi
   context.io.stderr.write(`  ${EMOJI.step} ${SETUP_MESSAGES.resetProgress}\n`);
   await context.deferWhile(async () => {
     await resetOpenPgpCard(transmit, context.random);
-    await setConfigAside(context);
+    await deleteConfig(context);
   });
   throw new Error(SETUP_MESSAGES.cardReset);
 }
@@ -430,7 +430,7 @@ export async function setUpYubiKey(phase: InteractivePhase, deps: SetupModuleDep
     deferWhile: signalHandlers.deferWhile,
     hasConfig: config.kind !== 'none',
     holdsConfigKey: config.kind === 'encrypted',
-    setConfigAside: (): Promise<string | undefined> => deps.config.setAside(yubiKey.serial),
+    removeConfig: (): Promise<void> => deps.config.remove(yubiKey.serial),
   };
   return await deps.yubiKey.withSession(yubiKey, access, (transmit) => setUpInSession(transmit, context));
 }

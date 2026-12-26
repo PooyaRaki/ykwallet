@@ -229,10 +229,10 @@ export const ES = {
   cardReset:
     'La YubiKey se ha restablecido: todas las claves OpenPGP que contenía han desaparecido y ambos PIN son los de ' +
     `fábrica (usuario ${DEFAULT_USER_PIN}, administrador ${DEFAULT_ADMIN_PIN}). Vuelva a ejecutar ykwallet setup para configurarla.`,
-  configSetAside: (path: string): string =>
-    `Su configuración anterior ya no se puede leer. Se ha movido a ${path}, y se usan los valores predeterminados hasta que vuelva a configurar sus servicios.`,
-  configNotSetAside: (reason: string): string =>
-    `Su configuración anterior ya no se puede leer y no se ha podido mover. Elimínela antes de usar esta YubiKey: ${reason}`,
+  configDeleted:
+    'Su configuración anterior ya no se podía leer y se ha eliminado. Se usan los valores predeterminados hasta que vuelva a configurar sus servicios.',
+  configNotDeleted: (reason: string): string =>
+    `Su configuración anterior ya no se puede leer y no se ha podido eliminar. Elimínela antes de usar esta YubiKey: ${reason}`,
   resetRefused: 'El PIN de administrador no está bloqueado; no se restablecerá la tarjeta',
   resetStopped:
     'El restablecimiento de la tarjeta se ha detenido antes de eliminar nada: la tarjeta no ha bloqueado su PIN de ' +

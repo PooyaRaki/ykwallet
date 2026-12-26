@@ -61,5 +61,5 @@ export const EN = {
     'This YubiKey already holds a configuration key, maybe for a configuration on another computer. Replace it (that configuration can no longer be read)?',
   /** Asked before a save when the card holds no key for the configuration file on this computer. */
   configStartOver:
-    'This YubiKey was reset, so the configuration on this computer can no longer be read. Move that file aside and start over from the defaults?',
+    'This YubiKey was reset, so the configuration on this computer can no longer be read. Delete it and start over from the defaults?',
 };
