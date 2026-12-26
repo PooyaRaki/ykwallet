@@ -9,7 +9,7 @@ import { SBOM_INDENT, PACKAGE_NAME, NOTICE_SEPARATOR } from '#src/packaging/pack
  * @returns {string} Its package URL: `pkg:npm/%40noble/curves@2.5.0`.
  */
 function packageUrl({ name, version }: PackageVersion): string {
-  return `pkg:npm/${name.replace('@', '%40')}@${version}`;
+  return `pkg:npm/${name.replaceAll('@', '%40')}@${version}`;
 }
 
 /**

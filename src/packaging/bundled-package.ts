@@ -37,5 +37,5 @@ export async function readBundledPackage(folder: string, readText: ReadText): Pr
  * @returns {string} The name, without a folder or an extension: `npm-noble-curves-2.5.0`.
  */
 export function chunkName({ name, version }: PackageVersion): string {
-  return `npm-${name.replace('@', '').replace('/', '-')}-${version}`;
+  return `npm-${name.replaceAll('@', '').replaceAll('/', '-')}-${version}`;
 }
