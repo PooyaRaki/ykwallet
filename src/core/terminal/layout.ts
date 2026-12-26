@@ -18,12 +18,12 @@ export function displayWidth(text: string): number {
 }
 
 /**
- * Puts an emoji in front of a heading or box title.
+ * Puts an emoji or a coin symbol in front of a heading or box title.
  *
- * @param {string} emoji - One of `EMOJI`.
+ * @param {string} emoji - One of `EMOJI`, or a painted `COIN_SYMBOL`.
  * @param {string} title - The title text.
  *
- * @returns {string} The emoji, a space and the title.
+ * @returns {string} The emoji or symbol, a space and the title.
  */
 export function emojiTitle(emoji: string, title: string): string {
   return `${emoji} ${title}`;

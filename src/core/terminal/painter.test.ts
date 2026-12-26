@@ -35,4 +35,17 @@ describe('painterFor', () => {
     expect(painted).toStartWith('\x1b[');
     expect(stripVTControlCharacters(painted)).toBe(text);
   });
+
+  it.each([
+    ['bitcoin', '\x1b[38;2;247;147;26m', '\x1b[33m'],
+    ['ethereum', '\x1b[38;2;98;126;234m', '\x1b[94m'],
+  ] as const)('paints %s in its brand colour, or the nearest basic one without true colour', (role, brand, basic) => {
+    const text = faker.lorem.word();
+    const basicOutput = {
+      write: (): undefined => undefined,
+      hasColors: (count?: number): boolean => (count ?? 16) <= 16,
+    };
+    expect(painterFor(new FakeColorOutput())(text, role)).toContain(`${brand}${text}`);
+    expect(painterFor(basicOutput)(text, role)).toContain(`${basic}${text}`);
+  });
 });
