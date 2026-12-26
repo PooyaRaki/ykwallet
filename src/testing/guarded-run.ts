@@ -25,8 +25,7 @@ import type { GuardedApp, GuardedRunSetup } from '#src/testing/run-fakes.types.t
  * @throws {TypeError} If the words reach no command.
  */
 async function runRoute(route: Route, words: readonly string[]): Promise<number> {
-  const [name = ''] = words;
-  const match = await resolveRoute([{ names: [name], load: loaderOf(route) }], words);
+  const match = await resolveRoute([{ names: words.slice(0, 1), load: loaderOf(route) }], words);
   if (match.kind !== 'found' || match.route?.kind !== 'command') {
     throw new TypeError(`Not a command: ${words.join(' ')}`);
   }
