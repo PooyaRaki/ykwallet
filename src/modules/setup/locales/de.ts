@@ -208,6 +208,8 @@ export const DE = {
   wipeWarningListHead: 'Das Löschen der Karte:',
   wipeWarningItem: {
     ethereumKey: ['löscht den Ethereum-Schlüssel im Signatur-Slot'],
+    bitcoinKey: ['löscht den Bitcoin-Schlüssel im Authentifizierungs-Slot'],
+    remainingKeys: ['löscht alle anderen OpenPGP-Schlüssel'],
     otherKeys: ['löscht alle anderen OpenPGP-Schlüssel (Verschlüsselung und', 'Authentifizierung)'],
     allKeys: ['löscht alle OpenPGP-Schlüssel (Signatur, Verschlüsselung und', 'Authentifizierung)'],
     pins: ['setzt beide PINs auf die Werksvorgaben zurück'],

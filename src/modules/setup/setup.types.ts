@@ -1,10 +1,10 @@
 import type { Address } from 'viem';
-import type { SlotIdentity } from '#src/core/card/card.types.ts';
 import type { DerivedKeys } from '#src/core/crypto/crypto.types.ts';
 import type { ConfigModule } from '#src/core/config/config.types.ts';
 import type { CommandHandler } from '#src/core/router/router.types.ts';
 import type { RandomBytes } from '#src/shared/secrets/secrets.types.ts';
 import type { KeySlot, KdfParameters } from '#src/core/openpgp/openpgp.types.ts';
+import type { SlotIdentity, AuthenticationKey } from '#src/core/card/card.types.ts';
 import type { YubiKeyModule, SelectableYubiKey } from '#src/core/yubikey/yubikey.types.ts';
 import type { CommandIo, TerminalIo, SignalHandlers } from '#src/core/terminal/terminal.types.ts';
 
@@ -146,8 +146,10 @@ export interface SetupModuleDependencies extends CommandIo {
   readonly config: ConfigModule;
 }
 
-/** The card's identity as setup reads it, and whether wiping it would also wipe the configuration's key. */
+/** The card's identity and keys as setup reads them, and whether wiping it would also wipe the configuration's key. */
 export interface SetupSlot extends SlotIdentity {
+  /** What the authentication slot holds; setup keeps the Bitcoin key there. */
+  readonly authenticationKey: AuthenticationKey;
   /** Whether the card holds the key of the encrypted configuration (its DO 0103), which a reset wipes. */
   readonly holdsConfigKey: boolean;
 }

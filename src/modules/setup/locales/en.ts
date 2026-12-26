@@ -269,11 +269,14 @@ export const EN = {
   /** Leads the wipe warning's list of what the wipe does. */
   wipeWarningListHead: 'Wiping the card:',
   /**
-   * The wipe warning's items, each broken into lines (the box does not wrap). `ethereumKey` and `otherKeys` replace
-   * `allKeys` when the signature slot holds a key; none names an address, to keep the key private.
+   * The wipe warning's items, each broken into lines (the box does not wrap). `allKeys` is for a card where setup knows
+   * neither key; `otherKeys` follows `ethereumKey` alone, and `remainingKeys` follows `bitcoinKey`. None names an
+   * address, to keep the keys private.
    */
   wipeWarningItem: {
     ethereumKey: ['deletes the Ethereum key in the signature slot'],
+    bitcoinKey: ['deletes the Bitcoin key in the authentication slot'],
+    remainingKeys: ['deletes every other OpenPGP key'],
     otherKeys: ['deletes every other OpenPGP key (encryption and authentication)'],
     allKeys: ['deletes every OpenPGP key (signature, encryption and authentication)'],
     pins: ['resets both PINs to the factory values'],

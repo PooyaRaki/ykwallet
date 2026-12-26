@@ -215,6 +215,8 @@ export const ES = {
   wipeWarningListHead: 'Borrar la tarjeta:',
   wipeWarningItem: {
     ethereumKey: ['elimina la clave de Ethereum de la ranura de firma'],
+    bitcoinKey: ['elimina la clave de Bitcoin de la ranura de autenticación'],
+    remainingKeys: ['elimina todas las demás claves OpenPGP'],
     otherKeys: ['elimina todas las demás claves OpenPGP (cifrado y', 'autenticación)'],
     allKeys: ['elimina todas las claves OpenPGP (firma, cifrado y', 'autenticación)'],
     configKey: ['elimina la clave de su configuración cifrada, que', 'después ya no se podrá leer'],
