@@ -30,11 +30,13 @@ export interface SignedTransaction {
   readonly safeTxHash: Hex;
   /** The 65-byte Safe owner signature over it. */
   readonly signature: Hex;
+  /** Whether the Transaction Service already held the signature, so the card made no new one. */
+  readonly isReused: boolean;
 }
 
 /**
- * What the sign module is built from: stdout, and the network, used only to fetch a transaction by its hash and to push
- * the signature when the user says so.
+ * What the sign module is built from: stdout, and the network, used only to fetch a transaction by its hash, to look for
+ * a signature this key already gave, and to push the signature when the user says so.
  */
 export interface SignModuleDependencies {
   /** Where the signature is printed. */

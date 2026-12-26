@@ -51,6 +51,20 @@ export const signatureSchema: z.ZodType<Hex, unknown> = z
   .templateLiteral(['0x', z.string().regex(SIGNATURE_DIGITS_PATTERN)], { message: SAFE_API_MESSAGES.signatureFormat })
   .transform(lowerCaseHex);
 
+/**
+ * A multisig transaction from the Transaction Service (v2), transformed to the signatures it holds that look like the
+ * ones `ykwallet safe sign` prints; the others (a contract's, an on-chain approval) are left out. Whose they are is not
+ * checked.
+ */
+export const heldSignaturesSchema: z.ZodType<readonly Hex[], unknown> = z
+  .object({ confirmations: z.array(z.object({ signature: z.unknown() })) })
+  .transform(({ confirmations }) =>
+    confirmations.flatMap(({ signature }): readonly Hex[] => {
+      const result = signatureSchema.safeParse(signature);
+      return result.success ? [result.data] : [];
+    }),
+  );
+
 /** The Queue Service's answer to new signatures: the confirmations it added, transformed to their owners. */
 export const confirmationsSchema: z.ZodType<readonly Address[], unknown> = z
   .array(z.object({ owner: addressSchema }))

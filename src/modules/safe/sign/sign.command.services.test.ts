@@ -12,7 +12,7 @@ import { SAFE_API_MESSAGES } from '#src/modules/safe/api/api.messages.ts';
 import { request, transactionJson } from '#src/testing/safe-tx-fixture.ts';
 import type { FakeConfigOptions } from '#src/testing/fake-services.types.ts';
 import type { Run, FakeCard, SafeTxFixture } from '#src/testing/testing.types.ts';
-import { signatureAdded, transactionAnswers } from '#src/testing/service-answers.ts';
+import { signedAnswer, signatureAdded, transactionAnswers } from '#src/testing/service-answers.ts';
 import {
   fakePin,
   fakeHash,
@@ -57,7 +57,7 @@ describe('runSignCommand, by safeTxHash', () => {
     const txService = fakeServiceUrl();
     const { hash: safeTxHash } = request(fixture, { chainId });
     const card = fakeCard();
-    const http = new FakeHttp(transactionAnswers(fixture));
+    const http = new FakeHttp([...transactionAnswers(fixture), signedAnswer(fixture, [])]);
     const { exitCode, stdout, contexts } = await runSign(
       [safeTxHash, '--chain-id', String(chainId), '--signer', card.address],
       [[new FakeReader(fakeReaderName(), { card })]],
@@ -69,6 +69,7 @@ describe('runSignCommand, by safeTxHash', () => {
     expect(http.requests.map(({ url }) => url)).toStrictEqual([
       `${txService}/api/v2/multisig-transactions/${safeTxHash}/`,
       `${txService}/api/v1/safes/${fixture.safeAddress}/`,
+      `${txService}/api/v2/multisig-transactions/${safeTxHash}/`,
     ]);
     expect(contexts).toHaveLength(3);
   });

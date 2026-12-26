@@ -14,6 +14,7 @@ export const DE = {
     '  nichts                         Auswählen: per safeTxHash abrufen, die Felder einzeln eingeben oder ein\n' +
     '                                 Formular ausfüllen, in dem Sie sich mit den Pfeiltasten bewegen.\n' +
     '\n' +
+    'Hat der für die Chain eingestellte Transaction Service Ihre Signatur bereits, wird diese erneut ausgegeben.\n' +
     'Nach der Ausgabe der Signatur wird angeboten, sie zum Safe Queue Service hinzuzufügen oder dort aufzuhören.\n' +
     'Siehe docs/services.md.\n' +
     '\n' +
@@ -32,6 +33,11 @@ export const DE = {
     `Die Signatur konnte nicht zum Queue Service hinzugefügt werden: ${reason}. Erneut versuchen mit: ${retry}`,
   notPushed: (retry: string): string => `Nicht übermittelt. Später übermitteln mit: ${retry}`,
   pushCommand: (safeTxHash: string, signature: string): string => `ykwallet safe push ${safeTxHash} ${signature}`,
+  reused: 'Sie haben diese Transaktion bereits signiert: Dies ist dieselbe Signatur, vom Transaction Service abgerufen',
+  reuseUnknown: (reason: string): string =>
+    `Es konnte nicht geprüft werden, ob Sie diese Transaktion bereits signiert haben. Falls ja, weicht eine neue Signatur davon ab: ${reason}`,
+  reuseNoService: (chainId: number): string =>
+    `Nicht geprüft, ob Sie diese Transaktion bereits signiert haben: Für Chain ${chainId} ist kein Transaction Service eingestellt.`,
   confirmPrompt: 'Geben Sie "sign" ein, um diese Transaktion mit dem YubiKey zu signieren (alles andere bricht ab): ',
   confirmAnswer: 'sign',
   confirmLabel: 'Bestätigung',

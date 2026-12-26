@@ -93,3 +93,25 @@ export async function toRecoverableSignature(hash: Hex, scalars: SignatureScalar
   }
   return signature;
 }
+
+/**
+ * Finds the signature that `signer` made over `hash` among signatures of unknown origin.
+ *
+ * @param {Hex} hash - The 32-byte hash.
+ * @param {readonly Hex[]} signatures - 65-byte signatures (r‖s‖v, v = 27/28), not trusted.
+ * @param {Hex} signer - The address the signature must recover to.
+ *
+ * @returns {Promise<Hex | undefined>} The first one that recovers to `signer`; `undefined` when none does.
+ */
+export async function findSignatureBy(hash: Hex, signatures: readonly Hex[], signer: Hex): Promise<Hex | undefined> {
+  for (const signature of signatures) {
+    try {
+      if (await doesRecoverTo(hash, signature, signer)) {
+        return signature;
+      }
+    } catch {
+      // Not a point on the curve, so nobody's signature: the next one may still be the signer's.
+    }
+  }
+  return undefined;
+}

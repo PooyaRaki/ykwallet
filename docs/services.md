@@ -2,12 +2,14 @@
 
 `ykwallet` uses the network only for a command that needs it. `ykwallet setup` and `ykwallet address`
 never do. `ykwallet safe sign` does not either when you give it the transaction as JSON or build
-it in the terminal, and answer no to pushing the signature: you carry it to Safe{Wallet} yourself.
+it in the terminal, no Transaction Service is set for its chain, and you answer no to pushing the signature: you carry
+it to Safe{Wallet} yourself.
 
 These are the services it talks to, and the commands that do:
 
 - The **Transaction Service**: `ykwallet safe fetch`, and `ykwallet safe sign <safeTxHash>`, get a pending transaction from it, so you
-  do not have to copy its fields by hand.
+  do not have to copy its fields by hand. `ykwallet safe sign` also asks it, when one is set for the chain, whether you
+  [already signed](sign.md#signing-the-same-transaction-again) the transaction.
 - The **Queue Service**: `ykwallet safe push`, and the question `ykwallet safe sign` asks after it prints a signature, add your
   signature to the pending transaction, so it shows in Safe{Wallet} as a confirmation.
 - An **Esplora server** (mempool.space by default): `ykwallet btc balance` and `ykwallet btc send` read the address's
@@ -150,6 +152,9 @@ machines need a YubiKey: the connected one for its configuration, and it need no
   asked for, so a service that changes any field is caught before anything is shown or signed. What remains is to check
   that the hash you copied is the one you mean to sign. An already executed transaction is refused, and the `+L2`
   suffix of an L2 Safe's version is dropped, as it shares the EIP-712 domain of the plain one.
+- **A reused signature is checked.** `ykwallet safe sign` takes a signature from the Transaction Service only when it
+  recovers to your address over the `safeTxHash` computed from the fields. A service can hide one, and you sign again,
+  but cannot pass off another. It learns the `safeTxHash` you are about to sign.
 - **Only the signature goes to the Queue Service.** The service checks that it comes from an owner of the Safe, and
   the owner it was added for is printed: `ykwallet safe push` writes its address alone on stdout, for a script. A refusal, such as a signature this owner already gave, is shown with the
   service's own message. A failed push after `ykwallet safe sign` is a warning with the `ykwallet safe push` command to retry with:

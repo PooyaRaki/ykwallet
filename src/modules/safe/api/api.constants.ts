@@ -4,6 +4,9 @@ export const MAX_ERROR_DETAIL_LENGTH = 300;
 /** HTTP statuses that mean the API key is missing or refused. */
 export const AUTH_FAILURE_STATUSES: ReadonlySet<number> = new Set([401, 403]);
 
+/** HTTP status of a service that does not know what was asked for. */
+export const NOT_FOUND_STATUS = 404;
+
 /** The request headers this tool sends. */
 export const HEADER = {
   ACCEPT: 'accept',

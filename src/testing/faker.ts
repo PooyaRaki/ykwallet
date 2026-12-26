@@ -438,6 +438,25 @@ export function fakeOwnerSignature(): Hex {
 }
 
 /**
+ * A signature as a YubiKey makes it: with a random nonce, so each call gives other bytes for the same hash and key.
+ *
+ * @param {Hex} hash - The 32-byte hash to sign.
+ * @param {Buffer} privateKey - The 32-byte private key.
+ *
+ * @returns {Hex} The 65-byte signature (r‖s‖v, v = 27/28), lower-case.
+ */
+export function fakeSignatureOver(hash: Hex, privateKey: Buffer): Hex {
+  const digest = Buffer.from(hash.slice(2), 'hex');
+  const signed = secp256k1.sign(digest, privateKey, {
+    prehash: false,
+    format: 'recovered',
+    extraEntropy: fakeBytes(32),
+  });
+  const v = signed[0] === 0 ? '1b' : '1c';
+  return `0x${Buffer.from(signed.subarray(1)).toString('hex')}${v}`;
+}
+
+/**
  * A random lower-case word, long enough that two of them never collide within one test.
  *
  * @returns {string} Twelve lower-case letters.

@@ -1,14 +1,14 @@
 // The way to the Safe services, asking for a service the settings lack the first time it is needed.
-import type { Address } from 'viem';
+import type { Hex, Address } from 'viem';
 import { writeLine } from '#src/core/terminal/painter.ts';
 import { readTextLine } from '#src/core/terminal/tty-input.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
 import type { PromptIo } from '#src/core/terminal/terminal.types.ts';
 import { serviceUrlSchema } from '#src/core/config/config.schemas.ts';
 import type { ConfigSettings } from '#src/core/config/config.types.ts';
-import { fetchTransaction } from '#src/modules/safe/api/tx-service.ts';
 import { postSignature } from '#src/modules/safe/api/queue-service.ts';
 import { SAFE_API_MESSAGES } from '#src/modules/safe/api/api.messages.ts';
+import { fetchSignatures, fetchTransaction } from '#src/modules/safe/api/tx-service.ts';
 import {
   MAX_URL_LENGTH,
   HOSTED_CHAIN_NAMES,
@@ -113,6 +113,25 @@ export async function fetchUpstreamTransaction(
   const { chainId } = request;
   const baseUrl = txServices[String(chainId)] ?? (await askAndSave(deps, { kind: 'txService', chainId }));
   return await fetchTransaction({ baseUrl, apiKey }, deps.http, request);
+}
+
+/**
+ * Fetches the signatures the Transaction Service of the chain holds for a transaction (see `fetchSignatures`). A chain
+ * without a service is not asked for: no network is used then.
+ *
+ * @param {UpstreamDependencies} deps - The network and the wallet.
+ * @param {TransactionRequest} request - The safeTxHash and the chain.
+ *
+ * @returns {Promise<readonly Hex[] | undefined>} The signatures, not checked; `undefined` when the chain has no service.
+ * @throws {Error} If the settings are invalid, the service cannot be reached, or its answer is invalid.
+ */
+export async function fetchUpstreamSignatures(
+  deps: UpstreamDependencies,
+  request: TransactionRequest,
+): Promise<readonly Hex[] | undefined> {
+  const { apiKey, txServices } = await deps.wallet.settings.load();
+  const baseUrl = txServices[String(request.chainId)];
+  return baseUrl === undefined ? undefined : await fetchSignatures({ baseUrl, apiKey }, deps.http, request.safeTxHash);
 }
 
 /**

@@ -1,19 +1,35 @@
 // The Safe Transaction Service: a pending transaction, fetched and checked, as the transaction JSON `ykwallet safe sign` takes.
-import { zeroAddress } from 'viem';
+import { type Hex, zeroAddress } from 'viem';
 import type { HttpFetch } from '#src/shared/http/http.types.ts';
 import { parseWith } from '#src/shared/validation/validation.ts';
 import { computeSafeTxHash } from '#src/modules/safe/tx/tx-hash.ts';
-import { requestJson } from '#src/modules/safe/api/service-request.ts';
 import { SAFE_API_MESSAGES } from '#src/modules/safe/api/api.messages.ts';
 import { safeTransactionSchema } from '#src/modules/safe/tx/tx.schemas.ts';
+import { requestJson, requestJsonIfFound } from '#src/modules/safe/api/service-request.ts';
 import { SAFE_PATH, TX_SERVICE_TRANSACTION_PATH } from '#src/modules/safe/api/api.constants.ts';
-import { safeVersionSchema, serviceTransactionSchema } from '#src/modules/safe/api/api.schemas.ts';
+import {
+  safeVersionSchema,
+  heldSignaturesSchema,
+  serviceTransactionSchema,
+} from '#src/modules/safe/api/api.schemas.ts';
 import type {
   ServiceAccount,
   TransactionJson,
   ServiceTransaction,
   TransactionRequest,
 } from '#src/modules/safe/api/api.types.ts';
+
+/**
+ * Where the service has a transaction.
+ *
+ * @param {ServiceAccount} service - The chain's Transaction Service.
+ * @param {Hex} safeTxHash - The transaction.
+ *
+ * @returns {string} The URL.
+ */
+function transactionUrl(service: ServiceAccount, safeTxHash: Hex): string {
+  return `${service.baseUrl}${TX_SERVICE_TRANSACTION_PATH}${safeTxHash}/`;
+}
 
 /**
  * Turns the service's transaction into the transaction JSON, filling in what the service leaves `null`.
@@ -79,8 +95,8 @@ async function fetchPendingTransaction(
   http: HttpFetch,
   args: TransactionRequest,
 ): Promise<ServiceTransaction> {
-  const transactionUrl = `${service.baseUrl}${TX_SERVICE_TRANSACTION_PATH}${args.safeTxHash}/`;
-  const answer = await requestJson(http, { url: transactionUrl, apiKey: service.apiKey });
+  const url = transactionUrl(service, args.safeTxHash);
+  const answer = await requestJson(http, { url, apiKey: service.apiKey });
   const transaction = parseWith(serviceTransactionSchema, answer, SAFE_API_MESSAGES.transactionContext);
   if (transaction.isExecuted) {
     throw new Error(SAFE_API_MESSAGES.executed(args.safeTxHash));
@@ -111,4 +127,25 @@ export async function fetchTransaction(
   const json = toTransactionJson(transaction, args, parseWith(safeVersionSchema, safe, SAFE_API_MESSAGES.safeContext));
   assertValidTransaction(json);
   return json;
+}
+
+/**
+ * Fetches the signatures the chain's Transaction Service holds for a transaction. The service is not trusted: check
+ * whose each one is before using it.
+ *
+ * @param {ServiceAccount} service - The chain's Transaction Service and the API key.
+ * @param {HttpFetch} http - Sends the request.
+ * @param {Hex} safeTxHash - The transaction, lower-case.
+ *
+ * @returns {Promise<readonly Hex[]>} The 65-byte signatures; none when the service does not know the transaction.
+ * @throws {Error} If the service cannot be reached or its answer is invalid.
+ */
+export async function fetchSignatures(
+  service: ServiceAccount,
+  http: HttpFetch,
+  safeTxHash: Hex,
+): Promise<readonly Hex[]> {
+  const url = transactionUrl(service, safeTxHash);
+  const answer = await requestJsonIfFound(http, { url, apiKey: service.apiKey });
+  return answer === undefined ? [] : parseWith(heldSignaturesSchema, answer, SAFE_API_MESSAGES.transactionContext);
 }

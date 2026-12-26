@@ -76,7 +76,10 @@ policy](#card-policy) applies as for `ykwallet safe sign`, without the old-firmw
   rejected. So a PIN typed at the `sign` or `yes` prompt shows only `*`.
 - **Network.** A command opens a network connection only when what you ask of it needs one. `ykwallet setup`
   and `ykwallet address` never do, nor does `ykwallet safe sign` with a transaction given as
-  JSON or built in the terminal, unless you answer yes to pushing the signature. `ykwallet` has no switch that blocks
+  JSON or built in the terminal, unless you answer yes to pushing the signature or the configuration has a Transaction
+  Service for the transaction's chain. That service is then sent the `safeTxHash`, before you confirm, to look for a
+  signature you already gave; one is reused only if it recovers to your address over the locally computed
+  `safeTxHash`. `ykwallet` has no switch that blocks
   the network: to rule it out, disconnect the machine. Only the services in the configuration are contacted (by
   default, mempool.space for Bitcoin and no Safe service), and the public npm registry, by `ykwallet update` alone.
   No configured service is contacted before the card has accepted the user PIN. `ykwallet safe sign` pushes a signature

@@ -48,7 +48,8 @@ The key and the card, for every command:
 - 🪪 **Proven addresses.** `ykwallet address` prints the Ethereum and the Bitcoin address only after each key signs a
   random challenge, behind the user PIN, so a device cannot report an address whose key it does not hold.
 - 🔌 **Network only when a command needs it.** `ykwallet setup` and `ykwallet address`
-  never use it, nor does signing a transaction you give as JSON or build in the terminal, unless you push the signature. See [network services](docs/services.md).
+  never use it, nor does signing a transaction you give as JSON or build in the terminal, unless you push the signature
+  or have set a Transaction Service for its chain, which is asked whether you already signed it. See [network services](docs/services.md).
 - 🔐 **An encrypted configuration.** The settings are encrypted with a key kept on your YubiKey behind its user PIN, so
   the service URLs in them cannot be read or changed without the card, and the API key can be stored there. A plain
   file is refused. Each YubiKey has its own, so you can use several. A lost or wiped card loses the configuration. See
@@ -141,7 +142,8 @@ ykwallet setup    # writes the key to the card, prints its address
 ykwallet address  # proves both keys with the user PIN, prints the Ethereum and Bitcoin addresses
 ```
 
-Sign a Safe transaction without the network, from JSON or built in the terminal:
+Sign a Safe transaction from JSON or built in the terminal, without the network unless a Transaction Service is set for
+its chain:
 
 ```sh
 ykwallet safe sign "$(cat tx.json)" --signer 0x<address>  # prints the signature
