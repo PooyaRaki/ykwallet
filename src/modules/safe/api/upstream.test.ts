@@ -6,9 +6,9 @@ import { visiblePrompt } from '#src/testing/screen-text.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import { RawTerminal } from '#src/core/terminal/raw-terminal.ts';
 import type { SafeTxFixture } from '#src/testing/testing.types.ts';
+import { fakeConfig, boundConfig } from '#src/testing/fake-config.ts';
 import { DEFAULT_SETTINGS } from '#src/core/config/config.constants.ts';
 import { SAFE_API_MESSAGES } from '#src/modules/safe/api/api.messages.ts';
-import { fakeConfig, fakeConfigModule } from '#src/testing/fake-config.ts';
 import { InputCancelledError } from '#src/core/terminal/input-cancelled-error.ts';
 import { signatureAdded, transactionAnswers } from '#src/testing/service-answers.ts';
 import type { FakeHttpAnswer, FakeConfigOptions } from '#src/testing/fake-services.types.ts';
@@ -30,14 +30,14 @@ const fixture: SafeTxFixture = fakeSafeTxFixture();
  *
  * @param {FakeConfigOptions} options - The configuration file and the environment.
  * @param {readonly FakeHttpAnswer[]} answers - The services' answers, in order.
- * @param {readonly string[] | undefined} typed - Keystrokes for each prompt, in order; `undefined` for no terminal.
+ * @param {readonly string[]} typed - Keystrokes for each prompt, in order.
  *
  * @returns {object} The dependencies, the fakes to check, and the settings as saved.
  */
 function upstream(
   options: FakeConfigOptions,
   answers: readonly FakeHttpAnswer[],
-  typed: readonly string[] | undefined,
+  typed: readonly string[],
 ): {
   deps: Parameters<typeof fetchUpstreamTransaction>[0];
   http: FakeHttp;
@@ -47,21 +47,14 @@ function upstream(
   const files = fakeConfig(options);
   const http = new FakeHttp(answers);
   const terminal = new FakeTerminal();
-  const typedKeys: readonly string[] = typed ?? [];
-  for (const keys of typedKeys) {
+  for (const keys of typed) {
     terminal.willType(keys);
   }
-  const prompts =
-    typed === undefined
-      ? undefined
-      : {
-          io: {
-            terminal: RawTerminal.open(terminal, { onInterrupt: () => undefined, drainMs: 0 }),
-            stderr: terminal.screen,
-          },
-          guard: (): (() => void) => (): void => undefined,
-        };
-  const deps = { config: fakeConfigModule(files), http: http.fetch, prompts };
+  const io = {
+    terminal: RawTerminal.open(terminal, { onInterrupt: () => undefined, drainMs: 0 }),
+    stderr: terminal.screen,
+  };
+  const deps = { config: boundConfig(files), http: http.fetch, access: { io, configSlot: files.slot } };
   return { deps, http, screen: (): string => terminal.screen.text, settings: files.settings };
 }
 
@@ -93,14 +86,6 @@ describe('fetchUpstreamTransaction', () => {
     expect(settings()).toMatchObject({ txServices: { [chainId]: service } });
   });
 
-  it('refuses a chain without a service when there is no terminal to ask on', async () => {
-    const chainId = fakeUnhostedChainId();
-    const { deps } = upstream({ config: {} }, [], undefined);
-    await expect(fetchUpstreamTransaction(deps, { safeTxHash: fakeHash(), chainId })).rejects.toThrow(
-      SAFE_API_MESSAGES.noTxService(chainId),
-    );
-  });
-
   it('saves nothing when the question is cancelled', async () => {
     const { deps, settings } = upstream({ config: {} }, [], ['\u0003']);
     const asked = { safeTxHash: fakeHash(), chainId: fakeUnhostedChainId() };
@@ -120,11 +105,5 @@ describe('postUpstreamSignature', () => {
     expect(http.requests[0]?.url).toStartWith('https://api.safe.global/queue/');
     expect(screen()).not.toContain(SAFE_API_MESSAGES.apiKeyReminder);
     expect(settings()).toMatchObject({ queueService: 'https://api.safe.global/queue' });
-  });
-
-  it('refuses without a Queue Service when there is no terminal to ask on', async () => {
-    const { deps } = upstream({ config: {} }, [], undefined);
-    const signed = { safeTxHash: fakeHash(), signature: fakeOwnerSignature() };
-    await expect(postUpstreamSignature(deps, signed)).rejects.toThrow(SAFE_API_MESSAGES.noQueueService);
   });
 });

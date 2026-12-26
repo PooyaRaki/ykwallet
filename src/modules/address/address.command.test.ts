@@ -61,8 +61,10 @@ describe('runAddressCommand', () => {
   it('asks to use the key, explains the proof, asks for the PIN and the touch, and never shows the PIN', async () => {
     const { stderr } = (await proveAddress()).run;
     expect(stderr).toContain(`${visiblePrompt('Use this YubiKey? [y/N]: ')}y\n`);
-    expect(stderr).toContain(`${EMOJI.key} ${ADDRESS_MESSAGES.proofNotice}\n`);
-    expect(stderr).toContain(`PIN tries left: 3\n${maskedPrompt('YubiKey user PIN: ')}\n`);
+    expect(stderr).toContain(
+      `PIN tries left: 3\n${maskedPrompt('YubiKey user PIN: ')}\n${EMOJI.key} ${ADDRESS_MESSAGES.proofNotice}\n`,
+    );
+    expect(stderr.split(YUBIKEY_MESSAGES.pinPrompt)).toHaveLength(2);
     expect(stderr).toContain('Touch your YubiKey');
     expect(stderr).toEndWith(`${EMOJI.success} ${ADDRESS_MESSAGES.proven}\n`);
     expect(stderr).not.toContain(pin);
@@ -118,6 +120,7 @@ describe('runAddressCommand refusals', () => {
     expect(exitCode).toBe(1);
     expect(stdout).toBe('');
     expect(stderr).toContain(CARD_MESSAGES.pinBlocked);
+    expect(stderr).not.toContain(ADDRESS_MESSAGES.proofNotice);
     expect(card.headers).not.toContain('002A9E9A');
   });
 });

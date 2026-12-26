@@ -1,7 +1,7 @@
 import type { Hex, Address } from 'viem';
 import type { HttpFetch } from '#src/shared/http/http.types.ts';
+import type { CardAccess } from '#src/core/guard/guard.types.ts';
 import type { ConfigModule } from '#src/core/config/config.types.ts';
-import type { PromptContext } from '#src/core/terminal/terminal.types.ts';
 
 /** One call to a Safe service. */
 export interface ServiceRequest {
@@ -69,14 +69,17 @@ export interface TransactionJson {
 export type MissingService =
   { readonly kind: 'txService'; readonly chainId: number } | { readonly kind: 'queueService' };
 
-/** What a call to the Safe services needs: the configuration, the network, and a terminal to ask for a service. */
+/** A Safe service to call: where it is, and the API key, if there is one. */
+export type ServiceAccount = Pick<ServiceRequest, 'apiKey'> & {
+  /** Its base URL, without a final `/`. */
+  readonly baseUrl: string;
+};
+
+/** What a call to the Safe services needs: the configuration, the network and an unlocked YubiKey. */
 export interface UpstreamDependencies {
   /** Says where the services are; saves a service the user gives. */
-  readonly config: ConfigModule<PromptContext>;
+  readonly config: ConfigModule;
   readonly http: HttpFetch;
-  /**
-   * Asks for a service missing from the configuration, and for the card PIN of an encrypted one; `undefined` without a
-   * terminal, when that is an error.
-   */
-  readonly prompts: PromptContext | undefined;
+  /** The YubiKey whose configuration is read, and the terminal to ask for a missing service. */
+  readonly access: CardAccess;
 }

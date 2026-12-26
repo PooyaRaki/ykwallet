@@ -1,13 +1,15 @@
 // The root module, as Nest's AppModule: it composes the app and holds no logic of its own. Infrastructure modules are
-// built first, then each feature module receives what it needs, then the CLI routes to them.
-import type { AppRuntime } from '#src/app.types.ts';
+// built first, then each feature module receives what it needs, then the guards stand in front of the routes, then the
+// CLI routes to them.
 import { createAppRoutes } from '#src/app.route.ts';
 import type { CliModule } from '#src/cli/cli.types.ts';
 import { createCliModule } from '#src/cli/cli.module.ts';
 import type { Route } from '#src/core/router/router.types.ts';
 import { createNpmModule } from '#src/core/npm/npm.module.ts';
+import type { AppModules, AppRuntime } from '#src/app.types.ts';
 import { createBtcModule } from '#src/modules/btc/btc.module.ts';
 import { createPcscModule } from '#src/core/pcsc/pcsc.module.ts';
+import { createGuardModule } from '#src/core/guard/guard.module.ts';
 import { createHelpModule } from '#src/modules/help/help.module.ts';
 import { createSafeModule } from '#src/modules/safe/safe.module.ts';
 import { createConfigModule } from '#src/core/config/config.module.ts';
@@ -33,16 +35,18 @@ import { createCompletionModule } from '#src/modules/completion/completion.modul
 export function createAppModule(runtime: AppRuntime): CliModule {
   const { terminal, stdout, stderr, signals, random, now, http, packageJson, nodeVersion, packageFolder } = runtime;
   const io = { terminal, stdout, stderr, signals };
-  const pcsc = createPcscModule();
-  const yubiKey = createYubiKeyModule({ createPcscContext: pcsc.createContext, timing: DEFAULT_READER_TIMING });
-  const config = createConfigModule(runtime.configSources, yubiKey.configKeyStore(io), random);
+  const yubiKey = createYubiKeyModule({
+    createPcscContext: createPcscModule().createContext,
+    timing: DEFAULT_READER_TIMING,
+  });
+  const config = createConfigModule(runtime.configSources, random);
   const { homeDirectory, files, environment } = runtime.configSources;
   const npm = createNpmModule({ ...runtime, homeDirectory });
   // Help describes the tree it belongs to, so it reads the routes when it runs, once they exist.
   const help = createHelpModule({ stdout, stderr, routes: (): readonly Route[] => routes });
-  const routes = createAppRoutes({
+  const modules: AppModules = {
     setup: createSetupModule({ ...io, yubiKey, config, random, now }),
-    config: createConfigCommandsModule({ ...io, config }),
+    config: createConfigCommandsModule({ stdout, config }),
     update: createUpdateModule({
       ...io,
       http,
@@ -62,11 +66,12 @@ export function createAppModule(runtime: AppRuntime): CliModule {
       readText: files.readText,
       appendText: runtime.appendText,
     }),
-    address: createAddressModule({ ...io, yubiKey, random }),
-    safe: createSafeModule({ ...io, yubiKey, config, http }),
-    btc: createBtcModule({ ...io, yubiKey, config, http, random }),
+    address: createAddressModule({ stdout, random }),
+    safe: createSafeModule({ stdout, config, http }),
+    btc: createBtcModule({ stdout, config, http, random }),
     help,
     version: createVersionModule({ stdout, stderr, packageJson }),
-  });
+  };
+  const routes = createAppRoutes(modules, createGuardModule({ ...io, yubiKey }));
   return createCliModule({ packageJson, nodeVersion, stderr, routes, config });
 }

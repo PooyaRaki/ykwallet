@@ -1,8 +1,7 @@
-import type { Hex } from 'viem';
-import { signWithCard } from '#src/core/card/card-signer.ts';
 import { retryEntry } from '#src/core/terminal/entry-retry.ts';
 import { CARD_MESSAGES } from '#src/core/card/card.messages.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
+import { verifyTypedPin } from '#src/core/card/pin-verification.ts';
 import type { PromptIo } from '#src/core/terminal/terminal.types.ts';
 import { writeLine, painterFor } from '#src/core/terminal/painter.ts';
 import type { CardInfo, PinEntry } from '#src/core/card/card.types.ts';
@@ -12,8 +11,9 @@ import { YUBIKEY_MESSAGES } from '#src/core/yubikey/yubikey.messages.ts';
 import { isValidPinLength } from '#src/core/openpgp/openpgp-validators.ts';
 import { EntryRefusedError } from '#src/core/terminal/entry-refused-error.ts';
 import { readMaskedInput, readVisibleLine } from '#src/core/terminal/tty-input.ts';
-import { signWithAuthenticationKey } from '#src/core/card/authentication-signer.ts';
-import type { PinSigningRequest, DigestSigningRequest } from '#src/core/yubikey/yubikey.types.ts';
+import { SIGN_COMMANDS, CONFIG_KEY_COMMANDS } from '#src/core/apdu/apdu.constants.ts';
+import { verifyUserPin, verifySigningPin } from '#src/core/openpgp/openpgp-commands.ts';
+import type { PinUse, OpenCard, IdentifiedCard } from '#src/core/yubikey/yubikey.types.ts';
 
 /**
  * Reads the user PIN masked, once, and checks its length (nothing is sent to the card).
@@ -80,7 +80,7 @@ export async function confirmPinTries(triesLeft: number, io: PromptIo): Promise<
  * @returns {PinEntry} The entry; the PIN it reads is zeroed by `verifyTypedPin`.
  * @throws {Error} `CARD_MESSAGES.kdfOff` if PIN hashing is off.
  */
-export function createPinEntry(info: CardInfo, io: PromptIo): PinEntry {
+function createPinEntry(info: CardInfo, io: PromptIo): PinEntry {
   if (info.kdf.kind === 'none') {
     throw new Error(CARD_MESSAGES.kdfOff);
   }
@@ -95,51 +95,29 @@ export function createPinEntry(info: CardInfo, io: PromptIo): PinEntry {
 }
 
 /**
- * Signs a hash with the verified card: shows the PIN tries left (asking for `yes` on the last one), reads the user PIN
- * masked and has the card verify it (a wrong PIN is asked again while tries are left), announces the touch, and checks
- * the signature recovers to the card's address.
+ * Asks for the user PIN and has the card check it: shows the tries left (asking for `yes` on the last one), reads the
+ * PIN masked, and asks again after a wrong one while tries are left. The typed PIN is zeroed as soon as the card has
+ * checked it; from then on only the card remembers it was right, until it is reset.
  *
- * @param {PinSigningRequest} request - The session, the verified identity, the hash and the prompt streams.
+ * For `both`, one typed PIN is sent for each mode. The signature mode goes first, so a wrong PIN costs one try, not two.
  *
- * @returns {Promise<Hex>} The 65-byte signature.
- * @throws {Error} If the PIN is blocked, a card command fails, or the signature does not recover to the
- * address.
+ * @param {OpenCard<IdentifiedCard>} card - The session to unlock.
+ * @param {PinUse} use - What the PIN unlocks.
+ * @param {PromptIo} io - The terminal to read from and the stream to print to.
+ *
+ * @throws {Error} If PIN hashing is off, the PIN is blocked, the entry is aborted, or a card command fails.
  * @throws {InputCancelledError} On Ctrl+C or Ctrl+D.
  */
-export async function signWithPin(request: PinSigningRequest): Promise<Hex> {
-  const { transmit, identity, hash, io } = request;
-  return await signWithCard({
-    transmit,
-    hash,
-    signer: identity.address,
-    kdf: identity.info.kdf,
-    pinEntry: createPinEntry(identity.info, io),
-    onAwaitingTouch: (): void => writeLine(io.stderr, `${EMOJI.touch} ${YUBIKEY_MESSAGES.touchRequest}`, 'prompt'),
-  });
-}
-
-/**
- * Signs digests with the verified card's Bitcoin key: shows the PIN tries left (asking for `yes` on the last one),
- * reads the user PIN masked (a wrong PIN is asked again while tries are left), then for each digest announces its touch
- * (`n of N` when there are several) and checks the signature against the card's Bitcoin key.
- *
- * @param {DigestSigningRequest} request - The session, the verified identity, the digests and the prompt streams.
- *
- * @returns {Promise<Buffer[]>} One 64-byte compact low-S signature per digest, in digest order.
- * @throws {Error} If the PIN is blocked, a card command fails, or a signature does not verify.
- * @throws {InputCancelledError} On Ctrl+C or Ctrl+D.
- */
-export async function signDigestsWithPin(request: DigestSigningRequest): Promise<Buffer[]> {
-  const { transmit, identity, digests, io } = request;
-  return await signWithAuthenticationKey({
-    transmit,
-    digests,
-    publicKey: identity.publicKey,
-    kdf: identity.info.kdf,
-    pinEntry: createPinEntry(identity.info, io),
-    onAwaitingTouch: (index: number, total: number): void => {
-      const notice = total === 1 ? YUBIKEY_MESSAGES.touchRequest : YUBIKEY_MESSAGES.touchRequestOf(index, total);
-      writeLine(io.stderr, `${EMOJI.touch} ${notice}`, 'prompt');
-    },
+export async function unlockWithPin(card: OpenCard<IdentifiedCard>, use: PinUse, io: PromptIo): Promise<void> {
+  const { info } = card.identity;
+  const signing = card.transmitWith(SIGN_COMMANDS);
+  const other = card.transmitWith(CONFIG_KEY_COMMANDS);
+  await verifyTypedPin(signing, createPinEntry(info, io), async (pin) => {
+    if (use !== 'other') {
+      await verifySigningPin(signing, pin, info.kdf);
+    }
+    if (use !== 'signature') {
+      await verifyUserPin(other, pin, info.kdf);
+    }
   });
 }

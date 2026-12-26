@@ -5,7 +5,7 @@ export const DE = {
     "Aufruf: ykwallet safe sign ['<Safe-Tx-JSON>' | <safeTxHash> --chain-id <ID>] [Optionen]\n" +
     '\n' +
     'Zeigt eine Safe-Transaktion, lässt sie von Ihnen bestätigen und signiert ihren Hash mit dem OpenPGP-Schlüssel\n' +
-    'eines YubiKeys.\n' +
+    'eines YubiKeys. Die Benutzer-PIN wird zuerst abgefragt und nach Ihrer Bestätigung noch einmal.\n' +
     '\n' +
     'So geben Sie die Transaktion an:\n' +
     "  '<Safe-Tx-JSON>'               Das Transaktions-JSON (siehe docs/transaction-json.md). Funktioniert offline.\n" +

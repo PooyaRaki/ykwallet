@@ -31,7 +31,8 @@ function fakeServer(funded: readonly FundedOutput[], options: SendRunOptions): F
 }
 
 /**
- * Runs `ykwallet btc send` on mainnet: the user picks the card, answers the confirmation, and types the PIN.
+ * Runs `ykwallet btc send` on mainnet: the user picks the card, types the PIN, answers the confirmation, and types the
+ * PIN again.
  *
  * @param {readonly string[]} args - The arguments after `btc send`.
  * @param {SendRunOptions} options - The outputs and estimates the server gives, the confirmation answer, the card,
@@ -42,14 +43,24 @@ function fakeServer(funded: readonly FundedOutput[], options: SendRunOptions): F
 export async function runSend(args: readonly string[], options: SendRunOptions): Promise<SendRun> {
   const card: FakeCard = options.card ?? fakeCard();
   const reader = new FakeReader(fakeReaderName(), { card });
+  // Discovery and the session until the review use the first reader, the signing session the last one.
+  const last =
+    options.pulledOutAfterBroadcast === true
+      ? new FakeReader(reader.name, { card, disconnectError: new Error('Card removed') })
+      : reader;
   const funded =
     options.oneTransaction === true
       ? fundTogether(options.outputs, card.bitcoinPublicKey)
       : options.outputs.map((output) => fundOutput(output, card.bitcoinPublicKey));
   const http = fakeServer(funded, options);
   const { signals = new FakeSignals(), terminal = new FakeTerminal() } = options;
-  const typed = ['y\r', `${options.confirm ?? 'y'}\r`, `${fakePin()}\r`];
-  const run = await runBtc(['send', ...args], [[reader], [reader]], typed, { http, signals, terminal });
+  const typed = [
+    'y\r',
+    `${fakePin()}\r`,
+    `${options.confirm ?? 'y'}\r`,
+    ...(options.signingPins ?? [fakePin()]).map((pin) => `${pin}\r`),
+  ];
+  const run = await runBtc(['send', ...args], [[reader], [reader], [last]], typed, { http, signals, terminal });
   const posted = http.requests.find(({ init }) => init.method === 'POST');
   return { run, card, http, outputs: funded.map(({ output }) => output), broadcast: posted?.init.body };
 }

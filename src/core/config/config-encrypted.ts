@@ -46,7 +46,7 @@ async function latestText(io: EncryptedConfigIo, text: string, digest: Buffer): 
   const tmp = `${io.path}${CONFIG_TEMP_SUFFIX}`;
   const pending = await readOptionalText(io.files.readText, tmp);
   if (pending === undefined) {
-    throw new Error(CONFIG_MESSAGES.configNotLatest);
+    throw new Error(CONFIG_MESSAGES.configNotLatest(io.path));
   }
   if (!configDigest(pending).equals(digest)) {
     throw new Error(CONFIG_MESSAGES.configTempLeftover(tmp));
@@ -93,7 +93,7 @@ export async function openProtected(io: EncryptedConfigIo, text: string, slot: C
   const bytes = await slot.read();
   let record: ReturnType<typeof decodeConfigKeyRecord>;
   try {
-    record = decodeConfigKeyRecord(bytes);
+    record = decodeConfigKeyRecord(bytes, io.path);
   } finally {
     bytes.fill(0);
   }

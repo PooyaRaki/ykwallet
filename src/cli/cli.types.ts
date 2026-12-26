@@ -1,7 +1,7 @@
 import type { Route } from '#src/core/router/router.types.ts';
 import type { Version } from '#src/shared/version/version.types.ts';
 import type { ConfigModule } from '#src/core/config/config.types.ts';
-import type { TextOutput, PromptContext } from '#src/core/terminal/terminal.types.ts';
+import type { TextOutput } from '#src/core/terminal/terminal.types.ts';
 
 /** The running Node.js and the oldest one the package supports. */
 export interface NodeVersions {
@@ -32,7 +32,7 @@ export interface CliModuleDependencies {
   /** The top-level routes; one of them is the help route. */
   readonly routes: readonly Route[];
   /** Destroyed when the command ends, with the decrypted settings it keeps sealed. */
-  readonly config: ConfigModule<PromptContext>;
+  readonly config: ConfigModule;
 }
 
 /** The `ykwallet` command line, ready to run. */

@@ -8,8 +8,8 @@ export const EN = {
     '\n' +
     "Sends bitcoin from the YubiKey's address. The amount is in BTC (such as 0.015), or max for everything confirmed\n" +
     'minus the fee. Only confirmed outputs are spent, change returns to the same address, and the transaction signals\n' +
-    'replace-by-fee. The payment is shown before anything is signed and is sent only on y. One user PIN, then one\n' +
-    'touch per input.\n' +
+    'replace-by-fee. The payment is shown before anything is signed and is sent only on y. The user PIN is asked\n' +
+    'first, and again after that y; then comes one touch per input.\n' +
     '\n' +
     'Options:\n' +
     "  --fee-rate <sat/vB>   Fee rate, at least 1 (default: the server's 3-block estimate)\n" +

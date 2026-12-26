@@ -1,12 +1,12 @@
 import type { Hex } from 'viem';
-import type { ConfigKeyStore } from '#src/core/config/config.types.ts';
-import type { BitcoinNetwork } from '#src/shared/bitcoin/bitcoin.types.ts';
+import type { ConfigKeySlot } from '#src/core/config/config.types.ts';
 import type { PcscReader, PcscFactory } from '#src/core/pcsc/pcsc.types.ts';
 import type { Transmit, AllowedCommand } from '#src/core/apdu/apdu.types.ts';
-import type { PromptIo, CommandIo, SessionGuard, PromptContext } from '#src/core/terminal/terminal.types.ts';
+import type { PromptIo, SessionGuard } from '#src/core/terminal/terminal.types.ts';
 import type {
   CardInfo,
   KeyIdentity,
+  SlotIdentity,
   FirmwareVersion,
   OldFirmwareRule,
   BitcoinKeyIdentity,
@@ -14,8 +14,8 @@ import type {
 
 /** An open, exclusive connection to the smart card inside a YubiKey. */
 export interface YubiKeyConnection {
-  /** Sends a raw APDU to the card. */
-  readonly transmit: Transmit;
+  /** Gives a way to send raw APDUs to the card, limited to the commands named. */
+  readonly transmitWith: (allowlist: readonly AllowedCommand[]) => Transmit;
   /**
    * Disconnects with a card reset (dropping any PIN verification) and releases the PC/SC context.
    * Idempotent: later calls return the same promise.
@@ -24,6 +24,46 @@ export interface YubiKeyConnection {
    */
   readonly close: () => Promise<void>;
 }
+
+/** A connection whose card was checked, and who that card is. */
+export interface CheckedConnection<I extends IdentifiedCard> {
+  readonly connection: YubiKeyConnection;
+  readonly identity: I;
+}
+
+/** Who a card in an open session is, as far as every kind of key shares it. */
+export interface IdentifiedCard {
+  /** Read-only card facts: its serial, PIN tries and KDF among them. */
+  readonly info: CardInfo;
+}
+
+/**
+ * Reads who the card in an open connection is, and throws when it is not the one chosen.
+ *
+ * @param transmit - Sends one raw APDU to the card.
+ * @returns What the card reports.
+ */
+export type SameCardCheck<I extends IdentifiedCard> = (transmit: Transmit) => Promise<I>;
+
+/** One exclusive session to the chosen card, held for a whole command. */
+export interface OpenCard<I extends IdentifiedCard> {
+  /** What the card reported when it was last checked. */
+  readonly identity: I;
+  /** Gives a way to send raw APDUs, limited to the commands named. It keeps working after a reset. */
+  readonly transmitWith: (allowlist: readonly AllowedCommand[]) => Transmit;
+  /** Resets the card, which forgets every verified PIN, and checks it is still the same card. */
+  readonly reset: () => Promise<void>;
+  /** Checks it is still the same card, on the same connection: a card taken out since then is refused. */
+  readonly recheck: () => Promise<void>;
+  /** Resets the card and releases PC/SC, a reset under way included. Later calls change nothing. */
+  readonly close: () => Promise<void>;
+}
+
+/**
+ * What a user PIN entry unlocks: one signature with the signature key (mode 81), the Bitcoin key and the configuration
+ * key until the card is reset (mode 82), or both with the one PIN typed.
+ */
+export type PinUse = 'signature' | 'other' | 'both';
 
 /** How long to wait for readers. */
 export interface ReaderTiming {
@@ -45,15 +85,15 @@ export type ReaderProbeResult<T> =
       readonly reason: string;
     };
 
-/** A YubiKey that was read during discovery and can be chosen from the key list, labelled by an address. */
+/** A YubiKey that was read during discovery and can be chosen from the key list. */
 export interface ChoosableYubiKey {
   readonly available: true;
   readonly readerName: string;
   /** Card serial, 8 upper-case hex digits. */
   readonly serial: string;
   readonly firmwareVersion: FirmwareVersion;
-  /** The address the key list shows, or `undefined` if the slot is empty. */
-  readonly address: string | undefined;
+  /** What tells its key from others: the Ethereum address, or the Bitcoin public key in hex; `undefined` if empty. */
+  readonly keyId: string | undefined;
 }
 
 /** A YubiKey that was read during discovery; `address` is `undefined` when its signature slot is empty. */
@@ -64,8 +104,6 @@ export interface SelectableYubiKey extends ChoosableYubiKey {
 
 /** A discovered YubiKey whose authentication slot holds a Bitcoin key. */
 export interface BitcoinYubiKey extends ChoosableYubiKey {
-  /** The native SegWit address of the key, on the configured network. */
-  readonly address: string;
   /** The authentication key's public key, 33 bytes compressed. */
   readonly publicKey: Buffer;
 }
@@ -122,58 +160,14 @@ export interface SessionAccess {
 /** Work to run with the card in an open session. */
 export type SessionWork<T> = (transmit: Transmit) => Promise<T>;
 
-/** Work to run in a session whose card was checked to be the selected one, whatever its slots hold. */
-export type VerifiedCardWork<T> = (transmit: Transmit, info: CardInfo) => Promise<T>;
-
-/** Work to run in a session whose card was checked to be the selected key. */
-export type VerifiedSessionWork<T> = (transmit: Transmit, identity: KeyIdentity) => Promise<T>;
-
-/** Work to run in a session whose card was checked to hold the selected Bitcoin key. */
-export type VerifiedBitcoinSessionWork<T> = (transmit: Transmit, identity: BitcoinKeyIdentity) => Promise<T>;
-
-/** Digests to sign with the Bitcoin key after one PIN prompt, one touch each, in a session whose card is verified. */
-export interface DigestSigningRequest {
-  /** Sends APDUs to the connected card. */
-  readonly transmit: Transmit;
-  /** What the verified card reports: its PIN tries, KDF and Bitcoin public key. */
-  readonly identity: BitcoinKeyIdentity;
-  /** The 32-byte digests to sign, in order. */
-  readonly digests: readonly Buffer[];
-  /** The terminal for the PIN prompt and the stream for the notices. */
-  readonly io: PromptIo;
-}
-
-/** A hash to sign after the PIN prompt, with the touch notice, in a session whose card is verified. */
-export interface PinSigningRequest {
-  /** Sends APDUs to the connected card. */
-  readonly transmit: Transmit;
-  /** What the verified card reports: its PIN tries, KDF and address. */
-  readonly identity: KeyIdentity;
-  /** The 32-byte hash to sign. */
-  readonly hash: Hex;
-  /** The terminal for the PIN prompt and the stream for the notices. */
-  readonly io: PromptIo;
-}
-
-/** What the configuration key store needs: the YubiKey module and the command's streams and signals. */
-export interface ConfigKeyStoreDependencies {
-  /** Finds, chooses and opens the card. */
-  readonly yubiKey: Pick<YubiKeyModule, 'discoverSetupCandidates' | 'select' | 'withVerifiedCard'>;
-  /** The terminal, stderr and signals, for a run that has no interactive phase open yet. */
-  readonly io: Pick<CommandIo, 'terminal' | 'stderr' | 'signals'>;
-}
-
 /** The YubiKey module: finds, chooses and opens YubiKeys, bound once to its PC/SC dependencies. */
 export interface YubiKeyModule {
   /** Discovers the connected YubiKeys and applies the card policy to each (see `policyRefusal`). */
   readonly discoverCompliant: (oldFirmware: OldFirmwareRule) => Promise<DiscoveredYubiKey[]>;
   /** Discovers the connected YubiKeys for setup, empty slots included. */
   readonly discoverSetupCandidates: () => Promise<DiscoveredYubiKey<SelectableYubiKey>[]>;
-  /** Discovers the connected YubiKeys with a Bitcoin key, applies the Bitcoin card policy, labels each by address. */
-  readonly discoverBitcoin: (
-    oldFirmware: OldFirmwareRule,
-    network: BitcoinNetwork,
-  ) => Promise<DiscoveredYubiKey<BitcoinYubiKey>[]>;
+  /** Discovers the connected YubiKeys with a Bitcoin key, applies the Bitcoin card policy. */
+  readonly discoverBitcoin: (oldFirmware: OldFirmwareRule) => Promise<DiscoveredYubiKey<BitcoinYubiKey>[]>;
   /** Chooses one key: the `signer` match, or the user's pick. */
   readonly select: <K extends ChoosableYubiKey>(
     keys: readonly DiscoveredYubiKey<K>[],
@@ -182,28 +176,22 @@ export interface YubiKeyModule {
   ) => Promise<K>;
   /** Runs `work` in one exclusive session to the key, closed with a card reset. */
   readonly withSession: <T>(key: ChoosableYubiKey, access: SessionAccess, work: SessionWork<T>) => Promise<T>;
-  /** As `withSession`, after checking the card is still the selected one; its signature slot may be empty. */
-  readonly withVerifiedCard: <T>(
-    key: SelectableYubiKey,
-    access: SessionAccess,
-    work: VerifiedCardWork<T>,
-  ) => Promise<T>;
-  /** As `withSession`, after checking the card is still the selected key. */
-  readonly withVerifiedSession: <T>(
-    key: AvailableYubiKey,
-    access: SessionAccess,
-    work: VerifiedSessionWork<T>,
-  ) => Promise<T>;
-  /** As `withSession`, after checking the card still holds the selected Bitcoin key. */
-  readonly withVerifiedBitcoinSession: <T>(
-    key: BitcoinYubiKey,
-    access: SessionAccess,
-    work: VerifiedBitcoinSessionWork<T>,
-  ) => Promise<T>;
-  /** Reads and verifies the user PIN, then signs the hash once the user touches the key. */
-  readonly signWithPin: (request: PinSigningRequest) => Promise<Hex>;
-  /** Reads and verifies the user PIN once, then signs each digest with the Bitcoin key, one touch each. */
-  readonly signDigestsWithPin: (request: DigestSigningRequest) => Promise<Buffer[]>;
-  /** The card side of the encrypted configuration: DO 0103 behind the user PIN. */
-  readonly configKeyStore: (io: ConfigKeyStoreDependencies['io']) => ConfigKeyStore<PromptContext>;
+  /** Opens a session to the chosen card, whatever its slots hold, once it is checked to be that card still. */
+  readonly openCard: (key: SelectableYubiKey) => Promise<OpenCard<SlotIdentity>>;
+  /** Opens a session to the chosen Ethereum key, once the card is checked to hold it still. */
+  readonly openKey: (key: AvailableYubiKey) => Promise<OpenCard<KeyIdentity>>;
+  /** Opens a session to the chosen Bitcoin key, once the card is checked to hold it still. */
+  readonly openBitcoinKey: (key: BitcoinYubiKey) => Promise<OpenCard<BitcoinKeyIdentity>>;
+  /** Asks for the user PIN and has the card check it, for the uses named. */
+  readonly unlock: (card: OpenCard<IdentifiedCard>, use: PinUse, io: PromptIo) => Promise<void>;
+  /** Signs a hash on an unlocked card, once the user touches the key. */
+  readonly signHash: (card: OpenCard<KeyIdentity>, hash: Hex, io: PromptIo) => Promise<Hex>;
+  /** Signs each digest with the Bitcoin key of an unlocked card, one touch each. */
+  readonly signDigests: (
+    card: OpenCard<BitcoinKeyIdentity>,
+    digests: readonly Buffer[],
+    io: PromptIo,
+  ) => Promise<Buffer[]>;
+  /** The configuration key of an unlocked card: DO 0103. */
+  readonly configSlot: (card: OpenCard<IdentifiedCard>, io: PromptIo) => ConfigKeySlot;
 }

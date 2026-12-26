@@ -1,18 +1,18 @@
 import type { HttpFetch } from '#src/shared/http/http.types.ts';
 import type { SpendPlan } from '#src/modules/btc/tx/tx.types.ts';
+import type { BitcoinAccess } from '#src/core/guard/guard.types.ts';
 import type { ConfigModule } from '#src/core/config/config.types.ts';
-import type { YubiKeyModule } from '#src/core/yubikey/yubikey.types.ts';
+import type { GuardedCommand } from '#src/core/router/router.types.ts';
+import type { TextOutput } from '#src/core/terminal/terminal.types.ts';
 import type { BitcoinNetwork } from '#src/shared/bitcoin/bitcoin.types.ts';
 import type { EsploraDependencies } from '#src/modules/btc/api/api.types.ts';
-import type { CommandIo, PromptContext } from '#src/core/terminal/terminal.types.ts';
-import type { ArgumentsCheck, CommandHandler } from '#src/core/router/router.types.ts';
 
-/** What `ykwallet btc send` is built from: the streams and signals, the YubiKey and config modules, the network. */
-export interface BtcSendModuleDependencies extends CommandIo {
-  /** Finds the YubiKey and signs on it. */
-  readonly yubiKey: YubiKeyModule;
+/** What `ykwallet btc send` is built from: stdout, the configuration and the network. */
+export interface BtcSendModuleDependencies {
+  /** Where the transaction id is printed. */
+  readonly stdout: TextOutput;
   /** The configuration: the Bitcoin network and its Esplora server. */
-  readonly config: ConfigModule<PromptContext>;
+  readonly config: ConfigModule;
   /** Sends the requests to the Esplora server. */
   readonly http: HttpFetch;
 }
@@ -45,10 +45,5 @@ export interface PlannedPayment {
   readonly recipientScript: Uint8Array;
 }
 
-/** The `btc send` module: its command, as its route registers it. */
-export interface BtcSendModule {
-  /** Runs the command with the arguments after its path. */
-  readonly run: CommandHandler;
-  /** Validates those arguments without running the command. */
-  readonly check: ArgumentsCheck;
-}
+/** The `btc send` module: its command, run with a YubiKey the PIN guard unlocked. */
+export type BtcSendModule = GuardedCommand<BitcoinAccess>;

@@ -47,13 +47,14 @@ export class FakeReader extends EventEmitter implements PcscReader {
   }
 
   /**
-   * Counts the call and disconnects, failing with `disconnectError` if set.
+   * Counts the call and disconnects, which resets the card, failing with `disconnectError` if set.
    *
    * @throws {Error} The `disconnectError` option, when set.
    */
   async disconnect(): Promise<void> {
     this.disconnectCount += 1;
     this.connected = false;
+    this.options.card?.reset?.();
     await Promise.resolve();
     if (this.options.disconnectError !== undefined) {
       throw this.options.disconnectError;

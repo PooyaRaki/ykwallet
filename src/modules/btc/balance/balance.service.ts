@@ -1,8 +1,9 @@
 // The flow of `ykwallet btc balance`: the card's address, then what the Esplora server says it holds. No stdout here.
+import type { BitcoinAccess } from '#src/core/guard/guard.types.ts';
+import { p2wpkhAddress } from '#src/core/crypto/bitcoin-address.ts';
 import type { UnspentOutput } from '#src/modules/btc/tx/tx.types.ts';
 import { BTC_TX_MESSAGES } from '#src/modules/btc/tx/tx.messages.ts';
 import { fetchUnspentOutputs } from '#src/modules/btc/api/esplora.ts';
-import type { InteractivePhase } from '#src/core/terminal/terminal.types.ts';
 import { totalValue, byValueDescending } from '#src/modules/btc/tx/unspent-outputs.ts';
 import type { BalanceReport, BtcBalanceModuleDependencies } from '#src/modules/btc/balance/balance.types.ts';
 
@@ -19,33 +20,24 @@ function sumOf(outputs: readonly UnspentOutput[], isConfirmed: boolean): bigint 
 }
 
 /**
- * Reports what a YubiKey's Bitcoin address holds, with the terminal already in raw mode. The flow:
+ * Reports what the unlocked YubiKey's Bitcoin address holds: names the configured network and its Esplora server on
+ * stderr, then asks that server for the address's unspent outputs. The address comes from the public key; nothing is
+ * signed.
  *
- * 1. Load the configuration, which asks for the PIN when there is one to unlock, and name the Bitcoin network
- *    and its server on stderr.
- * 2. Discover the connected YubiKeys, read-only, under the Bitcoin card policy, and pick one. This step asks for no
- *    PIN: the address comes from the public key, and nothing is signed.
- * 3. Ask the network's Esplora server for the address's unspent outputs.
- *
- * @param {InteractivePhase} phase - The raw terminal and the installed signal handlers.
- * @param {BtcBalanceModuleDependencies} deps - The streams, the YubiKey and config modules, and the network.
+ * @param {BitcoinAccess} access - The unlocked YubiKey and the terminal.
+ * @param {BtcBalanceModuleDependencies} deps - The configuration and the network.
  *
  * @returns {Promise<BalanceReport>} The address, its confirmed and unconfirmed balance, and its outputs, largest first.
- * @throws {Error} If the configuration is invalid, no key is chosen, or the server cannot be reached or answers wrong.
+ * @throws {Error} If the configuration is invalid, or the server cannot be reached or answers wrong.
  */
-export async function reportBalance(
-  phase: InteractivePhase,
-  deps: BtcBalanceModuleDependencies,
-): Promise<BalanceReport> {
-  const io = { terminal: phase.terminal, stderr: deps.stderr };
-  const { network, esplora } = (await deps.config.load({ io, guard: phase.signalHandlers.guardSession })).bitcoin;
+export async function reportBalance(access: BitcoinAccess, deps: BtcBalanceModuleDependencies): Promise<BalanceReport> {
+  const { stderr } = access.io;
+  const { network, esplora } = (await deps.config.load(access.configSlot)).bitcoin;
   const baseUrl = esplora[network];
-  io.stderr.write(`${BTC_TX_MESSAGES.networkNotice(network)}\n`);
-  io.stderr.write(`${BTC_TX_MESSAGES.serverNotice(new URL(baseUrl).host)}\n`);
+  stderr.write(`${BTC_TX_MESSAGES.networkNotice(network)}\n`);
+  stderr.write(`${BTC_TX_MESSAGES.serverNotice(new URL(baseUrl).host)}\n`);
 
-  const keys = await deps.yubiKey.discoverBitcoin('refuse', network);
-  const { address } = await deps.yubiKey.select(keys, undefined, io);
-
+  const address = p2wpkhAddress(access.key.publicKey, network);
   const outputs = await fetchUnspentOutputs({ http: deps.http, baseUrl }, address);
   return {
     address,

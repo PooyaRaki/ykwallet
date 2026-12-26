@@ -1,13 +1,18 @@
 import { faker } from '@faker-js/faker';
 import { Transaction } from '@scure/btc-signer';
+import { fakePin } from '#src/testing/faker.ts';
+import { fakeCard } from '#src/testing/fake-card.ts';
 import { expect, describe, test as it } from 'vitest';
 import { runSend } from '#src/testing/btc-send-run.ts';
+import { errorLine } from '#src/testing/screen-text.ts';
 import { formatBtc } from '#src/modules/btc/tx/amount.ts';
 import { FakeSignals } from '#src/testing/fake-signals.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
+import { CARD_MESSAGES } from '#src/core/card/card.messages.ts';
 import type { UnspentOutput } from '#src/modules/btc/tx/tx.types.ts';
 import { BTC_TX_MESSAGES } from '#src/modules/btc/tx/tx.messages.ts';
 import { BTC_API_MESSAGES } from '#src/modules/btc/api/api.messages.ts';
+import { YUBIKEY_MESSAGES } from '#src/core/yubikey/yubikey.messages.ts';
 import type { FakeHttpAnswer } from '#src/testing/fake-services.types.ts';
 import { BTC_SEND_MESSAGES } from '#src/modules/btc/send/send.messages.ts';
 import { MAX_ESTIMATED_FEE_RATE } from '#src/modules/btc/send/send.constants.ts';
@@ -31,7 +36,8 @@ describe('runBtcSendCommand refusals', () => {
     expect({ exitCode: run.exitCode, stdout: run.stdout }).toStrictEqual({ exitCode: 1, stdout: '' });
     expect(run.stderr).toContain(BTC_SEND_MESSAGES.aborted);
     expect(run.stderr).not.toContain(BTC_SEND_MESSAGES.signetWarning);
-    expect(card.headers).not.toContain('00200082');
+    expect(card.verifiedPins).toHaveLength(1);
+    expect(card.headers).not.toContain('00880000');
     expect(http.requests.map((request) => request.init.method)).toStrictEqual(['GET', 'GET', 'GET']);
   });
 
@@ -41,7 +47,7 @@ describe('runBtcSendCommand refusals', () => {
     expect(run.exitCode).toBe(1);
     expect(run.stderr).toContain(BTC_TX_MESSAGES.wrongNetwork('mainnet'));
     expect(http.requests).toStrictEqual([]);
-    expect(run.contexts).toStrictEqual([]);
+    expect(run.stderr).not.toContain(BTC_SEND_MESSAGES.confirmTitle);
   });
 
   it('stops when the broadcast answers another txid', async () => {
@@ -79,7 +85,7 @@ describe('runBtcSendCommand with server answers that do not add up', () => {
     });
     expect(run.stderr).toContain('does not match the transaction that made it');
     expect(run.stderr).not.toContain(BTC_SEND_MESSAGES.confirmTitle);
-    expect(card.verifiedPins).toStrictEqual([]);
+    expect(card.verifiedPins).toHaveLength(1);
   });
 
   it('refuses an output listed twice before showing the payment', async () => {
@@ -90,7 +96,7 @@ describe('runBtcSendCommand with server answers that do not add up', () => {
     expect(run.exitCode).toBe(1);
     expect(run.stderr).toContain(BTC_API_MESSAGES.duplicateOutput);
     expect(run.stderr).not.toContain(BTC_SEND_MESSAGES.confirmTitle);
-    expect(card.verifiedPins).toStrictEqual([]);
+    expect(card.verifiedPins).toHaveLength(1);
   });
 
   it('refuses an implausible estimate, naming --fee-rate', async () => {
@@ -98,7 +104,7 @@ describe('runBtcSendCommand with server answers that do not add up', () => {
     const { run, card } = await runSend(smallPayment(), { ...SERVER, estimates: { 1: estimate, 3: estimate } });
     expect(run.exitCode).toBe(1);
     expect(run.stderr).toContain(BTC_SEND_MESSAGES.estimateTooHigh(String(estimate), String(MAX_ESTIMATED_FEE_RATE)));
-    expect(card.verifiedPins).toStrictEqual([]);
+    expect(card.verifiedPins).toHaveLength(1);
   });
 
   it('refuses a wrong value of the output it checks second', async () => {
@@ -115,7 +121,7 @@ describe('runBtcSendCommand with server answers that do not add up', () => {
     expect(run.exitCode).toBe(1);
     expect(run.stderr).toContain('does not match the transaction that made it');
     expect(run.stderr).not.toContain(BTC_SEND_MESSAGES.confirmTitle);
-    expect(card.verifiedPins).toStrictEqual([]);
+    expect(card.verifiedPins).toHaveLength(1);
   });
 });
 
@@ -178,6 +184,32 @@ describe('runBtcSendCommand when the broadcast fails', () => {
   });
 });
 
+describe('runBtcSendCommand PINs', () => {
+  it('asks again after a wrong second PIN, and broadcasts nothing before a right one', async () => {
+    const card = fakeCard({ acceptedPins: 1, wrongPins: 1 });
+    const { run, http } = await runSend(smallPayment(), { ...SERVER, card, signingPins: [fakePin(), fakePin()] });
+    expect(run.exitCode).toBe(0);
+    expect(run.stderr.split(YUBIKEY_MESSAGES.wrongPin)).toHaveLength(2);
+    expect(run.stderr.indexOf(YUBIKEY_MESSAGES.wrongPin)).toBeGreaterThan(
+      run.stderr.indexOf(BTC_SEND_MESSAGES.confirmQuestion),
+    );
+    expect(http.requests.filter(({ init }) => init.method === 'POST')).toHaveLength(1);
+  });
+
+  it('signs and broadcasts nothing once the second PIN is blocked', async () => {
+    const card = fakeCard({ acceptedPins: 1, wrongPins: 3 });
+    const signingPins = [fakePin(), fakePin(), 'yes', fakePin()];
+    const { run, broadcast } = await runSend(smallPayment(), { ...SERVER, card, signingPins });
+    expect({ exitCode: run.exitCode, stdout: run.stdout, broadcast }).toStrictEqual({
+      exitCode: 1,
+      stdout: '',
+      broadcast: undefined,
+    });
+    expect(run.stderr).toEndWith(errorLine(CARD_MESSAGES.pinBlocked));
+    expect(card.headers).not.toContain('00880000');
+  });
+});
+
 describe('runBtcSendCommand interrupted while it broadcasts', () => {
   it('has already shown the transaction id', async () => {
     const [signals, terminal] = [new FakeSignals(), new FakeTerminal()];
@@ -227,5 +259,20 @@ describe('runBtcSendCommand arguments', () => {
       estimates: { 3: fakeFeeRate() },
     });
     expect(run.exitCode).toBe(0);
+  });
+});
+
+describe('runBtcSendCommand with a mistyped recipient', () => {
+  it('refuses it before any card or request', async () => {
+    const { http, run } = await runSend([fakeP2wpkhAddress('mainnet').slice(0, -1), 'max'], {
+      outputs: [],
+      estimates: {},
+    });
+    expect({ exitCode: run.exitCode, stderr: run.stderr }).toStrictEqual({
+      exitCode: 1,
+      stderr: errorLine(BTC_TX_MESSAGES.invalidAddress),
+    });
+    expect(run.contexts).toStrictEqual([]);
+    expect(http.requests).toStrictEqual([]);
   });
 });

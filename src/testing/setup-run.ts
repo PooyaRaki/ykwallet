@@ -1,10 +1,11 @@
 import { faker } from '@faker-js/faker';
-import { fakePcsc } from '#src/testing/sign-run.ts';
+import { fakePcsc } from '#src/testing/fake-pcsc.ts';
 import { addressOf } from '#src/testing/address-of.ts';
 import { FakeOutput } from '#src/testing/fake-output.ts';
 import { FakeReader } from '#src/testing/fake-reader.ts';
 import { FakeSignals } from '#src/testing/fake-signals.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
+import { runConfigModule } from '#src/testing/fake-config.ts';
 import { fakeSetupCard } from '#src/testing/fake-setup-card.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
 import { p2wpkhAddress } from '#src/core/crypto/bitcoin-address.ts';
@@ -15,7 +16,6 @@ import { recordingSessions } from '#src/testing/recording-sessions.ts';
 import { createYubiKeyModule } from '#src/core/yubikey/yubikey.module.ts';
 import type { BitcoinNetwork } from '#src/shared/bitcoin/bitcoin.types.ts';
 import { BITCOIN_NETWORK } from '#src/shared/bitcoin/bitcoin.constants.ts';
-import { fakeConfig, fakeConfigModule } from '#src/testing/fake-config.ts';
 import { timing, SETUP_READ_HEADERS } from '#src/testing/testing.constants.ts';
 import { fakeBytes, fakeNewPin, fakePassphrase, fakeReaderName } from '#src/testing/faker.ts';
 import type { Run, FakeSetupCard, SetupCardInReader, FakeSetupCardOptions } from '#src/testing/testing.types.ts';
@@ -69,7 +69,7 @@ export async function runSetup(
     random,
     now: () => now,
     yubiKey,
-    config: fakeConfigModule(fakeConfig(fakes.config)),
+    config: runConfigModule(fakes),
   }).run(args);
   return { exitCode, stdout: stdout.text, stderr: terminal.screen.text, terminal, contexts, signals, allowlists };
 }

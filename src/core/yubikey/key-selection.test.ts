@@ -10,11 +10,9 @@ import { resultOrError } from '#src/testing/result-or-error.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
 import { RawTerminal } from '#src/core/terminal/raw-terminal.ts';
 import { selectYubiKey } from '#src/core/yubikey/key-selection.ts';
-import { p2wpkhAddress } from '#src/core/crypto/bitcoin-address.ts';
 import { CODE_POINT as CP } from '#src/testing/testing.constants.ts';
 import { heading, visiblePrompt } from '#src/testing/screen-text.ts';
 import { YUBIKEY_MESSAGES } from '#src/core/yubikey/yubikey.messages.ts';
-import { BITCOIN_NETWORK } from '#src/shared/bitcoin/bitcoin.constants.ts';
 import { fakePin, fakeSerial, fakeAddress, fakeReaderNames, fakeCompressedPublicKey } from '#src/testing/faker.ts';
 import type {
   BitcoinYubiKey,
@@ -32,6 +30,7 @@ const keyA: DiscoveredYubiKey = {
   readerName: readerA,
   serial: fakeSerial(),
   firmwareVersion: { major: 5, minor: 7, patch: 2 },
+  keyId: addressA,
   address: addressA,
 };
 const keyB: DiscoveredYubiKey = {
@@ -39,6 +38,7 @@ const keyB: DiscoveredYubiKey = {
   readerName: readerB,
   serial: fakeSerial(),
   firmwareVersion: { major: 5, minor: 4, patch: 3 },
+  keyId: addressB,
   address: addressB,
 };
 const busy: DiscoveredYubiKey = { available: false, readerName: readerBusy, reason: 'Sharing violation' };
@@ -94,7 +94,7 @@ describe('selectYubiKey duplicate identities', () => {
     'Two connected devices report the same serial or address; refusing (possible counterfeit device)';
 
   it.each([
-    ['address', { ...keyB, address: lowerCaseHex(addressA) }],
+    ['key', { ...keyB, keyId: lowerCaseHex(addressA) }],
     ['serial', { ...keyB, serial: keyA.serial }],
   ])('refuses two usable keys with the same %s, with or without --signer', async (_name, twin) => {
     for (const signer of [addressA, undefined]) {
@@ -188,8 +188,8 @@ describe('selectYubiKey display safety', () => {
 });
 
 describe('selectYubiKey with empty candidates', () => {
-  const emptyA: DiscoveredYubiKey<SelectableYubiKey> = { ...keyA, address: undefined };
-  const emptyB: DiscoveredYubiKey<SelectableYubiKey> = { ...keyB, address: undefined };
+  const emptyA: DiscoveredYubiKey<SelectableYubiKey> = { ...keyA, keyId: undefined, address: undefined };
+  const emptyB: DiscoveredYubiKey<SelectableYubiKey> = { ...keyB, keyId: undefined, address: undefined };
 
   it('prints an empty candidate as an empty signature slot', async () => {
     const { outcome, stderr } = await select([emptyA], undefined, 'y\r');
@@ -222,20 +222,20 @@ describe('selectYubiKey with bitcoin keys', () => {
     readerName: readerA,
     serial: keyA.serial,
     firmwareVersion: { major: 5, minor: 7, patch: 2 },
-    address: p2wpkhAddress(publicKey, BITCOIN_NETWORK.MAINNET),
+    keyId: publicKey.toString('hex'),
     publicKey,
   };
 
-  it('lists a bitcoin key without its bc1q address', async () => {
+  it('lists a bitcoin key without its public key', async () => {
     const { outcome, stderr } = await select([bitcoinKey], undefined, 'y\r');
     expect(outcome).toBe(bitcoinKey);
     expect(stderr).toContain(
       `  1) ${EMOJI.card} serial ${keyA.serial}  firmware 5.7.2  ${YUBIKEY_MESSAGES.keyOnCardLabel}  (${readerA})`,
     );
-    expect(stderr).not.toContain(bitcoinKey.address);
+    expect(stderr).not.toContain(bitcoinKey.keyId);
   });
 
-  it('refuses two bitcoin keys with the same address', async () => {
+  it('refuses two bitcoin keys with the same public key', async () => {
     const twin: BitcoinYubiKey = { ...bitcoinKey, readerName: readerB, serial: keyB.serial };
     const { outcome } = await select([bitcoinKey, twin], undefined, '1\r');
     expect(asError(outcome).message).toBe(YUBIKEY_MESSAGES.duplicateIdentity);

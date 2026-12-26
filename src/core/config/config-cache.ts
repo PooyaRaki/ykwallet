@@ -6,12 +6,13 @@ import type { ProtectedSettings } from '#src/core/config/config.types.ts';
 import { protectedSettingsSchema } from '#src/core/config/config.schemas.ts';
 
 /**
- * The decrypted configuration of one run, kept sealed in memory so the card is unlocked once per run. It holds the
- * JSON bytes, never the PIN or the card's key.
+ * The decrypted configuration of one run, kept sealed in memory so it is read from the card once per run. It holds the
+ * JSON bytes of one card's settings, never the PIN or the card's key.
  */
 export class ConfigCache {
   private readonly random: RandomBytes;
   private sealed: SealedSecret | undefined;
+  private serial: string | undefined;
 
   /**
    * Creates an empty cache.
@@ -21,25 +22,30 @@ export class ConfigCache {
   constructor(random: RandomBytes) {
     this.random = random;
     this.sealed = undefined;
+    this.serial = undefined;
   }
 
   /**
    * Keeps a sealed copy of the decrypted settings, replacing any earlier one.
    *
+   * @param {string} serial - Serial of the card the settings belong to.
    * @param {Buffer} json - The JSON of the protected settings (not modified; the caller zeroes it).
    */
-  store(json: Buffer): void {
+  store(serial: string, json: Buffer): void {
     this.clear();
+    this.serial = serial;
     this.sealed = SealedSecret.seal(Buffer.from(json), this.random);
   }
 
   /**
    * Opens the sealed copy, validates it and zeroes the opened bytes.
    *
-   * @returns {ProtectedSettings | undefined} The settings, or `undefined` when nothing is kept.
+   * @param {string} serial - The card whose settings are asked for.
+   *
+   * @returns {ProtectedSettings | undefined} The settings, or `undefined` when none are kept for that card.
    */
-  read(): ProtectedSettings | undefined {
-    if (this.sealed === undefined) {
+  read(serial: string): ProtectedSettings | undefined {
+    if (this.sealed === undefined || this.serial !== serial) {
       return undefined;
     }
     const json = Buffer.alloc(this.sealed.length);

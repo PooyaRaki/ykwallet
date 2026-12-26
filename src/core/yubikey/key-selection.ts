@@ -29,7 +29,7 @@ function formatKey(key: DiscoveredYubiKey<ChoosableYubiKey>, marker: string, pai
       'muted',
     );
   }
-  const slot = key.address === undefined ? YUBIKEY_MESSAGES.emptySlotLabel : YUBIKEY_MESSAGES.keyOnCardLabel;
+  const slot = key.keyId === undefined ? YUBIKEY_MESSAGES.emptySlotLabel : YUBIKEY_MESSAGES.keyOnCardLabel;
   return `  ${marker}) ${EMOJI.card} ${YUBIKEY_MESSAGES.keyDetails(key.serial, formatVersion(key.firmwareVersion))}  ${slot}  (${reader})`;
 }
 
@@ -54,10 +54,10 @@ function printKeyList(keys: readonly DiscoveredYubiKey<ChoosableYubiKey>[], stde
 }
 
 /**
- * Picks the key whose address equals `--signer`.
+ * Picks the key whose id, an Ethereum address, equals `--signer`.
  *
  * @param {readonly DiscoveredYubiKey<K>[]} keys - Every discovered key, printed when nothing matches.
- * @param {readonly K[]} available - The usable keys to search; keys without an address never match.
+ * @param {readonly K[]} available - The usable keys to search; keys without an id never match.
  * @param {string} signer - The `--signer` address.
  * @param {TextOutput} stderr - Where the chosen key (or the key list) is printed.
  *
@@ -70,8 +70,8 @@ function pickBySigner<K extends ChoosableYubiKey>(
   signer: string,
   stderr: TextOutput,
 ): K {
-  // Lower-cased string comparison: the same result as viem's isAddressEqual for hex addresses, and exact for bech32.
-  const match = available.find((key) => key.address?.toLowerCase() === signer.toLowerCase());
+  // Lower-cased string comparison: the same result as viem's isAddressEqual for hex addresses.
+  const match = available.find((key) => key.keyId?.toLowerCase() === signer.toLowerCase());
   if (match === undefined) {
     printKeyList(keys, stderr);
     throw new Error(YUBIKEY_MESSAGES.signerNotFound(signer));
@@ -84,14 +84,14 @@ function pickBySigner<K extends ChoosableYubiKey>(
 }
 
 /**
- * Refuses when two usable keys report the same serial or address. Real YubiKeys never do, so this points to a
+ * Refuses when two usable keys report the same serial or key. Real YubiKeys never do, so this points to a
  * counterfeit device replaying another key's public identity.
  *
  * @param {readonly DiscoveredYubiKey<K>[]} keys - Every discovered key, printed on refusal.
  * @param {readonly K[]} available - The usable keys to compare; keys with an empty slot are compared by serial only.
  * @param {TextOutput} stderr - Where the key list is printed on refusal.
  *
- * @throws {Error} If a serial or an address repeats.
+ * @throws {Error} If a serial or a key repeats.
  */
 function assertUniqueIdentities<K extends ChoosableYubiKey>(
   keys: readonly DiscoveredYubiKey<K>[],
@@ -99,8 +99,8 @@ function assertUniqueIdentities<K extends ChoosableYubiKey>(
   stderr: TextOutput,
 ): void {
   const serials = new Set(available.map((key) => key.serial));
-  const addresses = available.flatMap((key) => (key.address === undefined ? [] : [key.address.toLowerCase()]));
-  if (serials.size !== available.length || new Set(addresses).size !== addresses.length) {
+  const keyIds = available.flatMap((key) => (key.keyId === undefined ? [] : [key.keyId.toLowerCase()]));
+  if (serials.size !== available.length || new Set(keyIds).size !== keyIds.length) {
     printKeyList(keys, stderr);
     throw new Error(YUBIKEY_MESSAGES.duplicateIdentity);
   }
@@ -146,7 +146,7 @@ async function pickInteractively<K extends ChoosableYubiKey>(available: readonly
  * @param {PromptIo} io - The terminal to read from and the stream to print to.
  *
  * @returns {Promise<K>} The chosen key.
- * @throws {Error} If no key is usable (naming the card policy when it refused a card), two usable keys share a serial or address, `--signer` matches no key, or the
+ * @throws {Error} If no key is usable (naming the card policy when it refused a card), two usable keys share a serial or key, `--signer` matches no key, or the
  * user declines.
  * @throws {InputCancelledError} On Ctrl+C or Ctrl+D.
  */

@@ -4,6 +4,8 @@ import { stringOption } from '#src/core/router/option-value.ts';
 import { errorMessage } from '#src/shared/text/error-message.ts';
 import { MIN_FEE_RATE } from '#src/modules/btc/tx/tx.constants.ts';
 import { optionsSchema } from '#src/core/router/options-schema.ts';
+import { BTC_TX_MESSAGES } from '#src/modules/btc/tx/tx.messages.ts';
+import { isBitcoinAddress } from '#src/modules/btc/tx/destination.ts';
 import type { SendRequest } from '#src/modules/btc/send/send.types.ts';
 import { BTC_SEND_MESSAGES } from '#src/modules/btc/send/send.messages.ts';
 import { MAX_AMOUNT, BTC_SEND_PATH, BTC_SEND_OPTIONS, FEE_RATE_PATTERN } from '#src/modules/btc/send/send.constants.ts';
@@ -29,6 +31,11 @@ const amountSchema: z.ZodType<bigint | 'max', string> = z.string().transform((te
   }
 });
 
+/** The recipient: an address of either network; which one is configured is known only once the card is unlocked. */
+const destinationSchema: z.ZodType<string, string> = z
+  .string()
+  .refine(isBitcoinAddress, { message: BTC_TX_MESSAGES.invalidAddress });
+
 /** The arguments of `ykwallet btc send`: an address, an amount (or `max`), and an optional `--fee-rate`. */
 export const btcSendArgumentsSchema: z.ZodType<SendRequest> = z
   .object({ options: optionsSchema(BTC_SEND_PATH, BTC_SEND_OPTIONS), positionals: z.array(z.string()) })
@@ -40,4 +47,4 @@ export const btcSendArgumentsSchema: z.ZodType<SendRequest> = z
     }
     return { destination, amount, feeRate: stringOption(options, '--fee-rate') };
   })
-  .pipe(z.object({ destination: z.string(), amount: amountSchema, feeRate: feeRateSchema }));
+  .pipe(z.object({ destination: destinationSchema, amount: amountSchema, feeRate: feeRateSchema }));

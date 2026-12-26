@@ -4,14 +4,16 @@ import { fakeCard } from '#src/testing/fake-card.ts';
 import { expect, describe, test as it } from 'vitest';
 import { FakeReader } from '#src/testing/fake-reader.ts';
 import { CARD_MESSAGES } from '#src/core/card/card.messages.ts';
+import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
 import { areAllResetAndReleased } from '#src/testing/sign-run.ts';
 import type { Run, FakeCard } from '#src/testing/testing.types.ts';
 import { p2wpkhAddress } from '#src/core/crypto/bitcoin-address.ts';
 import { BTC_TX_MESSAGES } from '#src/modules/btc/tx/tx.messages.ts';
-import { BITCOIN_SIGN_COMMANDS } from '#src/core/apdu/apdu.constants.ts';
+import { YUBIKEY_MESSAGES } from '#src/core/yubikey/yubikey.messages.ts';
 import { fakePin, fakeFlag, fakeReaderName } from '#src/testing/faker.ts';
 import type { BitcoinNetwork } from '#src/shared/bitcoin/bitcoin.types.ts';
 import { BTC_ADDRESS_MESSAGES } from '#src/modules/btc/address/address.messages.ts';
+import { CONFIG_KEY_COMMANDS, BITCOIN_SIGN_COMMANDS } from '#src/core/apdu/apdu.constants.ts';
 
 /** The headers (CLA INS P1 P2, upper-case hex) the Bitcoin signing allowlist lets through. */
 const ALLOWED_HEADERS: ReadonlySet<string> = new Set(
@@ -42,8 +44,10 @@ describe('runBtcAddressCommand', () => {
     const { run, card, reader } = await proveBitcoinAddress('mainnet');
     expect(run.exitCode).toBe(0);
     expect(run.stdout).toBe(`${p2wpkhAddress(card.bitcoinPublicKey, 'mainnet')}\n`);
-    expect(run.stderr).toStartWith(BTC_TX_MESSAGES.networkNotice('mainnet'));
-    expect(run.stderr).toContain(BTC_ADDRESS_MESSAGES.proofNotice);
+    expect(run.stderr.split(YUBIKEY_MESSAGES.pinPrompt)).toHaveLength(2);
+    expect(run.stderr.split(YUBIKEY_MESSAGES.pinPrompt).at(-1)).toContain(
+      `${BTC_TX_MESSAGES.networkNotice('mainnet')}\n${EMOJI.key} ${BTC_ADDRESS_MESSAGES.proofNotice}\n`,
+    );
     expect(run.stderr).toContain(BTC_ADDRESS_MESSAGES.proven);
     expect(card.headers).toContain('00880000');
     expect(areAllResetAndReleased([reader], run.contexts)).toBe(true);
@@ -59,7 +63,7 @@ describe('runBtcAddressCommand', () => {
     const { run, card } = await proveBitcoinAddress('mainnet');
     expect(card.headers.filter((header) => !ALLOWED_HEADERS.has(header))).toStrictEqual([]);
     expect(card.headers).not.toContain('002A9E9A');
-    expect(run.allowlists).toStrictEqual([BITCOIN_SIGN_COMMANDS]);
+    expect(run.allowlists).toStrictEqual([CONFIG_KEY_COMMANDS, BITCOIN_SIGN_COMMANDS]);
   });
 
   it.each([

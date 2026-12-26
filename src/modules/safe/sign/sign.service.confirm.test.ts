@@ -16,12 +16,14 @@ import { fakePin, fakeSerial, fakeAddress, fakeReaderName, fakeSafeTxFixture } f
 
 const fixture: SafeTxFixture = fakeSafeTxFixture();
 
+const address = fakeAddress();
 const key: AvailableYubiKey = {
   available: true,
   readerName: fakeReaderName(),
   serial: fakeSerial(),
   firmwareVersion: { major: 5, minor: 7, patch: 2 },
-  address: fakeAddress(),
+  address,
+  keyId: address,
 };
 
 const request: SigningRequest = parseSigningRequest(JSON.stringify(transactionJson(fixture, { gasPrice: '1' })));

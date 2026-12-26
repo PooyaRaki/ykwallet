@@ -14,7 +14,7 @@ export const EN = {
     '  -h, --help   Show this help',
   /** Arguments were given; the usage line follows. */
   noArguments: (usage: string): string => `ykwallet btc address takes no arguments. ${usage}`,
-  /** Shown before the PIN prompt: why the PIN is needed. */
+  /** Shown before the touch: why the key signs. */
   proofNotice: 'To prove this YubiKey holds the Bitcoin key, it signs a random challenge (nothing else is signed)',
   /** Shown once the challenge signature verifies. */
   proven: 'The YubiKey proved it holds the key of this Bitcoin address',

@@ -1,7 +1,7 @@
 // The flow of `ykwallet safe push`, from a signature to a confirmation on the Queue Service. It knows nothing of arguments or
 // stdout.
 import type { Address } from 'viem';
-import type { PromptContext } from '#src/core/terminal/terminal.types.ts';
+import type { CardAccess } from '#src/core/guard/guard.types.ts';
 import { postUpstreamSignature } from '#src/modules/safe/api/upstream.ts';
 import type { SignatureRequest } from '#src/modules/safe/api/api.types.ts';
 import type { PushModuleDependencies } from '#src/modules/safe/push/push.types.ts';
@@ -10,17 +10,16 @@ import type { PushModuleDependencies } from '#src/modules/safe/push/push.types.t
  * Adds the signature on the Queue Service (see `postUpstreamSignature`).
  *
  * @param {SignatureRequest} args - The safeTxHash and the signature.
+ * @param {CardAccess} access - The unlocked YubiKey and the terminal, to ask for a missing Queue Service.
  * @param {PushModuleDependencies} deps - The configuration and the network.
- * @param {PromptContext | undefined} prompts - Asks for a missing Queue Service, and for the PIN of an encrypted
- * configuration; `undefined` without a terminal.
  *
  * @returns {Promise<readonly Address[]>} The owners whose confirmations the service added.
- * @throws {Error} If the configuration is invalid, without a Queue Service, or if the service refuses.
+ * @throws {Error} If the configuration is invalid or the service refuses.
  */
 export async function pushSignature(
   args: SignatureRequest,
+  access: CardAccess,
   deps: PushModuleDependencies,
-  prompts: PromptContext | undefined,
 ): Promise<readonly Address[]> {
-  return await postUpstreamSignature({ config: deps.config, http: deps.http, prompts }, args);
+  return await postUpstreamSignature({ config: deps.config, http: deps.http, access }, args);
 }

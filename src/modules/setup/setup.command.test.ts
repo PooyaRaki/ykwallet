@@ -16,7 +16,7 @@ import { ROUTER_MESSAGES } from '#src/core/router/router.messages.ts';
 import { SETUP_MESSAGES } from '#src/modules/setup/setup.messages.ts';
 import type { Run, FakeSetupCard } from '#src/testing/testing.types.ts';
 import { SEED_GRID_LINE, SETUP_WRITE_HEADER } from '#src/testing/testing.constants.ts';
-import { fakeFlag, fakeBytes, fakeNewPin, fakePassphrase } from '#src/testing/faker.ts';
+import { fakeFlag, fakeBytes, fakeNewPin, fakeSerial, fakePassphrase } from '#src/testing/faker.ts';
 import {
   runSetup,
   afterClear,
@@ -253,7 +253,7 @@ describe('runSetupCommand without being asked about settings', () => {
 describe('runSetupCommand Bitcoin network', () => {
   it('prints the mainnet address and says so below it when there is a configuration, without asking to unlock it', async () => {
     const { card, reader } = cardInReader();
-    const fakes = { config: { config: { bitcoin: { network: 'signet' } } } };
+    const fakes = { config: { serial: card.serial, config: { bitcoin: { network: 'signet' } } } };
     const { exitCode, stdout, stderr } = await runSetup([], [[reader]], plainSetupAnswers(card.adminPin), fakes);
     expect(exitCode).toBe(0);
     expect(stdout).toBe(setupOutput(card));
@@ -262,9 +262,12 @@ describe('runSetupCommand Bitcoin network', () => {
     expect(afterAddress).toContain(SETUP_MESSAGES.mainnetAddress);
   });
 
-  it('says nothing about the network when there is no configuration', async () => {
+  it.each([
+    ['there is no configuration', {}],
+    ['only another card has one', { config: { serial: fakeSerial(), config: { bitcoin: { network: 'signet' } } } }],
+  ])('says nothing about the network when %s', async (_name, fakes) => {
     const { card, reader } = cardInReader();
-    const { exitCode, stderr } = await runSetup([], [[reader]], plainSetupAnswers(card.adminPin));
+    const { exitCode, stderr } = await runSetup([], [[reader]], plainSetupAnswers(card.adminPin), fakes);
     expect(exitCode).toBe(0);
     expect(stderr).not.toContain(SETUP_MESSAGES.mainnetAddress);
   });

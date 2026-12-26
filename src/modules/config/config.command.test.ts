@@ -1,88 +1,98 @@
 import { faker } from '@faker-js/faker';
-import { fakeFlag } from '#src/testing/faker.ts';
+import { fakeBytes } from '#src/testing/faker.ts';
+import { fakeCard } from '#src/testing/fake-card.ts';
 import { expect, describe, test as it } from 'vitest';
-import { FakeOutput } from '#src/testing/fake-output.ts';
-import { FakeSignals } from '#src/testing/fake-signals.ts';
+import { errorLine } from '#src/testing/screen-text.ts';
+import type { Run } from '#src/testing/testing.types.ts';
+import { FakeReader } from '#src/testing/fake-reader.ts';
+import { cardReader } from '#src/testing/card-reader.ts';
+import { fakeConfig } from '#src/testing/fake-config.ts';
+import { runGuarded } from '#src/testing/guarded-run.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
-import type { ConfigModule } from '#src/core/config/config.types.ts';
-import type { FakeConfig } from '#src/testing/fake-services.types.ts';
-import type { PromptContext } from '#src/core/terminal/terminal.types.ts';
-import { fakeConfig, fakeConfigModule } from '#src/testing/fake-config.ts';
+import { CARD_MESSAGES } from '#src/core/card/card.messages.ts';
+import type { GroupRoute } from '#src/core/router/router.types.ts';
+import { createConfigModule } from '#src/core/config/config.module.ts';
+import { createConfigRoute } from '#src/modules/config/config.route.ts';
+import { FakeConfigKeySlot } from '#src/testing/fake-config-key-slot.ts';
+import { YUBIKEY_MESSAGES } from '#src/core/yubikey/yubikey.messages.ts';
+import { fakePin, fakeFlag, fakeReaderName } from '#src/testing/faker.ts';
 import { CONFIG_COMMAND_MESSAGES } from '#src/modules/config/config.messages.ts';
 import { createConfigCommandsModule } from '#src/modules/config/config.module.ts';
-
-/** A configuration in a fake home, and the card behind it. */
-interface ConfigFixture {
-  readonly files: FakeConfig;
-  readonly config: ConfigModule<PromptContext>;
-}
-
-/** How one command ended: its exit code, stdout, and the terminal screen (its stderr). */
-interface ConfigRun {
-  readonly exitCode: number;
-  readonly stdout: string;
-  readonly screen: string;
-}
+import type { GuardedApp, GuardedRunSetup } from '#src/testing/run-fakes.types.ts';
 
 /**
- * Builds the configuration module over no file yet.
+ * Builds the `config` group as the app does.
  *
- * @returns {ConfigFixture} The files with their card, and the module.
+ * @param {GuardedApp} app - The guards, stdout and the configuration.
+ *
+ * @returns {GroupRoute} The group, its command guarded.
  */
-function configFixture(): ConfigFixture {
-  const files = fakeConfig();
-  return { files, config: fakeConfigModule(files) };
+function configRoute({ guards, stdout, config }: GuardedApp): GroupRoute {
+  return createConfigRoute(createConfigCommandsModule({ stdout, config }), guards.card);
 }
 
 /**
- * Runs `ykwallet config api-key` on a terminal.
+ * Runs `ykwallet config api-key`.
  *
- * @param {ConfigFixture} fixture - The configuration and the card.
  * @param {readonly string[]} args - The arguments after its name.
- * @param {readonly string[]} [typed] - The answers typed at its prompts, in order.
+ * @param {GuardedRunSetup} setup - The readers, the keystrokes and the fakes.
  *
- * @returns {Promise<ConfigRun>} How it ended.
+ * @returns {Promise<Run>} How it ended.
  */
-async function runConfig(
-  fixture: ConfigFixture,
-  args: readonly string[],
-  typed?: readonly string[],
-): Promise<ConfigRun> {
-  const terminal = new FakeTerminal();
-  const answers: readonly string[] = typed ?? [];
-  for (const keys of answers) {
-    terminal.willType(keys);
-  }
-  const stdout = new FakeOutput();
-  const deps = { terminal, stdout, stderr: terminal.screen, signals: new FakeSignals(), config: fixture.config };
-  const exitCode = await createConfigCommandsModule(deps).apiKey.run(args);
-  return { exitCode, stdout: stdout.text, screen: terminal.screen.text };
+async function runApiKey(args: readonly string[], setup: GuardedRunSetup): Promise<Run> {
+  return await runGuarded(configRoute, ['config', 'api-key', ...args], setup);
 }
 
-describe('ykwallet config', () => {
-  it('config api-key stores a key typed hidden', async () => {
-    const fixture = configFixture();
-    const apiKey = faker.string.alphanumeric({ length: { min: 16, max: 64 } });
-    const run = await runConfig(fixture, [], [`${apiKey}\r`]);
-    expect(run.exitCode).toBe(0);
-    expect(run.screen).toContain(CONFIG_COMMAND_MESSAGES.apiKeyPrompt);
-    expect(run.screen).not.toContain(apiKey);
-    expect(run.stdout).toBe(`${CONFIG_COMMAND_MESSAGES.apiKeySaved}\n`);
-    expect((await fixture.config.load()).apiKey).toBe(apiKey);
+/**
+ * A key as a Safe service gives it.
+ *
+ * @returns {string} 16 to 64 letters and digits.
+ */
+function typedApiKey(): string {
+  return faker.string.alphanumeric({ length: { min: 16, max: 64 } });
+}
+
+describe('ykwallet config api-key', () => {
+  it('stores a key typed hidden, after one PIN, on the card used', async () => {
+    const [apiKey, card, files] = [typedApiKey(), fakeCard(), fakeConfig()];
+    const { exitCode, stdout, stderr } = await runApiKey([], {
+      readerSets: [[new FakeReader(fakeReaderName(), { card })]],
+      typed: ['y\r', `${fakePin()}\r`, `${apiKey}\r`],
+      fakes: { configSources: files.sources },
+    });
+    expect({ exitCode, stdout }).toStrictEqual({ exitCode: 0, stdout: `${CONFIG_COMMAND_MESSAGES.apiKeySaved}\n` });
+    expect(stderr.split(YUBIKEY_MESSAGES.pinPrompt)).toHaveLength(2);
+    expect(stderr.split(YUBIKEY_MESSAGES.pinPrompt)[1]).toContain(CONFIG_COMMAND_MESSAGES.apiKeyPrompt);
+    expect(stderr).not.toContain(apiKey);
+    const slot = new FakeConfigKeySlot({ serial: card.serial }, card.configKeyDo());
+    expect((await createConfigModule(files.sources, fakeBytes).load(slot)).apiKey).toBe(apiKey);
   });
 
-  it('config api-key refuses an unknown flag, before the card', async () => {
-    const fixture = configFixture();
-    const run = await runConfig(fixture, [fakeFlag()]);
+  it('never asks for the key when the PIN is refused', async () => {
+    const pins = [`${fakePin()}\r`, `${fakePin()}\r`, 'yes\r', `${fakePin()}\r`];
+    const run = await runApiKey([], { readerSets: [[cardReader({ wrongPins: 3 })]], typed: ['y\r', ...pins] });
     expect(run.exitCode).toBe(1);
-    expect(fixture.files.store.opens).toBe(0);
+    expect(run.stderr).toEndWith(errorLine(CARD_MESSAGES.pinBlocked));
+    expect(run.stderr).not.toContain(CONFIG_COMMAND_MESSAGES.apiKeyPrompt);
   });
 
-  it('config api-key refuses a word after it', async () => {
-    const fixture = configFixture();
-    const run = await runConfig(fixture, [faker.word.noun()]);
+  it('is refused without a terminal, before any card', async () => {
+    const fakes = { terminal: new FakeTerminal(false) };
+    const run = await runApiKey([], { readerSets: [[cardReader()]], fakes });
     expect(run.exitCode).toBe(1);
-    expect(run.screen).toContain(CONFIG_COMMAND_MESSAGES.noArguments(''));
-    expect(fixture.files.store.opens).toBe(0);
+    expect(run.contexts).toStrictEqual([]);
+  });
+
+  it('refuses an unknown flag, before any card', async () => {
+    const run = await runApiKey([fakeFlag()], { readerSets: [[cardReader()]] });
+    expect(run.exitCode).toBe(1);
+    expect(run.contexts).toStrictEqual([]);
+  });
+
+  it('refuses a word after it, before any card', async () => {
+    const run = await runApiKey([faker.word.noun()], { readerSets: [[cardReader()]] });
+    expect(run.exitCode).toBe(1);
+    expect(run.stderr).toContain(CONFIG_COMMAND_MESSAGES.noArguments(''));
+    expect(run.contexts).toStrictEqual([]);
   });
 });

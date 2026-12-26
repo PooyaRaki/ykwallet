@@ -34,13 +34,6 @@ export const ES = {
   touchRequestOf: (index: number, total: number): string => `Toque la YubiKey para firmar (${index} de ${total})`,
   keyChanged: (readerName: string): string =>
     `La YubiKey del lector «${readerName}» no es la seleccionada (ha cambiado el número de serie o la dirección); no se continuará`,
-  configCardMissing: (serial: string): string =>
-    `La configuración está cifrada con una clave de la YubiKey con número de serie ${serial}: conecte esa YubiKey. Si ` +
-    'la ha perdido o se ha borrado, la configuración no se puede leer: elimine ykwallet/config.json en su carpeta de ' +
-    'configuración (~/.config por defecto) y vuelva a configurar los servicios',
-  configCardUnreadable: (readers: string): string => `. Lectores que no se han podido leer: ${readers}`,
-  configNeedsTerminal:
-    'La configuración requiere el PIN de usuario de la YubiKey: ejecute el comando en un terminal para introducirlo',
   configKeyReplace:
-    'Esta YubiKey ya contiene una clave de configuración, quizá de otra configuración. ¿Reemplazarla (esa configuración ya no se podrá leer)?',
+    'Esta YubiKey ya contiene una clave de configuración, quizá de una configuración en otro ordenador. ¿Reemplazarla (esa configuración ya no se podrá leer)?',
 };
