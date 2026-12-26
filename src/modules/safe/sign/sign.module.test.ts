@@ -2,7 +2,6 @@ import { FakeHttp } from '#src/testing/fake-http.ts';
 import { expect, describe, test as it } from 'vitest';
 import { FakeOutput } from '#src/testing/fake-output.ts';
 import { transactionJson } from '#src/testing/safe-tx-fixture.ts';
-import { fakeConfig, boundConfig } from '#src/testing/fake-config.ts';
 import type { SignModule } from '#src/modules/safe/sign/sign.types.ts';
 import { SIGN_MESSAGES } from '#src/modules/safe/sign/sign.messages.ts';
 import { createSignModule } from '#src/modules/safe/sign/sign.module.ts';
@@ -15,8 +14,7 @@ import { fakeHash, fakeAddress, fakeChainId, fakeSafeTxFixture } from '#src/test
  */
 function signModule(): { module: SignModule; http: FakeHttp } {
   const http = new FakeHttp([]);
-  const config = boundConfig(fakeConfig());
-  return { module: createSignModule({ stdout: new FakeOutput(), config, http: http.fetch }), http };
+  return { module: createSignModule({ stdout: new FakeOutput(), http: http.fetch }), http };
 }
 
 describe('createSignModule', () => {
@@ -27,14 +25,14 @@ describe('createSignModule', () => {
     expect(http.requests).toStrictEqual([]);
   });
 
-  it('tells the guard which key the arguments ask for, and whether they accept old firmware', () => {
+  it('tells which wallet the arguments ask for, and whether they accept old firmware', () => {
     const { module } = signModule();
     const json = JSON.stringify(transactionJson(fakeSafeTxFixture()));
     const signer = fakeAddress();
-    expect(module.choose([json])).toStrictEqual({ signer: undefined, oldFirmware: 'overridable' });
+    expect(module.choose([json])).toStrictEqual({ signer: undefined, acceptOldFirmware: false });
     expect(module.choose([json, '--signer', signer, '--i-accept-old-firmware'])).toStrictEqual({
       signer,
-      oldFirmware: 'accept',
+      acceptOldFirmware: true,
     });
   });
 });

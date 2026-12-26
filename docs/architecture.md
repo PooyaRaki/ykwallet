@@ -37,7 +37,8 @@ src/
                      transaction and its signing digests; no terminal, no network
       api/           library: the Esplora client (unspent outputs, transactions, fee estimates, broadcast)
   core/              what the commands are built on
-    guard/           module: the PIN guards in front of every command that uses a YubiKey
+    guard/           module: the PIN guards in front of every command that uses a YubiKey; they build the wallets
+    wallet/          the facade a command works with: the terminal, its settings, an address and signing; types only
     yubikey/         module: discovery with the card policy, key choice, card sessions, PIN prompts and signing
     card/            library: what a YubiKey's OpenPGP card says (info, identity, policy, firmware), signing on it
     openpgp/         library: OpenPGP card commands, data objects, KDF, fingerprints and key import
@@ -71,13 +72,13 @@ likewise the Bitcoin module's private `modules/btc/tx` and `modules/btc/api`. Th
 libraries, away from any terminal, so another front end could reuse it.
 
 `app.module.ts` is the only place that wires: it builds the PC/SC and config modules, gives the PC/SC context factory
-and the reader timing to the YubiKey module, builds the PIN guards on it, gives the config module, the network, the
+and the reader timing to the YubiKey module, builds the PIN guards on it and the config module, gives the network, the
 streams, signals, randomness and the clock to each feature module that needs them, registers their routes behind the
 guards through `app.route.ts`, and hands the routes to the CLI module.
 
 `core/config` sits below `core/yubikey`, yet the configuration needs the card. So it declares a port, `ConfigKeySlot` in
-`config.types.ts`: the serial of an unlocked card, and how to read and write its key record. The guard gives the command
-the slot of the card it unlocked, and the command passes it to the config module with each call. The language has its own
+`config.types.ts`: the serial of an unlocked card, and how to read and write its key record. The guard ties the
+config module to the slot of the card it unlocked, and the command sees only its wallet's `settings`. The language has its own
 plain file, since `main.ts` needs it before any card is asked for. The CLI destroys the
 configuration's sealed copy when the command ends. `main.ts` is the only file that reads `process`, the file system
 and the network. It hands the environment and `node:fs/promises` to `createSourcesModule` (`sources.module.ts`), which
@@ -90,7 +91,7 @@ modules/safe/sign/
   sign.module.ts     createSignModule(deps): the command's run and check, bound to its dependencies
   sign.route.ts      createSignRoute(module, guard): the word sign, its summary, its help, its check and run, guarded
   sign.schemas.ts    the zod schema every argument of the command passes
-  sign.command.ts    the controller: parse the arguments, run the service on the unlocked card, print the result
+  sign.command.ts    the controller: parse the arguments, run the service with the wallet, print the result
   sign.service.ts    the flow, step by step, with the confirmation prompt; no arguments, no stdout
   sign.types.ts      SignModuleDependencies, SignModule, CliArguments
   sign.messages.ts   picks the command's text, its summary and help included, in the user's language
@@ -102,28 +103,33 @@ What every command does around its own flow (raw mode, signal handlers, one exit
 once, in [`core/terminal/command-runner.ts`](../src/core/terminal/command-runner.ts): Nest would call it an
 interceptor and an exception filter.
 
-### The PIN guard
+### The wallet and the PIN guard
 
-A command that uses a YubiKey never looks for one. Its route is wrapped in a guard, as with Nest's `@UseGuards`:
+A command that signs, or uses settings, works with a **wallet** ([`core/wallet`](../src/core/wallet/wallet.types.ts)). It
+does not know that a YubiKey is behind it, how it was opened, or that a PIN was asked. Its route is wrapped in a guard, as
+with Nest's `@UseGuards`, and the guard makes the wallet:
 
 ```ts
 return guardRoute(guard, { kind: 'command', names: ['balance'], check: module.check, run: module.run, ... });
 ```
 
 The guard checks the arguments, lists the YubiKeys with the card policy, has the user pick one, asks for its user PIN, and
-only then calls `run(args, access)`. It holds the card session and the raw terminal for the whole command, resets the card
+only then calls `run(args, wallet)`. It holds the card session and the raw terminal for the whole command, resets the card
 at the end or on a signal, and turns any error into the exit code. The PIN itself never leaves it. `createGuardModule`
-([`core/guard`](../src/core/guard/)) builds one guard per kind of access:
+([`core/guard`](../src/core/guard/)) builds one guard per kind of wallet:
 
-| Guard     | For                                   | The command gets                                       |
-| --------- | ------------------------------------- | ------------------------------------------------------ |
-| `card`    | `config api-key`, `safe fetch`/`push` | The terminal and the card's configuration slot         |
-| `proof`   | `address`                             | The terminal, the Ethereum key and one signature       |
-| `signer`  | `safe sign`                           | As `card`, the key, and `reviewAndSign`                |
-| `bitcoin` | every `btc` command                   | As `card`, the Bitcoin key, `sign` and `reviewAndSign` |
+| Guard     | For                                   | The command gets                                                  |
+| --------- | ------------------------------------- | ----------------------------------------------------------------- |
+| `card`    | `config api-key`, `safe fetch`/`push` | `Wallet`: the terminal and the settings                           |
+| `proof`   | `address`                             | `AddressWallet`: the terminal, the address and `prove`            |
+| `signer`  | `safe sign`                           | `SigningWallet`: a `Wallet` with an address and `sign`            |
+| `bitcoin` | every `btc` command                   | `BitcoinWallet`: a `Wallet` with a public key, `prove` and `sign` |
 
-`reviewAndSign` locks the card, runs the review, then asks for the PIN again and signs. To add a command: type its module
-as `GuardedCommand<...Access>`, and give its route function the guard. A `GuardedRoute` is not a `Route`, so the type
+`sign(what, review)` runs the review and then signs; that the guard locks the card meanwhile, warns about old firmware and
+asks for the PIN again is its own business ([`card-wallets.ts`](../src/core/guard/card-wallets.ts)). So a change to what
+stands in front of a command stays in `core/guard` and `core/yubikey`. To add a command: type its module as
+`ContextCommand<...Wallet>`, and give its route function the guard. [`src/layers.test.ts`](../src/layers.test.ts) refuses
+a command that imports the guard, the YubiKey module or a card library; only `setup` may. A `GuardedRoute` is not a `Route`, so the type
 checker refuses a forgotten guard, and [`src/app.route.test.ts`](../src/app.route.test.ts) lists the few commands without
 one.
 
@@ -175,7 +181,7 @@ import each other, so the feature modules cannot see one another.
   │
  core/card
   │
- core/openpgp
+ core/openpgp  core/wallet
   │
  core/apdu  core/crypto  core/pcsc  core/npm  core/terminal  core/config  core/router
   │

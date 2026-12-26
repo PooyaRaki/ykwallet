@@ -36,9 +36,6 @@ export const DE = {
   confirmAnswer: 'sign',
   confirmLabel: 'Bestätigung',
   signingAborted: 'Signieren vom Benutzer abgebrochen',
-  warningTitle: 'WARNUNG',
-  oldFirmwareWarning:
-    '--i-accept-old-firmware angegeben: Signieren mit Firmware, deren Schlüssel bei physischem Zugriff auslesbar ist',
   options: {
     signer: 'Nur mit dem YubiKey signieren, dessen Schlüssel diese Adresse hat',
     'chain-id': 'Die Chain des Safe (nur mit einem safeTxHash)',

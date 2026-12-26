@@ -37,9 +37,6 @@ export const FR = {
   confirmAnswer: 'sign',
   confirmLabel: 'Confirmation',
   signingAborted: 'Signature annulée par l’utilisateur',
-  warningTitle: 'AVERTISSEMENT',
-  oldFirmwareWarning:
-    '--i-accept-old-firmware indiqué : signature avec un firmware dont la clé peut être extraite en cas d’accès physique',
   options: {
     signer: 'Signer uniquement avec la YubiKey dont la clé a cette adresse',
     'chain-id': 'La chaîne du Safe (uniquement avec un safeTxHash)',

@@ -2,13 +2,12 @@ import { fakeFlag } from '#src/testing/faker.ts';
 import { expect, describe, test as it } from 'vitest';
 import { FakeOutput } from '#src/testing/fake-output.ts';
 import { idleGuards } from '#src/testing/idle-guards.ts';
-import { fakeConfig, boundConfig } from '#src/testing/fake-config.ts';
 import { createConfigRoute } from '#src/modules/config/config.route.ts';
 import { CONFIG_COMMAND_MESSAGES } from '#src/modules/config/config.messages.ts';
 import { createConfigCommandsModule } from '#src/modules/config/config.module.ts';
 
 describe('createConfigRoute', () => {
-  const module = createConfigCommandsModule({ stdout: new FakeOutput(), config: boundConfig(fakeConfig()) });
+  const module = createConfigCommandsModule({ stdout: new FakeOutput() });
   const route = createConfigRoute(module, idleGuards().card);
 
   it('creates the config group with api-key only', () => {

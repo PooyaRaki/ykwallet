@@ -28,7 +28,7 @@ export function createAppRoutes(modules: AppModules, guards: GuardModule): reado
     createUpdateRoute(modules.update),
     createCompletionRoute(modules.completion),
     createAddressRoute(modules.address, guards.proof),
-    createSafeRoute(modules.safe, guards),
+    createSafeRoute(modules.safe, guards.card, guards.signer),
     createBtcRoute(modules.btc, guards.bitcoin),
     createHelpRoute(modules.help),
     createVersionRoute(modules.version),

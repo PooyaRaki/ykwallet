@@ -1,5 +1,5 @@
-import type { ProofAccess } from '#src/core/guard/guard.types.ts';
-import type { GuardedCommand } from '#src/core/router/router.types.ts';
+import type { AddressWallet } from '#src/core/wallet/wallet.types.ts';
+import type { ContextCommand } from '#src/core/router/router.types.ts';
 import type { TextOutput } from '#src/core/terminal/terminal.types.ts';
 import type { RandomBytes } from '#src/shared/secrets/secrets.types.ts';
 
@@ -11,5 +11,5 @@ export interface AddressModuleDependencies {
   readonly random: RandomBytes;
 }
 
-/** The `address` module: its command, run with a YubiKey the PIN guard unlocked. */
-export type AddressModule = GuardedCommand<ProofAccess>;
+/** The `address` module: its command. */
+export type AddressModule = ContextCommand<AddressWallet>;

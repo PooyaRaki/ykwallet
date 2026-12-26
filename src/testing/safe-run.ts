@@ -10,12 +10,12 @@ import type { RunFakes, GuardedApp } from '#src/testing/run-fakes.types.ts';
 /**
  * Builds the `safe` group as the app does.
  *
- * @param {GuardedApp} app - The guards, stdout, the configuration and the network.
+ * @param {GuardedApp} app - The guards, stdout and the network.
  *
  * @returns {GroupRoute} The group, its commands guarded.
  */
-function safeRoute({ guards, stdout, config, http }: GuardedApp): GroupRoute {
-  return createSafeRoute(createSafeModule({ stdout, config, http }), guards);
+function safeRoute({ guards, stdout, http }: GuardedApp): GroupRoute {
+  return createSafeRoute(createSafeModule({ stdout, http }), guards.card, guards.signer);
 }
 
 /**

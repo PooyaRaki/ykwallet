@@ -1,4 +1,4 @@
-import type { CardAccess } from '#src/core/guard/guard.types.ts';
+import type { Wallet } from '#src/core/wallet/wallet.types.ts';
 import { readArguments } from '#src/core/router/read-arguments.ts';
 import { parseArguments } from '#src/core/router/parse-arguments.ts';
 import { CONFIG_OPTIONS } from '#src/modules/config/config.constants.ts';
@@ -20,15 +20,14 @@ export function parseConfigArguments(args: readonly string[], path: readonly str
 }
 
 /**
- * The `ykwallet config api-key` command: stores the Safe API key, typed hidden, in the encrypted configuration of the
- * unlocked YubiKey. Its guard has checked the arguments, and reports any error.
+ * The `ykwallet config api-key` command: stores the Safe API key, typed hidden, in the settings of the wallet.
  *
- * @param {CardAccess} access - The unlocked YubiKey and the terminal, from the PIN guard.
- * @param {ConfigCommandsDependencies} deps - Stdout and the configuration.
+ * @param {Wallet} wallet - The wallet the command works with.
+ * @param {ConfigCommandsDependencies} deps - Stdout.
  *
  * @throws {Error} If the key is malformed or cannot be stored.
  */
-export async function runApiKeyCommand(access: CardAccess, deps: ConfigCommandsDependencies): Promise<void> {
-  await storeTypedApiKey(access, deps.config);
+export async function runApiKeyCommand(wallet: Wallet, deps: ConfigCommandsDependencies): Promise<void> {
+  await storeTypedApiKey(wallet);
   deps.stdout.write(`${CONFIG_COMMAND_MESSAGES.apiKeySaved}\n`);
 }

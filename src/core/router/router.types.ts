@@ -49,25 +49,28 @@ export interface CommandRoute {
   readonly isGuarded?: true;
 }
 
-/** A command that runs only with what a guard gives it. */
-export interface GuardedCommand<Access> {
-  /** Validates the arguments after the path; the guard calls it first. */
+/** A command that runs with a context it is given, such as a wallet; it does not know who gives it. */
+export interface ContextCommand<Context> {
+  /** Validates the arguments after the path; called before `run`. */
   readonly check: ArgumentsCheck;
-  /** Runs the command with those arguments and the access. It writes its own result and throws when it fails. */
-  readonly run: (args: readonly string[], access: Access) => Promise<void>;
+  /** Runs the command with those arguments and the context. It writes its own result and throws when it fails. */
+  readonly run: (args: readonly string[], context: Context) => Promise<void>;
 }
 
-/** What stands in front of a command: it lets the command run, with an access, or stops it. */
-export interface RouteGuard<Access> {
+/** What stands in front of a command: it lets the command run, with a context, or stops it. */
+export interface RouteGuard<Context> {
   /** Runs the command once the guard lets it, and resolves the exit code. */
-  readonly run: (args: readonly string[], command: GuardedCommand<Access>) => Promise<number>;
+  readonly run: (args: readonly string[], command: ContextCommand<Context>) => Promise<number>;
 }
+
+/** Builds the guard that gives a command the context its arguments ask for; `choose` reads them. */
+export type RouteGuardFor<Choice, Context> = (choose: (args: readonly string[]) => Choice) => RouteGuard<Context>;
 
 /**
- * A command route that needs an access only its guard can give. It is not a {@link Route}: the route tree takes it
+ * A command route that needs a context only its guard can give. It is not a {@link Route}: the route tree takes it
  * only through `guardRoute`, so it cannot be registered without its guard.
  */
-export type GuardedRoute<Access> = Omit<CommandRoute, 'run' | 'check' | 'isGuarded'> & GuardedCommand<Access>;
+export type GuardedRoute<Context> = Omit<CommandRoute, 'run' | 'check' | 'isGuarded'> & ContextCommand<Context>;
 
 /** A route that holds other routes, as `safe` holds `fetch`, `sign` and `push`. */
 export interface GroupRoute {

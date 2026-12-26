@@ -7,24 +7,15 @@ import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
 import { RawTerminal } from '#src/core/terminal/raw-terminal.ts';
 import { transactionJson } from '#src/testing/safe-tx-fixture.ts';
 import type { SafeTxFixture } from '#src/testing/testing.types.ts';
-import type { AvailableYubiKey } from '#src/core/yubikey/yubikey.types.ts';
 import { confirmSigningRequest } from '#src/modules/safe/sign/sign.service.ts';
 import type { SigningRequest } from '#src/modules/safe/sign/safe/safe.types.ts';
+import { fakePin, fakeAddress, fakeSafeTxFixture } from '#src/testing/faker.ts';
 import { InputCancelledError } from '#src/core/terminal/input-cancelled-error.ts';
 import { parseSigningRequest } from '#src/modules/safe/sign/safe/safe-transaction.ts';
-import { fakePin, fakeSerial, fakeAddress, fakeReaderName, fakeSafeTxFixture } from '#src/testing/faker.ts';
 
 const fixture: SafeTxFixture = fakeSafeTxFixture();
 
-const address = fakeAddress();
-const key: AvailableYubiKey = {
-  available: true,
-  readerName: fakeReaderName(),
-  serial: fakeSerial(),
-  firmwareVersion: { major: 5, minor: 7, patch: 2 },
-  address,
-  keyId: address,
-};
+const signer = fakeAddress();
 
 const request: SigningRequest = parseSigningRequest(JSON.stringify(transactionJson(fixture, { gasPrice: '1' })));
 const prompt = 'Type "sign" to sign this transaction with the YubiKey (anything else aborts): ';
@@ -40,7 +31,7 @@ const prompt = 'Type "sign" to sign this transaction with the YubiKey (anything 
 async function confirm(answer: string, typeAhead?: string): Promise<{ outcome: unknown; screen: string }> {
   const terminal = new FakeTerminal().willType(answer);
   const raw = RawTerminal.open(terminal, { onInterrupt: () => undefined, drainMs: 0 });
-  const pending = confirmSigningRequest(request, key, { terminal: raw, stderr: terminal.screen });
+  const pending = confirmSigningRequest(request, signer, { terminal: raw, stderr: terminal.screen });
   if (typeAhead !== undefined) {
     terminal.type(typeAhead);
   }
@@ -55,7 +46,7 @@ describe('confirmSigningRequest', () => {
     expect(outcome).toBe('confirmed');
     expect(screen).toStartWith(heading(`${EMOJI.transaction} Safe transaction to sign (check every line)`));
     expect(screen).toContain(`  safeTxHash:      ${request.hash}\n`);
-    expect(screen).toContain(`  Signer:          ${key.address}\n`);
+    expect(screen).toContain(`  Signer:          ${signer}\n`);
     expect(screen).toContain(`${EMOJI.alert} WARNING: Nonzero gasPrice (1)`);
     expect(screen).toEndWith(`${prompt}sign\n`);
   });

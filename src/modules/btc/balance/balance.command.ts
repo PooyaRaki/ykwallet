@@ -1,7 +1,7 @@
 import { formatBtc } from '#src/modules/btc/tx/amount.ts';
 import { readArguments } from '#src/core/router/read-arguments.ts';
-import type { BitcoinAccess } from '#src/core/guard/guard.types.ts';
 import { parseArguments } from '#src/core/router/parse-arguments.ts';
+import type { BitcoinWallet } from '#src/core/wallet/wallet.types.ts';
 import { reportBalance } from '#src/modules/btc/balance/balance.service.ts';
 import { BTC_BALANCE_MESSAGES } from '#src/modules/btc/balance/balance.messages.ts';
 import { btcBalanceArgumentsSchema } from '#src/modules/btc/balance/balance.schemas.ts';
@@ -39,15 +39,15 @@ export function parseBtcBalanceArguments(args: readonly string[]): void {
 }
 
 /**
- * The `ykwallet btc balance` command: runs {@link reportBalance} for the unlocked YubiKey and prints the report to
- * stdout. Its guard has checked the arguments, and reports any error.
+ * The `ykwallet btc balance` command: runs {@link reportBalance} and prints the report to
+ * stdout.
  *
- * @param {BitcoinAccess} access - The unlocked YubiKey and the terminal, from the PIN guard.
- * @param {BtcBalanceModuleDependencies} deps - Stdout, the configuration and the network.
+ * @param {BitcoinWallet} wallet - The wallet the command works with.
+ * @param {BtcBalanceModuleDependencies} deps - Stdout and the network.
  *
- * @throws {Error} If the configuration is invalid, or the server cannot be reached or answers wrong.
+ * @throws {Error} If the settings are invalid, or the server cannot be reached or answers wrong.
  */
-export async function runBtcBalanceCommand(access: BitcoinAccess, deps: BtcBalanceModuleDependencies): Promise<void> {
-  const report = await reportBalance(access, deps);
+export async function runBtcBalanceCommand(wallet: BitcoinWallet, deps: BtcBalanceModuleDependencies): Promise<void> {
+  const report = await reportBalance(wallet, deps);
   deps.stdout.write(`${reportLines(report).join('\n')}\n`);
 }

@@ -1,5 +1,5 @@
 import { writeLine } from '#src/core/terminal/painter.ts';
-import type { CardAccess } from '#src/core/guard/guard.types.ts';
+import type { Wallet } from '#src/core/wallet/wallet.types.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
 import { readArguments } from '#src/core/router/read-arguments.ts';
 import { parseArguments } from '#src/core/router/parse-arguments.ts';
@@ -24,23 +24,22 @@ export function parsePushArguments(args: readonly string[]): SignatureRequest {
 
 /**
  * The `ykwallet safe push` command: runs {@link pushSignature} and names the owner whose signature was added: its address
- * alone on stdout, for a script, and a confirmation on stderr. A missing Queue Service is asked for. Its guard has
- * checked the arguments, and reports any error.
+ * alone on stdout, for a script, and a confirmation on stderr. A missing Queue Service is asked for.
  *
  * @param {readonly string[]} args - The arguments after `push`.
- * @param {CardAccess} access - The unlocked YubiKey and the terminal, from the PIN guard.
- * @param {PushModuleDependencies} deps - Stdout, the configuration and the network.
+ * @param {Wallet} wallet - The wallet the command works with.
+ * @param {PushModuleDependencies} deps - Stdout and the network.
  *
  * @throws {Error} If the service refuses the signature.
  */
 export async function runPushCommand(
   args: readonly string[],
-  access: CardAccess,
+  wallet: Wallet,
   deps: PushModuleDependencies,
 ): Promise<void> {
-  const owners = await pushSignature(parsePushArguments(args), access, deps);
+  const owners = await pushSignature(parsePushArguments(args), wallet, deps);
   for (const owner of owners) {
     deps.stdout.write(`${owner}\n`);
-    writeLine(access.io.stderr, `${EMOJI.success} ${PUSH_MESSAGES.added(owner)}`, 'success');
+    writeLine(wallet.io.stderr, `${EMOJI.success} ${PUSH_MESSAGES.added(owner)}`, 'success');
   }
 }

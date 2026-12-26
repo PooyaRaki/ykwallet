@@ -1,79 +1,29 @@
 import type { Hex } from 'viem';
 import { fakeCard } from '#src/testing/fake-card.ts';
-import { fakePcsc } from '#src/testing/fake-pcsc.ts';
 import { expect, describe, test as it } from 'vitest';
-import { FakeOutput } from '#src/testing/fake-output.ts';
 import { FakeReader } from '#src/testing/fake-reader.ts';
-import { FakeSignals } from '#src/testing/fake-signals.ts';
-import { timing } from '#src/testing/testing.constants.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import type { FakeCard } from '#src/testing/testing.types.ts';
-import type { FakeContext } from '#src/testing/fake-context.ts';
+import type { GuardRun } from '#src/testing/guard-run.types.ts';
+import type { GuardModule } from '#src/core/guard/guard.types.ts';
 import { areAllResetAndReleased } from '#src/testing/sign-run.ts';
 import type { RouteGuard } from '#src/core/router/router.types.ts';
 import { GUARD_MESSAGES } from '#src/core/guard/guard.messages.ts';
-import { createGuardModule } from '#src/core/guard/guard.module.ts';
+import { anySigner, runBehindGuard } from '#src/testing/guard-run.ts';
 import { YUBIKEY_MESSAGES } from '#src/core/yubikey/yubikey.messages.ts';
-import { createYubiKeyModule } from '#src/core/yubikey/yubikey.module.ts';
 import { TERMINAL_MESSAGES } from '#src/core/terminal/terminal.messages.ts';
-import type { GuardModule, SignerAccess } from '#src/core/guard/guard.types.ts';
-import { fakePin, fakeHash, fakeWord, fakeBytes, fakeReaderName, fakeReaderNames } from '#src/testing/faker.ts';
+import {
+  fakePin,
+  fakeHash,
+  fakeWord,
+  fakeBytes,
+  fakeApiKey,
+  fakeReaderName,
+  fakeReaderNames,
+} from '#src/testing/faker.ts';
 
 /** VERIFY PW1 in mode 81 and in mode 82, as the fake card records the headers. */
 const [VERIFY_81, VERIFY_82] = ['00200081', '00200082'];
-
-/** A guarded run: how it ended, what was shown, and the fakes. */
-interface GuardedRun {
-  readonly exitCode: number;
-  readonly stderr: string;
-  readonly terminal: FakeTerminal;
-  readonly signals: FakeSignals;
-  readonly contexts: FakeContext[];
-}
-
-/** What a guarded run starts from, besides the command. */
-interface GuardedRunOptions {
-  /** Readers per connection: discovery, the session, then one per reset. The last set repeats. */
-  readonly readerSets: FakeReader[][];
-  /** What the person types, one entry per prompt. */
-  readonly typed?: readonly string[];
-  /** The words after the command's path. */
-  readonly args?: readonly string[];
-  readonly terminal?: FakeTerminal;
-}
-
-/**
- * Runs a command behind one of the guards. Its arguments are valid only when there are none.
- *
- * @param {(guards: GuardModule) => RouteGuard<Access>} pick - Which guard.
- * @param {GuardedRunOptions} options - The readers, the keystrokes and the arguments.
- * @param {(access: Access) => Promise<void>} work - The command.
- *
- * @returns {Promise<GuardedRun>} How it ended.
- */
-async function runGuarded<Access>(
-  pick: (guards: GuardModule) => RouteGuard<Access>,
-  options: GuardedRunOptions,
-  work: (access: Access) => Promise<void>,
-): Promise<GuardedRun> {
-  const { typed = [], args = [], terminal = new FakeTerminal() } = options;
-  for (const keys of typed) {
-    terminal.willType(keys);
-  }
-  const signals = new FakeSignals();
-  const { factory, contexts } = fakePcsc(...options.readerSets);
-  const yubiKey = createYubiKeyModule({ createPcscContext: factory, timing });
-  const guards = createGuardModule({ terminal, stdout: new FakeOutput(), stderr: terminal.screen, signals, yubiKey });
-  const exitCode = await pick(guards).run(args, {
-    check: (words: readonly string[]): void => {
-      if (words.length > 0) {
-        throw new Error(words.join(' '));
-      }
-    },
-    run: (_args: readonly string[], access: Access): Promise<void> => work(access),
-  });
-  return { exitCode, stderr: terminal.screen.text, terminal, signals, contexts };
-}
 
 /**
  * The PIN checks a card received.
@@ -84,17 +34,6 @@ async function runGuarded<Access>(
  */
 function verifiesOf(card: FakeCard): string[] {
   return card.headers.filter((header) => header === VERIFY_81 || header === VERIFY_82);
-}
-
-/**
- * The guard of a command that signs with the only Ethereum key.
- *
- * @param {GuardModule} guards - The guards.
- *
- * @returns {RouteGuard<SignerAccess>} The guard.
- */
-function anySigner(guards: GuardModule): RouteGuard<SignerAccess> {
-  return guards.signer(() => ({ signer: undefined, oldFirmware: 'refuse' }));
 }
 
 /** Every guard, and the mode its first PIN is verified in. */
@@ -111,7 +50,7 @@ describe.each(everyGuard)('the %s guard', (_name, pick, mode) => {
     const reader = new FakeReader(fakeReaderName(), { card });
     const seen: string[][] = [];
 
-    const run = await runGuarded(
+    const run = await runBehindGuard(
       pick,
       { readerSets: [[reader]], typed: ['y\r', `${fakePin()}\r`, `${fakePin()}\r`] },
       () => {
@@ -132,10 +71,14 @@ describe.each(everyGuard)('the %s guard', (_name, pick, mode) => {
     const typed = ['y\r', `${fakePin()}\r`, `${fakePin()}\r`, 'yes\r', `${fakePin()}\r`];
     let isStarted = false;
 
-    const run = await runGuarded(pick, { readerSets: [[new FakeReader(fakeReaderName(), { card })]], typed }, () => {
-      isStarted = true;
-      return Promise.resolve();
-    });
+    const run = await runBehindGuard(
+      pick,
+      { readerSets: [[new FakeReader(fakeReaderName(), { card })]], typed },
+      () => {
+        isStarted = true;
+        return Promise.resolve();
+      },
+    );
 
     expect(run.exitCode).toBe(1);
     expect(isStarted).toBe(false);
@@ -146,7 +89,7 @@ describe.each(everyGuard)('the %s guard', (_name, pick, mode) => {
     const [nameA = '', nameB = ''] = fakeReaderNames(2);
     const readers = [new FakeReader(nameA, { card: first }), new FakeReader(nameB, { card: second })];
 
-    const run = await runGuarded(pick, { readerSets: [readers], typed: ['2\r', `${fakePin()}\r`] }, () =>
+    const run = await runBehindGuard(pick, { readerSets: [readers], typed: ['2\r', `${fakePin()}\r`] }, () =>
       Promise.resolve(),
     );
 
@@ -158,8 +101,8 @@ describe.each(everyGuard)('the %s guard', (_name, pick, mode) => {
 describe.each(everyGuard)('the %s guard, when a run fails', (_name, pick) => {
   it('refuses invalid arguments and a missing terminal before it looks for a YubiKey', async () => {
     const word = fakeWord();
-    const invalid = await runGuarded(pick, { readerSets: [[]], args: [word] }, () => Promise.resolve());
-    const piped = await runGuarded(pick, { readerSets: [[]], terminal: new FakeTerminal(false) }, () =>
+    const invalid = await runBehindGuard(pick, { readerSets: [[]], args: [word] }, () => Promise.resolve());
+    const piped = await runBehindGuard(pick, { readerSets: [[]], terminal: new FakeTerminal(false) }, () =>
       Promise.resolve(),
     );
 
@@ -173,7 +116,7 @@ describe.each(everyGuard)('the %s guard, when a run fails', (_name, pick) => {
     const reader = new FakeReader(fakeReaderName(), { card: fakeCard() });
     const reason = fakeWord();
 
-    const run = await runGuarded(pick, { readerSets: [[reader]], typed: ['y\r', `${fakePin()}\r`] }, () =>
+    const run = await runBehindGuard(pick, { readerSets: [[reader]], typed: ['y\r', `${fakePin()}\r`] }, () =>
       Promise.reject(new Error(reason)),
     );
 
@@ -192,7 +135,7 @@ describe('a guard whose card goes away', () => {
     const name = fakeReaderName();
     const gone = new FakeReader(name, { card, disconnectError: new Error(fakeWord()) });
 
-    const run = await runGuarded(
+    const run = await runBehindGuard(
       (guards) => guards.card,
       { readerSets: [[new FakeReader(name, { card })], [gone]], typed: ['y\r', `${fakePin()}\r`] },
       work,
@@ -207,7 +150,7 @@ describe('a guard whose card goes away', () => {
     const terminal = new FakeTerminal();
     const signals: number[] = [];
 
-    const run = await runGuarded(
+    const run = await runBehindGuard(
       (guards) => guards.card,
       { readerSets: [[reader]], typed: ['y\r', `${fakePin()}\r`], terminal },
       async () => {
@@ -225,8 +168,8 @@ describe('a guard whose card goes away', () => {
   });
 });
 
-/** How a run of `reviewAndSign` went: the PIN checks and resets seen during the review, and the signatures. */
-interface ReviewedRun extends GuardedRun {
+/** How a run of a wallet's `sign` went: the PIN checks and resets seen during the review, and the signatures. */
+interface ReviewedRun extends GuardRun {
   readonly card: FakeCard;
   readonly resetsAtReview: number[];
   readonly signatures: unknown[];
@@ -265,22 +208,22 @@ async function runReviewed(
   const hash: Hex = fakeHash();
   const run =
     kind === 'signer'
-      ? await runGuarded(anySigner, options, async (access) => {
-          signatures.push(await access.reviewAndSign(hash, review));
-          await access.configSlot.read();
+      ? await runBehindGuard(anySigner, options, async (wallet) => {
+          signatures.push(await wallet.sign(hash, review));
+          await wallet.settings.setApiKey(fakeApiKey());
         })
-      : await runGuarded(
+      : await runBehindGuard(
           (guards) => guards.bitcoin,
           options,
-          async (access) => {
-            signatures.push(await access.reviewAndSign([fakeBytes(32)], review));
-            await access.configSlot.read();
+          async (wallet) => {
+            signatures.push(await wallet.sign([fakeBytes(32)], review));
+            await wallet.settings.setApiKey(fakeApiKey());
           },
         );
   return { ...run, card, resetsAtReview, signatures };
 }
 
-describe.each(['signer', 'bitcoin'] as const)('reviewAndSign of the %s guard', (kind) => {
+describe.each(['signer', 'bitcoin'] as const)('a wallet of the %s guard, when it signs', (kind) => {
   it('locks the card before the review, then asks for the PIN again and signs', async () => {
     const { exitCode, stderr, card, resetsAtReview, signatures } = await runReviewed(kind, 'accepted');
 

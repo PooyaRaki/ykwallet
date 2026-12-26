@@ -43,17 +43,12 @@ export const EN = {
   pushCommand: (safeTxHash: string, signature: string): string => `ykwallet safe push ${safeTxHash} ${signature}`,
   /** Prompt for the explicit confirmation of the transaction; it names {@link EN.confirmAnswer}. */
   confirmPrompt: 'Type "sign" to sign this transaction with the YubiKey (anything else aborts): ',
-  /** The only confirmation that proceeds to the PIN prompt; printable ASCII. */
+  /** The only confirmation that goes on to sign; printable ASCII. */
   confirmAnswer: 'sign',
   /** Name of the confirmation, in errors about it. */
   confirmLabel: 'Confirmation',
   /** The confirmation was declined. */
   signingAborted: 'Signing aborted by user',
-  /** Title of the danger box when `--i-accept-old-firmware` lets old firmware sign. */
-  warningTitle: 'WARNING',
-  /** Shown in a danger box when `--i-accept-old-firmware` lets a card with EUCLEAK-vulnerable firmware sign. */
-  oldFirmwareWarning:
-    '--i-accept-old-firmware given: signing with firmware whose key can be extracted with physical access',
   /** One line on each option, for Tab completion. */
   options: {
     signer: 'Sign only with the YubiKey whose key has this address',

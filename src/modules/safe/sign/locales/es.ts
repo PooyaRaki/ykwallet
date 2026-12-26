@@ -37,9 +37,6 @@ export const ES = {
   confirmAnswer: 'sign',
   confirmLabel: 'Confirmación',
   signingAborted: 'Firma cancelada por el usuario',
-  warningTitle: 'ADVERTENCIA',
-  oldFirmwareWarning:
-    'Se ha indicado --i-accept-old-firmware: se firma con un firmware cuya clave se puede extraer con acceso físico',
   options: {
     signer: 'Firmar solo con la YubiKey cuya clave tiene esta dirección',
     'chain-id': 'La cadena del Safe (solo con un safeTxHash)',

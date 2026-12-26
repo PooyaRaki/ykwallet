@@ -1,18 +1,15 @@
 import type { HttpFetch } from '#src/shared/http/http.types.ts';
 import type { SpendPlan } from '#src/modules/btc/tx/tx.types.ts';
-import type { BitcoinAccess } from '#src/core/guard/guard.types.ts';
-import type { ConfigModule } from '#src/core/config/config.types.ts';
-import type { GuardedCommand } from '#src/core/router/router.types.ts';
+import type { BitcoinWallet } from '#src/core/wallet/wallet.types.ts';
+import type { ContextCommand } from '#src/core/router/router.types.ts';
 import type { TextOutput } from '#src/core/terminal/terminal.types.ts';
 import type { BitcoinNetwork } from '#src/shared/bitcoin/bitcoin.types.ts';
 import type { EsploraDependencies } from '#src/modules/btc/api/api.types.ts';
 
-/** What `ykwallet btc send` is built from: stdout, the configuration and the network. */
+/** What `ykwallet btc send` is built from: stdout and the network. */
 export interface BtcSendModuleDependencies {
   /** Where the transaction id is printed. */
   readonly stdout: TextOutput;
-  /** The configuration: the Bitcoin network and its Esplora server. */
-  readonly config: ConfigModule;
   /** Sends the requests to the Esplora server. */
   readonly http: HttpFetch;
 }
@@ -45,5 +42,5 @@ export interface PlannedPayment {
   readonly recipientScript: Uint8Array;
 }
 
-/** The `btc send` module: its command, run with a YubiKey the PIN guard unlocked. */
-export type BtcSendModule = GuardedCommand<BitcoinAccess>;
+/** The `btc send` module: its command. */
+export type BtcSendModule = ContextCommand<BitcoinWallet>;

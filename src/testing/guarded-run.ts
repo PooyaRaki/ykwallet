@@ -52,9 +52,15 @@ export async function runGuarded(
   const stdout = new FakeOutput();
   const { factory, contexts } = fakePcsc(...readerSets);
   const { yubiKey, allowlists } = recordingSessions(createYubiKeyModule({ createPcscContext: factory, timing }));
-  const guards = createGuardModule({ terminal, stdout, stderr: terminal.screen, signals, yubiKey });
-  const config = runConfigModule(fakes);
-  const route = routeOf({ guards, stdout, config, http: http.fetch, random: fakes.random ?? fakeBytes });
+  const guards = createGuardModule({
+    terminal,
+    stdout,
+    stderr: terminal.screen,
+    signals,
+    yubiKey,
+    config: runConfigModule(fakes),
+  });
+  const route = routeOf({ guards, stdout, http: http.fetch, random: fakes.random ?? fakeBytes });
   const exitCode = await runRoute(route, words);
   return { exitCode, stdout: stdout.text, stderr: terminal.screen.text, terminal, contexts, signals, allowlists };
 }

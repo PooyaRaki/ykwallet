@@ -1,4 +1,4 @@
-import type { CardAccess } from '#src/core/guard/guard.types.ts';
+import type { Wallet } from '#src/core/wallet/wallet.types.ts';
 import { readArguments } from '#src/core/router/read-arguments.ts';
 import { parseArguments } from '#src/core/router/parse-arguments.ts';
 import type { TransactionRequest } from '#src/modules/safe/api/api.types.ts';
@@ -21,19 +21,19 @@ export function parseFetchArguments(args: readonly string[]): TransactionRequest
 
 /**
  * The `ykwallet safe fetch` command: runs {@link fetchPendingTransaction} and prints the transaction JSON on one line to
- * stdout. A missing Transaction Service is asked for. Its guard has checked the arguments, and reports any error.
+ * stdout. A missing Transaction Service is asked for.
  *
  * @param {readonly string[]} args - The arguments after `fetch`.
- * @param {CardAccess} access - The unlocked YubiKey and the terminal, from the PIN guard.
- * @param {FetchModuleDependencies} deps - Stdout, the configuration and the network.
+ * @param {Wallet} wallet - The wallet the command works with.
+ * @param {FetchModuleDependencies} deps - Stdout and the network.
  *
  * @throws {Error} If the transaction cannot be fetched or is refused.
  */
 export async function runFetchCommand(
   args: readonly string[],
-  access: CardAccess,
+  wallet: Wallet,
   deps: FetchModuleDependencies,
 ): Promise<void> {
-  const transaction = await fetchPendingTransaction(parseFetchArguments(args), access, deps);
+  const transaction = await fetchPendingTransaction(parseFetchArguments(args), wallet, deps);
   deps.stdout.write(`${JSON.stringify(transaction)}\n`);
 }

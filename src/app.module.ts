@@ -46,7 +46,7 @@ export function createAppModule(runtime: AppRuntime): CliModule {
   const help = createHelpModule({ stdout, stderr, routes: (): readonly Route[] => routes });
   const modules: AppModules = {
     setup: createSetupModule({ ...io, yubiKey, config, random, now }),
-    config: createConfigCommandsModule({ stdout, config }),
+    config: createConfigCommandsModule({ stdout }),
     update: createUpdateModule({
       ...io,
       http,
@@ -67,11 +67,11 @@ export function createAppModule(runtime: AppRuntime): CliModule {
       appendText: runtime.appendText,
     }),
     address: createAddressModule({ stdout, random }),
-    safe: createSafeModule({ stdout, config, http }),
-    btc: createBtcModule({ stdout, config, http, random }),
+    safe: createSafeModule({ stdout, http }),
+    btc: createBtcModule({ stdout, http, random }),
     help,
     version: createVersionModule({ stdout, stderr, packageJson }),
   };
-  const routes = createAppRoutes(modules, createGuardModule({ ...io, yubiKey }));
+  const routes = createAppRoutes(modules, createGuardModule({ ...io, yubiKey, config }));
   return createCliModule({ packageJson, nodeVersion, stderr, routes, config });
 }

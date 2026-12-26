@@ -1,30 +1,30 @@
-// The flow of `ykwallet btc address`: a proof that the card holds the Bitcoin key, then its address. No stdout here.
+// The flow of `ykwallet btc address`: a proof that the wallet holds the Bitcoin key, then its address. No stdout here.
 import { writeLine } from '#src/core/terminal/painter.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
-import type { BitcoinAccess } from '#src/core/guard/guard.types.ts';
 import { p2wpkhAddress } from '#src/core/crypto/bitcoin-address.ts';
 import { BTC_TX_MESSAGES } from '#src/modules/btc/tx/tx.messages.ts';
+import type { BitcoinWallet } from '#src/core/wallet/wallet.types.ts';
 import { CHALLENGE_BYTES } from '#src/modules/btc/address/address.constants.ts';
 import { BTC_ADDRESS_MESSAGES } from '#src/modules/btc/address/address.messages.ts';
 import type { BtcAddressModuleDependencies } from '#src/modules/btc/address/address.types.ts';
 
 /**
- * Proves the unlocked YubiKey holds the key of its Bitcoin address. A card could report any key; signing a fresh random
- * challenge that verifies against it proves the key is really on the card, which waits for a touch. The configuration
- * names the network of the address. No server is contacted and nothing is written to the card.
+ * Proves the wallet holds the key of its Bitcoin address. A wallet could report any key; signing a fresh random challenge
+ * that verifies against it proves the key is really there. The settings name the network of the address. No server is
+ * contacted and nothing is saved.
  *
- * @param {BitcoinAccess} access - The unlocked YubiKey and the terminal.
- * @param {BtcAddressModuleDependencies} deps - The configuration and the random source.
+ * @param {BitcoinWallet} wallet - The wallet the command works with.
+ * @param {BtcAddressModuleDependencies} deps - The random source.
  *
- * @returns {Promise<string>} The address the card proved it holds the key of.
- * @throws {Error} If the configuration is invalid, a card command fails, or the signature does not verify.
+ * @returns {Promise<string>} The address the wallet proved it holds the key of.
+ * @throws {Error} If the settings are invalid, or the wallet cannot prove its key.
  */
-export async function proveBitcoinAddress(access: BitcoinAccess, deps: BtcAddressModuleDependencies): Promise<string> {
-  const { stderr } = access.io;
-  const { network } = (await deps.config.load(access.configSlot)).bitcoin;
+export async function proveBitcoinAddress(wallet: BitcoinWallet, deps: BtcAddressModuleDependencies): Promise<string> {
+  const { stderr } = wallet.io;
+  const { network } = (await wallet.settings.load()).bitcoin;
   stderr.write(`${BTC_TX_MESSAGES.networkNotice(network)}\n`);
   stderr.write(`${EMOJI.key} ${BTC_ADDRESS_MESSAGES.proofNotice}\n`);
-  await access.sign([deps.random(CHALLENGE_BYTES)]);
+  await wallet.prove(deps.random(CHALLENGE_BYTES));
   writeLine(stderr, `${EMOJI.success} ${BTC_ADDRESS_MESSAGES.proven}`, 'success');
-  return p2wpkhAddress(access.key.publicKey, network);
+  return p2wpkhAddress(wallet.publicKey, network);
 }

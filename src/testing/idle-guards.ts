@@ -5,6 +5,7 @@ import { timing } from '#src/testing/testing.constants.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import type { GuardModule } from '#src/core/guard/guard.types.ts';
 import { createGuardModule } from '#src/core/guard/guard.module.ts';
+import { fakeConfig, boundConfig } from '#src/testing/fake-config.ts';
 import { createYubiKeyModule } from '#src/core/yubikey/yubikey.module.ts';
 
 /**
@@ -20,5 +21,6 @@ export function idleGuards(): GuardModule {
     stderr: new FakeOutput(),
     signals: new FakeSignals(),
     yubiKey,
+    config: boundConfig(fakeConfig()),
   });
 }

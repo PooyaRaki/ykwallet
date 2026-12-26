@@ -1,6 +1,6 @@
 import { readArguments } from '#src/core/router/read-arguments.ts';
-import type { BitcoinAccess } from '#src/core/guard/guard.types.ts';
 import { parseArguments } from '#src/core/router/parse-arguments.ts';
+import type { BitcoinWallet } from '#src/core/wallet/wallet.types.ts';
 import { proveBitcoinAddress } from '#src/modules/btc/address/address.service.ts';
 import { btcAddressArgumentsSchema } from '#src/modules/btc/address/address.schemas.ts';
 import type { BtcAddressModuleDependencies } from '#src/modules/btc/address/address.types.ts';
@@ -18,14 +18,14 @@ export function parseBtcAddressArguments(args: readonly string[]): void {
 }
 
 /**
- * The `ykwallet btc address` command: runs {@link proveBitcoinAddress} on the unlocked YubiKey and prints the proven
- * address to stdout. Its guard has checked the arguments, and reports any error.
+ * The `ykwallet btc address` command: runs {@link proveBitcoinAddress} and prints the proven
+ * address to stdout.
  *
- * @param {BitcoinAccess} access - The unlocked YubiKey and the terminal, from the PIN guard.
- * @param {BtcAddressModuleDependencies} deps - Stdout, the configuration and randomness.
+ * @param {BitcoinWallet} wallet - The wallet the command works with.
+ * @param {BtcAddressModuleDependencies} deps - Stdout and randomness.
  *
- * @throws {Error} If the configuration is invalid, or the signature fails or does not verify.
+ * @throws {Error} If the settings are invalid, or the signature fails or does not verify.
  */
-export async function runBtcAddressCommand(access: BitcoinAccess, deps: BtcAddressModuleDependencies): Promise<void> {
-  deps.stdout.write(`${await proveBitcoinAddress(access, deps)}\n`);
+export async function runBtcAddressCommand(wallet: BitcoinWallet, deps: BtcAddressModuleDependencies): Promise<void> {
+  deps.stdout.write(`${await proveBitcoinAddress(wallet, deps)}\n`);
 }

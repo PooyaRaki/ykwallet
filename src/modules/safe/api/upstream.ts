@@ -1,4 +1,4 @@
-// The way to the Safe services, asking for a service the configuration lacks the first time it is needed.
+// The way to the Safe services, asking for a service the settings lack the first time it is needed.
 import type { Address } from 'viem';
 import { writeLine } from '#src/core/terminal/painter.ts';
 import { readTextLine } from '#src/core/terminal/tty-input.ts';
@@ -54,7 +54,7 @@ async function askServiceUrl(io: PromptIo, service: MissingService): Promise<str
 }
 
 /**
- * Puts a service's URL into the configuration file.
+ * Puts a service's URL into the settings.
  *
  * @param {ConfigSettings} settings - The settings.
  * @param {MissingService} service - Which service.
@@ -70,26 +70,26 @@ function withService(settings: ConfigSettings, service: MissingService, url: str
 
 /**
  * Says a service is missing, asks for it, offering Safe's hosted one when there is one, and saves it in the
- * configuration of the YubiKey.
+ * settings of the wallet.
  *
- * @param {UpstreamDependencies} deps - The configuration, the YubiKey and the terminal.
+ * @param {UpstreamDependencies} deps - The network and the wallet.
  * @param {MissingService} service - Which service is missing.
  *
  * @returns {Promise<string>} Its URL, without a final `/`.
- * @throws {Error} If the configuration cannot be saved.
+ * @throws {Error} If the settings cannot be saved.
  * @throws {InputCancelledError} On Ctrl+C or Ctrl+D.
  */
 async function askAndSave(deps: UpstreamDependencies, service: MissingService): Promise<string> {
-  const { io, configSlot } = deps.access;
+  const { io, settings } = deps.wallet;
   const missing =
     service.kind === 'queueService'
       ? SAFE_API_MESSAGES.queueServiceMissing
       : SAFE_API_MESSAGES.txServiceMissing(service.chainId);
   writeLine(io.stderr, `${EMOJI.settings} ${missing}`, 'heading');
   const url = await askServiceUrl(io, service);
-  const config = await deps.config.update((settings) => withService(settings, service, url), configSlot);
-  writeLine(io.stderr, `${EMOJI.write} ${SAFE_API_MESSAGES.saved(config.path)}`, 'success');
-  if (config.apiKey === undefined) {
+  const saved = await settings.update((current) => withService(current, service, url));
+  writeLine(io.stderr, `${EMOJI.write} ${SAFE_API_MESSAGES.saved(saved.path)}`, 'success');
+  if (saved.apiKey === undefined) {
     writeLine(io.stderr, SAFE_API_MESSAGES.apiKeyReminder, 'muted');
   }
   return url;
@@ -99,17 +99,17 @@ async function askAndSave(deps: UpstreamDependencies, service: MissingService): 
  * Fetches and checks a pending transaction from the Transaction Service of its chain (see `fetchTransaction`). A
  * chain without a service is asked for and saved first.
  *
- * @param {UpstreamDependencies} deps - The configuration, the network, the YubiKey and the terminal.
+ * @param {UpstreamDependencies} deps - The network and the wallet.
  * @param {TransactionRequest} request - The safeTxHash and the chain.
  *
  * @returns {Promise<TransactionJson>} The transaction JSON for `ykwallet safe sign`.
- * @throws {Error} If the configuration is invalid, or the transaction cannot be fetched or is refused.
+ * @throws {Error} If the settings are invalid, or the transaction cannot be fetched or is refused.
  */
 export async function fetchUpstreamTransaction(
   deps: UpstreamDependencies,
   request: TransactionRequest,
 ): Promise<TransactionJson> {
-  const { apiKey, txServices } = await deps.config.load(deps.access.configSlot);
+  const { apiKey, txServices } = await deps.wallet.settings.load();
   const { chainId } = request;
   const baseUrl = txServices[String(chainId)] ?? (await askAndSave(deps, { kind: 'txService', chainId }));
   return await fetchTransaction({ baseUrl, apiKey }, deps.http, request);
@@ -119,17 +119,17 @@ export async function fetchUpstreamTransaction(
  * Adds a signature on the Queue Service (see `postSignature`). Without a Queue Service, one is asked for and saved
  * first.
  *
- * @param {UpstreamDependencies} deps - The configuration, the network, the YubiKey and the terminal.
+ * @param {UpstreamDependencies} deps - The network and the wallet.
  * @param {SignatureRequest} request - The safeTxHash and the signature.
  *
  * @returns {Promise<readonly Address[]>} The owners whose confirmations the service added.
- * @throws {Error} If the configuration is invalid or the service refuses the signature.
+ * @throws {Error} If the settings are invalid or the service refuses the signature.
  */
 export async function postUpstreamSignature(
   deps: UpstreamDependencies,
   request: SignatureRequest,
 ): Promise<readonly Address[]> {
-  const { apiKey, queueService } = await deps.config.load(deps.access.configSlot);
+  const { apiKey, queueService } = await deps.wallet.settings.load();
   const baseUrl = queueService ?? (await askAndSave(deps, { kind: 'queueService' }));
   return await postSignature({ baseUrl, apiKey }, deps.http, request);
 }

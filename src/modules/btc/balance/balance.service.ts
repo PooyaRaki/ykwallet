@@ -1,8 +1,8 @@
-// The flow of `ykwallet btc balance`: the card's address, then what the Esplora server says it holds. No stdout here.
-import type { BitcoinAccess } from '#src/core/guard/guard.types.ts';
+// The flow of `ykwallet btc balance`: the wallet's address, then what the Esplora server says it holds. No stdout here.
 import { p2wpkhAddress } from '#src/core/crypto/bitcoin-address.ts';
 import type { UnspentOutput } from '#src/modules/btc/tx/tx.types.ts';
 import { BTC_TX_MESSAGES } from '#src/modules/btc/tx/tx.messages.ts';
+import type { BitcoinWallet } from '#src/core/wallet/wallet.types.ts';
 import { fetchUnspentOutputs } from '#src/modules/btc/api/esplora.ts';
 import { totalValue, byValueDescending } from '#src/modules/btc/tx/unspent-outputs.ts';
 import type { BalanceReport, BtcBalanceModuleDependencies } from '#src/modules/btc/balance/balance.types.ts';
@@ -20,24 +20,24 @@ function sumOf(outputs: readonly UnspentOutput[], isConfirmed: boolean): bigint 
 }
 
 /**
- * Reports what the unlocked YubiKey's Bitcoin address holds: names the configured network and its Esplora server on
+ * Reports what the wallet's Bitcoin address holds: names the configured network and its Esplora server on
  * stderr, then asks that server for the address's unspent outputs. The address comes from the public key; nothing is
  * signed.
  *
- * @param {BitcoinAccess} access - The unlocked YubiKey and the terminal.
- * @param {BtcBalanceModuleDependencies} deps - The configuration and the network.
+ * @param {BitcoinWallet} wallet - The wallet the command works with.
+ * @param {BtcBalanceModuleDependencies} deps - The network.
  *
  * @returns {Promise<BalanceReport>} The address, its confirmed and unconfirmed balance, and its outputs, largest first.
- * @throws {Error} If the configuration is invalid, or the server cannot be reached or answers wrong.
+ * @throws {Error} If the settings are invalid, or the server cannot be reached or answers wrong.
  */
-export async function reportBalance(access: BitcoinAccess, deps: BtcBalanceModuleDependencies): Promise<BalanceReport> {
-  const { stderr } = access.io;
-  const { network, esplora } = (await deps.config.load(access.configSlot)).bitcoin;
+export async function reportBalance(wallet: BitcoinWallet, deps: BtcBalanceModuleDependencies): Promise<BalanceReport> {
+  const { stderr } = wallet.io;
+  const { network, esplora } = (await wallet.settings.load()).bitcoin;
   const baseUrl = esplora[network];
   stderr.write(`${BTC_TX_MESSAGES.networkNotice(network)}\n`);
   stderr.write(`${BTC_TX_MESSAGES.serverNotice(new URL(baseUrl).host)}\n`);
 
-  const address = p2wpkhAddress(access.key.publicKey, network);
+  const address = p2wpkhAddress(wallet.publicKey, network);
   const outputs = await fetchUnspentOutputs({ http: deps.http, baseUrl }, address);
   return {
     address,

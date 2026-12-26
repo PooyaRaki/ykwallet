@@ -6,7 +6,7 @@ import type { SafeModule, SafeModuleDependencies } from '#src/modules/safe/safe.
 /**
  * Builds the Safe module, as a Nest module imports its sub-modules: the fetch, sign and push commands.
  *
- * @param {SafeModuleDependencies} deps - Stdout, the configuration and the network.
+ * @param {SafeModuleDependencies} deps - Stdout and the network.
  *
  * @returns {SafeModule} The three commands.
  */

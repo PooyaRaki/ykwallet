@@ -279,8 +279,8 @@ describe('runSignCommand reset failures', () => {
     });
     const io = { terminal, stdout, stderr: terminal.screen, signals: new FakeSignals() };
     const config = boundConfig(fakeConfig());
-    const module = createSignModule({ stdout, config, http: new FakeHttp([]).fetch });
-    const exitCode = await createSignRoute(module, createGuardModule({ ...io, yubiKey }).signer).run([txJson]);
+    const module = createSignModule({ stdout, http: new FakeHttp([]).fetch });
+    const exitCode = await createSignRoute(module, createGuardModule({ ...io, yubiKey, config }).signer).run([txJson]);
     expect(exitCode).toBe(1);
     expect(terminal.screen.text).toBe(printed);
     expect(terminal.rawModes).toStrictEqual([true, false]);

@@ -31,7 +31,7 @@ const amountSchema: z.ZodType<bigint | 'max', string> = z.string().transform((te
   }
 });
 
-/** The recipient: an address of either network; which one is configured is known only once the card is unlocked. */
+/** The recipient: an address of either network; which one is configured is known only once the settings are read. */
 const destinationSchema: z.ZodType<string, string> = z
   .string()
   .refine(isBitcoinAddress, { message: BTC_TX_MESSAGES.invalidAddress });

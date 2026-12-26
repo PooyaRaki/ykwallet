@@ -10,7 +10,7 @@ import type { GuardedApp, RandomRunFakes } from '#src/testing/run-fakes.types.ts
 /**
  * Builds the `btc` group as the app does.
  *
- * @param {GuardedApp} app - The guards, stdout, the configuration, the network and randomness.
+ * @param {GuardedApp} app - The guards, stdout, the network and randomness.
  *
  * @returns {GroupRoute} The group, its commands guarded.
  */

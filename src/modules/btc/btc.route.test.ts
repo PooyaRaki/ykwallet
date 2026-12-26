@@ -8,7 +8,6 @@ import { createBtcRoute } from '#src/modules/btc/btc.route.ts';
 import { BTC_MESSAGES } from '#src/modules/btc/btc.messages.ts';
 import { createBtcModule } from '#src/modules/btc/btc.module.ts';
 import { fakeP2wpkhAddress } from '#src/testing/faker-bitcoin.ts';
-import { fakeConfig, boundConfig } from '#src/testing/fake-config.ts';
 import { BTC_SEND_MESSAGES } from '#src/modules/btc/send/send.messages.ts';
 import { BTC_ADDRESS_MESSAGES } from '#src/modules/btc/address/address.messages.ts';
 import { BTC_BALANCE_MESSAGES } from '#src/modules/btc/balance/balance.messages.ts';
@@ -21,7 +20,6 @@ import { BTC_BALANCE_MESSAGES } from '#src/modules/btc/balance/balance.messages.
 function idleBtcModule(): BtcModule {
   return createBtcModule({
     stdout: new FakeOutput(),
-    config: boundConfig(fakeConfig()),
     http: new FakeHttp([]).fetch,
     random: (): never => {
       throw new Error('no randomness in this test');

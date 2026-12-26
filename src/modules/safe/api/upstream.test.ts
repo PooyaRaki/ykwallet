@@ -54,7 +54,7 @@ function upstream(
     terminal: RawTerminal.open(terminal, { onInterrupt: () => undefined, drainMs: 0 }),
     stderr: terminal.screen,
   };
-  const deps = { config: boundConfig(files), http: http.fetch, access: { io, configSlot: files.slot } };
+  const deps = { http: http.fetch, wallet: { io, settings: boundConfig(files) } };
   return { deps, http, screen: (): string => terminal.screen.text, settings: files.settings };
 }
 

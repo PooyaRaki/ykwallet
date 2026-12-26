@@ -1,7 +1,6 @@
 import type { Hex, Address } from 'viem';
+import type { Wallet } from '#src/core/wallet/wallet.types.ts';
 import type { HttpFetch } from '#src/shared/http/http.types.ts';
-import type { CardAccess } from '#src/core/guard/guard.types.ts';
-import type { ConfigModule } from '#src/core/config/config.types.ts';
 
 /** One call to a Safe service. */
 export interface ServiceRequest {
@@ -65,7 +64,7 @@ export interface TransactionJson {
   readonly safeTxHash: Hex;
 }
 
-/** A service the configuration lacks: the Transaction Service of a chain, or the Queue Service. */
+/** A service the settings lack: the Transaction Service of a chain, or the Queue Service. */
 export type MissingService =
   { readonly kind: 'txService'; readonly chainId: number } | { readonly kind: 'queueService' };
 
@@ -75,11 +74,9 @@ export type ServiceAccount = Pick<ServiceRequest, 'apiKey'> & {
   readonly baseUrl: string;
 };
 
-/** What a call to the Safe services needs: the configuration, the network and an unlocked YubiKey. */
+/** What a call to the Safe services needs: the network and a wallet. */
 export interface UpstreamDependencies {
-  /** Says where the services are; saves a service the user gives. */
-  readonly config: ConfigModule;
   readonly http: HttpFetch;
-  /** The YubiKey whose configuration is read, and the terminal to ask for a missing service. */
-  readonly access: CardAccess;
+  /** Its settings say where the services are and take one the user gives; its terminal asks for it. */
+  readonly wallet: Wallet;
 }

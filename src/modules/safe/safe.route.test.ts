@@ -6,6 +6,7 @@ import { errorLine } from '#src/testing/screen-text.ts';
 import { FakeOutput } from '#src/testing/fake-output.ts';
 import { FakeReader } from '#src/testing/fake-reader.ts';
 import { cardReader } from '#src/testing/card-reader.ts';
+import { fakeConfig } from '#src/testing/fake-config.ts';
 import { idleGuards } from '#src/testing/idle-guards.ts';
 import { request } from '#src/testing/safe-tx-fixture.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
@@ -13,10 +14,10 @@ import type { FakeCard } from '#src/testing/testing.types.ts';
 import { CARD_MESSAGES } from '#src/core/card/card.messages.ts';
 import type { SafeModule } from '#src/modules/safe/safe.types.ts';
 import { createSafeRoute } from '#src/modules/safe/safe.route.ts';
+import type { GroupRoute } from '#src/core/router/router.types.ts';
 import { SAFE_MESSAGES } from '#src/modules/safe/safe.messages.ts';
 import { createSafeModule } from '#src/modules/safe/safe.module.ts';
 import type { FakeConfig } from '#src/testing/fake-services.types.ts';
-import { fakeConfig, boundConfig } from '#src/testing/fake-config.ts';
 import { PUSH_MESSAGES } from '#src/modules/safe/push/push.messages.ts';
 import { SIGN_MESSAGES } from '#src/modules/safe/sign/sign.messages.ts';
 import { YUBIKEY_MESSAGES } from '#src/core/yubikey/yubikey.messages.ts';
@@ -42,21 +43,30 @@ const SERVICE_COMMANDS: readonly { readonly words: readonly [keyof SafeModule, .
 ];
 
 /**
- * Builds the Safe module over no configuration and a network that answers nothing.
+ * Builds the Safe module over a network that answers nothing.
  *
  * @returns {SafeModule} The module.
  */
 function safeModule(): SafeModule {
   return createSafeModule({
     stdout: new FakeOutput(),
-    config: boundConfig(fakeConfig()),
     http: new FakeHttp([]).fetch,
   });
 }
 
+/**
+ * Builds the `safe` group as the app does, over that module and a computer without any card.
+ *
+ * @returns {GroupRoute} The group.
+ */
+function safeRoute(): GroupRoute {
+  const guards = idleGuards();
+  return createSafeRoute(safeModule(), guards.card, guards.signer);
+}
+
 describe('createSafeRoute', () => {
   it('creates the safe group with fetch, sign and push, in that order', () => {
-    const route = createSafeRoute(safeModule(), idleGuards());
+    const route = safeRoute();
     expect(route.kind).toBe('group');
     expect(route.names).toStrictEqual(['safe']);
     expect(route.summary).toBe(SAFE_MESSAGES.summary);

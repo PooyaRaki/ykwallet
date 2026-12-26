@@ -5,9 +5,9 @@ import type { FakeSignals } from '#src/testing/fake-signals.ts';
 import type { HttpFetch } from '#src/shared/http/http.types.ts';
 import type { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import type { GuardModule } from '#src/core/guard/guard.types.ts';
+import type { ConfigSources } from '#src/core/config/config.types.ts';
 import type { RandomBytes } from '#src/shared/secrets/secrets.types.ts';
 import type { FakeConfigOptions } from '#src/testing/fake-services.types.ts';
-import type { ConfigModule, ConfigSources } from '#src/core/config/config.types.ts';
 
 /** Fakes a test wants to control itself. */
 export interface RunFakes {
@@ -39,7 +39,6 @@ export interface SetupRunFakes extends RandomRunFakes {
 export interface GuardedApp {
   readonly guards: GuardModule;
   readonly stdout: FakeOutput;
-  readonly config: ConfigModule;
   readonly http: HttpFetch;
   readonly random: RandomBytes;
 }

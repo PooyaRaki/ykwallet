@@ -6,15 +6,15 @@ import type { BtcModule, BtcModuleDependencies } from '#src/modules/btc/btc.type
 /**
  * Builds the Bitcoin module, as a Nest module imports its sub-modules: each command, given what it needs.
  *
- * @param {BtcModuleDependencies} deps - Stdout, the configuration, the network and randomness.
+ * @param {BtcModuleDependencies} deps - Stdout, the network and randomness.
  *
  * @returns {BtcModule} The commands.
  */
 export function createBtcModule(deps: BtcModuleDependencies): BtcModule {
-  const { stdout, config, http, random } = deps;
+  const { stdout, http, random } = deps;
   return {
-    address: createBtcAddressModule({ stdout, config, random }),
-    balance: createBtcBalanceModule({ stdout, config, http }),
-    send: createBtcSendModule({ stdout, config, http }),
+    address: createBtcAddressModule({ stdout, random }),
+    balance: createBtcBalanceModule({ stdout, http }),
+    send: createBtcSendModule({ stdout, http }),
   };
 }

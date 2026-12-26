@@ -1,10 +1,9 @@
 import type { Hex } from 'viem';
 import type { HttpFetch } from '#src/shared/http/http.types.ts';
-import type { ConfigModule } from '#src/core/config/config.types.ts';
-import type { GuardedCommand } from '#src/core/router/router.types.ts';
+import type { ContextCommand } from '#src/core/router/router.types.ts';
 import type { TextOutput } from '#src/core/terminal/terminal.types.ts';
 import type { TransactionRequest } from '#src/modules/safe/api/api.types.ts';
-import type { SignerAccess, SignerChoice } from '#src/core/guard/guard.types.ts';
+import type { SignerChoice, SigningWallet } from '#src/core/wallet/wallet.types.ts';
 
 /** Where the transaction to sign comes from. */
 export type TransactionSource =
@@ -34,19 +33,17 @@ export interface SignedTransaction {
 }
 
 /**
- * What the sign module is built from: stdout, and the configuration and network, used only to fetch a transaction by its
- * hash and to push the signature when the user says so.
+ * What the sign module is built from: stdout, and the network, used only to fetch a transaction by its hash and to push
+ * the signature when the user says so.
  */
 export interface SignModuleDependencies {
   /** Where the signature is printed. */
   readonly stdout: TextOutput;
-  /** Where the Safe services are, and the API key. */
-  readonly config: ConfigModule;
   readonly http: HttpFetch;
 }
 
-/** The `sign` module: its command, run with a YubiKey the PIN guard unlocked. */
-export interface SignModule extends GuardedCommand<SignerAccess> {
-  /** Tells the guard which keys the arguments accept. */
+/** The `sign` module: its command. */
+export interface SignModule extends ContextCommand<SigningWallet> {
+  /** Tells which wallets the arguments accept. */
   readonly choose: (args: readonly string[]) => SignerChoice;
 }
