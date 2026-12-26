@@ -1,5 +1,5 @@
 import type { InspectColor } from 'node:util';
-import type { StyleRole, TerminationSignal } from '#src/core/terminal/terminal.types.ts';
+import type { CoinRole, StyleRole, TerminationSignal } from '#src/core/terminal/terminal.types.ts';
 
 /** Keystroke bytes the raw terminal readers act on. */
 export const KEY = {
@@ -105,6 +105,17 @@ export const STYLE_FORMAT: Readonly<Record<StyleRole, readonly InspectColor[]>> 
   prompt: ['bold', 'magenta'],
   muted: ['dim'],
   value: ['bold', 'white'],
+  bitcoin: ['bold', 'yellow'],
+  ethereum: ['bold', 'blueBright'],
+};
+
+/** How many colours a true colour terminal shows. */
+export const TRUE_COLOR_COUNT = 16_777_216;
+
+/** The brand colour of each coin, for a true colour terminal; others show the one in {@link STYLE_FORMAT}. */
+export const BRAND_COLOR: Readonly<Record<CoinRole, `#${string}`>> = {
+  bitcoin: '#f7931a',
+  ethereum: '#627eea',
 };
 
 /**
@@ -129,9 +140,14 @@ export const EMOJI = {
   settings: '🔧',
   write: '💾',
   step: '⏳',
-  party: '🎉',
   safe: '🏦',
 } as const;
+
+/** The symbol of each coin. They are text, one column wide: Unicode has no emoji for them. */
+export const COIN_SYMBOL: Readonly<Record<CoinRole, string>> = {
+  bitcoin: '₿',
+  ethereum: 'Ξ',
+};
 
 /** Box-drawing characters of a rounded box and of a section rule. */
 export const BOX = {

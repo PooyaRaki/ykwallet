@@ -27,8 +27,11 @@ export interface TerminalInput {
 /** A text sink (process.stderr / process.stdout in production). */
 export interface TextOutput {
   readonly write: (text: string) => unknown;
-  /** Whether the stream shows colour; only Node's TTY streams have it, and it honours `NO_COLOR` and `FORCE_COLOR`. */
-  readonly hasColors?: (() => boolean) | undefined;
+  /**
+   * Whether the stream shows at least `count` colours (16 by default); only Node's TTY streams have it, and it honours
+   * `NO_COLOR` and `FORCE_COLOR`.
+   */
+  readonly hasColors?: ((count?: number) => boolean) | undefined;
 }
 
 /**
@@ -222,8 +225,11 @@ export interface CommandIo {
   readonly signals: ProcessSignals;
 }
 
+/** A coin whose symbol is shown in its brand colour. */
+export type CoinRole = 'bitcoin' | 'ethereum';
+
 /** What a piece of text means on screen; each role has one colour (see `STYLE_FORMAT`). */
-export type StyleRole = 'heading' | 'success' | 'warning' | 'danger' | 'prompt' | 'muted' | 'value';
+export type StyleRole = 'heading' | 'success' | 'warning' | 'danger' | 'prompt' | 'muted' | 'value' | CoinRole;
 
 /** Colours text by its role; returns the text unchanged when colour is off. */
 export type Paint = (text: string, role: StyleRole) => string;

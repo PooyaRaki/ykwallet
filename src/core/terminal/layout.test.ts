@@ -48,7 +48,7 @@ describe('drawBox', () => {
   it('draws every row with the same width, emojis and colour included', () => {
     const paint = painterFor(new FakeColorOutput());
     const lines = [
-      `${EMOJI.party} ${faker.lorem.words(2)}`,
+      `${EMOJI.key} ${faker.lorem.words(2)}`,
       '',
       paint(faker.lorem.sentence(), 'value'),
       faker.lorem.word(),
