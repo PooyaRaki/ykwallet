@@ -86,6 +86,11 @@ Rules for any agent (or human) changing this repository. They are mandatory.
 
 Run `yarn run check` (`yarn dedupe --check`, Biome, `tsc --noEmit`, and Vitest with coverage) and make sure it passes. After changing dependencies, run `yarn dedupe` first.
 
+## Branches
+
+- Never commit on or push a branch named after an agent or its tool (`<agent>/...`), even when a session starts on one. Before the first commit, create a branch from the up-to-date `main`, named `<type>/<topic>` with a Conventional Commits type: `fix/yubikey-wait`, `docs/branch-naming`.
+- The owner permits pushing that branch and opening the pull request from it, whatever branch the session was given.
+
 ## Commits
 
 - Every commit is signed with the owner's configured key and uses the owner's configured Git identity. No `Co-authored-by:` trailers or agent attribution.
