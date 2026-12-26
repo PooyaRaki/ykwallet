@@ -26,11 +26,11 @@ import type { CompletionModule } from '#src/modules/completion/completion.types.
  *
  * @param {AppRuntime} runtime - The process streams and signals, randomness and where the configuration comes from.
  *
- * @returns {AppInfrastructure} Their loaders, and what cleans up after the ones that were loaded.
+ * @returns {AppInfrastructure} Their loaders, and what destroys the settings the run kept, if it loaded any.
  */
 function createInfrastructure(runtime: AppRuntime): AppInfrastructure {
   const { terminal, stdout, stderr, signals } = runtime;
-  const cleanUps: (() => void)[] = [];
+  let loadedConfig: ConfigModule | undefined;
   const yubiKey = once(async (): Promise<YubiKeyModule> => {
     const [pcsc, constants, module] = await Promise.all([
       import('#src/core/pcsc/pcsc.module.ts'),
@@ -41,12 +41,9 @@ function createInfrastructure(runtime: AppRuntime): AppInfrastructure {
     return module.createYubiKeyModule({ createPcscContext: createContext, timing: constants.DEFAULT_READER_TIMING });
   });
   const config = once(async (): Promise<ConfigModule> => {
-    const module = (await import('#src/core/config/config.module.ts')).createConfigModule(
-      runtime.configSources,
-      runtime.random,
-    );
-    cleanUps.push(module.destroy);
-    return module;
+    const { createConfigModule } = await import('#src/core/config/config.module.ts');
+    loadedConfig = createConfigModule(runtime.configSources, runtime.random);
+    return loadedConfig;
   });
   const guards = once(async (): Promise<GuardModule> => {
     const [module, yubiKeyModule, configModule] = await Promise.all([
@@ -61,11 +58,7 @@ function createInfrastructure(runtime: AppRuntime): AppInfrastructure {
     yubiKey,
     config,
     guards,
-    cleanUp: (): void => {
-      for (const cleanUp of cleanUps) {
-        cleanUp();
-      }
-    },
+    cleanUp: (): void => loadedConfig?.destroy(),
   };
 }
 
