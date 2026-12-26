@@ -1,30 +1,40 @@
 import { guardRoute } from '#src/core/router/guard-route.ts';
+import type { Loader } from '#src/shared/async/async.types.ts';
 import { routeOptions } from '#src/core/router/route-options.ts';
 import type { SignModule } from '#src/modules/safe/sign/sign.types.ts';
 import { SIGN_MESSAGES } from '#src/modules/safe/sign/sign.messages.ts';
 import { SIGN_OPTIONS } from '#src/modules/safe/sign/sign.constants.ts';
-import type { CommandRoute, RouteGuardFor } from '#src/core/router/router.types.ts';
 import type { SignerChoice, SigningWallet } from '#src/core/wallet/wallet.types.ts';
+import type { RouteGuard, CommandRoute, RouteGuardFor } from '#src/core/router/router.types.ts';
 
 /**
  * Registers the `sign` module as the route `sign`, behind its guard.
  *
- * @param {SignModule} module - The `sign` module.
- * @param {RouteGuardFor<SignerChoice, SigningWallet>} guardFor - Builds the guard that gives a wallet the arguments accept.
+ * @param {Loader<SignModule>} load - Loads the `sign` module.
+ * @param {Loader<RouteGuardFor<SignerChoice, SigningWallet>>} loadGuardFor - Loads what builds the guard that gives a
+ * wallet the arguments accept.
  *
  * @returns {CommandRoute} The route, with its summary and help.
  */
 export function createSignRoute(
-  module: SignModule,
-  guardFor: RouteGuardFor<SignerChoice, SigningWallet>,
+  load: Loader<SignModule>,
+  loadGuardFor: Loader<RouteGuardFor<SignerChoice, SigningWallet>>,
 ): CommandRoute {
-  return guardRoute(guardFor(module.choose), {
+  /**
+   * Loads the guard that gives a wallet the arguments accept.
+   *
+   * @returns {Promise<RouteGuard<SigningWallet>>} The guard.
+   */
+  async function loadGuard(): Promise<RouteGuard<SigningWallet>> {
+    const [guardFor, module] = await Promise.all([loadGuardFor(), load()]);
+    return guardFor(module.choose);
+  }
+
+  return guardRoute(loadGuard, {
     kind: 'command',
-    names: ['sign'],
     summary: SIGN_MESSAGES.summary,
     help: SIGN_MESSAGES.help,
     options: routeOptions(SIGN_OPTIONS, SIGN_MESSAGES.options),
-    check: module.check,
-    run: module.run,
+    load,
   });
 }

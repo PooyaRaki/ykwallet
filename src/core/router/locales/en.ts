@@ -17,7 +17,4 @@ export const EN = {
     `Option "${flag}" is given more than once. Run ${['ykwallet', ...path].join(' ')} --help.`,
   /** An option of a route has no summary, a wiring mistake; the flag. */
   noOptionSummary: (flag: string): string => `Option "${flag}" has no summary.`,
-  /** The help route was given arguments of its own, which the CLI never does; the flag, then the path. */
-  helpAlone: (flag: string, path: readonly string[]): string =>
-    `Option "${flag}" takes no other arguments. Run ${['ykwallet', ...path].join(' ')} --help.`,
 };

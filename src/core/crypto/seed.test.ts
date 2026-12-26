@@ -7,8 +7,8 @@ import { createMnemonic } from '#src/core/crypto/mnemonic.ts';
 import { fakeBytes, fakePassphrase } from '#src/testing/faker.ts';
 import { SealedSecret } from '#src/shared/secrets/sealed-secret.ts';
 import { CRYPTO_MESSAGES } from '#src/core/crypto/crypto.messages.ts';
-import { compressPublicKey } from '#src/core/crypto/bitcoin-address.ts';
 import { wordIndices, mnemonicText } from '#src/testing/mnemonic-words.ts';
+import { compressPublicKey } from '#src/core/crypto/compress-public-key.ts';
 import { deriveBip39Seed, deriveSigningKeys } from '#src/core/crypto/seed.ts';
 
 /** The whole message of a refused mnemonic, so a test notices if a word is ever added to it. */

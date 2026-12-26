@@ -9,8 +9,8 @@ decorated classes.
 ```text
 src/
   main.ts            reads the process and runs the app (Nest's main.ts)
-  app.module.ts      builds every module and wires them; no logic of its own (Nest's AppModule)
-  app.route.ts       registers each feature module's route at the top level (Nest's RouterModule)
+  app.module.ts      gives every module a loader and wires them; no logic of its own (Nest's AppModule)
+  app.route.ts       lists the words of each feature module's route at the top level (Nest's RouterModule)
   cli/               the router: an old Node.js refused, the words walked down the route tree
   packaging/         names the bundled dependencies and writes their licenses and the SBOM; only the build uses it
   completion/        generates the zsh and bash completion scripts from the route tree; only the build uses it, and it
@@ -72,25 +72,44 @@ module's private `modules/safe/tx` and `modules/safe/api`, which only the folder
 likewise the Bitcoin module's private `modules/btc/tx` and `modules/btc/api`. The Bitcoin logic lives in those two
 libraries, away from any terminal, so another front end could reuse it.
 
-`app.module.ts` is the only place that wires: it builds the PC/SC and config modules, gives the PC/SC context factory
-and the reader timing to the YubiKey module, builds the PIN guards on it and the config module, gives the network, the
-streams, signals, randomness and the clock to each feature module that needs them, registers their routes behind the
-guards through `app.route.ts`, and hands the routes to the CLI module.
+`app.module.ts` is the only place that wires, and it wires loaders: functions that `import()` a module and build it the
+first time a command needs it. The loaders of the PC/SC, config, YubiKey and guard modules run once, so a whole run
+shares them. The loader of each feature module gives it the network, the streams, signals, randomness and the clock it
+needs. `app.route.ts` puts them behind their routes and guards, and the CLI module gets the routes.
+
+### What loads when
+
+Every start loads `main.ts`, `app.module.ts`, `app.route.ts`, the CLI and the router: enough to read the words typed.
+Then only what those words reach:
+
+| Typed                | Loads                                                                                    |
+| -------------------- | ---------------------------------------------------------------------------------------- |
+| `ykwallet -v`        | the version route and module                                                             |
+| `ykwallet --help`    | the help module and the top-level routes, for their summaries; no other module           |
+| `ykwallet safe sign` | the `safe` and `sign` routes, then the guard, YubiKey, config, `safe` and `sign` modules |
+
+The start itself needs no library: plain functions check the language and the Node.js version, and zod loads only with
+the schemas of a command that has input to check. `ykwallet -v` loads its schema only when more words were typed.
+
+A route file holds text and flags only, so the help of a command loads neither the command nor a crypto library. A
+guarded command and its guard load together before the guard starts: none of this project's code is left to load while a
+card is open (viem loads one small file of its own when it checks a signature). The bundle follows the same lines, since
+the bundler splits it at each `import()`. [`startup.test.ts`](../src/startup.test.ts) checks which files load.
 
 `core/config` sits below `core/yubikey`, yet the configuration needs the card. So it declares a port, `ConfigKeySlot` in
 `config.types.ts`: the serial of an unlocked card, and how to read and write its key record. The guard ties the
 config module to the slot of the card it unlocked, and the command sees only its wallet's `settings`. The language has its own
-plain file, since `main.ts` needs it before any card is asked for. The CLI destroys the
-configuration's sealed copy when the command ends. `main.ts` is the only file that reads `process`, the file system
-and the network. It hands the environment and `node:fs/promises` to `createSourcesModule` (`sources.module.ts`), which
-keeps new files private to their owner and takes the API key out of the environment child processes inherit.
+plain file, since `main.ts` needs it before any card is asked for. The CLI destroys the configuration's sealed copy when
+the command ends, if the command loaded it. `main.ts` is the only file that reads `process`, the file system and the
+network. It hands the environment and `node:fs/promises` to `createSourcesModule` (`sources.module.ts`), which keeps new
+files private to their owner and takes the API key out of the environment child processes inherit.
 
 ## Inside a feature module
 
 ```text
 modules/safe/sign/
   sign.module.ts     createSignModule(deps): the command's run and check, bound to its dependencies
-  sign.route.ts      createSignRoute(module, guard): the word sign, its summary, its help, its check and run, guarded
+  sign.route.ts      createSignRoute(load, loadGuardFor): its summary, its help and how to load and run it, guarded
   sign.schemas.ts    the zod schema every argument of the command passes
   sign.command.ts    the controller: parse the arguments, run the service with the wallet, print the result
   sign.service.ts    the flow, step by step, with the confirmation prompt; no arguments, no stdout
@@ -111,7 +130,7 @@ does not know that a YubiKey is behind it, how it was opened, or that a PIN was 
 with Nest's `@UseGuards`, and the guard makes the wallet:
 
 ```ts
-return guardRoute(guard, { kind: 'command', names: ['balance'], check: module.check, run: module.run, ... });
+return guardRoute(loadGuard, { kind: 'command', summary, help, load });
 ```
 
 The guard checks the arguments, lists the YubiKeys with the card policy, has the user pick one, asks for its user PIN, and
@@ -136,12 +155,13 @@ one.
 
 ## Routing
 
-Each module registers itself in its `<name>.route.ts`, as Nest's `RouterModule` does: `create<Name>Route(module)`
-returns a route naming the words that reach it (`['sign']`, or a flag's spellings, `['-v', '--version']`), its
-one-line summary, its help, and the module's `check` and `run`. A group route holds the routes of its sub-modules:
+Each module registers itself in its `<name>.route.ts`, as Nest's `RouterModule` does: `create<Name>Route(load)`
+returns a route with its one-line summary, its help, and a `run` that loads the module first. The route tree holds an
+entry for each route: the words that reach it (`['sign']`, or a flag's spellings, `['-v', '--version']`) and how to load
+it, so the router finds a command without loading the others. A group route holds the entries of its sub-modules:
 `safe` holds `fetch`, `sign` and `push`, so they are typed `ykwallet safe sign`, `btc` holds `address`, `balance` and `send`, and
 `completion`, a single module, holds its one command, `install`. `app.route.ts` lists the top-level
-routes in the order the overview shows them.
+entries in the order the overview shows them.
 
 The CLI walks the words down the tree ([`core/router`](../src/core/router/)): a group alone shows its overview, a
 command runs with the words after its path. Help is the `-h`/`--help` flag at every level, never a command word. It
@@ -203,7 +223,7 @@ after the folder: `core/crypto/` keeps its types in `crypto.types.ts` and gets i
 | `<name>.module.ts`      | The module's factory (modules only).                                 |
 | `<name>.command.ts`     | A feature's command: arguments in, the result out (feature modules). |
 | `<name>.service.ts`     | A feature's flow (feature modules).                                  |
-| `<name>.route.ts`       | The module's route: the words that reach it, summary, help.          |
+| `<name>.route.ts`       | The module's route: summary, help, and how to load and run it.       |
 | `<module>.ts`           | Functions, or one class named after the file.                        |
 | `<module>.test.ts`      | Its tests. A long suite splits as `<module>.<scenario>.test.ts`.     |
 | `<module>.types.ts`     | Types and interfaces.                                                |

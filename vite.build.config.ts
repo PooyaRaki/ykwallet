@@ -66,8 +66,9 @@ function commandFile(): Plugin {
 function shellCompletion(): Plugin {
   return {
     name: 'ykwallet-shell-completion',
-    generateBundle(this: Rolldown.PluginContext): void {
-      for (const { name, source } of completionFiles()) {
+    async generateBundle(this: Rolldown.PluginContext): Promise<void> {
+      const files = await completionFiles();
+      for (const { name, source } of files) {
         this.emitFile({ type: 'asset', fileName: name, source });
       }
     },

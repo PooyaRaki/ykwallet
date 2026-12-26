@@ -1,36 +1,104 @@
-// The root routes, as Nest's RouterModule.register: each feature module's route, in the order the overview lists them.
+// The root routes, as Nest's RouterModule.register: the entry of each feature module's route, in the order the overview
+// lists them. An entry holds only its words, so choosing a command loads no other; `src/startup.test.ts` checks that.
 import type { AppModules } from '#src/app.types.ts';
-import type { Route } from '#src/core/router/router.types.ts';
-import { createBtcRoute } from '#src/modules/btc/btc.route.ts';
+import type { Loader } from '#src/shared/async/async.types.ts';
 import type { GuardModule } from '#src/core/guard/guard.types.ts';
-import { createHelpRoute } from '#src/modules/help/help.route.ts';
-import { createSafeRoute } from '#src/modules/safe/safe.route.ts';
-import { createSetupRoute } from '#src/modules/setup/setup.route.ts';
-import { createConfigRoute } from '#src/modules/config/config.route.ts';
-import { createUpdateRoute } from '#src/modules/update/update.route.ts';
-import { createAddressRoute } from '#src/modules/address/address.route.ts';
-import { createVersionRoute } from '#src/modules/version/version.route.ts';
-import { createCompletionRoute } from '#src/modules/completion/completion.route.ts';
+import type { Route, RouteEntry, CommandRoute } from '#src/core/router/router.types.ts';
 
 /**
- * Registers every feature module as a top-level route, and puts the PIN guard in front of each command that uses a
+ * Lists every feature module as a top-level route, and puts the PIN guard in front of each command that uses a
  * YubiKey. `setup` has none, since a new card has only its factory PIN, and neither have the commands without a card.
  *
- * @param {AppModules} modules - The feature modules.
- * @param {GuardModule} guards - The PIN guards.
+ * @param {AppModules} modules - The loaders of the feature modules.
+ * @param {Loader<GuardModule>} loadGuards - Loads the PIN guards.
  *
- * @returns {readonly Route[]} The commands setup, config, update, completion, address, safe and btc, then the help and version flags.
+ * @returns {readonly RouteEntry[]} The commands setup, config, update, completion, address, safe and btc, then the help
+ * and version flags.
  */
-export function createAppRoutes(modules: AppModules, guards: GuardModule): readonly Route[] {
+export function createAppRoutes(modules: AppModules, loadGuards: Loader<GuardModule>): readonly RouteEntry[] {
+  /**
+   * Loads the guard of the commands that only use the settings.
+   *
+   * @returns {Promise<GuardModule['card']>} The guard.
+   */
+  async function loadCard(): Promise<GuardModule['card']> {
+    return (await loadGuards()).card;
+  }
+
+  /**
+   * Loads the guard of the proof of an address.
+   *
+   * @returns {Promise<GuardModule['proof']>} The guard.
+   */
+  async function loadProof(): Promise<GuardModule['proof']> {
+    return (await loadGuards()).proof;
+  }
+
+  /**
+   * Loads what builds the guard of `safe sign`.
+   *
+   * @returns {Promise<GuardModule['signer']>} The builder of the guard.
+   */
+  async function loadSigner(): Promise<GuardModule['signer']> {
+    return (await loadGuards()).signer;
+  }
+
+  /**
+   * Loads the guard of the Bitcoin commands.
+   *
+   * @returns {Promise<GuardModule['bitcoin']>} The guard.
+   */
+  async function loadBitcoin(): Promise<GuardModule['bitcoin']> {
+    return (await loadGuards()).bitcoin;
+  }
+
   return [
-    createSetupRoute(modules.setup),
-    createConfigRoute(modules.config, guards.card),
-    createUpdateRoute(modules.update),
-    createCompletionRoute(modules.completion),
-    createAddressRoute(modules.address, guards.proof),
-    createSafeRoute(modules.safe, guards.card, guards.signer),
-    createBtcRoute(modules.btc, guards.bitcoin),
-    createHelpRoute(modules.help),
-    createVersionRoute(modules.version),
+    {
+      names: ['setup'],
+      load: async (): Promise<Route> =>
+        (await import('#src/modules/setup/setup.route.ts')).createSetupRoute(modules.setup),
+    },
+    {
+      names: ['config'],
+      load: async (): Promise<Route> =>
+        (await import('#src/modules/config/config.route.ts')).createConfigRoute(modules.config, loadCard),
+    },
+    {
+      names: ['update'],
+      load: async (): Promise<Route> =>
+        (await import('#src/modules/update/update.route.ts')).createUpdateRoute(modules.update),
+    },
+    {
+      names: ['completion'],
+      load: async (): Promise<Route> =>
+        (await import('#src/modules/completion/completion.route.ts')).createCompletionRoute(modules.completion),
+    },
+    {
+      names: ['address'],
+      load: async (): Promise<Route> =>
+        (await import('#src/modules/address/address.route.ts')).createAddressRoute(modules.address, loadProof),
+    },
+    {
+      names: ['safe'],
+      load: async (): Promise<Route> =>
+        (await import('#src/modules/safe/safe.route.ts')).createSafeRoute(modules.safe, loadCard, loadSigner),
+    },
+    {
+      names: ['btc'],
+      load: async (): Promise<Route> =>
+        (await import('#src/modules/btc/btc.route.ts')).createBtcRoute(modules.btc, loadBitcoin),
+    },
+    {
+      names: ['-h', '--help'],
+      aliases: ['--h'],
+      isHelp: true,
+      load: async (): Promise<CommandRoute> =>
+        (await import('#src/modules/help/help.route.ts')).createHelpRoute(modules.help),
+    },
+    {
+      names: ['-v', '--version'],
+      load: async (): Promise<Route> =>
+        (await import('#src/modules/version/version.route.ts')).createVersionRoute(modules.version),
+    },
   ];
 }

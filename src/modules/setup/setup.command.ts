@@ -61,7 +61,7 @@ function reportResult(result: SetupResult, deps: CommandIo): void {
  *
  * @throws {Error} For any positional or option.
  */
-export function parseSetupArguments(args: readonly string[]): void {
+function parseSetupArguments(args: readonly string[]): void {
   parseArguments(setupArgumentsSchema, readArguments(args, SETUP_OPTIONS, SETUP_PATH));
 }
 

@@ -1,7 +1,7 @@
 import type { ReadText } from '#src/shared/files/files.types.ts';
 import type { CommandIo } from '#src/core/terminal/terminal.types.ts';
+import type { CommandHandler } from '#src/core/router/router.types.ts';
 import type { SHELL } from '#src/modules/completion/completion.constants.ts';
-import type { ArgumentsCheck, CommandHandler } from '#src/core/router/router.types.ts';
 
 /** A shell with a completion script. */
 export type Shell = (typeof SHELL)[keyof typeof SHELL];
@@ -44,6 +44,4 @@ export interface CompletionInstallResult {
 export interface CompletionModule {
   /** Runs the command with the arguments after its path. */
   readonly run: CommandHandler;
-  /** Validates those arguments without running the command. */
-  readonly check: ArgumentsCheck;
 }

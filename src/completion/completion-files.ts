@@ -6,13 +6,15 @@ import { SHELL, COMPLETION_FILE } from '#src/modules/completion/completion.const
 /**
  * Generates the completion scripts the package ships, one for each shell.
  *
- * @returns {CompletionFile[]} The files, for the build to write into `dist/`.
+ * @returns {Promise<CompletionFile[]>} The files, for the build to write into `dist/`.
  */
-export function completionFiles(): CompletionFile[] {
+export async function completionFiles(): Promise<CompletionFile[]> {
   const routes = completionRoutes();
-  return Object.values(SHELL).map((shell) => ({
-    shell,
-    name: COMPLETION_FILE[shell],
-    source: completionScript(shell, routes),
-  }));
+  return await Promise.all(
+    Object.values(SHELL).map(async (shell) => ({
+      shell,
+      name: COMPLETION_FILE[shell],
+      source: await completionScript(shell, routes),
+    })),
+  );
 }

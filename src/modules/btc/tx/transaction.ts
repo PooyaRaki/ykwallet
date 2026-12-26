@@ -1,10 +1,11 @@
 // The Bitcoin transaction of a planned payment: built, hashed for the wallet to sign, then finished with the signatures.
 import { secp256k1 } from '@noble/curves/secp256k1.js';
 import { p2pkh, SigHash, Transaction } from '@scure/btc-signer';
+import { p2wpkhScript } from '#src/core/crypto/bitcoin-address.ts';
 import { BTC_TX_MESSAGES } from '#src/modules/btc/tx/tx.messages.ts';
+import { compressPublicKey } from '#src/core/crypto/compress-public-key.ts';
 import { TX_VERSION, RBF_SEQUENCE } from '#src/modules/btc/tx/tx.constants.ts';
 import type { SpendPlan, SignedTransaction } from '#src/modules/btc/tx/tx.types.ts';
-import { p2wpkhScript, compressPublicKey } from '#src/core/crypto/bitcoin-address.ts';
 
 /**
  * Checks every signature against its input's digest and the wallet's key.

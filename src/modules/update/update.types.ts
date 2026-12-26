@@ -2,7 +2,7 @@ import type { NpmModule } from '#src/core/npm/npm.types.ts';
 import type { HttpFetch } from '#src/shared/http/http.types.ts';
 import type { Version } from '#src/shared/version/version.types.ts';
 import type { CommandIo } from '#src/core/terminal/terminal.types.ts';
-import type { ArgumentsCheck, CommandHandler } from '#src/core/router/router.types.ts';
+import type { CommandHandler } from '#src/core/router/router.types.ts';
 
 /** A published release of ykwallet, as the npm registry describes it. */
 export interface Release {
@@ -44,6 +44,4 @@ export interface UpdateResult {
 export interface UpdateModule {
   /** Runs the command with the arguments after its path. */
   readonly run: CommandHandler;
-  /** Validates those arguments without running the command. */
-  readonly check: ArgumentsCheck;
 }

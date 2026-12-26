@@ -19,6 +19,8 @@ export class FakeTerminal extends EventEmitter implements TerminalInput {
   pauseCount = 0;
   /** Number of resume calls. */
   resumeCount = 0;
+  /** Settles {@link opened}. */
+  private readonly opening: PromiseWithResolvers<void> = Promise.withResolvers<void>();
   /** Keystrokes (or a stream event) queued for the next prompts, one entry per prompt. */
   private readonly script: ((string | Buffer)[] | 'end' | 'error')[] = [];
 
@@ -41,9 +43,19 @@ export class FakeTerminal extends EventEmitter implements TerminalInput {
     this.rawModes.push(isRaw);
   }
 
-  /** Records a resume. */
+  /**
+   * Resolves when a command starts reading the terminal, in raw mode. A guarded command loads its code before that.
+   *
+   * @returns {Promise<void>} The promise; it never settles when no command reads the terminal.
+   */
+  get opened(): Promise<void> {
+    return this.opening.promise;
+  }
+
+  /** Records a resume, the last step of opening the terminal. */
   resume(): void {
     this.resumeCount += 1;
+    this.opening.resolve();
   }
 
   /** Records a pause. */

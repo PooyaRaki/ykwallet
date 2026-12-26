@@ -1,23 +1,12 @@
 import { faker } from '@faker-js/faker';
-import { expect, describe, test as it } from 'vitest';
 import { CLI_MESSAGES } from '#src/cli/cli.messages.ts';
 import { errorLine } from '#src/testing/screen-text.ts';
 import { FakeOutput } from '#src/testing/fake-output.ts';
 import { createCliModule } from '#src/cli/cli.module.ts';
+import { vi, expect, describe, test as it } from 'vitest';
 import { formatVersion } from '#src/shared/version/version.ts';
-import type { CommandRoute } from '#src/core/router/router.types.ts';
-import { fakeConfig, boundConfig } from '#src/testing/fake-config.ts';
-import { fakeWord, fakeVersion, fakePackageJson, fakeCommandRoute } from '#src/testing/faker.ts';
-
-/**
- * A help route as the router finds it: reached only by flags, with no help text.
- *
- * @returns {CommandRoute} The route.
- */
-function helpRoute(): CommandRoute {
-  const { kind, summary, check, run } = fakeCommandRoute();
-  return { kind, names: ['-h', '--help'], summary, check, run };
-}
+import type { LazyRoute, CommandRoute } from '#src/core/router/router.types.ts';
+import { fakeWord, fakeVersion, fakeHelpRoute, fakePackageJson, fakeCommandRoute } from '#src/testing/faker.ts';
 
 /**
  * A command route that records the arguments of each run.
@@ -25,9 +14,9 @@ function helpRoute(): CommandRoute {
  * @param {(readonly string[])[]} runs - Gets the arguments of each run.
  * @param {number} exitCode - What every run resolves.
  *
- * @returns {CommandRoute} The route.
+ * @returns {CommandRoute & LazyRoute<CommandRoute>} The route.
  */
-function recordingRoute(runs: (readonly string[])[], exitCode: number): CommandRoute {
+function recordingRoute(runs: (readonly string[])[], exitCode: number): CommandRoute & LazyRoute<CommandRoute> {
   return fakeCommandRoute({
     run: (args: readonly string[]): Promise<number> => {
       runs.push(args);
@@ -47,8 +36,8 @@ describe('createCliModule', () => {
       packageJson: fakePackageJson(node),
       nodeVersion: formatVersion(node),
       stderr: new FakeOutput(),
-      routes: [command, helpRoute()],
-      config: boundConfig(fakeConfig()),
+      routes: [command, fakeHelpRoute()],
+      cleanUp: (): void => undefined,
     });
     expect(await cli.run([command.names[0] ?? '', ...args])).toBe(exitCode);
     expect(runs).toStrictEqual([args]);
@@ -64,12 +53,33 @@ describe('createCliModule', () => {
       packageJson: fakePackageJson(minimum),
       nodeVersion: formatVersion(current),
       stderr,
-      routes: [command, helpRoute()],
-      config: boundConfig(fakeConfig()),
+      routes: [command, fakeHelpRoute()],
+      cleanUp: (): void => undefined,
     });
     expect(await cli.run([command.names[0] ?? ''])).toBe(1);
     expect(stderr.text).toBe(errorLine(CLI_MESSAGES.nodeTooOld(formatVersion(current), formatVersion(minimum))));
     expect(runs).toStrictEqual([]);
+  });
+
+  it('cleans up once the command ends, also when it fails', async () => {
+    const node = fakeVersion();
+    const failure = new Error(faker.lorem.sentence());
+    const cleanUp = vi.fn<() => void>();
+    const command = fakeCommandRoute({
+      run: (): Promise<number> => {
+        expect(cleanUp).not.toHaveBeenCalled();
+        return Promise.reject(failure);
+      },
+    });
+    const cli = createCliModule({
+      packageJson: fakePackageJson(node),
+      nodeVersion: formatVersion(node),
+      stderr: new FakeOutput(),
+      routes: [command, fakeHelpRoute()],
+      cleanUp,
+    });
+    await expect(cli.run([command.names[0] ?? ''])).rejects.toBe(failure);
+    expect(cleanUp).toHaveBeenCalledTimes(1);
   });
 
   it('throws when it is built without a help route', () => {
@@ -78,7 +88,7 @@ describe('createCliModule', () => {
       packageJson: fakePackageJson(node),
       nodeVersion: formatVersion(node),
       stderr: new FakeOutput(),
-      config: boundConfig(fakeConfig()),
+      cleanUp: (): void => undefined,
     };
     expect(() => createCliModule({ ...deps, routes: [fakeCommandRoute()] })).toThrow();
   });

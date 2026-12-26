@@ -1,6 +1,7 @@
 import { faker } from '@faker-js/faker';
 import { fakeBytes } from '#src/testing/faker.ts';
 import { fakeCard } from '#src/testing/fake-card.ts';
+import { loaderOf } from '#src/testing/loader-of.ts';
 import { expect, describe, test as it } from 'vitest';
 import { errorLine } from '#src/testing/screen-text.ts';
 import type { Run } from '#src/testing/testing.types.ts';
@@ -28,7 +29,7 @@ import type { GuardedApp, GuardedRunSetup } from '#src/testing/run-fakes.types.t
  * @returns {GroupRoute} The group, its command guarded.
  */
 function configRoute({ guards, stdout }: GuardedApp): GroupRoute {
-  return createConfigRoute(createConfigCommandsModule({ stdout }), guards.card);
+  return createConfigRoute(loaderOf(createConfigCommandsModule({ stdout })), loaderOf(guards.card));
 }
 
 /**

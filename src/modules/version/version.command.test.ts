@@ -1,4 +1,5 @@
 import { faker } from '@faker-js/faker';
+import { loaderOf } from '#src/testing/loader-of.ts';
 import { expect, describe, test as it } from 'vitest';
 import { errorLine } from '#src/testing/screen-text.ts';
 import { FakeOutput } from '#src/testing/fake-output.ts';
@@ -24,8 +25,8 @@ function versionRun(): {
   const packageJson = fakePackageJson(fakeVersion());
   const stdout = new FakeOutput();
   const stderr = new FakeOutput();
-  const route = createVersionRoute(createVersionModule({ stdout, stderr, packageJson }));
-  return { route, stdout, stderr, version: packageJson.version };
+  const module = createVersionModule({ stdout, stderr, packageJson });
+  return { route: createVersionRoute(loaderOf(module)), stdout, stderr, version: packageJson.version };
 }
 
 describe('version command', () => {
@@ -50,21 +51,13 @@ describe('version command', () => {
     expect(stderr.text).toBe(errorLine(ROUTER_MESSAGES.unknownOption(flag, [])));
   });
 
-  it('checks its arguments without printing', () => {
-    const { route, stdout } = versionRun();
-    expect(() => route.check([])).not.toThrow();
-    expect(() => route.check([fakeWord()])).toThrow(VERSION_MESSAGES.noArguments);
-    expect(stdout.text).toBe('');
-  });
-
   it('throws at creation for a package.json without a semantic version', () => {
-    const packageJson = { version: faker.lorem.word() };
+    const packageJson = { ...fakePackageJson(fakeVersion()), version: faker.lorem.word() };
     expect(() => createVersionModule({ stdout: new FakeOutput(), stderr: new FakeOutput(), packageJson })).toThrow();
   });
 
-  it('builds its route from -v and --version, with its summary and help', () => {
+  it('builds its route with its summary and help', () => {
     const { route } = versionRun();
-    expect(route.names).toStrictEqual(['-v', '--version']);
     expect(route.summary).toBe(VERSION_MESSAGES.summary);
     expect(route.help).toBe(VERSION_MESSAGES.help);
   });

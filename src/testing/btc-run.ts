@@ -1,3 +1,4 @@
+import { loaderOf } from '#src/testing/loader-of.ts';
 import type { Run } from '#src/testing/testing.types.ts';
 import { runGuarded } from '#src/testing/guarded-run.ts';
 import type { FakeReader } from '#src/testing/fake-reader.ts';
@@ -15,7 +16,7 @@ import type { GuardedApp, RandomRunFakes } from '#src/testing/run-fakes.types.ts
  * @returns {GroupRoute} The group, its commands guarded.
  */
 function btcRoute({ guards, ...deps }: GuardedApp): GroupRoute {
-  return createBtcRoute(createBtcModule(deps), guards.bitcoin);
+  return createBtcRoute(loaderOf(createBtcModule(deps)), loaderOf(guards.bitcoin));
 }
 
 /**

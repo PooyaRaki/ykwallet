@@ -10,8 +10,8 @@ import { mnemonicText } from '#src/testing/mnemonic-words.ts';
 import { formatVersion } from '#src/shared/version/version.ts';
 import type { Version } from '#src/shared/version/version.types.ts';
 import { NEW_PIN_RULES } from '#src/modules/setup/setup.constants.ts';
-import type { BundledPackage } from '#src/packaging/packaging.types.ts';
 import type { PinReference } from '#src/core/openpgp/openpgp.types.ts';
+import type { BundledPackage } from '#src/packaging/packaging.types.ts';
 import type { BitcoinNetwork } from '#src/shared/bitcoin/bitcoin.types.ts';
 import { BITCOIN_NETWORK } from '#src/shared/bitcoin/bitcoin.constants.ts';
 import { HOSTED_CHAIN_NAMES } from '#src/modules/safe/api/api.constants.ts';
@@ -19,13 +19,33 @@ import { type Hex, getAddress, type Address, encodeFunctionData } from 'viem';
 import { CONFIG_KEY_RECORD_LENGTH } from '#src/core/config/config.constants.ts';
 import type { SafeTxFixture, FakePackageJson } from '#src/testing/testing.types.ts';
 import { MULTISEND_DEPLOYMENTS } from '#src/modules/safe/sign/safe/safe.constants.ts';
-import type { Route, GroupRoute, CommandRoute } from '#src/core/router/router.types.ts';
+import type {
+  Route,
+  HelpEntry,
+  LazyRoute,
+  GroupRoute,
+  RouteEntry,
+  CommandRoute,
+} from '#src/core/router/router.types.ts';
 import {
   testAbi,
   PRINTABLE_ASCII,
   LOWER_CASE_HEX_LETTER,
   UPPER_CASE_HEX_LETTER,
 } from '#src/testing/testing.constants.ts';
+
+/**
+ * Makes a route that is its own entry of the route tree, already loaded.
+ *
+ * @param {R} route - The route.
+ * @param {readonly string[]} names - The words that reach it.
+ *
+ * @returns {R & LazyRoute<R>} The route with its names, which loads itself.
+ */
+function asEntry<R extends Route>(route: R, names: readonly string[]): R & LazyRoute<R> {
+  const entry: R & LazyRoute<R> = { ...route, names, load: (): Promise<R> => Promise.resolve(entry) };
+  return entry;
+}
 
 /**
  * A random checksummed address with both upper- and lower-case letters, so that changing the case of one letter
@@ -436,35 +456,56 @@ export function fakeFlag(): string {
 }
 
 /**
- * A command route with a random name, summary and help, that accepts any arguments and resolves a random exit code.
+ * A command route with a random name, summary and help, that accepts any arguments and resolves a random exit code. It
+ * is also its own entry of the route tree.
  *
- * @param {Partial<CommandRoute>} [overrides] - Fields to replace.
+ * @param {Partial<CommandRoute & Pick<RouteEntry, 'names'>>} [overrides] - Fields to replace.
  *
- * @returns {CommandRoute} The route.
+ * @returns {CommandRoute & LazyRoute<CommandRoute>} The route.
  */
-export function fakeCommandRoute(overrides: Partial<CommandRoute> = {}): CommandRoute {
+export function fakeCommandRoute(
+  overrides: Partial<CommandRoute & Pick<RouteEntry, 'names'>> = {},
+): CommandRoute & LazyRoute<CommandRoute> {
   const exitCode = faker.number.int({ min: 0, max: 255 });
-  return {
+  const { names = [fakeWord()], ...fields } = overrides;
+  const route: CommandRoute = {
     kind: 'command',
-    names: [fakeWord()],
     summary: faker.lorem.sentence(),
     help: faker.lorem.paragraph(),
-    check: (): void => undefined,
     run: (): Promise<number> => Promise.resolve(exitCode),
-    ...overrides,
+    ...fields,
   };
+  return asEntry(route, names);
 }
 
 /**
- * A group route with a random name and summary.
+ * A help route as the app registers it, with random flags: no help text of its own, and its own entry of the route tree.
  *
- * @param {readonly Route[]} children - The routes it holds.
+ * @param {Partial<CommandRoute & Pick<HelpEntry, 'names'>>} [overrides] - Fields to replace.
+ *
+ * @returns {CommandRoute & HelpEntry} The route.
+ */
+export function fakeHelpRoute(
+  overrides: Partial<CommandRoute & Pick<HelpEntry, 'names'>> = {},
+): CommandRoute & HelpEntry {
+  const { names = [`-${fakeWord().charAt(0)}`, fakeFlag()], ...fields } = overrides;
+  const { kind, summary, run } = fakeCommandRoute(fields);
+  return { ...asEntry<CommandRoute>({ kind, summary, run }, names), isHelp: true, aliases: [fakeFlag()] };
+}
+
+/**
+ * A group route with a random name and summary, which is also its own entry of the route tree.
+ *
+ * @param {readonly RouteEntry[]} children - The routes it holds.
  * @param {readonly string[]} [names] - Its names; one random word when left out.
  *
- * @returns {GroupRoute} The route.
+ * @returns {GroupRoute & LazyRoute<GroupRoute>} The route.
  */
-export function fakeGroupRoute(children: readonly Route[], names?: readonly string[]): GroupRoute {
-  return { kind: 'group', names: names ?? [fakeWord()], summary: faker.lorem.sentence(), children };
+export function fakeGroupRoute(
+  children: readonly RouteEntry[],
+  names?: readonly string[],
+): GroupRoute & LazyRoute<GroupRoute> {
+  return asEntry<GroupRoute>({ kind: 'group', summary: faker.lorem.sentence(), children }, names ?? [fakeWord()]);
 }
 
 /**

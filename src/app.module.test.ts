@@ -1,13 +1,14 @@
 import type { AppRuntime } from '#src/app.types.ts';
 import { FakeHttp } from '#src/testing/fake-http.ts';
 import { createAppModule } from '#src/app.module.ts';
-import { expect, describe, test as it } from 'vitest';
 import { errorLine } from '#src/testing/screen-text.ts';
 import { FakeOutput } from '#src/testing/fake-output.ts';
 import { fakeConfig } from '#src/testing/fake-config.ts';
+import { vi, expect, describe, test as it } from 'vitest';
 import { FakeSignals } from '#src/testing/fake-signals.ts';
 import { FakePrograms } from '#src/testing/fake-programs.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
+import { ConfigCache } from '#src/core/config/config-cache.ts';
 import { formatVersion } from '#src/shared/version/version.ts';
 import { BTC_MESSAGES } from '#src/modules/btc/btc.messages.ts';
 import { HELP_MESSAGES } from '#src/modules/help/help.messages.ts';
@@ -22,12 +23,14 @@ import { BTC_SEND_MESSAGES } from '#src/modules/btc/send/send.messages.ts';
 import { FETCH_MESSAGES } from '#src/modules/safe/fetch/fetch.messages.ts';
 import { ADDRESS_MESSAGES } from '#src/modules/address/address.messages.ts';
 import { VERSION_MESSAGES } from '#src/modules/version/version.messages.ts';
+import { REFUSED_ARGUMENTS } from '#src/testing/refused-arguments.constants.ts';
 import { CONFIG_COMMAND_MESSAGES } from '#src/modules/config/config.messages.ts';
 import { BTC_ADDRESS_MESSAGES } from '#src/modules/btc/address/address.messages.ts';
 import { BTC_BALANCE_MESSAGES } from '#src/modules/btc/balance/balance.messages.ts';
 import { COMPLETION_MESSAGES } from '#src/modules/completion/completion.messages.ts';
 import {
   fakeHash,
+  fakeWord,
   fakeBytes,
   fakeVersion,
   fakeTimestamp,
@@ -138,14 +141,7 @@ describe('createAppModule', () => {
 });
 
 describe('createAppModule routing', () => {
-  it.each([
-    [['setup', 'extra'], SETUP_MESSAGES.usage],
-    [['safe', 'fetch', 'extra'], FETCH_MESSAGES.noChainId(FETCH_MESSAGES.usage)],
-    [['safe', 'push', 'extra'], PUSH_MESSAGES.twoArguments(PUSH_MESSAGES.usage)],
-    [['completion', 'install', 'zsh', 'extra'], COMPLETION_MESSAGES.oneShell(COMPLETION_MESSAGES.usage)],
-    [['address', 'extra'], ADDRESS_MESSAGES.noArguments(ADDRESS_MESSAGES.usage)],
-    [['btc', 'address', 'extra'], BTC_ADDRESS_MESSAGES.noArguments(BTC_ADDRESS_MESSAGES.usage)],
-  ])(
+  it.each(REFUSED_ARGUMENTS)(
     'routes %j to its module, which refuses a wrong argument before any card or service is touched',
     async (args, message) => {
       const runtime = fakeRuntime();
@@ -169,6 +165,18 @@ describe('createAppModule routing', () => {
     expect(await createAppModule(runtime).run(args)).toBe(1);
     expect(runtime.stderr.text).toBe(errorLine(message));
     expect(runtime.stdout.text).toBe('');
+  });
+});
+
+describe('createAppModule clean-up', () => {
+  it('destroys the decrypted settings when a command that uses them ends', async () => {
+    const clear = vi.spyOn(ConfigCache.prototype, 'clear');
+    try {
+      expect(await createAppModule(fakeRuntime()).run(['address', fakeWord()])).toBe(1);
+      expect(clear).toHaveBeenCalledTimes(1);
+    } finally {
+      clear.mockRestore();
+    }
   });
 });
 

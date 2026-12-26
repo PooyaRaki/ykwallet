@@ -1,9 +1,9 @@
-import { secp256k1 } from '@noble/curves/secp256k1.js';
 import type { BTC_NETWORK } from '@scure/btc-signer/utils.js';
 import { p2wpkh, NETWORK, TEST_NETWORK } from '@scure/btc-signer';
 import { CRYPTO_MESSAGES } from '#src/core/crypto/crypto.messages.ts';
 import type { BitcoinNetwork } from '#src/shared/bitcoin/bitcoin.types.ts';
 import { BITCOIN_NETWORK } from '#src/shared/bitcoin/bitcoin.constants.ts';
+import { compressPublicKey } from '#src/core/crypto/compress-public-key.ts';
 
 /**
  * The address parameters of a network, as `@scure/btc-signer` takes them.
@@ -14,22 +14,6 @@ import { BITCOIN_NETWORK } from '#src/shared/bitcoin/bitcoin.constants.ts';
  */
 export function btcNetworkOf(network: BitcoinNetwork): BTC_NETWORK {
   return network === BITCOIN_NETWORK.MAINNET ? NETWORK : TEST_NETWORK;
-}
-
-/**
- * Compresses a secp256k1 public key, checking that it is a point of the curve.
- *
- * @param {Buffer} publicKey - 33 (compressed) or 65 (uncompressed) bytes.
- *
- * @returns {Uint8Array} The 33-byte compressed point.
- * @throws {Error} If the bytes are not a point of secp256k1.
- */
-export function compressPublicKey(publicKey: Buffer): Uint8Array {
-  try {
-    return secp256k1.Point.fromBytes(publicKey).toBytes(true);
-  } catch (error) {
-    throw new Error(CRYPTO_MESSAGES.notOnCurve, { cause: error });
-  }
 }
 
 /**

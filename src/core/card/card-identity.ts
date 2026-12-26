@@ -6,8 +6,8 @@ import { CARD_MESSAGES } from '#src/core/card/card.messages.ts';
 import type { KeySlot } from '#src/core/openpgp/openpgp.types.ts';
 import { ApduStatusError } from '#src/core/apdu/apdu-response.ts';
 import { parseSlotFingerprint } from '#src/core/openpgp/card-data.ts';
-import { compressPublicKey } from '#src/core/crypto/bitcoin-address.ts';
 import { DATA_OBJECT_TAG } from '#src/core/openpgp/openpgp.constants.ts';
+import { compressPublicKey } from '#src/core/crypto/compress-public-key.ts';
 import { getData, readPublicKey, selectOpenPgp } from '#src/core/openpgp/openpgp-commands.ts';
 import type {
   CardInfo,

@@ -4,13 +4,13 @@ import { expect, describe, test as it } from 'vitest';
 import { errorLine } from '#src/testing/screen-text.ts';
 import { FakeOutput } from '#src/testing/fake-output.ts';
 import { ROUTER_MESSAGES } from '#src/core/router/router.messages.ts';
-import type { Route, CommandRoute } from '#src/core/router/router.types.ts';
-import { fakeFlag, fakeWord, fakeGroupRoute, fakeCommandRoute } from '#src/testing/faker.ts';
+import type { HelpEntry, LazyRoute, RouteEntry, CommandRoute } from '#src/core/router/router.types.ts';
+import { fakeFlag, fakeWord, fakeHelpRoute, fakeGroupRoute, fakeCommandRoute } from '#src/testing/faker.ts';
 
 /** A route that records the arguments of each run and resolves a fixed exit code. */
-interface RecordingRoute {
-  /** The route. */
-  readonly route: CommandRoute;
+interface RecordingRoute<R = CommandRoute & LazyRoute<CommandRoute>> {
+  /** The route, which is its own entry of the tree. */
+  readonly route: R;
   /** The arguments of each run, in order. */
   readonly runs: (readonly string[])[];
   /** What every run resolves. */
@@ -20,11 +20,11 @@ interface RecordingRoute {
 /**
  * Builds a recording command route.
  *
- * @param {Partial<CommandRoute>} [overrides] - Fields to replace, such as `names`, `help` or `check`.
+ * @param {Parameters<typeof fakeCommandRoute>[0]} [overrides] - Fields to replace, such as `names` or `help`.
  *
  * @returns {RecordingRoute} The route, its runs and its exit code.
  */
-function recording(overrides: Partial<CommandRoute> = {}): RecordingRoute {
+function recording(overrides: Parameters<typeof fakeCommandRoute>[0] = {}): RecordingRoute {
   const runs: (readonly string[])[] = [];
   const exitCode = faker.number.int({ min: 0, max: 255 });
   const route = fakeCommandRoute({
@@ -40,7 +40,7 @@ function recording(overrides: Partial<CommandRoute> = {}): RecordingRoute {
 /** A tree with random names: a help flag route, a version flag route, a command and a group holding a command. */
 interface Tree {
   /** The help route: random flags, no help text. */
-  readonly help: RecordingRoute;
+  readonly help: RecordingRoute<CommandRoute & HelpEntry>;
   /** A help flag, as typed. */
   readonly helpFlag: string;
   /** The version route: random flags. */
@@ -52,7 +52,7 @@ interface Tree {
   /** The group's name. */
   readonly group: string;
   /** The top-level routes. */
-  readonly routes: readonly Route[];
+  readonly routes: readonly RouteEntry[];
 }
 
 /**
@@ -60,38 +60,31 @@ interface Tree {
  *
  * @param {string} helpFlag - Its long flag; its short flag and its alias are random.
  *
- * @returns {RecordingRoute} The route and what it recorded.
+ * @returns {RecordingRoute<CommandRoute & HelpEntry>} The route and what it recorded.
  */
-function recordingHelp(helpFlag: string): RecordingRoute {
-  const { kind, summary, check } = recording().route;
+function recordingHelp(helpFlag: string): RecordingRoute<CommandRoute & HelpEntry> {
   const runs: (readonly string[])[] = [];
-  const route: CommandRoute = {
-    kind,
+  const route = fakeHelpRoute({
     names: [`-${fakeWord().charAt(0)}`, helpFlag],
-    aliases: [fakeFlag()],
-    summary,
-    check,
     run: (args: readonly string[]): Promise<number> => {
       runs.push(args);
       return Promise.resolve(0);
     },
-  };
+  });
   return { route, runs, exitCode: 0 };
 }
 
 /**
  * Builds a tree with random names, so nothing in the router can rely on a hard-coded flag.
  *
- * @param {Partial<CommandRoute>} [childOverrides] - Fields to replace in the group's command.
- *
  * @returns {Tree} The tree.
  */
-function tree(childOverrides: Partial<CommandRoute> = {}): Tree {
+function tree(): Tree {
   const helpFlag = fakeFlag();
   const help = recordingHelp(helpFlag);
   const version = recording({ names: [fakeFlag()] });
   const command = recording();
-  const child = recording(childOverrides);
+  const child = recording();
   const group = fakeGroupRoute([child.route]);
   const [groupName = ''] = group.names;
   return {
@@ -157,11 +150,7 @@ describe('runCli help', () => {
 
 describe('runCli help among arguments', () => {
   it('shows the command’s help after any arguments, without checking them or running the command', async () => {
-    const routes = tree({
-      check: (): void => {
-        throw new Error(faker.lorem.sentence());
-      },
-    });
+    const routes = tree();
     const path = [routes.group, nameOf(routes.child)];
     for (const typed of [[fakeWord()], [fakeFlag()], [fakeFlag(), fakeWord(), fakeWord()]]) {
       expect(await routeOver(routes, [...path, ...typed, routes.helpFlag])).toStrictEqual({ code: 0, stderr: '' });
@@ -191,7 +180,7 @@ describe('runCli help among arguments', () => {
   it('takes an alias of the help flag as the flag itself', async () => {
     const routes = tree();
     const path = [routes.group, nameOf(routes.child)];
-    const [alias = ''] = routes.help.route.aliases ?? [];
+    const [alias = ''] = routes.help.route.aliases;
     expect(await routeOver(routes, [...path, fakeWord(), alias])).toStrictEqual({ code: 0, stderr: '' });
     expect(routes.help.runs).toStrictEqual([path]);
   });

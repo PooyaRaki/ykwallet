@@ -1,31 +1,27 @@
 import { fakeFlag } from '#src/testing/faker.ts';
+import { loaderOf } from '#src/testing/loader-of.ts';
 import { expect, describe, test as it } from 'vitest';
 import { FakeOutput } from '#src/testing/fake-output.ts';
 import { idleGuards } from '#src/testing/idle-guards.ts';
 import { createConfigRoute } from '#src/modules/config/config.route.ts';
+import { namesAndSummaries } from '#src/testing/names-and-summaries.ts';
 import { CONFIG_COMMAND_MESSAGES } from '#src/modules/config/config.messages.ts';
 import { createConfigCommandsModule } from '#src/modules/config/config.module.ts';
 
 describe('createConfigRoute', () => {
   const module = createConfigCommandsModule({ stdout: new FakeOutput() });
-  const route = createConfigRoute(module, idleGuards().card);
+  const route = createConfigRoute(loaderOf(module), loaderOf(idleGuards().card));
 
-  it('creates the config group with api-key only', () => {
+  it('creates the config group with api-key only', async () => {
     expect(route.kind).toBe('group');
-    expect(route.names).toStrictEqual(['config']);
     expect(route.summary).toBe(CONFIG_COMMAND_MESSAGES.summary);
-    expect(route.children.map((child) => [child.names, child.summary])).toStrictEqual([
+    expect(await namesAndSummaries(route.children)).toStrictEqual([
       [['api-key'], CONFIG_COMMAND_MESSAGES.apiKeySummary],
     ]);
   });
 
   it('checks the arguments of the command, refusing an unknown flag', () => {
-    for (const child of route.children) {
-      if (child.kind !== 'command') {
-        throw new TypeError('Expected a command');
-      }
-      expect(() => child.check([fakeFlag()])).toThrow();
-      expect(() => child.check([])).not.toThrow();
-    }
+    expect(() => module.apiKey.check([fakeFlag()])).toThrow();
+    expect(() => module.apiKey.check([])).not.toThrow();
   });
 });

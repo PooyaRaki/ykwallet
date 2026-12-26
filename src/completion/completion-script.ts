@@ -1,5 +1,5 @@
 import { shellQuote } from '#src/shared/text/shell-quote.ts';
-import type { Route } from '#src/core/router/router.types.ts';
+import type { RouteEntry } from '#src/core/router/router.types.ts';
 import { SHELL } from '#src/modules/completion/completion.constants.ts';
 import { completionLevels } from '#src/completion/completion-levels.ts';
 import type { Shell } from '#src/modules/completion/completion.types.ts';
@@ -65,12 +65,12 @@ function wordBranches(level: CompletionLevel): string[] {
  * Generates the completion script of a shell from the route tree. The script never starts ykwallet.
  *
  * @param {Shell} shell - The shell.
- * @param {readonly Route[]} routes - The top-level routes.
+ * @param {readonly RouteEntry[]} routes - The top-level routes.
  *
- * @returns {string} The script, with a final newline.
+ * @returns {Promise<string>} The script, with a final newline.
  */
-export function completionScript(shell: Shell, routes: readonly Route[]): string {
-  const levels = completionLevels(routes);
+export async function completionScript(shell: Shell, routes: readonly RouteEntry[]): Promise<string> {
+  const levels = await completionLevels(routes);
   // zsh loads a completion from `fpath` only when its first line names the command.
   const header = shell === SHELL.ZSH ? '#compdef ykwallet\n' : '';
   return `${header}# Tab completion of ykwallet for ${shell}, generated from its commands by the build.

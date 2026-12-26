@@ -15,6 +15,7 @@ import { LANGUAGE_VARIABLE } from '#src/shared/i18n/i18n.constants.ts';
 import { createSourcesModule } from '#src/core/config/sources.module.ts';
 import { createLanguageModule } from '#src/core/config/language.module.ts';
 import { createProcessSignals } from '#src/core/terminal/process-signals.ts';
+import type { ProgramResult, ProgramRequest } from '#src/shared/process/process.types.ts';
 
 const configSources: ConfigSources = createSourcesModule({
   environment: process.env,
@@ -29,9 +30,6 @@ if (language !== undefined) {
 }
 
 const { createAppModule }: typeof import('#src/app.module.ts') = await import('#src/app.module.ts');
-const { spawnProgram }: typeof import('#src/shared/process/spawn-program.ts') = await import(
-  '#src/shared/process/spawn-program.ts'
-);
 
 const app = createAppModule({
   packageJson,
@@ -47,7 +45,8 @@ const app = createAppModule({
   platform: process.platform,
   // This file runs from src/ in a clone and from dist/ in an install: either way package.json is one folder up.
   packageFolder: dirname(import.meta.dirname),
-  runProgram: spawnProgram,
+  runProgram: async (request: ProgramRequest): Promise<ProgramResult> =>
+    (await import('#src/shared/process/spawn-program.ts')).spawnProgram(request),
   appendText: (path: string, text: string): Promise<void> => fileSystem.appendFile(path, text, 'utf8'),
   realPath: (path: string): Promise<string> => fileSystem.realpath(path),
 });

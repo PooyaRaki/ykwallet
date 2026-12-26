@@ -1,4 +1,4 @@
-import { runUpdateCommand, checkUpdateArguments } from '#src/modules/update/update.command.ts';
+import { runUpdateCommand } from '#src/modules/update/update.command.ts';
 import type { UpdateModule, UpdateModuleDependencies } from '#src/modules/update/update.types.ts';
 
 /**
@@ -11,6 +11,5 @@ import type { UpdateModule, UpdateModuleDependencies } from '#src/modules/update
 export function createUpdateModule(deps: UpdateModuleDependencies): UpdateModule {
   return {
     run: (args: readonly string[]): Promise<number> => runUpdateCommand(args, deps),
-    check: checkUpdateArguments,
   };
 }

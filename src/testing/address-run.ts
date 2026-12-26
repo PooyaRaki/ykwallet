@@ -1,3 +1,4 @@
+import { loaderOf } from '#src/testing/loader-of.ts';
 import type { Run } from '#src/testing/testing.types.ts';
 import { runGuarded } from '#src/testing/guarded-run.ts';
 import type { FakeReader } from '#src/testing/fake-reader.ts';
@@ -14,7 +15,7 @@ import type { GuardedApp, RandomRunFakes } from '#src/testing/run-fakes.types.ts
  * @returns {CommandRoute} The guarded route.
  */
 function addressRoute({ guards, stdout, random }: GuardedApp): CommandRoute {
-  return createAddressRoute(createAddressModule({ stdout, random }), guards.proof);
+  return createAddressRoute(loaderOf(createAddressModule({ stdout, random })), loaderOf(guards.proof));
 }
 
 /**
