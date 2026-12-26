@@ -28,24 +28,30 @@ function listenToContext(
 }
 
 /**
- * Waits for the first accepted reader with a card, then `settleMs` more to collect others. Readers whose card is
- * removed or that are unplugged before then are dropped. The `reader`, `status` and `end` listeners are removed once
- * done; `error` listeners stay attached but are ignored after that, so a late PC/SC error cannot crash the process.
+ * Waits until an accepted reader holds a card and every accepted reader announced so far has reported whether it does.
+ * PC/SC announces all the readers it lists before their first status, so every YubiKey it lists by then is found
+ * without a delay; one it lists later is not. Readers whose card is removed or that are unplugged meanwhile are
+ * dropped. The `reader`, `status` and `end` listeners are removed once done; `error` listeners stay attached but are
+ * ignored after that, so a late PC/SC error cannot crash the process.
  * Every announced reader gets an `error` listener, including the ones not accepted (where errors are ignored).
  *
  * @param {PcscContext} pcsc - The PC/SC context that announces readers.
- * @param {ReaderWait} wait - Which readers to accept, the timing, and the message for a timeout.
+ * @param {ReaderWait} wait - Which readers to accept, the timing, and the message for a timeout without a card.
  *
  * @returns {Promise<PcscReader[]>} The readers with a card present, sorted by name.
- * @throws {Error} On a PC/SC error while waiting, or when the timeout expires.
+ * @throws {Error} On a PC/SC error while waiting, or when the timeout expires without a card.
  */
 export function waitForReaders(pcsc: PcscContext, wait: ReaderWait): Promise<PcscReader[]> {
   const { promise, resolve, reject } = Promise.withResolvers<PcscReader[]>();
   const present = new Map<string, PcscReader>();
-  const cleanups: (() => void)[] = [];
+  /** Names of the accepted readers that have not reported a status yet. */
+  const unreported = new Set<string>();
   let isFinished = false;
-  let settleTimer: ReturnType<typeof setTimeout> | undefined;
-  const timeoutTimer = setTimeout(() => finish(new Error(wait.notFoundMessage)), wait.timing.timeoutMs);
+  const timeoutTimer = setTimeout(
+    () => finish(present.size === 0 ? new Error(wait.notFoundMessage) : undefined),
+    wait.timing.timeoutMs,
+  );
+  const cleanups: (() => void)[] = [listenToContext(pcsc, finish, onReader)];
 
   /**
    * Ends the wait once, removing listeners and timers.
@@ -58,7 +64,6 @@ export function waitForReaders(pcsc: PcscContext, wait: ReaderWait): Promise<Pcs
     }
     isFinished = true;
     clearTimeout(timeoutTimer);
-    clearTimeout(settleTimer);
     for (const cleanup of cleanups) {
       cleanup();
     }
@@ -70,8 +75,21 @@ export function waitForReaders(pcsc: PcscContext, wait: ReaderWait): Promise<Pcs
   }
 
   /**
-   * Starts watching an accepted reader: whether it holds a card, and whether it is unplugged. The first card starts
-   * the settle delay. Any other reader only gets an `error` listener that ignores its errors.
+   * Notes that a reader has nothing more to report, and ends the wait if a card is present and no other reader is
+   * still to report.
+   *
+   * @param {string} name - The reader that reported its status or was unplugged.
+   */
+  function markReported(name: string): void {
+    unreported.delete(name);
+    if (present.size > 0 && unreported.size === 0) {
+      finish();
+    }
+  }
+
+  /**
+   * Starts watching an accepted reader: whether it holds a card, and whether it is unplugged. Any other reader only
+   * gets an `error` listener that ignores its errors.
    *
    * @param {PcscReader} reader - The reader PC/SC just announced.
    */
@@ -81,25 +99,24 @@ export function waitForReaders(pcsc: PcscContext, wait: ReaderWait): Promise<Pcs
       return;
     }
     /**
-     * Records whether the reader holds a card, and starts the settle delay at the first card.
+     * Records whether the reader holds a card.
      *
      * @param {boolean} isCardPresent - Whether a card is in the reader now.
      */
     function onStatus(isCardPresent: boolean): void {
-      if (!isCardPresent) {
+      if (isCardPresent) {
+        present.set(reader.name, reader);
+      } else {
         present.delete(reader.name);
-        return;
       }
-      present.set(reader.name, reader);
-      if (settleTimer === undefined) {
-        clearTimeout(timeoutTimer);
-        settleTimer = setTimeout(() => finish(), wait.timing.settleMs);
-      }
+      markReported(reader.name);
     }
     /** Drops the unplugged reader. */
     function onEnd(): void {
       present.delete(reader.name);
+      markReported(reader.name);
     }
+    unreported.add(reader.name);
     reader.on('error', finish);
     reader.on('status', onStatus);
     reader.on('end', onEnd);
@@ -109,6 +126,5 @@ export function waitForReaders(pcsc: PcscContext, wait: ReaderWait): Promise<Pcs
     });
   }
 
-  cleanups.push(listenToContext(pcsc, finish, onReader));
   return promise;
 }

@@ -7,14 +7,14 @@ import { FakeContext } from '#src/testing/fake-context.ts';
 import { CODE_POINT as CP } from '#src/testing/testing.constants.ts';
 import type { ReaderProbeResult } from '#src/core/yubikey/yubikey.types.ts';
 import { probeYubiKeyReaders } from '#src/core/yubikey/yubikey-discovery.ts';
-import { delay, select, remainingListeners } from '#src/testing/pcsc-test-helpers.ts';
+import { select, remainingListeners } from '#src/testing/pcsc-test-helpers.ts';
 
-const timing = { timeoutMs: 60, settleMs: 10 } as const;
+const timing = { timeoutMs: 60 } as const;
 /** Two YubiKey reader names; readerA sorts before readerB. */
 const [readerA = '', readerB = ''] = fakeReaderNames(2);
 
 /**
- * Probes while two YubiKey readers with a card and one other reader come in, the second YubiKey a moment later.
+ * Probes while two YubiKey readers with a card and one other reader come in together.
  *
  * @returns {Promise<{ context: FakeContext; yubiKeys: FakeReader[]; other: FakeReader; result: ReaderProbeResult<string>[] }>}
  * The context, the YubiKey readers in the order they came in, the other reader, and what the probe found.
@@ -30,10 +30,7 @@ async function probeArrivingReaders(): Promise<{
   const second = new FakeReader(readerA, { card: fakeCard() });
   const other = new FakeReader('ACS ACR122U', { card: fakeCard() });
   const result = probeYubiKeyReaders(() => context, select, timing);
-  context.attach(other);
-  context.attach(first);
-  await delay(2);
-  context.attach(second);
+  context.attachAll([other, first, second]);
   return { context, yubiKeys: [first, second], other, result: await result };
 }
 
@@ -53,37 +50,14 @@ describe('probeYubiKeyReaders', () => {
     expect(remainingListeners(context, yubiKeys)).toBe(0);
   });
 
-  it('ignores readers that show up after the settle delay', async () => {
+  it('ignores readers that show up once every announced one has reported', async () => {
     const context = new FakeContext();
     const result = probeYubiKeyReaders(() => context, select, timing);
     context.attach(new FakeReader(readerA, { card: fakeCard() }));
-    await delay(30);
     const late = new FakeReader(readerB, { card: fakeCard() });
     context.attach(late);
     expect((await result).map((entry) => entry.readerName)).toStrictEqual([readerA]);
     expect(late.connectCount).toBe(0);
-  });
-
-  it('includes a card inserted after the reader appeared, and drops one removed before the settle delay', async () => {
-    const context = new FakeContext();
-    const inserted = new FakeReader(readerA, { card: fakeCard() });
-    const removed = new FakeReader(readerB, { card: fakeCard() });
-    const result = probeYubiKeyReaders(() => context, select, timing);
-    context.attach(inserted, false);
-    context.attach(removed);
-    inserted.setCardPresent(true);
-    removed.setCardPresent(false);
-    expect((await result).map((entry) => entry.readerName)).toStrictEqual([readerA]);
-  });
-
-  it('drops a reader that is unplugged before the settle delay', async () => {
-    const context = new FakeContext();
-    const unplugged = new FakeReader(readerB, { card: fakeCard() });
-    const result = probeYubiKeyReaders(() => context, select, timing);
-    context.attach(new FakeReader(readerA, { card: fakeCard() }));
-    context.attach(unplugged);
-    unplugged.emit('end');
-    expect((await result).map((entry) => entry.readerName)).toStrictEqual([readerA]);
   });
 });
 
@@ -92,8 +66,7 @@ describe('probeYubiKeyReaders failures', () => {
     const context = new FakeContext();
     const busy = new FakeReader(readerA, { connectError: new Error('SCardConnect error: Sharing violation.') });
     const result = probeYubiKeyReaders(() => context, select, timing);
-    context.attach(busy);
-    context.attach(new FakeReader(readerB, { card: fakeCard() }));
+    context.attachAll([busy, new FakeReader(readerB, { card: fakeCard() })]);
     expect(await result).toStrictEqual([
       { readerName: readerA, available: false, reason: 'SCardConnect error: Sharing violation.' },
       { readerName: readerB, available: true, value: '9000' },

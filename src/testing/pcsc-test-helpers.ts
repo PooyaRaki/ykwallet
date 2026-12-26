@@ -15,17 +15,6 @@ export async function select(transmit: Transmit): Promise<string> {
 }
 
 /**
- * Waits for a number of milliseconds.
- *
- * @param {number} ms - How long to wait.
- */
-export function delay(ms: number): Promise<void> {
-  return new Promise((resolve) => {
-    setTimeout(resolve, ms);
-  });
-}
-
-/**
  * Counts the waiting listeners still attached.
  *
  * @param {FakeContext} context - The PC/SC context.

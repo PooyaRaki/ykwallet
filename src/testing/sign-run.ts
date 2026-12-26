@@ -34,9 +34,7 @@ export function fakePcsc(...readerSets: FakeReader[][]): { factory: PcscFactory;
     const readers = readerSets[Math.min(contexts.length, readerSets.length - 1)] ?? [];
     contexts.push(context);
     queueMicrotask(() => {
-      for (const reader of readers) {
-        context.attach(reader);
-      }
+      context.attachAll(readers);
     });
     return context;
   };

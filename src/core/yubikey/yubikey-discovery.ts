@@ -94,7 +94,7 @@ function toSelectable<A extends Hex | undefined>(
  *
  * @param {PcscFactory} createContext - Creates a PC/SC context.
  * @param {(transmit: Transmit) => Promise<T>} probe - Read-only card exchange run on each reader.
- * @param {ReaderTiming} timing - How long to wait for readers, and how long to collect more after the first.
+ * @param {ReaderTiming} timing - How long to wait for a reader with a card.
  *
  * @returns {Promise<ReaderProbeResult<T>[]>} One result per reader, sorted by reader name.
  * @throws {Error} If no YubiKey with a card shows up in time, or PC/SC fails while waiting.
@@ -126,7 +126,7 @@ export async function probeYubiKeyReaders<T>(
  * `address: undefined`. Each card is read in its own exclusive connection that ends with a reset.
  *
  * @param {PcscFactory} createContext - Creates a PC/SC context.
- * @param {ReaderTiming} timing - How long to wait for readers, and how long to collect more after the first.
+ * @param {ReaderTiming} timing - How long to wait for a reader with a card.
  *
  * @returns {Promise<DiscoveredYubiKey<SelectableYubiKey>[]>} The YubiKeys, sorted by reader name.
  * @throws {Error} If no YubiKey with a card shows up in time.
@@ -147,7 +147,7 @@ export async function discoverSetupCandidates(
  * as unavailable.
  *
  * @param {PcscFactory} createContext - Creates a PC/SC context.
- * @param {ReaderTiming} timing - How long to wait for readers, and how long to collect more after the first.
+ * @param {ReaderTiming} timing - How long to wait for a reader with a card.
  * @param {CardCheck} check - Refuses a card that was read (the card policy); a refused card is marked `refused`.
  *
  * @returns {Promise<DiscoveredYubiKey[]>} The YubiKeys, sorted by reader name.
@@ -178,7 +178,7 @@ export async function discoverYubiKeys(
  * cannot be read, cards without a Bitcoin key, and cards that `check` refuses are listed as unavailable.
  *
  * @param {PcscFactory} createContext - Creates a PC/SC context.
- * @param {ReaderTiming} timing - How long to wait for readers, and how long to collect more after the first.
+ * @param {ReaderTiming} timing - How long to wait for a reader with a card.
  * @param {CardCheck} check - Refuses a card that was read (the Bitcoin card policy); a refused card is marked `refused`.
  * @param {BitcoinNetwork} network - The network whose address labels each key.
  *
