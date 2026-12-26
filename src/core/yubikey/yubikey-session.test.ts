@@ -16,7 +16,7 @@ import { fakeSerial, fakeVersion, fakeReaderNames } from '#src/testing/faker.ts'
 import type { SessionWork, SelectableYubiKey } from '#src/core/yubikey/yubikey.types.ts';
 import { withKeySession, withVerifiedBitcoinKeySession } from '#src/core/yubikey/yubikey-session.ts';
 
-const timing = { timeoutMs: 60, settleMs: 10 } as const;
+const timing = { timeoutMs: 60 } as const;
 /** Two YubiKey reader names; readerA sorts before readerB. */
 const [readerA = '', readerB = ''] = fakeReaderNames(2);
 
@@ -119,10 +119,10 @@ describe('withKeySession failures', () => {
     expect(guard).not.toHaveBeenCalled();
   });
 
-  it('fails when the card is removed while connecting', async () => {
+  it('fails when the chosen reader holds no card any more', async () => {
     const reader = new FakeReader(readerA, { card: fakeCard() });
     const { context, session } = startSession(readerA, select);
-    context.attach(reader);
+    context.attach(reader, false);
     reader.setCardPresent(false);
     await expect(session).rejects.toThrow(`The YubiKey in reader "${readerA}" is no longer connected`);
     expect(reader.connectCount).toBe(0);

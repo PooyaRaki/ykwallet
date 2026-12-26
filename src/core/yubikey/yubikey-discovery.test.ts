@@ -12,7 +12,7 @@ import { BITCOIN_NETWORK } from '#src/shared/bitcoin/bitcoin.constants.ts';
 import { fakeReaderNames, fakeBitcoinNetwork } from '#src/testing/faker.ts';
 import { discoverYubiKeys, discoverBitcoinKeys, discoverSetupCandidates } from '#src/core/yubikey/yubikey-discovery.ts';
 
-const timing = { timeoutMs: 60, settleMs: 5 } as const;
+const timing = { timeoutMs: 60 } as const;
 
 /** Start of every mainnet native SegWit (P2WPKH) address. */
 const MAINNET_P2WPKH = /^bc1q/u;
@@ -38,9 +38,7 @@ async function discoverWith<T>(
 ): Promise<T> {
   const context = new FakeContext();
   const pending = discover(() => context);
-  for (const reader of readers) {
-    context.attach(reader);
-  }
+  context.attachAll(readers);
   return await pending;
 }
 
@@ -116,8 +114,7 @@ describe('empty cards in discovery', () => {
     const empty = fakeCard({ emptySlot: true });
     const keyed = fakeCard({ fingerprint: Buffer.alloc(20) });
     const pending = discoverYubiKeys(() => context, timing, acceptAll);
-    context.attach(new FakeReader(emptyReader, { card: empty }));
-    context.attach(new FakeReader(keyedReader, { card: keyed }));
+    context.attachAll([new FakeReader(emptyReader, { card: empty }), new FakeReader(keyedReader, { card: keyed })]);
     expect(await pending).toMatchObject([
       { available: false, readerName: emptyReader, reason: CARD_MESSAGES.emptySlot },
       { available: true, readerName: keyedReader, address: keyed.address },

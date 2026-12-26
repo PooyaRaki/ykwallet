@@ -24,4 +24,18 @@ export class FakeContext extends EventEmitter implements PcscContext {
       reader.setCardPresent(true);
     }
   }
+
+  /**
+   * Announces every reader, then that each holds a card: the order one poll of the PC/SC worker sends them in.
+   *
+   * @param {readonly FakeReader[]} readers - The readers to announce, in order.
+   */
+  attachAll(readers: readonly FakeReader[]): void {
+    for (const reader of readers) {
+      this.attach(reader, false);
+    }
+    for (const reader of readers) {
+      reader.setCardPresent(true);
+    }
+  }
 }

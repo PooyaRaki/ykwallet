@@ -91,7 +91,7 @@ async function runThenClose<T>(connection: YubiKeyConnection, work: SessionWork<
 /**
  * Opens one exclusive connection to the card in the named reader.
  *
- * @param {YubiKeyModuleDependencies} deps - The PC/SC factory and reader timing (the settle delay is not used).
+ * @param {YubiKeyModuleDependencies} deps - The PC/SC factory and reader timing.
  * @param {string} readerName - The reader chosen during discovery.
  * @param {SessionAccess['allowlist']} allowlist - The only commands the connection's transmit will send.
  *
@@ -108,7 +108,7 @@ async function connect(
   try {
     const [reader] = await waitForReaders(pcsc, {
       accept: (candidate: PcscReader): boolean => candidate.name === readerName,
-      timing: { timeoutMs: deps.timing.timeoutMs, settleMs: 0 },
+      timing: deps.timing,
       notFoundMessage: goneMessage,
     });
     if (reader === undefined) {

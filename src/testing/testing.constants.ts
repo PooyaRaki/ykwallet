@@ -13,7 +13,7 @@ export const PROMPT_END = ': ';
 export const signatureLine = /^0x[0-9a-f]{130}\n$/u;
 
 /** Short reader timings for tests. */
-export const timing = { timeoutMs: 60, settleMs: 5 } as const;
+export const timing = { timeoutMs: 60 } as const;
 
 /** Code points used by display-safety tests. */
 export const CODE_POINT = {

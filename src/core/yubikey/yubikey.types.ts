@@ -29,8 +29,6 @@ export interface YubiKeyConnection {
 export interface ReaderTiming {
   /** How long to wait for the first matching reader with a card. */
   readonly timeoutMs: number;
-  /** After the first card shows up, how long to keep collecting further readers. */
-  readonly settleMs: number;
 }
 
 /** Outcome of probing one reader during discovery. */
@@ -99,7 +97,7 @@ export type CardCheck = (info: CardInfo) => string | undefined;
 export interface ReaderWait {
   /** Which readers count. */
   readonly accept: (reader: PcscReader) => boolean;
-  /** Timeout and settle delay. */
+  /** How long to wait. */
   readonly timing: ReaderTiming;
   /** Error message on timeout. */
   readonly notFoundMessage: string;
