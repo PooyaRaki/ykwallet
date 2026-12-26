@@ -1,3 +1,5 @@
+import { PW3_MAX_LENGTH, PW3_MIN_LENGTH } from '#src/core/openpgp/openpgp.constants.ts';
+
 /** The French text of a YubiKey's OpenPGP card. */
 export const FR = {
   emptySlot: 'L’emplacement de signature est vide (exécutez d’abord ykwallet setup)',
@@ -35,4 +37,16 @@ export const FR = {
   bothPinsBlocked:
     'Les codes PIN utilisateur et administrateur sont tous deux bloqués ; la carte ne peut plus qu’être effacée : ' +
     'exécutez ykwallet setup, qui propose de l’effacer',
+  adminPinPrompt: 'Code PIN administrateur de la YubiKey : ',
+  adminPinLabel: 'Code PIN administrateur',
+  adminPinLength: `Le code PIN administrateur doit comporter de ${PW3_MIN_LENGTH} à ${PW3_MAX_LENGTH} octets`,
+  pinName: { user: 'code PIN utilisateur', admin: 'code PIN administrateur' },
+  newPinPrompt: (name: string): string => `Nouveau ${name} : `,
+  newPinRepeatPrompt: (name: string): string => `Répétez le nouveau ${name} : `,
+  newPinLabel: (name: string): string => `Nouveau ${name}`,
+  newPinLength: (name: string, minLength: number, maxLength: number): string =>
+    `Le nouveau ${name} doit comporter de ${minLength} à ${maxLength} octets`,
+  newPinIsFactory: (name: string): string => `Le nouveau ${name} ne doit pas être celui d’usine`,
+  wrongAdminPin: 'Code PIN administrateur incorrect',
+  adminTriesLabel: 'Essais restants pour le code PIN administrateur',
 };

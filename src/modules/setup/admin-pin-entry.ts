@@ -3,39 +3,14 @@ import { readCardInfo } from '#src/core/card/card-info.ts';
 import type { Transmit } from '#src/core/apdu/apdu.types.ts';
 import { isPinRefusal } from '#src/core/apdu/apdu-response.ts';
 import { retryEntry } from '#src/core/terminal/entry-retry.ts';
+import { CARD_MESSAGES } from '#src/core/card/card.messages.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
-import { readMaskedInput } from '#src/core/terminal/tty-input.ts';
+import { readAdminPin } from '#src/core/card/admin-pin-prompt.ts';
 import type { PromptIo } from '#src/core/terminal/terminal.types.ts';
-import { SETUP_MESSAGES } from '#src/modules/setup/setup.messages.ts';
 import { showWipeWarning } from '#src/modules/setup/setup-confirm.ts';
 import type { KdfParameters } from '#src/core/openpgp/openpgp.types.ts';
-import { PW3_MAX_LENGTH } from '#src/core/openpgp/openpgp.constants.ts';
 import { verifyAdminPin } from '#src/core/openpgp/openpgp-admin-commands.ts';
-import { EntryRefusedError } from '#src/core/terminal/entry-refused-error.ts';
-import { isValidAdminPinLength } from '#src/core/openpgp/openpgp-validators.ts';
 import type { SetupSlot, AdminPinEntry } from '#src/modules/setup/setup.types.ts';
-
-/**
- * Reads the admin PIN already on the card once and checks its length (nothing is sent to the card).
- *
- * @param {PromptIo} io - The terminal to read from and the stream to print to.
- *
- * @returns {Promise<Buffer>} The admin PIN bytes; the caller must zero them. A refused PIN is zeroed already.
- * @throws {EntryRefusedError} If the PIN is not 8 to 127 bytes.
- * @throws {InputCancelledError} On Ctrl+C or Ctrl+D.
- */
-async function readAdminPin(io: PromptIo): Promise<Buffer> {
-  const adminPin = await readMaskedInput(io.terminal, io.stderr, {
-    prompt: SETUP_MESSAGES.adminPinPrompt,
-    label: SETUP_MESSAGES.adminPinLabel,
-    maxBytes: PW3_MAX_LENGTH,
-  });
-  if (!isValidAdminPinLength(adminPin.length)) {
-    adminPin.fill(0);
-    throw new EntryRefusedError(SETUP_MESSAGES.adminPinLength);
-  }
-  return adminPin;
-}
 
 /**
  * Prints how many admin PIN tries the card has left, or, before the final try, the red box that warns a wrong PIN
@@ -50,7 +25,7 @@ function showTriesLeft(triesLeft: number, slot: SetupSlot, io: PromptIo): void {
     showWipeWarning('lastTry', slot, io);
     return;
   }
-  io.stderr.write(`${EMOJI.tries} ${SETUP_MESSAGES.adminTriesLabel}: ${triesLeft}\n`);
+  io.stderr.write(`${EMOJI.tries} ${CARD_MESSAGES.adminTriesLabel}: ${triesLeft}\n`);
 }
 
 /**
@@ -123,7 +98,7 @@ async function afterWrongAdminPin(
   triesLeft: number,
   io: PromptIo,
 ): Promise<AdminPinEntry> {
-  writeLine(io.stderr, `${EMOJI.unavailable} ${SETUP_MESSAGES.wrongAdminPin}`, 'warning');
+  writeLine(io.stderr, `${EMOJI.unavailable} ${CARD_MESSAGES.wrongAdminPin}`, 'warning');
   if (triesLeft === 1) {
     return { kind: 'blocked', warned: true };
   }

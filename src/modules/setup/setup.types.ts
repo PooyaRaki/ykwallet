@@ -33,28 +33,6 @@ export interface PinPlan {
   readonly newUserPin: Buffer;
 }
 
-/** What a new PIN of one kind must satisfy, and how it is prompted. */
-export interface NewPinRules {
-  /** Shortest accepted length in bytes. */
-  readonly minLength: number;
-  /** Longest accepted length in bytes. */
-  readonly maxLength: number;
-  /** The factory PIN, which is refused. */
-  readonly defaultPin: string;
-}
-
-/** The prompts and limits of a secret that is typed twice. */
-export interface ConfirmedEntryRequest {
-  /** First prompt. */
-  readonly prompt: string;
-  /** Prompt for the second entry. */
-  readonly repeatPrompt: string;
-  /** Name used in input errors. */
-  readonly label: string;
-  /** Longest input in bytes. */
-  readonly maxBytes: number;
-}
-
 /** What a PIN on the card is during the write: as before the run, reset to its factory default, or the new one. */
 export type PinState = 'unchanged' | 'factory' | 'new';
 

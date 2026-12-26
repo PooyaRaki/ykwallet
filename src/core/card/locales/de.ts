@@ -1,3 +1,5 @@
+import { PW3_MAX_LENGTH, PW3_MIN_LENGTH } from '#src/core/openpgp/openpgp.constants.ts';
+
 /** The German text of a YubiKey's OpenPGP card. */
 export const DE = {
   emptySlot: 'Der Signatur-Slot ist leer (führen Sie zuerst ykwallet setup aus)',
@@ -35,4 +37,16 @@ export const DE = {
   bothPinsBlocked:
     'Benutzer-PIN und Admin-PIN sind beide gesperrt; die Karte kann nur noch gelöscht werden: Führen Sie ykwallet ' +
     'setup aus, das die Löschung anbietet',
+  adminPinPrompt: 'Admin-PIN des YubiKeys: ',
+  adminPinLabel: 'Admin-PIN',
+  adminPinLength: `Die Admin-PIN muss ${PW3_MIN_LENGTH} bis ${PW3_MAX_LENGTH} Bytes lang sein`,
+  pinName: { user: 'Benutzer-PIN', admin: 'Admin-PIN' },
+  newPinPrompt: (name: string): string => `Neue ${name}: `,
+  newPinRepeatPrompt: (name: string): string => `Neue ${name} wiederholen: `,
+  newPinLabel: (name: string): string => `Neue ${name}`,
+  newPinLength: (name: string, minLength: number, maxLength: number): string =>
+    `Die neue ${name} muss ${minLength} bis ${maxLength} Bytes lang sein`,
+  newPinIsFactory: (name: string): string => `Die neue ${name} darf nicht die Werksvorgabe sein`,
+  wrongAdminPin: 'Falsche Admin-PIN',
+  adminTriesLabel: 'Verbleibende Versuche für die Admin-PIN',
 };

@@ -96,3 +96,13 @@ export type AuthenticationKey =
   | { readonly kind: 'bitcoin'; readonly publicKey: Buffer }
   /** Any other key, such as an RSA or Ed25519 key kept for SSH or GPG. */
   | { readonly kind: 'other' };
+
+/** What a new PIN of one kind must satisfy, and how it is prompted. */
+export interface NewPinRules {
+  /** Shortest accepted length in bytes. */
+  readonly minLength: number;
+  /** Longest accepted length in bytes. */
+  readonly maxLength: number;
+  /** The factory PIN, which is refused. */
+  readonly defaultPin: string;
+}

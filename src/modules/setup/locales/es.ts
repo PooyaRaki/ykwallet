@@ -1,10 +1,5 @@
 import { PASSPHRASE_MAX_LENGTH } from '#src/modules/setup/setup.constants.ts';
-import {
-  PW3_MAX_LENGTH,
-  PW3_MIN_LENGTH,
-  DEFAULT_USER_PIN,
-  DEFAULT_ADMIN_PIN,
-} from '#src/core/openpgp/openpgp.constants.ts';
+import { DEFAULT_USER_PIN, DEFAULT_ADMIN_PIN } from '#src/core/openpgp/openpgp.constants.ts';
 
 /** The Spanish text of `ykwallet setup`. */
 export const ES = {
@@ -123,17 +118,6 @@ export const ES = {
   cannotBeUndone: 'Esto no se puede deshacer.',
   seedDoneAnswer: 'done',
   seedDonePrompt: 'Escriba "done" cuando las 24 palabras estén en papel: ',
-  adminPinPrompt: 'PIN de administrador de la YubiKey: ',
-  adminPinLabel: 'PIN de administrador',
-  adminPinLength: `El PIN de administrador debe tener entre ${PW3_MIN_LENGTH} y ${PW3_MAX_LENGTH} bytes`,
-  pinName: { user: 'PIN de usuario', admin: 'PIN de administrador' },
-  newPinPrompt: (name: string): string => `Nuevo ${name}: `,
-  newPinRepeatPrompt: (name: string): string => `Repita el nuevo ${name}: `,
-  newPinLabel: (name: string): string => `Nuevo ${name}`,
-  newPinLength: (name: string, minLength: number, maxLength: number): string =>
-    `El nuevo ${name} debe tener entre ${minLength} y ${maxLength} bytes`,
-  newPinIsFactory: (name: string): string => `El nuevo ${name} no debe ser el de fábrica`,
-  entriesDiffer: 'Las dos entradas no coinciden',
   seedEntryTitle: 'Su frase semilla',
   seedEntryExplanation: 'Escriba las 24 palabras en orden, una cada vez que se le pida. Cada letra aparece como *.\n',
   seedWordPrompt: (position: number, count: number): string => `Palabra ${position} de ${count}: `,
@@ -221,8 +205,6 @@ export const ES = {
     pins: ['restablece ambos PIN a los valores de fábrica'],
   },
   wipeQuestion: '¿Borrar la tarjeta ahora?',
-  wrongAdminPin: 'PIN de administrador incorrecto',
-  adminTriesLabel: 'Intentos restantes del PIN de administrador',
   resetProgress: 'Borrando la aplicación OpenPGP de la YubiKey…',
   cardReset:
     'La YubiKey se ha restablecido: todas las claves OpenPGP que contenía han desaparecido y ambos PIN son los de ' +
