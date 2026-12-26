@@ -4,6 +4,7 @@ import { expect, describe, test as it } from 'vitest';
 import { addressOf } from '#src/testing/address-of.ts';
 import { createKdfDo } from '#src/core/openpgp/kdf.ts';
 import { errorLine } from '#src/testing/screen-text.ts';
+import { painterFor } from '#src/core/terminal/painter.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import { deriveSigningKeys } from '#src/core/crypto/seed.ts';
 import { wordIndices } from '#src/testing/mnemonic-words.ts';
@@ -11,10 +12,12 @@ import { wordlist } from '@scure/bip39/wordlists/english.js';
 import type { FakeReader } from '#src/testing/fake-reader.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
 import { areAllResetAndReleased } from '#src/testing/sign-run.ts';
-import { SETUP_PATH } from '#src/modules/setup/setup.constants.ts';
+import { FakeColorOutput } from '#src/testing/fake-color-output.ts';
+import type { StyleRole } from '#src/core/terminal/terminal.types.ts';
 import { ROUTER_MESSAGES } from '#src/core/router/router.messages.ts';
 import { SETUP_MESSAGES } from '#src/modules/setup/setup.messages.ts';
 import type { Run, FakeSetupCard } from '#src/testing/testing.types.ts';
+import { SETUP_PATH, CLEAR_SCREEN } from '#src/modules/setup/setup.constants.ts';
 import { SEED_GRID_LINE, SETUP_WRITE_HEADER } from '#src/testing/testing.constants.ts';
 import { fakeFlag, fakeBytes, fakeNewPin, fakeSerial, fakePassphrase } from '#src/testing/faker.ts';
 import {
@@ -69,6 +72,19 @@ async function setUpEmptyCard(): Promise<{
   return { run, card, reader, passphrase, secrets: [card.adminPin.toString(), newAdminPin, newUserPin, passphrase] };
 }
 
+/**
+ * Paints a symbol without its closing escape codes, which change inside other painted text.
+ *
+ * @param {string} symbol - The symbol.
+ * @param {StyleRole} role - Its colour.
+ *
+ * @returns {string} The opening codes and the symbol.
+ */
+function openPainted(symbol: string, role: StyleRole): string {
+  const [opening = ''] = painterFor(new FakeColorOutput())(symbol, role).split(symbol);
+  return `${opening}${symbol}`;
+}
+
 describe('runSetupCommand', () => {
   it('sets up an empty card with a new seed and prints only both addresses, which the seed on screen backs up', async () => {
     const { run, card, passphrase } = await setUpEmptyCard();
@@ -84,9 +100,9 @@ describe('runSetupCommand', () => {
   it('shows the address and the address note once the screen is cleared, and never shows a secret', async () => {
     const { run, card, secrets } = await setUpEmptyCard();
     const shown = afterClear(run.stderr);
-    expect(shown).toContain(`${EMOJI.party} ${SETUP_MESSAGES.addressTitle}`);
+    expect(shown).toContain(`╭─ Ξ ${SETUP_MESSAGES.addressTitle} ─`);
     expect(shown).toContain(`│   ${slotAddress(card)}   │`);
-    expect(shown).toContain(`${EMOJI.party} ${SETUP_MESSAGES.bitcoinAddressTitle}`);
+    expect(shown).toContain(`╭─ ₿ ${SETUP_MESSAGES.bitcoinAddressTitle} ─`);
     expect(shown).toContain(setupOutput(card).split('\n')[1]);
     expect(shown).toContain(`${EMOJI.safe} ${SETUP_MESSAGES.addressNote.seed}`);
     expect(secrets.filter((secret) => run.stderr.includes(secret))).toStrictEqual([]);
@@ -247,6 +263,19 @@ describe('runSetupCommand without being asked about settings', () => {
       PUT_AUTH_FINGERPRINT,
       PUT_AUTH_GENERATION_TIME,
     ]);
+  });
+});
+
+describe('runSetupCommand coin symbols', () => {
+  it('paints each coin symbol in its own colour', async () => {
+    const { card, reader } = cardInReader();
+    const terminal = new FakeTerminal();
+    // The fake user answers plain prompts only, so colour starts after the last one, when the screen is cleared.
+    Object.assign(terminal.screen, { hasColors: (): boolean => terminal.screen.text.includes(CLEAR_SCREEN) });
+    const { exitCode, stderr } = await runSetup([], [[reader]], plainSetupAnswers(card.adminPin), { terminal });
+    expect(exitCode).toBe(0);
+    expect(stderr).toContain(openPainted('Ξ', 'ethereum'));
+    expect(stderr).toContain(openPainted('₿', 'bitcoin'));
   });
 });
 

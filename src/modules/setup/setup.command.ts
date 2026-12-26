@@ -1,13 +1,13 @@
 // The `ykwallet setup` command. Read `runSetupCommand` (at the bottom) first: it lists the whole flow, step by step.
-import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
 import { drawBox, emojiTitle } from '#src/core/terminal/layout.ts';
 import { readArguments } from '#src/core/router/read-arguments.ts';
 import { setUpYubiKey } from '#src/modules/setup/setup.service.ts';
 import { parseArguments } from '#src/core/router/parse-arguments.ts';
-import type { CommandIo } from '#src/core/terminal/terminal.types.ts';
 import { SETUP_MESSAGES } from '#src/modules/setup/setup.messages.ts';
 import { writeLine, painterFor } from '#src/core/terminal/painter.ts';
 import { setupArgumentsSchema } from '#src/modules/setup/setup.schemas.ts';
+import { EMOJI, COIN_SYMBOL } from '#src/core/terminal/terminal.constants.ts';
+import type { CoinRole, CommandIo } from '#src/core/terminal/terminal.types.ts';
 import { SETUP_PATH, SETUP_OPTIONS } from '#src/modules/setup/setup.constants.ts';
 import { runCommand, withRawTerminal } from '#src/core/terminal/command-runner.ts';
 import type { SetupResult, SetupModuleDependencies } from '#src/modules/setup/setup.types.ts';
@@ -16,14 +16,16 @@ import type { SetupResult, SetupModuleDependencies } from '#src/modules/setup/se
  * Prints one address in a box on stderr, and bare on stdout when stdout is redirected: in a terminal both would show,
  * the same address twice.
  *
+ * @param {CoinRole} coin - Whose symbol starts the title, in its colour.
  * @param {string} title - The title of the box.
  * @param {string} address - The address.
  * @param {CommandIo} deps - Provides stdout and stderr.
  */
-function showAddress(title: string, address: string, deps: CommandIo): void {
+function showAddress(coin: CoinRole, title: string, address: string, deps: CommandIo): void {
   const paint = painterFor(deps.stderr);
   const lines = ['', `  ${paint(address, 'value')}  `, ''];
-  deps.stderr.write(`\n${drawBox(lines, { title: emojiTitle(EMOJI.party, title), role: 'success' }, paint)}`);
+  const boxTitle = emojiTitle(paint(COIN_SYMBOL[coin], coin), title);
+  deps.stderr.write(`\n${drawBox(lines, { title: boxTitle, role: 'success' }, paint)}`);
   if (deps.stdout.isTTY !== true) {
     deps.stdout.write(`${address}\n`);
   }
@@ -39,8 +41,8 @@ function showAddress(title: string, address: string, deps: CommandIo): void {
  * @throws {Error} Naming the failed step and what to do about it, if a write after the key step failed.
  */
 function reportResult(result: SetupResult, deps: CommandIo): void {
-  showAddress(SETUP_MESSAGES.addressTitle, result.address, deps);
-  showAddress(SETUP_MESSAGES.bitcoinAddressTitle, result.bitcoinAddress, deps);
+  showAddress('ethereum', SETUP_MESSAGES.addressTitle, result.address, deps);
+  showAddress('bitcoin', SETUP_MESSAGES.bitcoinAddressTitle, result.bitcoinAddress, deps);
   if (result.hasConfig) {
     writeLine(deps.stderr, `${EMOJI.settings} ${SETUP_MESSAGES.mainnetAddress}`, 'muted');
   }
