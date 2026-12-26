@@ -80,8 +80,8 @@ async function doesCardAccept(transmit: Transmit, adminPin: Buffer, kdf: KdfPara
  * Asks for the admin PIN with a known number of tries left, and again after each wrong PIN while tries are left.
  *
  * @param {Transmit} transmit - Sends one raw APDU to the card.
- * @param {SetupSlot} slot - The card info (KDF), the address of the key in the signature slot, and whether the card
- * holds the configuration's key.
+ * @param {SetupSlot} slot - The card info (KDF), what both slots hold, and whether the card holds the
+ * configuration's key.
  * @param {number} triesLeft - Admin PIN tries left, as the card reported them.
  * @param {PromptIo} io - The terminal to read from and the stream to print to.
  *
@@ -109,8 +109,8 @@ async function askAdminPin(
  * Reports a wrong admin PIN, then asks again with the tries the card reports now, unless that was the final try.
  *
  * @param {Transmit} transmit - Sends one raw APDU to the card.
- * @param {SetupSlot} slot - The card info (KDF), the address of the key in the signature slot, and whether the card
- * holds the configuration's key.
+ * @param {SetupSlot} slot - The card info (KDF), what both slots hold, and whether the card holds the
+ * configuration's key.
  * @param {number} triesLeft - Admin PIN tries left before the wrong PIN.
  * @param {PromptIo} io - The terminal to read from and the stream to print to.
  *
@@ -137,8 +137,8 @@ async function afterWrongAdminPin(
  * wipes the card; no confirmation is asked. An entry of the wrong length is refused without spending a try.
  *
  * @param {Transmit} transmit - Sends one raw APDU to the card (an open setup session).
- * @param {SetupSlot} slot - What the card reported (admin PIN tries left, KDF), the address of the key in the
- * signature slot (`undefined` for an empty slot), and whether the card holds the configuration's key.
+ * @param {SetupSlot} slot - What the card reported (admin PIN tries left, KDF), what both slots
+ * hold, and whether the card holds the configuration's key.
  * @param {PromptIo} io - The terminal to read from and the stream to print to.
  *
  * @returns {Promise<AdminPinEntry>} The accepted PIN (the caller zeroes it), or `blocked`: `warned` after a wrong final

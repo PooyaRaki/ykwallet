@@ -31,20 +31,35 @@ function overwriteLines(keys: KeysOnCard): string[] {
 }
 
 /**
+ * Picks the wipe warning's items for the keys on the card: the Ethereum and Bitcoin keys by name, then the rest.
+ *
+ * @param {SetupSlot} slot - What both slots hold.
+ *
+ * @returns {(readonly string[])[]} The items in slot order, each broken into lines.
+ */
+function wipedKeyItems(slot: SetupSlot): (readonly string[])[] {
+  const item = SETUP_MESSAGES.wipeWarningItem;
+  const ethereumKey = slot.address === undefined ? [] : [item.ethereumKey];
+  if (slot.authenticationKey.kind === 'bitcoin') {
+    return [...ethereumKey, item.bitcoinKey, item.remainingKeys];
+  }
+  return slot.address === undefined ? [item.allKeys] : [...ethereumKey, item.otherKeys];
+}
+
+/**
  * Lists the wipe warning's lines: a bullet per thing the wipe does, then that it cannot be undone.
  *
- * @param {SetupSlot} slot - Whether the signature slot holds a key and the card the configuration's key; each has its
- * own bullet.
+ * @param {SetupSlot} slot - What both slots hold, and whether the card holds the configuration's key; each key setup
+ * knows has its own bullet.
  *
  * @returns {string[]} The lines, without newlines.
  */
 function wipeLines(slot: SetupSlot): string[] {
   const item = SETUP_MESSAGES.wipeWarningItem;
-  const keys = slot.address === undefined ? [item.allKeys] : [item.ethereumKey, item.otherKeys];
   const configKey = slot.holdsConfigKey ? [item.configKey] : [];
   return [
     SETUP_MESSAGES.wipeWarningListHead,
-    ...[...keys, ...configKey, item.pins].flatMap(bulletLines),
+    ...[...wipedKeyItems(slot), ...configKey, item.pins].flatMap(bulletLines),
     SETUP_MESSAGES.cannotBeUndone,
   ];
 }
@@ -96,10 +111,10 @@ export async function isWipeConfirmed(io: PromptIo): Promise<boolean> {
 
 /**
  * Shows the red box that warns the card is about to be wiped: every OpenPGP key deleted and both PINs back to the
- * factory values. It names the key in the signature slot without its address, so the screen does not reveal it.
+ * factory values. It names the Ethereum and Bitcoin keys without their addresses, so the screen does not reveal them.
  *
  * @param {WipeWarningKind} kind - `lastTry` before the final admin PIN try, `blocked` on a card already blocked.
- * @param {SetupSlot} slot - Whether the signature slot holds a key, and whether the card holds the configuration's key.
+ * @param {SetupSlot} slot - What both slots hold, and whether the card holds the configuration's key.
  * @param {PromptIo} io - Provides the stream to print to.
  */
 export function showWipeWarning(kind: WipeWarningKind, slot: SetupSlot, io: PromptIo): void {

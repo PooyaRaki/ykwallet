@@ -31,7 +31,11 @@ describe('readCheckedAdminPin', () => {
     const card = fakeSetupCard();
     const info = await readCardInfo(card.transmit);
     const result = await runPrompt([`${card.adminPin}\r`], (io) =>
-      readCheckedAdminPin(card.transmit, { info, address: undefined, holdsConfigKey: false }, io),
+      readCheckedAdminPin(
+        card.transmit,
+        { info, address: undefined, authenticationKey: { kind: 'empty' }, holdsConfigKey: false },
+        io,
+      ),
     );
     expect(successOf(result)).toStrictEqual({ kind: 'verified', adminPin: card.adminPin });
     expect(result.screen).toContain('Admin PIN tries left: 3');
@@ -42,7 +46,11 @@ describe('readCheckedAdminPin', () => {
     const info = await readCardInfo(card.transmit);
     const typed = [`${wrongAdminPin(card.adminPin)}\r`, `${card.adminPin}\r`];
     const result = await runPrompt(typed, (io) =>
-      readCheckedAdminPin(card.transmit, { info, address: undefined, holdsConfigKey: false }, io),
+      readCheckedAdminPin(
+        card.transmit,
+        { info, address: undefined, authenticationKey: { kind: 'empty' }, holdsConfigKey: false },
+        io,
+      ),
     );
     expect(successOf(result)).toMatchObject({ kind: 'verified' });
     expect(result.screen).toContain('Wrong admin PIN');
@@ -55,7 +63,11 @@ describe('readCheckedAdminPin', () => {
     const info = await readCardInfo(card.transmit);
     const address = addressOf(fakePublicKey());
     const result = await runPrompt([`${card.adminPin}\r`], (io) =>
-      readCheckedAdminPin(card.transmit, { info, address, holdsConfigKey: false }, io),
+      readCheckedAdminPin(
+        card.transmit,
+        { info, address, authenticationKey: { kind: 'empty' }, holdsConfigKey: false },
+        io,
+      ),
     );
     expect(successOf(result)).toMatchObject({ kind: 'verified' });
     expect(result.screen.indexOf(SETUP_MESSAGES.wipeWarningTitle.lastTry)).toBeGreaterThanOrEqual(0);
@@ -74,7 +86,11 @@ describe('readCheckedAdminPin final try', () => {
     const info = await readCardInfo(card.transmit);
     const { value: result, buffers } = await withAllocations(() =>
       runPrompt([`${wrongAdminPin(card.adminPin)}\r`], (io) =>
-        readCheckedAdminPin(card.transmit, { info, address: undefined, holdsConfigKey: false }, io),
+        readCheckedAdminPin(
+          card.transmit,
+          { info, address: undefined, authenticationKey: { kind: 'empty' }, holdsConfigKey: false },
+          io,
+        ),
       ),
     );
     expect(successOf(result)).toStrictEqual({ kind: 'blocked', warned: true });
@@ -87,7 +103,11 @@ describe('readCheckedAdminPin final try', () => {
     const info = await readCardInfo(card.transmit);
     const transmit = blockingOnWrongAdminPin(card);
     const result = await runPrompt([`${wrongAdminPin(card.adminPin)}\r`], (io) =>
-      readCheckedAdminPin(transmit, { info, address: undefined, holdsConfigKey: false }, io),
+      readCheckedAdminPin(
+        transmit,
+        { info, address: undefined, authenticationKey: { kind: 'empty' }, holdsConfigKey: false },
+        io,
+      ),
     );
     expect(successOf(result)).toStrictEqual({ kind: 'blocked', warned: false });
     expect(result.screen).not.toContain(SETUP_MESSAGES.wipeWarningTitle.lastTry);
@@ -98,7 +118,11 @@ describe('readCheckedAdminPin final try', () => {
     const info = await readCardInfo(card.transmit);
     const short = faker.string.alphanumeric({ length: { min: 1, max: 7 } });
     const result = await runPrompt([`${short}\r`, `${card.adminPin}\r`], (io) =>
-      readCheckedAdminPin(card.transmit, { info, address: undefined, holdsConfigKey: false }, io),
+      readCheckedAdminPin(
+        card.transmit,
+        { info, address: undefined, authenticationKey: { kind: 'empty' }, holdsConfigKey: false },
+        io,
+      ),
     );
     expect(successOf(result)).toMatchObject({ kind: 'verified' });
     expect(card.headers.filter((header) => header === '00200083')).toHaveLength(1);
@@ -112,7 +136,11 @@ describe('readCheckedAdminPin card failures', () => {
     const transmit = answerInstead(card.transmit, { '00200083': '6A80' });
     const { value: result, buffers } = await withAllocations(() =>
       runPrompt([`${card.adminPin}\r`], (io) =>
-        readCheckedAdminPin(transmit, { info, address: undefined, holdsConfigKey: false }, io),
+        readCheckedAdminPin(
+          transmit,
+          { info, address: undefined, authenticationKey: { kind: 'empty' }, holdsConfigKey: false },
+          io,
+        ),
       ),
     );
     expect(failureOf(result)).toBeInstanceOf(ApduStatusError);
@@ -132,7 +160,11 @@ describe('readCheckedAdminPin card failures', () => {
      */
     const transmit: Transmit = (): Promise<Buffer> => Promise.reject(unplugged);
     const result = await runPrompt([`${card.adminPin}\r`], (io) =>
-      readCheckedAdminPin(transmit, { info, address: undefined, holdsConfigKey: false }, io),
+      readCheckedAdminPin(
+        transmit,
+        { info, address: undefined, authenticationKey: { kind: 'empty' }, holdsConfigKey: false },
+        io,
+      ),
     );
     expect(failureOf(result)).toBe(unplugged);
     expect(result.screen.split(SETUP_MESSAGES.adminPinPrompt)).toHaveLength(2);
@@ -142,7 +174,11 @@ describe('readCheckedAdminPin card failures', () => {
     const card = fakeSetupCard({ adminPinTries: 1 });
     const info = await readCardInfo(card.transmit);
     const result = await runPrompt(['\u0003'], (io) =>
-      readCheckedAdminPin(card.transmit, { info, address: undefined, holdsConfigKey: false }, io),
+      readCheckedAdminPin(
+        card.transmit,
+        { info, address: undefined, authenticationKey: { kind: 'empty' }, holdsConfigKey: false },
+        io,
+      ),
     );
     expect(failureOf(result)).toBeInstanceOf(InputCancelledError);
     expect(card.state.adminPinTries).toBe(1);
@@ -154,7 +190,11 @@ describe('readCheckedAdminPin entries', () => {
     const card = fakeSetupCard({ adminPinTries: 0 });
     const info = await readCardInfo(card.transmit);
     const result = await runPrompt([], (io) =>
-      readCheckedAdminPin(card.transmit, { info, address: undefined, holdsConfigKey: false }, io),
+      readCheckedAdminPin(
+        card.transmit,
+        { info, address: undefined, authenticationKey: { kind: 'empty' }, holdsConfigKey: false },
+        io,
+      ),
     );
     expect(successOf(result)).toStrictEqual({ kind: 'blocked', warned: false });
     expect(result.screen).not.toContain(SETUP_MESSAGES.adminPinPrompt);
@@ -166,7 +206,11 @@ describe('readCheckedAdminPin entries', () => {
     const short = fakePassphrase(length);
     const { value: result, buffers } = await withAllocations(() =>
       runPrompt([`${short}\r`, '\u0003'], (io) =>
-        readCheckedAdminPin(card.transmit, { info, address: undefined, holdsConfigKey: false }, io),
+        readCheckedAdminPin(
+          card.transmit,
+          { info, address: undefined, authenticationKey: { kind: 'empty' }, holdsConfigKey: false },
+          io,
+        ),
       ),
     );
     expect(failureOf(result)).toBeInstanceOf(InputCancelledError);
@@ -180,7 +224,11 @@ describe('readCheckedAdminPin entries', () => {
     const info = await readCardInfo(card.transmit);
     const typed = [`${fakePassphrase(7)}\r`, `${fakePassphrase(7)}\r`, `${fakePassphrase(7)}\r`];
     const result = await runPrompt(typed, (io) =>
-      readCheckedAdminPin(card.transmit, { info, address: undefined, holdsConfigKey: false }, io),
+      readCheckedAdminPin(
+        card.transmit,
+        { info, address: undefined, authenticationKey: { kind: 'empty' }, holdsConfigKey: false },
+        io,
+      ),
     );
     expect(asError(failureOf(result)).message).toBe(
       `Gave up after 3 failed attempts: ${SETUP_MESSAGES.adminPinLength}`,

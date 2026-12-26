@@ -3,6 +3,7 @@ import { publicKeyToAddress } from 'viem/accounts';
 import { bufferToHex } from '#src/shared/encoding/hex.ts';
 import { painterFor } from '#src/core/terminal/painter.ts';
 import type { Transmit } from '#src/core/apdu/apdu.types.ts';
+import type { CardInfo } from '#src/core/card/card.types.ts';
 import { deriveSigningKeys } from '#src/core/crypto/seed.ts';
 import { createMnemonic } from '#src/core/crypto/mnemonic.ts';
 import { sectionHeading } from '#src/core/terminal/layout.ts';
@@ -20,7 +21,6 @@ import { p2wpkhAddress } from '#src/core/crypto/bitcoin-address.ts';
 import { resetOpenPgpCard } from '#src/modules/setup/card-reset.ts';
 import { SETUP_MESSAGES } from '#src/modules/setup/setup.messages.ts';
 import { DEFAULT_SETTINGS } from '#src/core/config/config.constants.ts';
-import type { CardInfo, SlotIdentity } from '#src/core/card/card.types.ts';
 import type { SelectableYubiKey } from '#src/core/yubikey/yubikey.types.ts';
 import { readCheckedAdminPin } from '#src/modules/setup/admin-pin-entry.ts';
 import type { InteractivePhase } from '#src/core/terminal/terminal.types.ts';
@@ -62,6 +62,22 @@ function assertCardCanBeSetUp(yubiKey: SelectableYubiKey, info: CardInfo): void 
 }
 
 /**
+ * Reads the card and what both its slots hold, and refuses a card that setup must not write. Read-only.
+ *
+ * @param {Transmit} transmit - Sends one raw APDU to the card in the session.
+ * @param {SetupSessionContext} context - The selected YubiKey, and whether it holds the configuration's key.
+ *
+ * @returns {Promise<SetupSlot>} The card, for the warnings and the write.
+ * @throws {Error} If the card is refused, or a read fails.
+ */
+async function readSetupSlot(transmit: Transmit, context: SetupSessionContext): Promise<SetupSlot> {
+  const identity = await readSlotIdentity(transmit);
+  assertCardCanBeSetUp(context.yubiKey, identity.info);
+  const authenticationKey = await readAuthenticationKey(transmit);
+  return { ...identity, authenticationKey, holdsConfigKey: context.holdsConfigKey };
+}
+
+/**
  * Wipes the card's OpenPGP app, with signals held back so it cannot stop half way, then ends the run: setup stops and
  * the user runs it again on the blank card.
  *
@@ -81,8 +97,8 @@ async function wipeCard(transmit: Transmit, context: SetupSessionContext): Promi
  * Shows the blocked-PIN warning and wipes the card only if the user answers `y`.
  *
  * @param {Transmit} transmit - Sends one raw APDU to the card in the session.
- * @param {SetupSlot} slot - The address of the key in the signature slot, and whether the card holds the
- * configuration's key, for the warning.
+ * @param {SetupSlot} slot - What both slots hold, and whether the card holds the configuration's key, for the
+ * warning.
  * @param {SetupSessionContext} context - Random source, terminal and signal deferral.
  *
  * @returns {Promise<never>} Never: it always throws.
@@ -269,8 +285,8 @@ function releaseSecrets(pins: PinPlan, keySource: KeySource | undefined): void {
  *
  * @param {Transmit} transmit - Sends one raw APDU to the card in the session.
  * @param {SetupSessionContext} context - Random source, clock, terminal and signal handlers.
- * @param {SetupSlot} slot - What the card reported at the start of the session, the key in its slot, and whether it
- * holds the configuration's key.
+ * @param {SetupSlot} slot - What the card reported at the start of the session, the keys in its slots, and whether
+ * it holds the configuration's key.
  * @param {KeyOrigin} origin - Where to make the key.
  *
  * @returns {Promise<SetupResult>} The new keys' addresses, and the step that failed after the key (if any).
@@ -305,16 +321,15 @@ async function createAndWriteKey(
 }
 
 /**
- * Reads the authentication slot and, when either slot holds a key, names each and requires `overwrite`.
+ * When either slot holds a key, names each and requires `overwrite`.
  *
- * @param {Transmit} transmit - Sends one raw APDU to the card in the session.
- * @param {SlotIdentity} slot - The card and its signature slot.
+ * @param {SetupSlot} slot - What both slots hold.
  * @param {SetupSessionContext} context - The terminal.
  *
- * @throws {Error} If the read fails, or the user does not type `overwrite`.
+ * @throws {Error} If the user does not type `overwrite`.
  */
-async function confirmKeysOnCard(transmit: Transmit, slot: SlotIdentity, context: SetupSessionContext): Promise<void> {
-  const keys = keysOnCard(slot, await readAuthenticationKey(transmit));
+async function confirmKeysOnCard(slot: SetupSlot, context: SetupSessionContext): Promise<void> {
+  const keys = keysOnCard(slot, slot.authenticationKey);
   if (keys !== undefined) {
     await confirmOverwrite(keys, context.io);
   }
@@ -331,12 +346,11 @@ async function confirmKeysOnCard(transmit: Transmit, slot: SlotIdentity, context
  */
 async function setUpInSession(transmit: Transmit, context: SetupSessionContext): Promise<SetupResult> {
   const { io } = context;
-  const slot = { ...(await readSlotIdentity(transmit)), holdsConfigKey: context.holdsConfigKey };
-  assertCardCanBeSetUp(context.yubiKey, slot.info);
+  const slot = await readSetupSlot(transmit, context);
   if (slot.info.adminPinTriesLeft === 0) {
     return await offerWipe(transmit, slot, context);
   }
-  await confirmKeysOnCard(transmit, slot, context);
+  await confirmKeysOnCard(slot, context);
   const origin = await askKeyOrigin(io);
   showSettings(slot.info, io.stderr);
   return await createAndWriteKey(transmit, context, slot, origin);

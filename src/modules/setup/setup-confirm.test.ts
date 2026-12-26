@@ -1,23 +1,30 @@
 import { faker } from '@faker-js/faker';
 import { asError } from '#src/testing/as-error.ts';
 import { expect, describe, test as it } from 'vitest';
-import { fakeAddress, fakeCardInfo } from '#src/testing/faker.ts';
 import type { SetupSlot } from '#src/modules/setup/setup.types.ts';
 import { SETUP_MESSAGES } from '#src/modules/setup/setup.messages.ts';
 import { failureOf, runPrompt, successOf } from '#src/testing/prompt-run.ts';
+import { fakeAddress, fakeCardInfo, fakePublicKey } from '#src/testing/faker.ts';
 import { InputCancelledError } from '#src/core/terminal/input-cancelled-error.ts';
 import { isWipeConfirmed, showWipeWarning, confirmOverwrite } from '#src/modules/setup/setup-confirm.ts';
 
 /**
  * The card a wipe warning is about.
  *
- * @param {Partial<SetupSlot>} [slot] - The parts under test: the address in the signature slot (none by default), and
- * whether the card holds the configuration's key (no by default).
+ * @param {Partial<SetupSlot>} [slot] - The parts under test: the address in the signature slot (none by default),
+ * what the authentication slot holds (nothing by default), and whether the card holds the configuration's key (no by
+ * default).
  *
  * @returns {SetupSlot} The slot.
  */
 function setupSlot(slot?: Partial<SetupSlot>): SetupSlot {
-  return { info: fakeCardInfo(), address: undefined, holdsConfigKey: false, ...slot };
+  return {
+    info: fakeCardInfo(),
+    address: undefined,
+    authenticationKey: { kind: 'empty' },
+    holdsConfigKey: false,
+    ...slot,
+  };
 }
 
 describe('confirmOverwrite', () => {
@@ -89,6 +96,37 @@ describe('showWipeWarning', () => {
     expect(screen).toContain(`  • ${item.allKeys[0]}`);
     expect(screen).not.toContain(item.ethereumKey[0]);
     expect(screen).not.toContain(item.otherKeys[0]);
+  });
+});
+
+describe('showWipeWarning on a card with a Bitcoin key', () => {
+  it.each([
+    ['after the Ethereum key', fakeAddress()],
+    ['alone when the signature slot is empty', undefined],
+  ])('names the Bitcoin key %s', async (_name, address) => {
+    const authenticationKey = { kind: 'bitcoin', publicKey: fakePublicKey() } as const;
+    const { screen } = await runPrompt([], (io) =>
+      Promise.resolve(showWipeWarning('lastTry', setupSlot({ address, authenticationKey }), io)),
+    );
+    const item = SETUP_MESSAGES.wipeWarningItem;
+    const bullets = screen.split('\n').filter((line) => line.includes('  • '));
+    const expected = [
+      ...(address === undefined ? [] : [item.ethereumKey[0]]),
+      item.bitcoinKey[0],
+      item.remainingKeys[0],
+      item.pins[0],
+    ];
+    expect(bullets).toHaveLength(expected.length);
+    for (const [index, text] of expected.entries()) {
+      expect(bullets[index]).toContain(`  • ${text}`);
+    }
+  });
+
+  it('does not call another key in the authentication slot a Bitcoin key', async () => {
+    const slot = setupSlot({ address: fakeAddress(), authenticationKey: { kind: 'other' } });
+    const { screen } = await runPrompt([], (io) => Promise.resolve(showWipeWarning('lastTry', slot, io)));
+    expect(screen).toContain(`  • ${SETUP_MESSAGES.wipeWarningItem.otherKeys[0]}`);
+    expect(screen).not.toContain(SETUP_MESSAGES.wipeWarningItem.bitcoinKey[0]);
   });
 });
 
