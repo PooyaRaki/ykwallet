@@ -22,7 +22,7 @@ export function packageFolder(moduleId: string): string | undefined {
  * @param {ReadText} readText - Reads the file system.
  *
  * @returns {Promise<BundledPackage>} The package.
- * @throws {Error} If its `package.json` has no name, version or license, or it ships no license file.
+ * @throws {Error} If its `package.json` has no name, version or single license identifier, or it ships no license file.
  */
 export async function readBundledPackage(folder: string, readText: ReadText): Promise<BundledPackage> {
   const manifest = bundledManifestSchema.parse(JSON.parse(await readText(join(folder, 'package.json'))));

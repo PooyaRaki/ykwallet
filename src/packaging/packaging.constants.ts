@@ -4,6 +4,9 @@ export const LICENSE_FILE = 'LICENSE';
 /** The path of a module inside a package: the folder of the innermost package, then the rest. */
 export const PACKAGE_FOLDER_PATTERN = /^.*\/node_modules\/(?:@[^/]+\/)?[^/]+(?=\/)/u;
 
+/** A license given as one SPDX identifier, not an expression such as `MIT OR Apache-2.0`. */
+export const LICENSE_ID_PATTERN = /^[A-Za-z0-9.-]+$/u;
+
 /** The bundled licenses, inside `dist/`. */
 export const NOTICES_FILE = 'THIRD-PARTY-NOTICES.txt';
 

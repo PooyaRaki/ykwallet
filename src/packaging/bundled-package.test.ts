@@ -58,6 +58,16 @@ describe('readBundledPackage', () => {
     const files = new Map([[join(folder, 'package.json'), JSON.stringify(manifest)]]);
     await expect(readBundledPackage(folder, readFrom(files))).rejects.toThrow(LICENSE_FILE);
   });
+
+  it('refuses a license that is not one identifier', async () => {
+    const folder = `/node_modules/${fakePackageName(false)}`;
+    const { licenseText, ...manifest } = { ...fakeBundledPackage(), license: 'MIT OR Apache-2.0' };
+    const files = new Map([
+      [join(folder, 'package.json'), JSON.stringify(manifest)],
+      [join(folder, LICENSE_FILE), licenseText],
+    ]);
+    await expect(readBundledPackage(folder, readFrom(files))).rejects.toThrow('license');
+  });
 });
 
 describe('chunkName', () => {
