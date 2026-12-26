@@ -38,6 +38,9 @@ anywhere in a command, before or after its arguments. `ykwallet --version` print
 
 The key and the card, for every command:
 
+- 🔑 **The PIN comes first.** Every command that uses a YubiKey starts with its user PIN, so nobody holding your key can use
+  `ykwallet` to see its addresses or start anything without it. `ykwallet safe sign` and `ykwallet btc send` ask for it again after you
+  confirm, because it is never kept. Only `ykwallet setup` works without it, with the admin PIN.
 - 🔒 **Signing cannot change your keys.** Only `ykwallet setup` writes keys, PINs and card settings. Saving the
   configuration, such as a service URL `ykwallet safe sign` asked for, writes one thing: the key that encrypts it.
 - 🛡️ **Enforces a [card policy](SECURITY.md#card-policy).** Checked once, right after the cards are found: signing and
@@ -49,7 +52,7 @@ The key and the card, for every command:
   never use it, nor does signing a transaction you give as JSON or build in the terminal, unless you push the signature. See [network services](docs/services.md).
 - 🔐 **An encrypted configuration.** The settings are encrypted with a key kept on your YubiKey behind its user PIN, so
   the service URLs in them cannot be read or changed without the card, and the API key can be stored there. A plain
-  file is refused. A lost or wiped card loses the configuration. See
+  file is refused. Each YubiKey has its own, so you can use several. A lost or wiped card loses the configuration. See
   [the encrypted configuration](docs/services.md#the-encrypted-configuration).
 
 Bitcoin, with `ykwallet btc` ([Bitcoin](docs/btc.md)):
@@ -161,7 +164,7 @@ ykwallet btc send bc1q… 0.015     # shows the payment, signs on the card, broa
 ```
 
 Add the Ethereum address `ykwallet setup` prints as an owner of your Safe. [Transaction JSON](docs/transaction-json.md) shows
-what goes in `tx.json`. `setup`, `address` and `safe sign` need an interactive terminal, and only the result (the
+what goes in `tx.json`. Every command that uses a YubiKey needs an interactive terminal, and only the result (the
 address, the signature or the fetched transaction) goes to stdout, so `> file` captures it.
 
 > [!WARNING]
