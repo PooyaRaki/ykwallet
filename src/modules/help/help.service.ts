@@ -15,7 +15,7 @@ import type { OptionSummary, CommandSummary } from '#src/modules/help/help.types
 async function commandSummaries(routes: readonly RouteEntry[]): Promise<CommandSummary[]> {
   const commands = routes.filter((entry) => !isFlagRoute(entry));
   return await Promise.all(
-    commands.map(async ({ names, load }) => ({ name: names[0] ?? '', summary: (await load()).summary })),
+    commands.map(async ({ names, load }) => ({ name: names.slice(0, 1).join(''), summary: (await load()).summary })),
   );
 }
 
