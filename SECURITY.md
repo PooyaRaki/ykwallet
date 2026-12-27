@@ -100,12 +100,14 @@ services](docs/services.md).
 
 ## The PIN
 
-**Every command that uses a YubiKey starts with its user PIN.** You choose the key, the card checks the PIN, and only then
-does the command start: before that, it only lists the connected YubiKeys, and it contacts no service. One guard in front
-of the commands does this, not each command. `ykwallet setup` is the exception, since a new card has only factory PINs: it
-needs the admin PIN to change anything. The list shows each key's serial, firmware and whether it holds a key, never an
-address. That keeps `ykwallet` from showing more, not the card: anyone holding a YubiKey can read its public keys, and so
-its addresses, with another tool.
+**Every command that uses a YubiKey starts with its user PIN.** You choose the key, the card checks the PIN, and only
+then does the command start: before that, it only lists the connected YubiKeys, and it contacts no service. One guard in
+front of the commands does this, not each command. There are two exceptions. `ykwallet setup` needs the admin PIN to
+change anything, since a new card has only factory PINs. [`ykwallet config
+unblock-pin`](#ykwallet-config-unblock-pin-sets-a-new-user-pin) starts with the admin PIN, since the user PIN is
+blocked. The list shows each key's serial, firmware and whether it holds a key, never an address. That keeps `ykwallet`
+from showing more, not the card: anyone holding a YubiKey can read its public keys, and so its addresses, with another
+tool.
 
 `ykwallet safe sign` and `ykwallet btc send` ask for the PIN twice. The card is locked while you review, and the PIN is not
 kept in memory between the two, so walking away from a review leaves a locked card.
@@ -155,9 +157,10 @@ loud warning, as long as every setting is right (`ykwallet address` has no overr
 
 A blocked PIN is always refused, at discovery, before a key is chosen; no flag overrides this. A blocked user PIN points
 to `ykwallet config unblock-pin`, which sets a new one with the admin PIN and keeps the keys (see
-[below](#ykwallet-config-unblock-pin-sets-a-new-user-pin)). A blocked admin PIN may mean someone tried to guess it, and
-the only way out is a wipe, so `ykwallet safe sign` points to `ykwallet setup`, which offers it; this destroys the key.
-With one user PIN try left, the tool asks you to type `yes` right before each PIN prompt.
+[below](#ykwallet-config-unblock-pin-sets-a-new-user-pin)). Without PIN hashing it names the `gpg` steps instead. A
+blocked admin PIN may mean someone tried to guess it, and the only way out is a wipe, so `ykwallet safe sign` points to
+`ykwallet setup`, which offers it; this destroys the key. With one user PIN try left, the tool asks you to type `yes`
+right before each PIN prompt.
 
 A Resetting Code is not part of the policy. `ykwallet setup` never sets one that anyone knows, and replaces one already
 on the card, but the signing commands do not look for one: the card says only that there is a code, not whether someone
@@ -288,9 +291,10 @@ configuration](docs/services.md#the-encrypted-configuration).
 ## `ykwallet config unblock-pin` sets a new user PIN
 
 It works only on a card whose user PIN is blocked, whose admin PIN is not, and that has PIN hashing on, so neither PIN
-crosses USB in plaintext. It shows the admin PIN tries left and asks for `yes` before the last one. Its list is the read
-commands, VERIFY PW3 (`20 00 83`) and RESET RETRY COUNTER with PW3 (`2C 02 81`), so it cannot sign, wipe the card, or
-write a key, a card setting or the admin PIN.
+crosses USB in plaintext. The list shows any other card as unavailable, with the reason. It uses no key, so it does not
+matter what kind of key the card holds. It shows the admin PIN tries left and asks for `yes` before the last one. Its
+list is the read commands, VERIFY PW3 (`20 00 83`) and RESET RETRY COUNTER with PW3 (`2C 02 81`), so it cannot sign,
+wipe the card, or write a key, a card setting or the admin PIN.
 
 ## `ykwallet setup` writes to the card
 
