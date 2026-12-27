@@ -193,6 +193,16 @@ export function fakePublicKey(): Buffer {
 }
 
 /**
+ * A 65-byte uncompressed point that is not on secp256k1, as a card answers for a key on another curve (an SSH key on
+ * P-256, say).
+ *
+ * @returns {Buffer} `04`, then 64 random bytes.
+ */
+export function fakeForeignPoint(): Buffer {
+  return Buffer.concat([Buffer.of(0x04), fakeBytes(64)]);
+}
+
+/**
  * A random compressed secp256k1 public key (a real curve point).
  *
  * @returns {Buffer} 33 bytes, `02` or `03` then x.

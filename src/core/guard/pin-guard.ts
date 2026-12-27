@@ -72,7 +72,8 @@ export function createPinGuard<K extends ChoosableYubiKey, I extends IdentifiedC
     command: ContextCommand<Context>,
   ): Promise<void> {
     const io = { terminal: phase.terminal, stderr };
-    const choice = { signer: kind.signerOf?.(args), canKeyRepeat: kind.canKeyRepeat };
+    const { canKeyRepeat, refusedMessage }: GuardKind<K, I, Context> = kind;
+    const choice = { signer: kind.signerOf?.(args), canKeyRepeat, refusedMessage };
     const key = await yubiKey.select(await kind.discover(args), choice, io);
     const card = await kind.open(key);
     const release = phase.signalHandlers.guardSession(card.close);

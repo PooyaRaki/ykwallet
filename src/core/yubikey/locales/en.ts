@@ -46,6 +46,8 @@ export const EN = {
     'Type "yes" to enter the admin PIN (anything else aborts): ',
   /** Refusal to unblock a user PIN that still has tries left. */
   pinNotBlocked: 'The user PIN of this YubiKey is not blocked: there is nothing to unblock',
+  /** No connected YubiKey has a user PIN to unblock; the key list names the reason for each. */
+  nothingToUnblock: 'No connected YubiKey has a user PIN that can be unblocked here; the list above says why',
   /** The only answer to the last try prompt that proceeds to the PIN prompt; printable ASCII. */
   lastPinTryAnswer: 'yes',
   /** Name of the last try answer, in errors about it. */

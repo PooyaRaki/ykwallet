@@ -26,6 +26,8 @@ export const DE = {
     'Schlüsseln nur noch gelöscht werden. Geben Sie "yes" ein, um mit der Admin-PIN fortzufahren (alles andere bricht ' +
     'ab): ',
   pinNotBlocked: 'Die Benutzer-PIN dieses YubiKeys ist nicht gesperrt: Es gibt nichts zu entsperren',
+  nothingToUnblock:
+    'Kein verbundener YubiKey hat eine Benutzer-PIN, die sich hier entsperren lässt; der Grund steht in der Liste oben',
   lastPinTryAnswer: 'yes',
   lastPinTryLabel: 'Bestätigung des letzten PIN-Versuchs',
   pinEntryAborted: 'PIN-Eingabe vom Benutzer abgebrochen',

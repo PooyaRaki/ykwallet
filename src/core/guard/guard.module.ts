@@ -2,6 +2,7 @@ import type { Hex } from 'viem';
 import { createPinGuard } from '#src/core/guard/pin-guard.ts';
 import type { RouteGuard } from '#src/core/router/router.types.ts';
 import type { PromptIo } from '#src/core/terminal/terminal.types.ts';
+import { YUBIKEY_MESSAGES } from '#src/core/yubikey/yubikey.messages.ts';
 import type { KeyIdentity, AddressIdentity, BitcoinKeyIdentity } from '#src/core/card/card.types.ts';
 import type {
   GuardModule,
@@ -90,9 +91,10 @@ export function createGuardModule(deps: GuardModuleDependencies): GuardModule {
         bitcoinWalletOf(deps, unlocked),
     }),
     blockedPin: createPinGuard(deps, {
-      discover: yubiKey.discoverSetupCandidates,
+      discover: yubiKey.discoverBlockedPins,
       canKeyRepeat: true,
-      open: yubiKey.openCard,
+      refusedMessage: YUBIKEY_MESSAGES.nothingToUnblock,
+      open: yubiKey.openAnyCard,
       unlock: yubiKey.unlockBlockedPin,
       contextOf: (unlocked: UnlockedSession): BlockedWallet => blockedWalletOf(deps, unlocked),
     }),

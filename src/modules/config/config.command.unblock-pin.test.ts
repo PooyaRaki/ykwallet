@@ -3,6 +3,7 @@ import { loaderOf } from '#src/testing/loader-of.ts';
 import { expect, describe, test as it } from 'vitest';
 import { errorLine } from '#src/testing/screen-text.ts';
 import type { Run } from '#src/testing/testing.types.ts';
+import { FakeReader } from '#src/testing/fake-reader.ts';
 import { cardInReader } from '#src/testing/setup-run.ts';
 import { runGuarded } from '#src/testing/guarded-run.ts';
 import { parseKdfDo } from '#src/core/openpgp/card-data.ts';
@@ -19,8 +20,8 @@ import { TERMINAL_MESSAGES } from '#src/core/terminal/terminal.messages.ts';
 import { CONFIG_COMMAND_MESSAGES } from '#src/modules/config/config.messages.ts';
 import { createConfigCommandsModule } from '#src/modules/config/config.module.ts';
 import type { GuardedApp, GuardedRunSetup } from '#src/testing/run-fakes.types.ts';
-import { fakeFlag, fakeBytes, fakeNewPin, fakePublicKey } from '#src/testing/faker.ts';
 import type { SetupCardInReader, FakeSetupCardOptions } from '#src/testing/testing.types.ts';
+import { fakeFlag, fakeBytes, fakeNewPin, fakePublicKey, fakeForeignPoint } from '#src/testing/faker.ts';
 
 /** The headers of the commands that check the admin PIN and set the user PIN. */
 const VERIFY_ADMIN = '00200083';
@@ -41,6 +42,28 @@ function blockedCard(options: FakeSetupCardOptions = {}): SetupCardInReader {
     userPinTries: 0,
     ...options,
   });
+}
+
+/**
+ * A card with a blocked user PIN and an empty signature slot.
+ *
+ * @returns {SetupCardInReader} The card and its reader.
+ */
+function emptyBlockedCard(): SetupCardInReader {
+  const adminPin = Buffer.from(fakeNewPin('admin'));
+  return cardInReader({ adminPin, kdfDo: createKdfDo(fakeBytes).encoded, userPinTries: 0 });
+}
+
+/**
+ * The right admin PIN, then one new user PIN typed twice.
+ *
+ * @param {Buffer} adminPin - The card's admin PIN.
+ *
+ * @returns {string[]} The keystrokes for the three prompts.
+ */
+function goodAnswers(adminPin: Buffer): string[] {
+  const newPin = fakeNewPin('user');
+  return [`${adminPin}\r`, `${newPin}\r`, `${newPin}\r`];
 }
 
 /**
@@ -178,6 +201,61 @@ describe('ykwallet config unblock-pin with a wrong admin PIN', () => {
   });
 });
 
+describe('ykwallet config unblock-pin on any card', () => {
+  it.each<{ name: string; options: FakeSetupCardOptions; label: string }>([
+    {
+      name: 'holds a key of another kind, such as a GPG key',
+      options: { readBackPublicKey: fakeForeignPoint() },
+      label: YUBIKEY_MESSAGES.keyOnCardLabel,
+    },
+    { name: 'holds no Ethereum key', options: {}, label: YUBIKEY_MESSAGES.emptySlotLabel },
+  ])('unblocks a card whose signature slot $name', async ({ options, label }) => {
+    const isEmpty = options.readBackPublicKey === undefined;
+    const { card, reader } = isEmpty ? emptyBlockedCard() : blockedCard(options);
+
+    const run = await runUnblock({ readerSets: [[reader]], typed: ['y\r', ...goodAnswers(card.adminPin)] });
+
+    expect(run.exitCode).toBe(0);
+    expect(run.stderr).toContain(label);
+    expect(card.state.userPinTries).toBe(3);
+  });
+
+  it('lets the user choose between two cards with the same key, and sends the PINs only to that one', async () => {
+    const shared = { publicKey: fakePublicKey(), adminPin: Buffer.from(fakeNewPin('admin')) };
+    const [first, second] = [blockedCard(shared), blockedCard(shared)];
+    const readerSets = [[first.reader, second.reader]];
+
+    const run = await runUnblock({ readerSets, typed: ['2\r', ...goodAnswers(second.card.adminPin)] });
+    const commands = [first, second].map(pinCommands);
+
+    expect(run.exitCode).toBe(0);
+    expect(run.stderr).not.toContain(YUBIKEY_MESSAGES.duplicateIdentity);
+    expect(commands).toContainEqual([]);
+    expect(commands).toContainEqual([VERIFY_ADMIN, RESET_USER_PIN]);
+  });
+
+  it('offers only the card with the blocked PIN when two are connected', async () => {
+    const [blocked, working] = [blockedCard(), blockedCard({ userPinTries: faker.number.int({ min: 1, max: 3 }) })];
+    const readerSets = [[working.reader, blocked.reader]];
+
+    const run = await runUnblock({ readerSets, typed: ['y\r', ...goodAnswers(blocked.card.adminPin)] });
+
+    expect(run.exitCode).toBe(0);
+    expect(run.stderr).toContain(YUBIKEY_MESSAGES.unavailable(YUBIKEY_MESSAGES.pinNotBlocked));
+    expect(pinCommands(working)).toStrictEqual([]);
+  });
+
+  it('refuses a card swapped after it was chosen', async () => {
+    const [chosen, other] = [blockedCard(), blockedCard()];
+    const swapped = new FakeReader(chosen.reader.name, { card: other.card });
+
+    const run = await runUnblock({ readerSets: [[chosen.reader], [swapped]], typed: ['y\r'] });
+
+    expect(run.stderr).toEndWith(errorLine(YUBIKEY_MESSAGES.keyChanged(chosen.reader.name)));
+    expect(pinCommands(other)).toStrictEqual([]);
+  });
+});
+
 describe('ykwallet config unblock-pin refusals', () => {
   it.each<{ name: string; card: () => SetupCardInReader; message: string }>([
     {
@@ -195,16 +273,15 @@ describe('ykwallet config unblock-pin refusals', () => {
       card: (): SetupCardInReader => cardInReader({ userPinTries: 0 }),
       message: CARD_MESSAGES.pinBlockedKdfOff,
     },
-  ])('refuses a card $name, without asking for a PIN', async ({ card, message }) => {
+  ])('lists a card $name as unavailable, and opens no session', async ({ card, message }) => {
     const blocked = card();
 
-    const run = await runUnblock({ readerSets: [[blocked.reader]], typed: ['y\r'] });
+    const run = await runUnblock({ readerSets: [[blocked.reader]] });
 
-    expect(run.exitCode).toBe(1);
-    expect(run.stdout).toBe('');
-    expect(run.stderr).toEndWith(errorLine(message));
-    expect(run.stderr).not.toContain(CARD_MESSAGES.adminPinPrompt);
-    expect(pinCommands(blocked)).toStrictEqual([]);
+    expect({ exitCode: run.exitCode, stdout: run.stdout }).toStrictEqual({ exitCode: 1, stdout: '' });
+    expect(run.stderr).toContain(YUBIKEY_MESSAGES.unavailable(message));
+    expect(run.stderr).toEndWith(errorLine(YUBIKEY_MESSAGES.nothingToUnblock));
+    expect(run.contexts).toHaveLength(1);
   });
 
   it('changes nothing when the new PIN is cancelled, and locks the card', async () => {

@@ -13,6 +13,7 @@ import {
   usableKeys,
   readKeyIdentity,
   readSlotIdentity,
+  readAnyKeyIdentity,
   readAddressIdentity,
   readBitcoinIdentity,
 } from '#src/core/card/card-identity.ts';
@@ -173,6 +174,30 @@ export async function discoverSetupCandidates(
   return results.map((result) =>
     result.available ? toSelectable(result.readerName, result.value.info, result.value.address) : result,
   );
+}
+
+/**
+ * Discovers every connected YubiKey whatever kind of key it holds, read-only. Each card is read in its own exclusive
+ * connection that ends with a reset; readers that cannot be read, and cards that `check` refuses, are listed as
+ * unavailable.
+ *
+ * @param {PcscFactory} createContext - Creates a PC/SC context.
+ * @param {ReaderTiming} timing - How long to wait for a reader with a card.
+ * @param {CardCheck} check - Refuses a card that was read; a refused card is marked `refused`.
+ *
+ * @returns {Promise<DiscoveredYubiKey<ChoosableYubiKey>[]>} The YubiKeys, sorted by reader name.
+ * @throws {Error} If no YubiKey with a card shows up in time.
+ */
+export async function discoverAnyYubiKeys(
+  createContext: PcscFactory,
+  timing: ReaderTiming,
+  check: CardCheck,
+): Promise<DiscoveredYubiKey<ChoosableYubiKey>[]> {
+  const results = await probeYubiKeyReaders(createContext, readAnyKeyIdentity, timing);
+  return applyCheck(results, check, (readerName, { info, keyId }) => {
+    const { serial, firmwareVersion } = info;
+    return { available: true, readerName, serial, firmwareVersion, keyId };
+  });
 }
 
 /**

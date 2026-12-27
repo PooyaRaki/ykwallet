@@ -2,11 +2,18 @@
 // connection is reset.
 import type { Transmit } from '#src/core/apdu/apdu.types.ts';
 import { YUBIKEY_MESSAGES } from '#src/core/yubikey/yubikey.messages.ts';
-import type { KeyIdentity, SlotIdentity, AddressIdentity, BitcoinKeyIdentity } from '#src/core/card/card.types.ts';
+import type {
+  KeyIdentity,
+  SlotIdentity,
+  AnyKeyIdentity,
+  AddressIdentity,
+  BitcoinKeyIdentity,
+} from '#src/core/card/card.types.ts';
 import {
   usableKeys,
   readKeyIdentity,
   readSlotIdentity,
+  readAnyKeyIdentity,
   readAddressIdentity,
   readBitcoinIdentity,
 } from '#src/core/card/card-identity.ts';
@@ -52,6 +59,17 @@ function checkOf<I extends IdentifiedCard>(
  */
 export function sameCard(key: SelectableYubiKey): SameCardCheck<SlotIdentity> {
   return checkOf(key, readSlotIdentity, (identity) => identity.address === key.address);
+}
+
+/**
+ * The check for any card, whatever kind of key it holds.
+ *
+ * @param {ChoosableYubiKey} key - The chosen card.
+ *
+ * @returns {SameCardCheck<AnyKeyIdentity>} Accepts the same serial with the same signature key.
+ */
+export function sameAnyKey(key: ChoosableYubiKey): SameCardCheck<AnyKeyIdentity> {
+  return checkOf(key, readAnyKeyIdentity, (identity) => identity.keyId === key.keyId);
 }
 
 /**

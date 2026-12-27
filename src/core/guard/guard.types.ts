@@ -61,6 +61,8 @@ export interface GuardKind<K extends ChoosableYubiKey, I extends IdentifiedCard,
   readonly signerOf?: (args: readonly string[]) => Hex | undefined;
   /** Whether two cards may hold the same key: only when the command uses neither. */
   readonly canKeyRepeat?: boolean;
+  /** The error when every connected card is refused, if it is not about the card policy. */
+  readonly refusedMessage?: string;
   /** Opens a session to the chosen one. */
   readonly open: (key: K) => Promise<OpenCard<I>>;
   /** Asks for the PIN that lets the command start, and has the card check it. */

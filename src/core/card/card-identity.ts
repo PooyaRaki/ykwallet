@@ -15,6 +15,7 @@ import type {
   CardInfo,
   KeyIdentity,
   SlotIdentity,
+  AnyKeyIdentity,
   AddressIdentity,
   BitcoinKeyStatus,
   AuthenticationKey,
@@ -101,6 +102,28 @@ async function readCardSlot(
 export async function readSlotIdentity(transmit: Transmit): Promise<SlotIdentity> {
   const { info, publicKey } = await readCardSlot(transmit, 'signature');
   return { info, address: publicKey === undefined ? undefined : publicKeyToAddress(bufferToHex(publicKey)) };
+}
+
+/**
+ * Reads the card and what its signature slot holds, a key of another kind (such as a GPG key) included. Read-only.
+ *
+ * @param {Transmit} transmit - Sends one raw APDU to the card.
+ *
+ * @returns {Promise<AnyKeyIdentity>} The card info, and what tells the signature key from others.
+ * @throws {Error} If the card is not an OpenPGP YubiKey or returns malformed data.
+ */
+export async function readAnyKeyIdentity(transmit: Transmit): Promise<AnyKeyIdentity> {
+  await selectOpenPgp(transmit);
+  const info = await readCardInfo(transmit);
+  const key = await readAnySlot(transmit, 'signature');
+  if (key === 'empty') {
+    return { info, keyId: undefined };
+  }
+  if (key === 'other') {
+    const applicationRelatedData = await getData(transmit, DATA_OBJECT_TAG.APPLICATION_RELATED);
+    return { info, keyId: parseSlotFingerprint(applicationRelatedData, 'signature').toString('hex') };
+  }
+  return { info, keyId: key.toString('hex') };
 }
 
 /**

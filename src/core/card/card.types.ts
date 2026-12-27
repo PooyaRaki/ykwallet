@@ -36,6 +36,14 @@ export interface SlotIdentity {
   readonly address: Hex | undefined;
 }
 
+/** What tells a card from others whatever kind of key it holds: enough for a command that uses no key. */
+export interface AnyKeyIdentity {
+  /** Read-only card facts (serial, firmware, policy-relevant settings, KDF). */
+  readonly info: CardInfo;
+  /** The signature key's public key or, for a key that is not secp256k1, its fingerprint, in hex; `undefined` if empty. */
+  readonly keyId: string | undefined;
+}
+
 /** What identifies the Bitcoin key on a card: its card info and the public key of its authentication slot. */
 export interface BitcoinKeyIdentity {
   /** Read-only card facts (serial, firmware, policy-relevant settings, KDF). */

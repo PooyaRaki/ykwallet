@@ -196,7 +196,8 @@ Unblocking the user PIN has only been tested with a fake card.
 2. Run `ykwallet config unblock-pin`. Type a wrong admin PIN, then the right one, then a new user PIN twice. Expected: the
    tries left go down by one, then it says the user PIN is unblocked, with exit code `0`.
 3. Run `ykwallet address` with the new PIN. Expected: the same address as before. A configuration saved before still opens.
-4. Run `ykwallet config unblock-pin` again. Expected: it says the user PIN is not blocked, and asks for no PIN.
+4. Run `ykwallet config unblock-pin` again. Expected: the list shows the card as unavailable since its user PIN is not
+   blocked, and it asks for no PIN.
 
 ## Result
 

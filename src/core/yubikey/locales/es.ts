@@ -29,6 +29,9 @@ export const ES = {
     'claves, ya solo se podrá borrar. Escriba "yes" para introducir el PIN de administrador (cualquier otra respuesta ' +
     'cancela): ',
   pinNotBlocked: 'El PIN de usuario de esta YubiKey no está bloqueado: no hay nada que desbloquear',
+  nothingToUnblock:
+    'Ninguna YubiKey conectada tiene un PIN de usuario que se pueda desbloquear aquí; el motivo aparece en la lista de ' +
+    'arriba',
   lastPinTryAnswer: 'yes',
   lastPinTryLabel: 'Confirmación del último intento de PIN',
   pinEntryAborted: 'Introducción del PIN cancelada por el usuario',

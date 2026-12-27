@@ -28,6 +28,8 @@ export const FR = {
     'avec ses clés, ne pourra plus qu’être effacée. Tapez "yes" pour saisir le code PIN administrateur (toute autre ' +
     'réponse annule) : ',
   pinNotBlocked: 'Le code PIN utilisateur de cette YubiKey n’est pas bloqué : il n’y a rien à débloquer',
+  nothingToUnblock:
+    'Aucune YubiKey connectée n’a de code PIN utilisateur à débloquer ici ; la raison figure dans la liste ci-dessus',
   lastPinTryAnswer: 'yes',
   lastPinTryLabel: 'Confirmation du dernier essai du code PIN',
   pinEntryAborted: 'Saisie du code PIN annulée par l’utilisateur',
