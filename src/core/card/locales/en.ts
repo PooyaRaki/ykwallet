@@ -46,6 +46,10 @@ export const EN = {
   oldFirmwareOverrideHint: ' (override with --i-accept-old-firmware)',
   /** Refusal when the PW1 retry counter is 0 and the admin PIN still works. */
   pinBlocked: 'The user PIN is blocked; unblock it with the admin PIN: run ykwallet config unblock-pin',
+  /** Refusal when the PW1 retry counter is 0 on a card without PIN hashing, which ykwallet does not unblock. */
+  pinBlockedKdfOff:
+    'The user PIN is blocked, and ykwallet cannot unblock it because PIN hashing (KDF) is off; unblock it with the admin ' +
+    'PIN: gpg --card-edit, then admin, passwd and option 2 (both PINs cross USB in plaintext)',
   /** Refusal when the PW3 retry counter is 0: it may mean someone tried to guess the admin PIN. */
   adminPinBlocked:
     'The admin PIN is blocked, so someone may have tried to guess it; the card can only be wiped: run ykwallet setup, ' +

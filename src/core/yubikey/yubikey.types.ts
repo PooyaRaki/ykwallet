@@ -78,8 +78,6 @@ export interface PinTriesText {
   readonly label: string;
   /** Asked before the last try. */
   readonly lastTryPrompt: string;
-  /** The error when no try is left. */
-  readonly blocked: string;
 }
 
 /** How long to wait for readers. */

@@ -193,7 +193,7 @@ describe('ykwallet config unblock-pin refusals', () => {
     {
       name: 'without PIN hashing',
       card: (): SetupCardInReader => cardInReader({ userPinTries: 0 }),
-      message: CARD_MESSAGES.kdfOff,
+      message: CARD_MESSAGES.pinBlockedKdfOff,
     },
   ])('refuses a card $name, without asking for a PIN', async ({ card, message }) => {
     const blocked = card();

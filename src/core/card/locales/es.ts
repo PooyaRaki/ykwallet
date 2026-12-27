@@ -31,6 +31,10 @@ export const ES = {
   oldFirmwareOverrideHint: ' (para permitirlo de todos modos, use --i-accept-old-firmware)',
   pinBlocked:
     'El PIN de usuario está bloqueado; desbloquéelo con el PIN de administrador: ejecute ykwallet config unblock-pin',
+  pinBlockedKdfOff:
+    'El PIN de usuario está bloqueado y ykwallet no puede desbloquearlo porque el hash del PIN (KDF) está desactivado; ' +
+    'desbloquéelo con el PIN de administrador: gpg --card-edit, luego admin, passwd y la opción 2 (ambos PIN viajan ' +
+    'por USB sin cifrar)',
   adminPinBlocked:
     'El PIN de administrador está bloqueado, así que es posible que alguien haya intentado adivinarlo; la tarjeta ya ' +
     'solo se puede borrar: ejecute ykwallet setup, que ofrece borrarla',

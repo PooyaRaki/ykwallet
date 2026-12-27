@@ -10,7 +10,7 @@ import { readAdminPin } from '#src/core/card/admin-pin-prompt.ts';
 import { verifyTypedPin } from '#src/core/card/pin-verification.ts';
 import type { PromptIo } from '#src/core/terminal/terminal.types.ts';
 import { PIN_RESET_COMMANDS } from '#src/core/apdu/apdu.constants.ts';
-import { PIN_TRIES_TEXT } from '#src/core/yubikey/yubikey.constants.ts';
+import { blockedUserPinMessage } from '#src/core/card/card-policy.ts';
 import { YUBIKEY_MESSAGES } from '#src/core/yubikey/yubikey.messages.ts';
 import type { OpenCard, IdentifiedCard } from '#src/core/yubikey/yubikey.types.ts';
 import { resetUserPin, verifyAdminPin } from '#src/core/openpgp/openpgp-admin-commands.ts';
@@ -21,18 +21,15 @@ import { resetUserPin, verifyAdminPin } from '#src/core/openpgp/openpgp-admin-co
  *
  * @param {CardInfo} info - What the card reports about its PIN tries and its KDF.
  *
- * @throws {Error} If the user PIN still has tries, the admin PIN has none, or PIN hashing is off.
+ * @returns {string | undefined} Why, in one line: the user PIN still has tries, the admin PIN has none, or PIN hashing is
+ * off. `undefined` when the user PIN can be unblocked.
  */
-function assertCanUnblock(info: CardInfo): void {
+export function unblockRefusal(info: CardInfo): string | undefined {
   if (info.pinTriesLeft > 0) {
-    throw new Error(YUBIKEY_MESSAGES.pinNotBlocked);
+    return YUBIKEY_MESSAGES.pinNotBlocked;
   }
-  if (info.adminPinTriesLeft === 0) {
-    throw new Error(CARD_MESSAGES.bothPinsBlocked);
-  }
-  if (info.kdf.kind === 'none') {
-    throw new Error(CARD_MESSAGES.kdfOff);
-  }
+  const canUnblock = info.adminPinTriesLeft > 0 && info.kdf.kind !== 'none';
+  return canUnblock ? undefined : blockedUserPinMessage(info);
 }
 
 /**
@@ -49,21 +46,25 @@ function assertCanUnblock(info: CardInfo): void {
  */
 export async function unlockBlockedPin(card: OpenCard<IdentifiedCard>, io: PromptIo): Promise<void> {
   const { info } = card.identity;
-  assertCanUnblock(info);
+  const refusal = unblockRefusal(info);
+  if (refusal !== undefined) {
+    throw new Error(refusal);
+  }
+  // The user PIN is blocked already, so once the admin PIN has no try left, both are.
+  const pin = { reference: 'admin', blockedMessage: CARD_MESSAGES.bothPinsBlocked } as const;
   const transmit = card.transmitWith(PIN_RESET_COMMANDS);
   await verifyTypedPin(
     transmit,
     {
-      reference: 'admin',
+      ...pin,
       triesLeft: info.adminPinTriesLeft,
-      blockedMessage: PIN_TRIES_TEXT.admin.blocked,
       readPin: async (triesLeft: number): Promise<Buffer> => {
-        await confirmPinTries('admin', triesLeft, io);
+        await confirmPinTries(pin, triesLeft, io);
         return await retryEntry(() => readAdminPin(io), io);
       },
       onWrongPin: (): void => writeLine(io.stderr, `${EMOJI.unavailable} ${CARD_MESSAGES.wrongAdminPin}`, 'warning'),
     },
-    (pin) => verifyAdminPin(transmit, pin, info.kdf),
+    (adminPin) => verifyAdminPin(transmit, adminPin, info.kdf),
   );
 }
 

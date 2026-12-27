@@ -6,8 +6,8 @@ import { confirmPinTries } from '#src/core/yubikey/pin-tries.ts';
 import { readMaskedInput } from '#src/core/terminal/tty-input.ts';
 import { verifyTypedPin } from '#src/core/card/pin-verification.ts';
 import type { PromptIo } from '#src/core/terminal/terminal.types.ts';
+import { blockedUserPinMessage } from '#src/core/card/card-policy.ts';
 import type { CardInfo, PinEntry } from '#src/core/card/card.types.ts';
-import { PIN_TRIES_TEXT } from '#src/core/yubikey/yubikey.constants.ts';
 import { PW1_MAX_LENGTH } from '#src/core/openpgp/openpgp.constants.ts';
 import { OPENPGP_MESSAGES } from '#src/core/openpgp/openpgp.messages.ts';
 import { YUBIKEY_MESSAGES } from '#src/core/yubikey/yubikey.messages.ts';
@@ -50,18 +50,18 @@ async function readUserPin(io: PromptIo): Promise<Buffer> {
  * @param {PromptIo} io - The terminal to read from and the stream to print to.
  *
  * @returns {PinEntry} The entry; the PIN it reads is zeroed by `verifyTypedPin`.
- * @throws {Error} `CARD_MESSAGES.kdfOff` if PIN hashing is off.
+ * @throws {Error} If PIN hashing is off: `CARD_MESSAGES.kdfOff`, or how to unblock the PIN when it is blocked too.
  */
 function createPinEntry(info: CardInfo, io: PromptIo): PinEntry {
+  const pin = { reference: 'user', blockedMessage: blockedUserPinMessage(info) } as const;
   if (info.kdf.kind === 'none') {
-    throw new Error(CARD_MESSAGES.kdfOff);
+    throw new Error(info.pinTriesLeft === 0 ? pin.blockedMessage : CARD_MESSAGES.kdfOff);
   }
   return {
-    reference: 'user',
+    ...pin,
     triesLeft: info.pinTriesLeft,
-    blockedMessage: PIN_TRIES_TEXT.user.blocked,
     readPin: async (triesLeft: number): Promise<Buffer> => {
-      await confirmPinTries('user', triesLeft, io);
+      await confirmPinTries(pin, triesLeft, io);
       return await retryEntry(() => readUserPin(io), io);
     },
     onWrongPin: (): void => writeLine(io.stderr, `${EMOJI.unavailable} ${YUBIKEY_MESSAGES.wrongPin}`, 'warning'),

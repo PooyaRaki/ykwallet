@@ -2,6 +2,7 @@ import { faker } from '@faker-js/faker';
 import { expect, describe, test as it } from 'vitest';
 import { fakeBytes, fakeSerial } from '#src/testing/faker.ts';
 import { policyRefusal } from '#src/core/card/card-policy.ts';
+import { CARD_MESSAGES } from '#src/core/card/card.messages.ts';
 import type { CardInfo, OldFirmwareRule } from '#src/core/card/card.types.ts';
 
 const compliant: CardInfo = {
@@ -65,6 +66,11 @@ describe('policyRefusal blocked PINs', () => {
     expect(policyRefusal(info, rule)).toBe(
       'The user PIN is blocked; unblock it with the admin PIN: run ykwallet config unblock-pin',
     );
+  });
+
+  it.each(rules)('names gpg for a blocked user PIN when PIN hashing is off (%s)', (rule) => {
+    const info: CardInfo = { ...insecure, kdf: { kind: 'none' }, pinTriesLeft: 0, adminPinTriesLeft: 3 };
+    expect(policyRefusal(info, rule)).toBe(CARD_MESSAGES.pinBlockedKdfOff);
   });
 
   it.each(rules)('sends the user to setup when both PINs are blocked (%s)', (rule) => {

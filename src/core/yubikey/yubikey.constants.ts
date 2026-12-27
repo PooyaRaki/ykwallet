@@ -9,19 +9,14 @@ export const DEFAULT_READER_TIMING: ReaderTiming = { timeoutMs: 5000 };
 /** PC/SC reader names matching this are treated as YubiKeys. */
 export const READER_NAME_PATTERN = /yubi/iu;
 
-/**
- * What the check of the remaining tries shows, by PIN. The admin PIN is only asked for here once the user PIN is
- * blocked, so when it has no try left either, both are.
- */
+/** What the check of the remaining tries shows, by PIN. */
 export const PIN_TRIES_TEXT: Readonly<Record<PinReference, PinTriesText>> = {
   user: {
     label: YUBIKEY_MESSAGES.pinTriesLabel,
     lastTryPrompt: YUBIKEY_MESSAGES.lastPinTryPrompt,
-    blocked: CARD_MESSAGES.pinBlocked,
   },
   admin: {
     label: CARD_MESSAGES.adminTriesLabel,
     lastTryPrompt: YUBIKEY_MESSAGES.lastAdminPinTryPrompt,
-    blocked: CARD_MESSAGES.bothPinsBlocked,
   },
 };

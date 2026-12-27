@@ -34,6 +34,10 @@ export const FR = {
   pinBlocked:
     'Le code PIN utilisateur est bloqué ; débloquez-le avec le code PIN administrateur : exécutez ykwallet config ' +
     'unblock-pin',
+  pinBlockedKdfOff:
+    'Le code PIN utilisateur est bloqué, et ykwallet ne peut pas le débloquer car le hachage du code PIN (KDF) est ' +
+    'désactivé ; débloquez-le avec le code PIN administrateur : gpg --card-edit, puis admin, passwd et l’option 2 (les ' +
+    'deux codes PIN circulent en clair sur l’USB)',
   adminPinBlocked:
     'Le code PIN administrateur est bloqué, il est donc possible que quelqu’un ait essayé de le deviner ; la carte ne ' +
     'peut plus qu’être effacée : exécutez ykwallet setup, qui propose de l’effacer',

@@ -4,6 +4,21 @@ import { formatVersion, isVersionOlderThan } from '#src/shared/version/version.t
 import { MIN_SAFE_FIRMWARE, REQUIRED_TOUCH_POLICIES } from '#src/core/card/card.constants.ts';
 
 /**
+ * Names a blocked user PIN and the way out that works for the card: `ykwallet config unblock-pin`, another tool when PIN
+ * hashing is off (`ykwallet` sends no PIN to such a card to unblock it), or a wipe when the admin PIN is blocked too.
+ *
+ * @param {CardInfo} info - What the card reported about its admin PIN tries and its KDF.
+ *
+ * @returns {string} The error, one line.
+ */
+export function blockedUserPinMessage(info: CardInfo): string {
+  if (info.adminPinTriesLeft === 0) {
+    return CARD_MESSAGES.bothPinsBlocked;
+  }
+  return info.kdf.kind === 'none' ? CARD_MESSAGES.pinBlockedKdfOff : CARD_MESSAGES.pinBlocked;
+}
+
+/**
  * Names a blocked PIN and the way out: the admin PIN unblocks the user PIN, and a blocked admin PIN leaves only a
  * wipe by `ykwallet setup`.
  *
@@ -13,7 +28,7 @@ import { MIN_SAFE_FIRMWARE, REQUIRED_TOUCH_POLICIES } from '#src/core/card/card.
  */
 function blockedPinRefusal(info: CardInfo): string | undefined {
   if (info.pinTriesLeft === 0) {
-    return info.adminPinTriesLeft === 0 ? CARD_MESSAGES.bothPinsBlocked : CARD_MESSAGES.pinBlocked;
+    return blockedUserPinMessage(info);
   }
   return info.adminPinTriesLeft === 0 ? CARD_MESSAGES.adminPinBlocked : undefined;
 }

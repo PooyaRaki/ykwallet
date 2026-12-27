@@ -34,7 +34,7 @@ const lastTryPrompt =
  */
 async function check(triesLeft: number, answer?: string): Promise<{ outcome: unknown; screen: string }> {
   const { settled, screen } = await runPrompt(answer === undefined ? [] : [answer], (io) =>
-    confirmPinTries('user', triesLeft, io),
+    confirmPinTries({ reference: 'user', blockedMessage: CARD_MESSAGES.pinBlocked }, triesLeft, io),
   );
   return { outcome: settled.status === 'fulfilled' ? 'proceed' : settled.reason, screen };
 }
@@ -144,6 +144,28 @@ describe('unlockWithPin', () => {
 
     expect(asError(outcome).message).toBe(CARD_MESSAGES.kdfOff);
     expect(screen).toBe('');
+    expect(card.verifiedPins).toStrictEqual([]);
+  });
+});
+
+describe('unlockWithPin on a card whose user PIN is blocked', () => {
+  it.each([
+    [
+      'names the wipe when the admin PIN is blocked too',
+      { pwStatus: '00 7F 7F 7F 00 00 00' },
+      CARD_MESSAGES.bothPinsBlocked,
+    ],
+    [
+      'names gpg when PIN hashing is off',
+      { pwStatus: '00 7F 7F 7F 00 00 03', kdfDo: hexBytes('81 01 00') },
+      CARD_MESSAGES.pinBlockedKdfOff,
+    ],
+  ])('%s, without asking for the PIN', async (_name, options, message) => {
+    const card = fakeCard(options);
+
+    const { outcome } = await unlock(card, 'other', []);
+
+    expect(asError(outcome).message).toBe(message);
     expect(card.verifiedPins).toStrictEqual([]);
   });
 });
