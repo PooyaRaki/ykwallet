@@ -222,16 +222,15 @@ describe('ykwallet config unblock-pin on any card', () => {
 
   it('lets the user choose between two cards with the same key, and sends the PINs only to that one', async () => {
     const shared = { publicKey: fakePublicKey(), adminPin: Buffer.from(fakeNewPin('admin')) };
-    const [first, second] = [blockedCard(shared), blockedCard(shared)];
-    const readerSets = [[first.reader, second.reader]];
+    const cards = [blockedCard(shared), blockedCard(shared)];
+    const typed = ['2\r', ...goodAnswers(shared.adminPin)];
 
-    const run = await runUnblock({ readerSets, typed: ['2\r', ...goodAnswers(second.card.adminPin)] });
-    const commands = [first, second].map(pinCommands);
+    const run = await runUnblock({ readerSets: [cards.map(({ reader }) => reader)], typed });
+    const listed = cards.toSorted((left, right) => left.reader.name.localeCompare(right.reader.name));
 
     expect(run.exitCode).toBe(0);
     expect(run.stderr).not.toContain(YUBIKEY_MESSAGES.duplicateIdentity);
-    expect(commands).toContainEqual([]);
-    expect(commands).toContainEqual([VERIFY_ADMIN, RESET_USER_PIN]);
+    expect(listed.map(pinCommands)).toStrictEqual([[], [VERIFY_ADMIN, RESET_USER_PIN]]);
   });
 
   it('offers only the card with the blocked PIN when two are connected', async () => {
