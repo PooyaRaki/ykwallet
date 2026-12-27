@@ -11,18 +11,21 @@ export class FakeConfigKeySlot implements ConfigKeySlot {
   readonly writes: Buffer[] = [];
   /** What the person answers when DO 0103 already holds something. */
   replace: boolean;
+  /** What the person answers when the card holds no key for the file on the disk. */
+  startOver: boolean;
   private record: Buffer;
 
   /**
    * Creates the slot.
    *
-   * @param {Partial<Pick<FakeConfigKeySlot, 'serial' | 'replace'>>} [script] - The card's serial and the answer; by
-   * default a random serial, and yes.
+   * @param {Partial<Pick<FakeConfigKeySlot, 'serial' | 'replace' | 'startOver'>>} [script] - The card's serial and the
+   * answers; by default a random serial, and yes.
    * @param {Buffer} [record] - What DO 0103 holds at first; empty by default.
    */
-  constructor(script?: Partial<Pick<FakeConfigKeySlot, 'serial' | 'replace'>>, record?: Buffer) {
+  constructor(script?: Partial<Pick<FakeConfigKeySlot, 'serial' | 'replace' | 'startOver'>>, record?: Buffer) {
     this.serial = script?.serial ?? fakeSerial();
     this.replace = script?.replace ?? true;
+    this.startOver = script?.startOver ?? true;
     this.record = Buffer.from(record ?? Buffer.alloc(0));
   }
 
@@ -63,5 +66,14 @@ export class FakeConfigKeySlot implements ConfigKeySlot {
    */
   confirmReplace(): Promise<boolean> {
     return Promise.resolve(this.replace);
+  }
+
+  /**
+   * Answers the start-over question as scripted.
+   *
+   * @returns {Promise<boolean>} The answer.
+   */
+  confirmStartOver(): Promise<boolean> {
+    return Promise.resolve(this.startOver);
   }
 }

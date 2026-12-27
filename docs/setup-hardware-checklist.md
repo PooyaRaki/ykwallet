@@ -124,6 +124,11 @@ The tool assumes a YubiKey accepts TERMINATE DF once the admin PIN is blocked (a
    the red box appears at once with `Wipe the card now? (y/N)`. Answer `n`: nothing changes. Run it again and answer
    `y`: the card is wiped as in step 3.
 5. Run `ykwallet setup` a last time: it must set the blank card up normally.
+6. Store an API key with `ykwallet config api-key`, then block the admin PIN and let setup wipe the card as in step 4.
+   Expected: a line says the old configuration was deleted, and `config-<serial>.json` is gone. After the next setup,
+   `ykwallet btc balance` works with the defaults.
+7. Store an API key again, then run `ykman openpgp reset` and `ykwallet setup`. Expected: `ykwallet btc balance` stops and
+   names the file, `ykwallet config api-key` offers to start over, and after `y` both work.
 
 ## 9. The PC/SC transport, on each operating system
 

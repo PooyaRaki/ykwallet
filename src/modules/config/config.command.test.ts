@@ -70,6 +70,20 @@ describe('ykwallet config api-key', () => {
     expect((await createConfigModule(files.sources, fakeBytes).load(slot)).apiKey).toBe(apiKey);
   });
 
+  it('offers to start over on a card that was reset, and stores the key on yes', async () => {
+    const [apiKey, card] = [typedApiKey(), fakeCard()];
+    const files = fakeConfig({ serial: card.serial, config: {} });
+    const { exitCode, stderr } = await runApiKey([], {
+      readerSets: [[new FakeReader(fakeReaderName(), { card })]],
+      typed: ['y\r', `${fakePin()}\r`, `${apiKey}\r`, 'y\r'],
+      fakes: { configSources: files.sources },
+    });
+    expect(exitCode).toBe(0);
+    expect(stderr).toContain(YUBIKEY_MESSAGES.configStartOver);
+    const slot = new FakeConfigKeySlot({ serial: card.serial }, card.configKeyDo());
+    expect((await createConfigModule(files.sources, fakeBytes).load(slot)).apiKey).toBe(apiKey);
+  });
+
   it('never asks for the key when the PIN is refused', async () => {
     const pins = [`${fakePin()}\r`, `${fakePin()}\r`, 'yes\r', `${fakePin()}\r`];
     const run = await runApiKey([], { readerSets: [[cardReader({ wrongPins: 3 })]], typed: ['y\r', ...pins] });

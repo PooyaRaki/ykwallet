@@ -15,6 +15,20 @@ import type {
 } from '#src/core/config/config.types.ts';
 
 /**
+ * Tells whether the card holds no configuration key, as a new or a reset one.
+ *
+ * @param {ConfigKeySlot} slot - DO 0103 of the unlocked card.
+ *
+ * @returns {Promise<boolean>} `true` when the data object is empty.
+ * @throws {Error} If the card cannot be read.
+ */
+async function isCardEmpty(slot: ConfigKeySlot): Promise<boolean> {
+  const record = await slot.read();
+  record.fill(0);
+  return record.length === 0;
+}
+
+/**
  * Asks before the first save of a configuration replaces a key the card already holds.
  *
  * @param {ConfigKeySlot} slot - DO 0103 of the unlocked card.
@@ -22,11 +36,22 @@ import type {
  * @throws {Error} `CONFIG_MESSAGES.configEncryptAborted` if the person keeps the existing key.
  */
 async function confirmNewKey(slot: ConfigKeySlot): Promise<void> {
-  const existing = await slot.read();
-  const isEmpty = existing.length === 0;
-  existing.fill(0);
-  if (!(isEmpty || (await slot.confirmReplace()))) {
+  if (!((await isCardEmpty(slot)) || (await slot.confirmReplace()))) {
     throw new Error(CONFIG_MESSAGES.configEncryptAborted);
+  }
+}
+
+/**
+ * Asks before a save on a card that was reset replaces the file, which nothing can open any more.
+ *
+ * @param {string} path - The configuration file, whose key is gone.
+ * @param {ConfigKeySlot} slot - DO 0103 of the unlocked card, which is empty.
+ *
+ * @throws {Error} `CONFIG_MESSAGES.noConfigKeyOnCard` if the person keeps the file.
+ */
+async function confirmStartOver(path: string, slot: ConfigKeySlot): Promise<void> {
+  if (!(await slot.confirmStartOver())) {
+    throw new Error(CONFIG_MESSAGES.noConfigKeyOnCard(path));
   }
 }
 
@@ -55,8 +80,9 @@ async function writeSettings(
 }
 
 /**
- * Changes a card's settings, or saves its first ones over the defaults when there is no file, under a new key. The file
- * is decrypted as it is now, not taken from the run's copy.
+ * Changes a card's settings, or saves its first ones over the defaults when there is no file or, once the person
+ * agrees, when the card was reset and nothing can open the file, under a new key. The file is decrypted as it is now,
+ * not taken from the run's copy.
  *
  * @param {ConfigDependencies} deps - The sources, the randomness and the cache.
  * @param {(settings: ProtectedSettings) => ProtectedSettings} change - Gives the new settings.
@@ -73,11 +99,16 @@ async function saveChange(
 ): Promise<AppConfig> {
   const read = await readConfigDisk(deps.sources, slot.serial);
   const disk = encryptedDisk(read);
+  const isKeyLost = disk !== undefined && (await isCardEmpty(slot));
   const current =
-    disk === undefined ? { ...DEFAULT_SETTINGS, apiKey: undefined } : await decryptSettings(deps, disk, slot);
+    disk === undefined || isKeyLost
+      ? { ...DEFAULT_SETTINGS, apiKey: undefined }
+      : await decryptSettings(deps, disk, slot);
   const changed = parseWith(protectedSettingsSchema, change(current), CONFIG_MESSAGES.configContext);
   if (disk === undefined) {
     await confirmNewKey(slot);
+  } else if (isKeyLost) {
+    await confirmStartOver(read.path, slot);
   }
   await writeSettings(deps, read.path, changed, slot);
   return appConfig(read, changed);

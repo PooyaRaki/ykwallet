@@ -52,7 +52,8 @@ describe('configSlotOf', () => {
     ['y', true],
     ['', false],
     ['n', false],
-  ])('confirmReplace answers %p as %s', async (answer, expected) => {
+  ])('confirmReplace and confirmStartOver answer %p as %s', async (answer, expected) => {
     expect(await withSlot(fakeCard(), (slot) => slot.confirmReplace(), [`${answer}\r`])).toBe(expected);
+    expect(await withSlot(fakeCard(), (slot) => slot.confirmStartOver(), [`${answer}\r`])).toBe(expected);
   });
 });

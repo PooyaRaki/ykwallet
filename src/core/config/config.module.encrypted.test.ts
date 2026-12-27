@@ -185,6 +185,7 @@ describe('the configurations of two cards', () => {
     const refusal = record === undefined ? CONFIG_MESSAGES.noConfigKeyOnCard : CONFIG_MESSAGES.configNotLatest;
 
     await expect(boundConfig(files, second).load()).rejects.toThrow(refusal(path));
+    second.startOver = false;
     await expect(boundConfig(files, second).setApiKey(fakeApiKey())).rejects.toThrow(refusal(path));
     expect(second.writes).toStrictEqual([]);
   });

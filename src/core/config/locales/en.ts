@@ -17,7 +17,7 @@ export const EN = {
   /** The card holds no configuration key, or not one of the right size; the file follows. */
   noConfigKeyOnCard: (path: string): string =>
     'the YubiKey holds no key for this configuration (it may have been reset). The configuration cannot be ' +
-    `read: delete ${path} and set the services again`,
+    `read: delete ${path} and set the services again, or, after a reset, run ykwallet config api-key to start over`,
   /** The encrypted file does not decrypt with the card's key. */
   configTampered: 'the configuration file was changed outside ykwallet or encrypted with another key',
   /** The encrypted file is not the one whose digest the card holds; its path follows. */

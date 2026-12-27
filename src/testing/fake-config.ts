@@ -70,13 +70,21 @@ function openSettings(text: string | undefined, slot: FakeConfigKeySlot): unknow
  * A file system in memory.
  *
  * @param {Map<string, string>} contents - The files, by path; written files land here.
- * @param {{ renames: number }} [failures] - How many coming renames fail; each failure counts it down.
+ * @param {{ reads: number; renames: number; removals: number }} [failures] - How many coming reads, renames and
+ * removals fail; each failure counts it down.
  *
  * @returns {ConfigFiles} Reads and writes the files; folders always exist.
  */
-export function fakeConfigFiles(contents: Map<string, string>, failures = { renames: 0 }): ConfigFiles {
+export function fakeConfigFiles(
+  contents: Map<string, string>,
+  failures = { reads: 0, renames: 0, removals: 0 },
+): ConfigFiles {
   return {
     readText: (path: string): Promise<string> => {
+      if (failures.reads > 0) {
+        failures.reads -= 1;
+        return Promise.reject(new Error(`EIO: read ${path}`));
+      }
       const text = contents.get(path);
       return text === undefined ? Promise.reject(fileNotFound(path)) : Promise.resolve(text);
     },
@@ -85,6 +93,14 @@ export function fakeConfigFiles(contents: Map<string, string>, failures = { rena
       return Promise.resolve();
     },
     makeDirectory: (): Promise<void> => Promise.resolve(),
+    remove: (path: string): Promise<void> => {
+      if (failures.removals > 0) {
+        failures.removals -= 1;
+        return Promise.reject(new Error(`EIO: rm ${path}`));
+      }
+      contents.delete(path);
+      return Promise.resolve();
+    },
     rename: (from: string, to: string): Promise<void> => {
       const text = contents.get(from);
       if (failures.renames > 0) {
@@ -117,7 +133,7 @@ export function fakeConfig(options: FakeConfigOptions = {}): FakeConfig {
   const configPath = join(homeDirectory, '.config', 'ykwallet', `config-${slot.serial}.json`);
   const first = options.text ?? sealed?.text;
   const contents = new Map<string, string>(first === undefined ? [] : [[configPath, first]]);
-  const failures = { renames: 0 };
+  const failures = { reads: 0, renames: 0, removals: 0 };
   return {
     sources: { environment: options.environment ?? {}, homeDirectory, files: fakeConfigFiles(contents, failures) },
     configPath,
@@ -128,8 +144,14 @@ export function fakeConfig(options: FakeConfigOptions = {}): FakeConfig {
     setText: (path: string, text: string): void => {
       contents.set(path, text);
     },
+    failNextRead: (): void => {
+      failures.reads += 1;
+    },
     failNextRename: (): void => {
       failures.renames += 1;
+    },
+    failNextRemoval: (): void => {
+      failures.removals += 1;
     },
   };
 }
@@ -149,6 +171,7 @@ export function boundConfig(files: FakeConfig, slot: ConfigKeySlot = files.slot)
     update: (change: ConfigChange): Promise<AppConfig> => config.update(change, slot),
     setApiKey: (apiKey: string): Promise<void> => config.setApiKey(apiKey, slot),
     state: (serial?: string): Promise<ConfigState> => config.state(serial ?? slot.serial),
+    remove: (serial?: string): Promise<ConfigState> => config.remove(serial ?? slot.serial),
     destroy: config.destroy,
   };
 }
