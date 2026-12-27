@@ -26,7 +26,7 @@ export function blockedUserPinMessage(info: CardInfo): string {
  *
  * @returns {string | undefined} The refusal, or `undefined` when both PINs have tries left.
  */
-function blockedPinRefusal(info: CardInfo): string | undefined {
+export function blockedPinRefusal(info: CardInfo): string | undefined {
   if (info.pinTriesLeft === 0) {
     return blockedUserPinMessage(info);
   }

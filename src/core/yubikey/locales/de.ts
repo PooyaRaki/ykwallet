@@ -21,6 +21,10 @@ export const DE = {
   lastPinTryPrompt:
     'Nur noch 1 PIN-Versuch: Eine falsche PIN sperrt die PIN. Geben Sie "yes" ein, um mit der PIN fortzufahren (alles ' +
     'andere bricht ab): ',
+  finalPinTryPrompt:
+    'Nur noch 1 PIN-Versuch, und die Admin-PIN ist gesperrt: Eine falsche PIN sperrt die PIN endgültig, und die Karte ' +
+    'kann dann samt ihren Schlüsseln nur noch gelöscht werden. Geben Sie "yes" ein, um mit der PIN fortzufahren (alles ' +
+    'andere bricht ab): ',
   lastAdminPinTryPrompt:
     'Nur noch 1 Versuch für die Admin-PIN: Eine falsche PIN sperrt sie endgültig, und die Karte kann dann samt ihren ' +
     'Schlüsseln nur noch gelöscht werden. Geben Sie "yes" ein, um mit der Admin-PIN fortzufahren (alles andere bricht ' +

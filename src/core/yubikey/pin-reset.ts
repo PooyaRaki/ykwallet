@@ -12,8 +12,8 @@ import type { PromptIo } from '#src/core/terminal/terminal.types.ts';
 import { PIN_RESET_COMMANDS } from '#src/core/apdu/apdu.constants.ts';
 import { blockedUserPinMessage } from '#src/core/card/card-policy.ts';
 import { YUBIKEY_MESSAGES } from '#src/core/yubikey/yubikey.messages.ts';
-import type { OpenCard, IdentifiedCard } from '#src/core/yubikey/yubikey.types.ts';
 import { resetUserPin, verifyAdminPin } from '#src/core/openpgp/openpgp-admin-commands.ts';
+import type { OpenCard, PinTriesText, IdentifiedCard } from '#src/core/yubikey/yubikey.types.ts';
 
 /**
  * Refuses a card whose user PIN cannot or need not be unblocked. A card without PIN hashing is refused as everywhere
@@ -51,15 +51,20 @@ export async function unlockBlockedPin(card: OpenCard<IdentifiedCard>, io: Promp
     throw new Error(refusal);
   }
   // The user PIN is blocked already, so once the admin PIN has no try left, both are.
-  const pin = { reference: 'admin', blockedMessage: CARD_MESSAGES.bothPinsBlocked } as const;
+  const text: PinTriesText = {
+    label: CARD_MESSAGES.adminTriesLabel,
+    lastTryPrompt: YUBIKEY_MESSAGES.lastAdminPinTryPrompt,
+    blockedMessage: CARD_MESSAGES.bothPinsBlocked,
+  };
   const transmit = card.transmitWith(PIN_RESET_COMMANDS);
   await verifyTypedPin(
     transmit,
     {
-      ...pin,
+      reference: 'admin',
+      blockedMessage: text.blockedMessage,
       triesLeft: info.adminPinTriesLeft,
       readPin: async (triesLeft: number): Promise<Buffer> => {
-        await confirmPinTries(pin, triesLeft, io);
+        await confirmPinTries(text, triesLeft, io);
         return await retryEntry(() => readAdminPin(io), io);
       },
       onWrongPin: (): void => writeLine(io.stderr, `${EMOJI.unavailable} ${CARD_MESSAGES.wrongAdminPin}`, 'warning'),
