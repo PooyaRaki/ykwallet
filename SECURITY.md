@@ -155,8 +155,10 @@ Every setting below can be fixed on the card, so nothing overrides a refusal for
 upgraded, so old firmware is the one exception: `ykwallet safe sign --i-accept-old-firmware` lets such a card sign after a
 loud warning, as long as every setting is right (`ykwallet address` has no override). Do not use it for real funds.
 
-A blocked PIN is always refused, at discovery, before a key is chosen; no flag overrides this. A blocked user PIN points
-to `ykwallet config unblock-pin`, which sets a new one with the admin PIN and keeps the keys (see
+These commands and the `ykwallet btc` ones refuse a blocked PIN at discovery, before a key is chosen; no flag overrides
+this. `ykwallet config api-key`, `ykwallet safe fetch` and `ykwallet safe push` need only the user PIN, so they refuse a
+blocked user PIN once the key is chosen, before asking for it. A blocked user PIN points to `ykwallet config
+unblock-pin`, which sets a new one with the admin PIN and keeps the keys (see
 [below](#ykwallet-config-unblock-pin-sets-a-new-user-pin)). Without PIN hashing it names the `gpg` steps instead. A
 blocked admin PIN may mean someone tried to guess it, and the only way out is a wipe, so `ykwallet safe sign` points to
 `ykwallet setup`, which offers it; this destroys the key. With one user PIN try left, the tool asks you to type `yes`
