@@ -1,7 +1,12 @@
 import { fakeCard } from '#src/testing/fake-card.ts';
 import { expect, describe, test as it } from 'vitest';
 import { CARD_MESSAGES } from '#src/core/card/card.messages.ts';
-import { readKeyIdentity, readSlotIdentity, readBitcoinIdentity } from '#src/core/card/card-identity.ts';
+import {
+  readKeyIdentity,
+  readSlotIdentity,
+  readAddressIdentity,
+  readBitcoinIdentity,
+} from '#src/core/card/card-identity.ts';
 
 describe('readKeyIdentity', () => {
   it('selects OpenPGP, reads the card info and then the signature key, read-only', async () => {
@@ -100,5 +105,53 @@ describe('readBitcoinIdentity', () => {
     const card = fakeCard({ emptySlot: true });
 
     expect((await readBitcoinIdentity(card.transmit)).publicKey).toStrictEqual(card.bitcoinPublicKey);
+  });
+});
+
+describe('readAddressIdentity', () => {
+  it('reads both keys', async () => {
+    const card = fakeCard();
+    const { ethereumKey, bitcoinKey } = await readAddressIdentity(card.transmit);
+    expect(ethereumKey).toStrictEqual({ available: true, address: card.address });
+    expect(bitcoinKey).toStrictEqual({ available: true, publicKey: card.bitcoinPublicKey });
+  });
+
+  it.each([
+    ['is missing', { emptyAuthSlot: true }, CARD_MESSAGES.emptyBitcoinSlot],
+    ['is another kind of key', { foreignAuthKey: true }, CARD_MESSAGES.notBitcoinKey],
+    [
+      'signs without a touch',
+      { authUif: '00 20' },
+      CARD_MESSAGES.policyRefused(CARD_MESSAGES.authenticationTouchPolicy('off')),
+    ],
+  ])(
+    'still gives the address, and says why the Bitcoin key cannot be used, when it %s',
+    async (_case, options, reason) => {
+      const card = fakeCard(options);
+      const { ethereumKey, bitcoinKey } = await readAddressIdentity(card.transmit);
+      expect(ethereumKey).toStrictEqual({ available: true, address: card.address });
+      expect(bitcoinKey).toStrictEqual({ available: false, reason });
+    },
+  );
+
+  it.each([
+    ['is missing', { emptySlot: true }, CARD_MESSAGES.emptySlot],
+    ['is another kind of key', { foreignKey: true }, CARD_MESSAGES.notEthereumKey],
+  ])(
+    'still gives the Bitcoin key, and says why there is no address, when the Ethereum key %s',
+    async (_case, options, reason) => {
+      const card = fakeCard(options);
+      const { ethereumKey, bitcoinKey } = await readAddressIdentity(card.transmit);
+      expect(ethereumKey).toStrictEqual({ available: false, reason });
+      expect(bitcoinKey).toStrictEqual({ available: true, publicKey: card.bitcoinPublicKey });
+    },
+  );
+
+  it.each([
+    ['neither key', { emptySlot: true, emptyAuthSlot: true }],
+    ['only a Bitcoin key that signs without a touch', { emptySlot: true, authUif: '00 20' }],
+  ])('refuses a card with %s', async (_case, options) => {
+    const card = fakeCard(options);
+    await expect(readAddressIdentity(card.transmit)).rejects.toThrow(CARD_MESSAGES.emptySlot);
   });
 });

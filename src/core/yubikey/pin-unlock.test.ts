@@ -104,7 +104,6 @@ async function unlock(
 
 describe('unlockWithPin', () => {
   it.each<[PinUse, string[]]>([
-    ['signature', [VERIFY_81]],
     ['other', [VERIFY_82]],
     ['both', [VERIFY_81, VERIFY_82]],
   ])('for %p, asks once and verifies the modes %j', async (use, modes) => {
@@ -130,7 +129,7 @@ describe('unlockWithPin', () => {
     expect(screen).toContain(`${EMOJI.unavailable} ${YUBIKEY_MESSAGES.wrongPin}\n${EMOJI.tries} PIN tries left: 2\n`);
   });
 
-  it.each<PinUse>(['signature', 'other', 'both'])('leaves no copy of the PIN in memory for %p', async (use) => {
+  it.each<PinUse>(['other', 'both'])('leaves no copy of the PIN in memory for %p', async (use) => {
     const pin = fakePin();
 
     const { buffers } = await withAllocations(() => unlock(fakeCard(), use, [`${pin}\r`]));

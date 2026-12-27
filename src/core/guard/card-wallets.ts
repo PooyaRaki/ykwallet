@@ -2,15 +2,18 @@
 import type { Hex } from 'viem';
 import { warnAboutOldFirmware } from '#src/core/guard/old-firmware.ts';
 import type { AppConfig, ConfigChange } from '#src/core/config/config.types.ts';
-import type { KeyIdentity, BitcoinKeyIdentity } from '#src/core/card/card.types.ts';
-import type { PinUse, BitcoinYubiKey, AvailableYubiKey } from '#src/core/yubikey/yubikey.types.ts';
+import type { KeyIdentity, AddressIdentity, BitcoinKeyIdentity } from '#src/core/card/card.types.ts';
 import type { UnlockedCard, UnlockedSession, WalletDependencies } from '#src/core/guard/guard.types.ts';
+import type { PinUse, AddressYubiKey, BitcoinYubiKey, AvailableYubiKey } from '#src/core/yubikey/yubikey.types.ts';
 import type {
   Wallet,
+  MissingKey,
   AddressWallet,
   BitcoinWallet,
   BlockedWallet,
   SigningWallet,
+  ProvableBitcoinKey,
+  ProvableEthereumKey,
 } from '#src/core/wallet/wallet.types.ts';
 
 /**
@@ -69,23 +72,77 @@ export function blockedWalletOf({ yubiKey }: WalletDependencies, { io, card }: U
 }
 
 /**
- * What a YubiKey unlocked for one signature gives: the proof of its address.
+ * The Ethereum key of an unlocked card, and its proof.
  *
  * @param {WalletDependencies} deps - The YubiKey module.
- * @param {UnlockedCard<AvailableYubiKey, KeyIdentity>} unlocked - The terminal, the key and the session.
+ * @param {UnlockedCard<AddressYubiKey, AddressIdentity>} unlocked - The terminal and the session.
  *
- * @returns {AddressWallet} The terminal, the address and its proof.
+ * @returns {ProvableEthereumKey | MissingKey} The key and its proof, or why there is none to prove.
+ */
+function ethereumKeyOf(
+  { yubiKey }: WalletDependencies,
+  { io, card }: UnlockedCard<AddressYubiKey, AddressIdentity>,
+): ProvableEthereumKey | MissingKey {
+  const { info, ethereumKey } = card.identity;
+  if (!ethereumKey.available) {
+    return ethereumKey;
+  }
+  const { address } = ethereumKey;
+  return {
+    available: true,
+    address,
+    prove: async (challenge: Hex): Promise<void> => {
+      await yubiKey.signHash({ identity: { info, address }, transmitWith: card.transmitWith }, challenge, io);
+    },
+  };
+}
+
+/**
+ * The Bitcoin key of an unlocked card, and its proof.
+ *
+ * @param {WalletDependencies} deps - The YubiKey module.
+ * @param {UnlockedCard<AddressYubiKey, AddressIdentity>} unlocked - The terminal and the session.
+ *
+ * @returns {ProvableBitcoinKey | MissingKey} The key and its proof, or why there is none to prove.
+ */
+function bitcoinKeyOf(
+  { yubiKey }: WalletDependencies,
+  { io, card }: UnlockedCard<AddressYubiKey, AddressIdentity>,
+): ProvableBitcoinKey | MissingKey {
+  const { info, bitcoinKey } = card.identity;
+  if (!bitcoinKey.available) {
+    return bitcoinKey;
+  }
+  const { publicKey } = bitcoinKey;
+  return {
+    available: true,
+    publicKey,
+    prove: async (challenge: Buffer): Promise<void> => {
+      const signingCard = { identity: { info, publicKey }, transmitWith: card.transmitWith };
+      await yubiKey.signDigests(signingCard, [challenge], io);
+    },
+  };
+}
+
+/**
+ * What a YubiKey unlocked for the proof of its addresses gives. The settings can be read, for the Bitcoin network, but
+ * not changed.
+ *
+ * @param {WalletDependencies} deps - The YubiKey module and the settings.
+ * @param {UnlockedCard<AddressYubiKey, AddressIdentity>} unlocked - The terminal and the session.
+ *
+ * @returns {AddressWallet} The terminal, the settings, and each key with its proof.
  */
 export function addressWalletOf(
-  { yubiKey }: WalletDependencies,
-  { io, key, card }: UnlockedCard<AvailableYubiKey, KeyIdentity>,
+  deps: WalletDependencies,
+  unlocked: UnlockedCard<AddressYubiKey, AddressIdentity>,
 ): AddressWallet {
+  const { load } = walletOf(deps, unlocked).settings;
   return {
-    io,
-    address: key.address,
-    prove: async (challenge: Hex): Promise<void> => {
-      await yubiKey.signHash(card, challenge, io);
-    },
+    io: unlocked.io,
+    settings: { load },
+    ethereum: ethereumKeyOf(deps, unlocked),
+    bitcoin: bitcoinKeyOf(deps, unlocked),
   };
 }
 
@@ -116,8 +173,7 @@ export function signingWalletOf(
 }
 
 /**
- * What an unlocked YubiKey with a Bitcoin key gives. A payment locks the card for the review and asks for the PIN again;
- * the proof of the key does not.
+ * What an unlocked YubiKey with a Bitcoin key gives. A payment locks the card for the review and asks for the PIN again.
  *
  * @param {WalletDependencies} deps - The YubiKey module and the settings.
  * @param {UnlockedCard<BitcoinYubiKey, BitcoinKeyIdentity>} unlocked - The terminal, the key and the session.
@@ -132,9 +188,6 @@ export function bitcoinWalletOf(
   return {
     ...walletOf(deps, unlocked),
     publicKey: key.publicKey,
-    prove: async (challenge: Buffer): Promise<void> => {
-      await deps.yubiKey.signDigests(card, [challenge], io);
-    },
     sign: async (digests: readonly Buffer[], review: () => Promise<void>): Promise<Buffer[]> => {
       await reviewAndUnlock(deps, unlocked, 'other', review);
       return await deps.yubiKey.signDigests(card, digests, io);

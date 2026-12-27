@@ -148,6 +148,18 @@ describe('runSetupCommand interrupted while it wipes the card', () => {
   });
 });
 
+describe('runSetupCommand wipe warning on a card with a Bitcoin key', () => {
+  it.each([
+    ['before the final admin PIN try', 1, ['y\r', 'overwrite\r', '1\r', '\u0003']],
+    ['when the admin PIN is already blocked', 0, ['y\r', 'n\r']],
+  ])('names the key %s', async (_name, adminPinTries, typed) => {
+    const { reader } = cardInReader({ adminPinTries, publicKey: fakePublicKey(), authPublicKey: fakePublicKey() });
+    const { stderr } = await runSetup([], [[reader]], typed);
+    expect(stderr).toContain(SETUP_MESSAGES.wipeWarningItem.ethereumKey[0]);
+    expect(stderr).toContain(SETUP_MESSAGES.wipeWarningItem.bitcoinKey[0]);
+  });
+});
+
 describe('runSetupCommand reset of the configuration card', () => {
   it.each([
     ['the configuration card, and warns that its key is wiped', true],

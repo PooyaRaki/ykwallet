@@ -3,6 +3,9 @@ import { PW3_MAX_LENGTH, PW3_MIN_LENGTH } from '#src/core/openpgp/openpgp.consta
 /** The French text of a YubiKey's OpenPGP card. */
 export const FR = {
   emptySlot: 'L’emplacement de signature est vide (exécutez d’abord ykwallet setup)',
+  notEthereumKey:
+    'L’emplacement de signature de cette YubiKey contient une clé qui n’est pas une clé Ethereum (une clé GPG, par ' +
+    'exemple). Exécutez ykwallet setup pour la remplacer par votre clé Ethereum.',
   emptyBitcoinSlot:
     'Cette YubiKey n’a pas de clé Bitcoin. Exécutez à nouveau ykwallet setup avec votre phrase de récupération pour ' +
     'l’ajouter.',

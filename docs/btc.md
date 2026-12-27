@@ -4,14 +4,15 @@
 **authentication** slot. The Ethereum key stays in the signature slot; both come from the same seed phrase (see
 [Setting up a YubiKey](setup.md)).
 
-| Command                                                           | Does                                                             |
-| ----------------------------------------------------------------- | ---------------------------------------------------------------- |
-| `ykwallet btc address`                                            | Proves the key with the user PIN and a touch, prints the address |
-| `ykwallet btc balance`                                            | Prints the balance and every unspent output                      |
-| `ykwallet btc send <address> <amount\|max> [--fee-rate <sat/vB>]` | Builds, shows, signs on the card and broadcasts a payment        |
+| Command                                                           | Does                                                      |
+| ----------------------------------------------------------------- | --------------------------------------------------------- |
+| `ykwallet btc balance`                                            | Prints the balance and every unspent output               |
+| `ykwallet btc send <address> <amount\|max> [--fee-rate <sat/vB>]` | Builds, shows, signs on the card and broadcasts a payment |
 
-Every `btc` command names the network on its first line of stderr, and puts only its result on stdout: the address,
-the balance report, or the transaction id. `balance` and `send` name the server they contact on the next line. Each one
+To get the address, run [`ykwallet address`](#the-address), which prints it after the Ethereum one.
+
+Every `btc` command names the network on its first line of stderr and the server it contacts on the next, and puts only
+its result on stdout: the balance report, or the transaction id. Each one
 starts the same way: it lists the connected YubiKeys, you pick one, and you enter its user PIN. Nothing is shown or sent
 before the card accepts it.
 
@@ -35,12 +36,22 @@ A card set up before ykwallet had Bitcoin has an empty authentication slot: the 
 `ykwallet setup`. Run setup again with your seed phrase (option 3) to add the Bitcoin key; the Ethereum address stays
 the same.
 
-## `ykwallet btc address`
+## The address
 
-After the PIN, has the card sign 32 random bytes with the
-authentication key (touch it when asked). The address is printed only once that signature verifies against the
-slot's public key, so a device cannot report an address whose key it does not hold. It sends nothing over the network
-and works offline.
+`ykwallet address` prints two lines on stdout: the Ethereum address, then the Bitcoin address on the network set in
+`bitcoin.network`. After the PIN, the card signs 32 random bytes with each key, so it asks for two touches. Each address
+is printed as soon as the signature of its key matches, so a device cannot report an address whose key it does not hold.
+If the second touch is missed or the Bitcoin proof fails, the Ethereum address stays printed and the exit code is not `0`.
+It sends nothing over the network and works offline.
+
+Without a configuration, as on a new computer, the Bitcoin address is the mainnet one. The same holds for a
+configuration that cannot be used (the card lost its key, or the file is an older copy, say), with a warning that says
+why. `ykwallet btc` stops on such a configuration instead, since it also names the servers.
+
+A card with only one usable key prints only the address of that key, and a warning says what is wrong with the other
+slot: it is empty, holds another kind of key or, for the Bitcoin key, signs without a touch. `ykwallet setup` always
+writes both keys, so this happens to cards set up before Bitcoin support or changed with another tool. A script can tell
+the addresses apart by their start: `0x` for Ethereum, `bc1` or `tb1` for Bitcoin.
 
 ## `ykwallet btc balance`
 

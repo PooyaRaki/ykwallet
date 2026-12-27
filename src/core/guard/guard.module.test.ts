@@ -25,15 +25,15 @@ import {
   fakeReaderNames,
 } from '#src/testing/faker.ts';
 
-/** Every guard, and the mode its first PIN is verified in. */
-const everyGuard: [string, (guards: GuardModule) => RouteGuard<unknown>, string | undefined][] = [
-  ['card', (guards: GuardModule): RouteGuard<unknown> => guards.card, VERIFY_82],
-  ['proof', (guards: GuardModule): RouteGuard<unknown> => guards.proof, VERIFY_81],
-  ['signer', anySigner, VERIFY_82],
-  ['bitcoin', (guards: GuardModule): RouteGuard<unknown> => guards.bitcoin, VERIFY_82],
+/** Every guard, and the modes its first PIN is verified in, in order. */
+const everyGuard: [string, (guards: GuardModule) => RouteGuard<unknown>, string[]][] = [
+  ['card', (guards: GuardModule): RouteGuard<unknown> => guards.card, [VERIFY_82]],
+  ['proof', (guards: GuardModule): RouteGuard<unknown> => guards.proof, [VERIFY_81, VERIFY_82]],
+  ['signer', anySigner, [VERIFY_82]],
+  ['bitcoin', (guards: GuardModule): RouteGuard<unknown> => guards.bitcoin, [VERIFY_82]],
 ];
 
-describe.each(everyGuard)('the %s guard', (_name, pick, mode) => {
+describe.each(everyGuard)('the %s guard', (_name, pick, modes) => {
   it('starts the command only once the card accepted the PIN', async () => {
     const card = fakeCard({ wrongPins: 1 });
     const reader = new FakeReader(fakeReaderName(), { card });
@@ -49,7 +49,7 @@ describe.each(everyGuard)('the %s guard', (_name, pick, mode) => {
     );
 
     expect(run.exitCode).toBe(0);
-    expect(seen).toStrictEqual([[mode, mode]]);
+    expect(seen).toStrictEqual([[...modes.slice(0, 1), ...modes]]);
     expect(run.terminal.rawModes).toStrictEqual([true, false]);
     expect(run.signals.handlerCount()).toBe(0);
     expect(areAllResetAndReleased([reader], run.contexts)).toBe(true);
@@ -83,7 +83,7 @@ describe.each(everyGuard)('the %s guard', (_name, pick, mode) => {
     );
 
     expect(run.exitCode).toBe(0);
-    expect([verifiesOf(first), verifiesOf(second)]).toStrictEqual([[], [mode]]);
+    expect([verifiesOf(first), verifiesOf(second)]).toStrictEqual([[], modes]);
   });
 });
 

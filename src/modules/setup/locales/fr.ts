@@ -206,6 +206,8 @@ export const FR = {
   wipeWarningListHead: 'Effacer la carte :',
   wipeWarningItem: {
     ethereumKey: ['supprime la clé Ethereum de l’emplacement de signature'],
+    bitcoinKey: ['supprime la clé Bitcoin de l’emplacement d’authentification'],
+    remainingKeys: ['supprime toutes les autres clés OpenPGP'],
     otherKeys: ['supprime toutes les autres clés OpenPGP (chiffrement et', 'authentification)'],
     allKeys: ['supprime toutes les clés OpenPGP (signature, chiffrement', 'et authentification)'],
     configKey: ['supprime la clé de votre configuration chiffrée, qui', 'ne pourra alors plus être lue'],
@@ -226,5 +228,5 @@ export const FR = {
     'La réinitialisation de la carte ne s’est pas terminée ; vérifiez la carte avec ykman openpgp info avant de ' +
     'l’utiliser',
   summary: 'Configurer une YubiKey pour la signature (écrit sur la carte)',
-  mainnetAddress: 'Cette adresse Bitcoin est celle du mainnet. Pour un autre réseau, exécutez ykwallet btc address.',
+  mainnetAddress: 'Cette adresse Bitcoin est celle du mainnet. Pour un autre réseau, exécutez ykwallet address.',
 };

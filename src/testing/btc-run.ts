@@ -11,12 +11,12 @@ import type { GuardedApp, RandomRunFakes } from '#src/testing/run-fakes.types.ts
 /**
  * Builds the `btc` group as the app does.
  *
- * @param {GuardedApp} app - The guards, stdout, the network and randomness.
+ * @param {GuardedApp} app - The guards, stdout and the network.
  *
  * @returns {GroupRoute} The group, its commands guarded.
  */
-function btcRoute({ guards, ...deps }: GuardedApp): GroupRoute {
-  return createBtcRoute(loaderOf(createBtcModule(deps)), loaderOf(guards.bitcoin));
+function btcRoute({ guards, stdout, http }: GuardedApp): GroupRoute {
+  return createBtcRoute(loaderOf(createBtcModule({ stdout, http })), loaderOf(guards.bitcoin));
 }
 
 /**

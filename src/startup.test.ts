@@ -121,7 +121,6 @@ describe('the modules of a command that uses a card', () => {
     'core/guard/guard.module.ts',
     'core/config/config.module.ts',
     'core/yubikey/yubikey.module.ts',
-    'modules/address/address.module.ts',
     'modules/config/config.module.ts',
     'modules/safe/fetch/fetch.module.ts',
     'modules/safe/sign/sign.module.ts',

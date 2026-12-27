@@ -2,7 +2,7 @@ import type { Hex } from 'viem';
 import { createPinGuard } from '#src/core/guard/pin-guard.ts';
 import type { RouteGuard } from '#src/core/router/router.types.ts';
 import type { PromptIo } from '#src/core/terminal/terminal.types.ts';
-import type { KeyIdentity, BitcoinKeyIdentity } from '#src/core/card/card.types.ts';
+import type { KeyIdentity, AddressIdentity, BitcoinKeyIdentity } from '#src/core/card/card.types.ts';
 import type {
   GuardModule,
   UnlockedCard,
@@ -27,6 +27,7 @@ import type {
 import type {
   PinUse,
   OpenCard,
+  AddressYubiKey,
   BitcoinYubiKey,
   IdentifiedCard,
   AvailableYubiKey,
@@ -64,10 +65,11 @@ export function createGuardModule(deps: GuardModuleDependencies): GuardModule {
       contextOf: (unlocked: UnlockedSession): Wallet => walletOf(deps, unlocked),
     }),
     proof: createPinGuard(deps, {
-      discover: (): Promise<DiscoveredYubiKey[]> => yubiKey.discoverCompliant('refuse'),
-      open: yubiKey.openKey,
-      unlock: unlockFor('signature'),
-      contextOf: (unlocked: UnlockedCard<AvailableYubiKey, KeyIdentity>): AddressWallet =>
+      discover: (): Promise<DiscoveredYubiKey<AddressYubiKey>[]> => yubiKey.discoverAddressKeys('refuse'),
+      open: yubiKey.openAddressKeys,
+      // Both: a signature with each key, and the settings, which name the Bitcoin network.
+      unlock: unlockFor('both'),
+      contextOf: (unlocked: UnlockedCard<AddressYubiKey, AddressIdentity>): AddressWallet =>
         addressWalletOf(deps, unlocked),
     }),
     signer: (choose: (args: readonly string[]) => SignerChoice): RouteGuard<SigningWallet> =>

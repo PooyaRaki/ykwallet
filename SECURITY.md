@@ -1,7 +1,7 @@
 # Security
 
 This tool signs Safe transactions with the OpenPGP signature key of a YubiKey (`ykwallet safe sign`), can put a seed-backed
-key on a YubiKey (`ykwallet setup`), and can prove which address a YubiKey's key has (`ykwallet address`). A signature it
+key on a YubiKey (`ykwallet setup`), and can prove which addresses a YubiKey's keys have (`ykwallet address`). A signature it
 produces can move everything the Safe holds, so this document says what the tool protects against, what it does not,
 and how to set up the card.
 
@@ -58,20 +58,24 @@ What the tool does about each:
   signature must recover to the chosen address), but it could capture the PIN and whatever you confirm. Only connect
   devices you trust.
 - **Address proof.** Reading a card's address needs no PIN, so a device can report any address. `ykwallet address`
-  prints one only after the card, unlocked with the user PIN, signs 32 random bytes from the host's CSPRNG and the
-  signature recovers to that address. The challenge is made on the host and the signature is thrown away, so the
-  signature cannot be used as a Safe owner signature. This proves the device holds the key, not that it is a genuine
-  YubiKey (attest that with `ykman`, as in step 3 of [M1](#m1-eucleak-and-imported-keys)). The
-  [card policy](#card-policy) applies as for `ykwallet safe sign`, without the old-firmware override, so the PIN never
-  crosses USB in plaintext.
+  prints the Ethereum and the Bitcoin address only after the card, unlocked with the user PIN, signs 32 random bytes
+  from the host's CSPRNG with each key, one touch each, and the signature matches the key. Each address depends on its
+  own proof only: the Ethereum one is printed first, and stays when the Bitcoin proof fails. The challenges are made on
+  the host and the signatures are thrown away, so they cannot be used as a Safe owner signature or to spend bitcoin. A
+  key that is missing, or a Bitcoin key that does not meet its policy, is never asked to sign: only the other address is
+  printed, with the reason. The configuration only names the Bitcoin network; one that cannot be used is reported, and
+  the mainnet address of the same key is printed. This proves the device holds the keys, not that it is a genuine
+  YubiKey (attest that with `ykman`, as in step 3 of [M1](#m1-eucleak-and-imported-keys)). The [card
+policy](#card-policy) applies as for `ykwallet safe sign`, without the old-firmware override, so the PIN never crosses
+  USB in plaintext.
 - **Terminal.** The terminal stays in raw mode for the whole command. Keys typed before a prompt are discarded, so
   type-ahead never becomes an answer. The tool only signs after you type `sign`. A visible prompt echoes a typed character in
   clear only if the text so far, including that character, is a prefix of a valid answer: `1` to `N` for the key
   choice, `y`, `Y`, `n` or `N` for the single-key confirmation, a prefix of `sign` for the transaction confirmation,
   and a prefix of `yes` for the last-PIN-try confirmation. Every other character is echoed as `*`, and the answer is
   rejected. So a PIN typed at the `sign` or `yes` prompt shows only `*`.
-- **Network.** A command opens a network connection only when what you ask of it needs one. `ykwallet setup`,
-  `ykwallet address` and `ykwallet btc address` never do, nor does `ykwallet safe sign` with a transaction given as
+- **Network.** A command opens a network connection only when what you ask of it needs one. `ykwallet setup`
+  and `ykwallet address` never do, nor does `ykwallet safe sign` with a transaction given as
   JSON or built in the terminal, unless you answer yes to pushing the signature. `ykwallet` has no switch that blocks
   the network: to rule it out, disconnect the machine. Only the services in the configuration are contacted (by
   default, mempool.space for Bitcoin and no Safe service), and the public npm registry, by `ykwallet update` alone.
@@ -130,12 +134,12 @@ gpg/card> kdf-setup
 
 **The Bitcoin key stays unlocked for a session.** The authentication key signs with INTERNAL AUTHENTICATE, which the
 card authorises with VERIFY PW1 in mode `82`. Unlike mode `81` for the signature key, that verification stays valid for
-the whole card session: the "PIN valid for one signature" setting does not cover it. So the user PIN every command but
-`ykwallet address` starts with unlocks this key too, the `ykwallet safe` commands and `ykwallet config api-key`
-included, since the configuration needs the same mode. Only the `ykwallet btc` commands ever ask it to sign. `ykwallet
-btc send` therefore resets the card before the review, asks for the PIN again, and signs only what it showed you, one
-touch per signature. A card reset ends every session and clears the verification. Within a session, the touch policy,
-not the PIN, is what stops a second, silent signature.
+the whole card session: the "PIN valid for one signature" setting does not cover it. So the user PIN that a command
+starts with unlocks this key too, for the `ykwallet safe` commands and `ykwallet config api-key` as well, since the
+configuration needs the same mode. Only `ykwallet btc send` and `ykwallet address`, for its proof, ever ask it to sign.
+`ykwallet btc send` therefore resets the card before the review, asks for the PIN again, and signs only what it showed
+you, one touch per signature. A card reset ends every session and clears the verification. Within a session, the touch
+policy, not the PIN, is what stops a second, silent signature.
 
 Do this before you set the PINs: switching the KDF on can return the PINs to their defaults (`123456` and
 `12345678`), so set or change them right after. Every command that needs the user PIN refuses a card without the KDF (see
@@ -176,8 +180,9 @@ card has no backup and would be gone for good.
 The `ykwallet btc` commands apply the same policy, plus three checks on the **authentication** slot, where the Bitcoin
 key lives: it must hold a key (a card set up before Bitcoin support is refused, pointing to `ykwallet setup`), the key
 must be secp256k1, and its touch policy must be `on` or `fixed` (`ykman openpgp keys set-touch aut fixed`), so every
-Bitcoin signature needs a touch too. Each `btc` command applies the policy of its own slot only: a card whose Bitcoin
-side breaks it can still sign Safe transactions, and the other way round.
+Bitcoin signature needs a touch too. `ykwallet address` makes the same checks on that slot, and leaves the Bitcoin
+address out when one fails. Each `btc` command applies the policy of its own slot only: a card whose Bitcoin side breaks
+it can still sign Safe transactions, and the other way round.
 
 `forcesig` toggles the setting, so check the result: `gpg --card-status` must show `Signature PIN ....: forced`. The
 tool reads the setting from the card's PW status bytes.
@@ -246,9 +251,9 @@ Bitcoin transaction digest. `ykwallet setup` replaces whatever key was in that s
 ## Signing never writes to the card
 
 Every command APDU goes through an allowlist before it is sent. Anything not on it is refused before it reaches
-PC/SC. The class byte must be `00`. Each step of a session has a fixed allowlist: `ykwallet safe sign` and `ykwallet address`
-sign with the list below, `ykwallet btc address` and `ykwallet btc send` with the Bitcoin list after it, and none of them
-has a way to ask for the `ykwallet setup` list.
+PC/SC. The class byte must be `00`. Each step of a session has a fixed allowlist: `ykwallet safe sign` signs
+with the list below, `ykwallet btc send` with the Bitcoin list after it, `ykwallet address` with each list for the proof
+of its key, and none of them has a way to ask for the `ykwallet setup` list.
 
 | Command                                                     | Header (INS P1 P2)                           | Command data                                                        |
 | ----------------------------------------------------------- | -------------------------------------------- | ------------------------------------------------------------------- |
@@ -263,7 +268,7 @@ has a way to ask for the `ykwallet setup` list.
 The Bitcoin list has the same read commands (every list reads `D8`, the authentication key's touch policy, during
 discovery) and,
 instead of the two signing commands above, VERIFY PW1 in mode `82` (`20 00 82`) and INTERNAL AUTHENTICATE
-(`88 00 00`), whose data is the 32-byte digest of one input, or `btc address`'s random challenge. Neither list holds
+(`88 00 00`), whose data is the 32-byte digest of one input, or `address`'s second random challenge. Neither list holds
 the other's signing commands, so a Bitcoin command cannot make an Ethereum signature, nor the other way round.
 
 So signing cannot generate or import keys, change PINs or settings, write any data object, or select another
@@ -274,10 +279,10 @@ signature fingerprint is all zero and the card refuses to return the public key.
 card.
 
 **Reading and saving the configuration has a list of its own, and a save writes to the card.** Every command except
-`ykwallet setup`, `ykwallet address` and `ykwallet config unblock-pin` may use it. A save happens when you give the URL
-of a Safe service, for example. The list is the read commands, VERIFY PW1 in mode `82`, and GET DATA and PUT DATA of the
-private data object `0103` (`CA 01 03` and `DA 01 03`), which holds the configuration's key and the file's hash. Nothing
-on it can sign, and it writes nothing else: no key, PIN or card setting. See [the encrypted
+`ykwallet setup` and `ykwallet config unblock-pin` may use it, `ykwallet address` only to read. A save happens when you
+give the URL of a Safe service, for example. The list is the read commands, VERIFY PW1 in mode `82`, and GET DATA and
+PUT DATA of the private data object `0103` (`CA 01 03` and `DA 01 03`), which holds the configuration's key and the
+file's hash. Nothing on it can sign, and it writes nothing else: no key, PIN or card setting. See [the encrypted
 configuration](docs/services.md#the-encrypted-configuration).
 
 ## `ykwallet config unblock-pin` sets a new user PIN

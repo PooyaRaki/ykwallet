@@ -33,7 +33,7 @@ export type WalletDependencies = Pick<GuardModuleDependencies, 'config' | 'yubiK
 export interface GuardModule {
   /** Any YubiKey, for a command that only reads or changes the settings. */
   readonly card: RouteGuard<Wallet>;
-  /** A YubiKey with an Ethereum key, for the proof of its address. */
+  /** A YubiKey with an Ethereum key, a Bitcoin key or both, for the proof of their addresses. */
   readonly proof: RouteGuard<AddressWallet>;
   /** A YubiKey with an Ethereum key, picked as the command's arguments say, to sign after a review. */
   readonly signer: RouteGuardFor<SignerChoice, SigningWallet>;

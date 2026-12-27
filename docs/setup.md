@@ -4,8 +4,8 @@
 phrase), turns on the card settings the signing commands need, and prints both addresses:
 
 - the **Ethereum** key, `m/44'/60'/0'/0/0`, in the OpenPGP **signature** slot, for `ykwallet address` and `ykwallet safe`;
-- the **Bitcoin** key, BIP-84 `m/84'/0'/0'/0/0`, in the OpenPGP **authentication** slot, for `ykwallet btc`
-  ([Bitcoin](btc.md)).
+- the **Bitcoin** key, BIP-84 `m/84'/0'/0'/0/0`, in the OpenPGP **authentication** slot, for `ykwallet address` and
+  `ykwallet btc` ([Bitcoin](btc.md)).
 
 With a seed phrase, one phrase restores both, in ykwallet or in any standard wallet. Generated on the YubiKey, each
 slot makes its own key and neither can be backed up. A card set up before ykwallet had Bitcoin has an empty
@@ -47,9 +47,10 @@ step 6 changes only the card's counter: each wrong PIN uses up one of its tries.
 2. **Check the card.** It opens an exclusive session, checks the serial again, and refuses firmware older than 5.7. If
    the admin PIN is already blocked, a red box warns that the card can only be used again once its OpenPGP app is
    wiped, which deletes every OpenPGP key on it (signature, encryption and authentication) and puts both PINs back to
-   the factory values. `Wipe the card now? (y/N)`: only `y` wipes; `n`, Enter or any other key stops with nothing
-   changed. A wipe also turns PIN hashing (KDF) off; the next setup run turns it back on. After a wipe setup stops:
-   run it again to set up the blank card.
+   the factory values. The box names the Ethereum and the Bitcoin key when the card holds them.
+   `Wipe the card now? (y/N)`: only `y` wipes; `n`, Enter or any other key stops with nothing changed. A wipe also
+   turns PIN hashing (KDF) off; the next setup run turns it back on. After a wipe setup stops: run it again to set up
+   the blank card.
 3. **Confirm an overwrite.** If either slot holds a key, setup names each and warns that they are destroyed for good:
    the Ethereum key (accounts that depend on it are lost, on every EVM chain) and the Bitcoin key (its bitcoin is
    lost), both unless you keep the seed phrase, or another key in the authentication slot, such as an SSH key. Type
@@ -123,9 +124,9 @@ Ethereum then Bitcoin, one per line, so `ykwallet setup > addresses.txt` works. 
   before this run, try the factory one next; if it was already on, skip it, since setup did not reset the PINs. Type the
   old one last. If you are not sure of it, stop: a third wrong PIN wipes the card.
 - **Interrupted** (Ctrl+C, SIGTERM or SIGHUP) while the key is imported or generated: the signal waits until
-  both keys are written and require a touch, then setup exits `130` (`143`, `129`) without printing the address. The new key is on the card, and
-  `ykwallet address` proves the key and prints its address. With option 2 the old key is gone, so check that address
-  before you rely on the card.
+  both keys are written and require a touch, then setup exits `130` (`143`, `129`) without printing the addresses. The new keys are on the card,
+  and `ykwallet address` proves them and prints their addresses. With option 2 the old keys are gone, so check those
+  addresses before you rely on the card.
 
 ### Keep the old key
 

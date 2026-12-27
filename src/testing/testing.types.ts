@@ -67,6 +67,8 @@ export interface FakeCardOptions {
   readonly fingerprint?: Buffer;
   /** An empty signature slot: an all-zero fingerprint, and READ PUBLIC KEY answers 6A88. `false` by default. */
   readonly emptySlot?: boolean;
+  /** The signature slot holds a key on another curve (such as a GPG key), not an Ethereum key. */
+  readonly foreignKey?: boolean;
   /** Remaining admin PIN tries in the default PW status; 3 by default. */
   readonly adminPinTries?: number;
   /** What private-use DO 0103 holds at first; empty by default. */

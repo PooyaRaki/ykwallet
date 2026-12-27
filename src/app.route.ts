@@ -35,7 +35,7 @@ export function createAppRoutes(modules: AppModules, loadGuards: Loader<GuardMod
   }
 
   /**
-   * Loads the guard of the proof of an address.
+   * Loads the guard of the proof of the addresses.
    *
    * @returns {Promise<GuardModule['proof']>} The guard.
    */
