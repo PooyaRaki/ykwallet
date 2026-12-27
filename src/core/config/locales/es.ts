@@ -9,7 +9,7 @@ export const ES = {
   chainIdFormat: 'debe ser un identificador de cadena: un número decimal positivo',
   noConfigKeyOnCard: (path: string): string =>
     'la YubiKey no contiene ninguna clave para esta configuración (puede que se haya restablecido). La ' +
-    `configuración no se puede leer: elimine ${path} y vuelva a configurar los servicios`,
+    `configuración no se puede leer: elimine ${path} y vuelva a configurar los servicios o, tras un restablecimiento, ejecute ykwallet config api-key para empezar de nuevo`,
   configTampered: 'el archivo de configuración se ha modificado fuera de ykwallet o se ha cifrado con otra clave',
   configNotLatest: (path: string): string =>
     `${path} no es la última configuración que guardó esta YubiKey: se ha editado, se ha repuesto una copia ` +

@@ -1,9 +1,9 @@
 import type { Address } from 'viem';
 import type { DerivedKeys } from '#src/core/crypto/crypto.types.ts';
-import type { ConfigModule } from '#src/core/config/config.types.ts';
 import type { CommandHandler } from '#src/core/router/router.types.ts';
 import type { RandomBytes } from '#src/shared/secrets/secrets.types.ts';
 import type { KeySlot, KdfParameters } from '#src/core/openpgp/openpgp.types.ts';
+import type { ConfigState, ConfigModule } from '#src/core/config/config.types.ts';
 import type { SlotIdentity, AuthenticationKey } from '#src/core/card/card.types.ts';
 import type { YubiKeyModule, SelectableYubiKey } from '#src/core/yubikey/yubikey.types.ts';
 import type { CommandIo, TerminalIo, SignalHandlers } from '#src/core/terminal/terminal.types.ts';
@@ -170,8 +170,8 @@ export interface SetupSessionContext {
   readonly hasConfig: boolean;
   /** Whether that configuration is encrypted, so the card holds its key. */
   readonly holdsConfigKey: boolean;
-  /** Deletes the encrypted configuration of the wiped card. */
-  readonly removeConfig: () => Promise<void>;
+  /** Deletes the encrypted configuration of the wiped card, and tells what was there. */
+  readonly removeConfig: () => Promise<ConfigState>;
 }
 
 /** The keys setup put on the card, as the check after the write compares them. */

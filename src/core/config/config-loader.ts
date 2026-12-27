@@ -56,6 +56,21 @@ export function parseConfigJson(text: string, path: string): unknown {
 }
 
 /**
+ * Reads what a card's configuration file holds, without the card and whatever the environment says.
+ *
+ * @param {ConfigSources} sources - The home directory and the file system.
+ * @param {string} serial - Serial of the card whose file is read.
+ *
+ * @returns {Promise<ConfigContent>} The content; `none` when there is no file.
+ * @throws {Error} If the file cannot be read, or is not JSON or invalid.
+ */
+export async function readConfigContent(sources: ConfigSources, serial: string): Promise<ConfigContent> {
+  const path = configPath(sources, serial);
+  const text = await readOptionalText(sources.files.readText, path);
+  return text === undefined ? { kind: 'none' } : parseContent(text, path);
+}
+
+/**
  * Reads the environment and the envelope of a card's configuration file, both validated with zod, without the card.
  *
  * @param {ConfigSources} sources - The environment, the home directory and the file system.
@@ -67,12 +82,7 @@ export function parseConfigJson(text: string, path: string): unknown {
  */
 export async function readConfigDisk(sources: ConfigSources, serial: string): Promise<ConfigDisk> {
   const environment = parseWith(configEnvironmentSchema, sources.environment, CONFIG_MESSAGES.environmentContext);
-  const path = configPath(sources, serial);
-  const text = await readOptionalText(sources.files.readText, path);
-  if (text === undefined) {
-    return { environment, path, content: { kind: 'none' } };
-  }
-  return { environment, path, content: parseContent(text, path) };
+  return { environment, path: configPath(sources, serial), content: await readConfigContent(sources, serial) };
 }
 
 /**

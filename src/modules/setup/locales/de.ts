@@ -213,7 +213,10 @@ export const DE = {
     otherKeys: ['löscht alle anderen OpenPGP-Schlüssel (Verschlüsselung und', 'Authentifizierung)'],
     allKeys: ['löscht alle OpenPGP-Schlüssel (Signatur, Verschlüsselung und', 'Authentifizierung)'],
     pins: ['setzt beide PINs auf die Werksvorgaben zurück'],
-    configKey: ['löscht den Schlüssel Ihrer verschlüsselten Konfiguration, die', 'danach nicht mehr lesbar ist'],
+    configKey: [
+      'löscht Ihre verschlüsselte Konfiguration: den Schlüssel auf',
+      'der Karte und die Datei auf diesem Computer',
+    ],
   },
   wipeQuestion: 'Die Karte jetzt löschen?',
   wrongAdminPin: 'Falsche Admin-PIN',
@@ -223,7 +226,7 @@ export const DE = {
     'Der YubiKey wurde zurückgesetzt: Alle OpenPGP-Schlüssel darauf sind gelöscht, und beide PINs sind die ' +
     `Werksvorgaben (Benutzer ${DEFAULT_USER_PIN}, Admin ${DEFAULT_ADMIN_PIN}). Führen Sie ykwallet setup erneut aus, um ihn einzurichten.`,
   configDeleted:
-    'Ihre alte Konfiguration war nicht mehr lesbar und wurde gelöscht. Es gelten die Voreinstellungen, bis Sie Ihre Dienste erneut einstellen.',
+    'Ihre alte Konfiguration war nicht mehr lesbar und wurde gelöscht, auch ein darin gespeicherter API-Schlüssel. Es gelten die Voreinstellungen, bis Sie Ihre Dienste und den API-Schlüssel erneut einstellen.',
   configNotDeleted: (reason: string): string =>
     `Ihre alte Konfiguration ist nicht mehr lesbar und konnte nicht gelöscht werden. Löschen Sie sie, bevor Sie diesen YubiKey verwenden: ${reason}`,
   resetRefused: 'Die Admin-PIN ist nicht gesperrt; die Karte wird nicht zurückgesetzt',

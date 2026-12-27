@@ -280,7 +280,7 @@ export const EN = {
     otherKeys: ['deletes every other OpenPGP key (encryption and authentication)'],
     allKeys: ['deletes every OpenPGP key (signature, encryption and authentication)'],
     pins: ['resets both PINs to the factory values'],
-    configKey: ['deletes the key of your encrypted configuration, which can', 'then no longer be read'],
+    configKey: ['deletes your encrypted configuration: its key on the card and', 'its file on this computer'],
   },
   /** Asked after the wipe warning on a card whose admin PIN is already blocked. */
   wipeQuestion: 'Wipe the card now?',
@@ -299,7 +299,7 @@ export const EN = {
     `(user ${DEFAULT_USER_PIN}, admin ${DEFAULT_ADMIN_PIN}). Run ykwallet setup again to set it up.`,
   /** After a wipe, the configuration file whose key is gone was deleted. */
   configDeleted:
-    'Your old configuration could no longer be read and was deleted. The defaults hold until you set your services again.',
+    'Your old configuration, with any API key stored in it, could no longer be read and was deleted. The defaults hold until you set your services and API key again.',
   /** After a wipe, that file could not be deleted; the reason follows. */
   configNotDeleted: (reason: string): string =>
     `Your old configuration can no longer be read, and deleting it failed. Delete it before you use this YubiKey: ${reason}`,

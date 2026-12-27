@@ -15,6 +15,7 @@ import { SETUP_COMMANDS } from '#src/core/apdu/apdu.constants.ts';
 import { firmwareViolation } from '#src/core/card/card-policy.ts';
 import { readSeedPhrase } from '#src/modules/setup/seed-entry.ts';
 import { showSettings } from '#src/modules/setup/setup-choices.ts';
+import type { ConfigState } from '#src/core/config/config.types.ts';
 import type { DerivedKeys } from '#src/core/crypto/crypto.types.ts';
 import { p2wpkhAddress } from '#src/core/crypto/bitcoin-address.ts';
 import { resetOpenPgpCard } from '#src/modules/setup/card-reset.ts';
@@ -85,20 +86,20 @@ async function readSetupSlot(transmit: Transmit, context: SetupSessionContext): 
  * @param {SetupSessionContext} context - The terminal and the configuration.
  */
 async function deleteConfig({ io, ...context }: SetupSessionContext): Promise<void> {
-  if (!context.holdsConfigKey) {
-    return;
-  }
   try {
-    await context.removeConfig();
-    writeLine(io.stderr, `  ${EMOJI.settings} ${SETUP_MESSAGES.configDeleted}`, 'muted');
+    const { kind } = await context.removeConfig();
+    if (kind === 'encrypted') {
+      writeLine(io.stderr, `  ${EMOJI.settings} ${SETUP_MESSAGES.configDeleted}`, 'muted');
+    }
   } catch (error) {
     writeLine(io.stderr, `  ${EMOJI.alert} ${SETUP_MESSAGES.configNotDeleted(printableError(error))}`, 'warning');
   }
 }
 
 /**
- * Wipes the card's OpenPGP app and deletes its configuration, with signals held back so it cannot stop half way, then ends the run: setup stops and
- * the user runs it again on the blank card.
+ * Wipes the card's OpenPGP app and deletes its configuration, with signals held back so it cannot stop half way, then
+ * ends the run: setup stops and the user runs it again on the blank card. A reset that fails keeps the configuration,
+ * whose key may still be on the card.
  *
  * @param {Transmit} transmit - Sends one raw APDU to the card in the session.
  * @param {SetupSessionContext} context - Random source, terminal and signal deferral.
@@ -430,7 +431,7 @@ export async function setUpYubiKey(phase: InteractivePhase, deps: SetupModuleDep
     deferWhile: signalHandlers.deferWhile,
     hasConfig: config.kind !== 'none',
     holdsConfigKey: config.kind === 'encrypted',
-    removeConfig: (): Promise<void> => deps.config.remove(yubiKey.serial),
+    removeConfig: (): Promise<ConfigState> => deps.config.remove(yubiKey.serial),
   };
   return await deps.yubiKey.withSession(yubiKey, access, (transmit) => setUpInSession(transmit, context));
 }

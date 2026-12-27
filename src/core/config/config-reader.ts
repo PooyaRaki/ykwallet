@@ -1,10 +1,10 @@
 // Reading a card's configuration: its file, decrypted with the key on the card, or the defaults.
 import { parseWith } from '#src/shared/validation/validation.ts';
-import { readConfigDisk } from '#src/core/config/config-loader.ts';
 import { openProtected } from '#src/core/config/config-encrypted.ts';
 import { CONFIG_MESSAGES } from '#src/core/config/config.messages.ts';
 import { DEFAULT_SETTINGS } from '#src/core/config/config.constants.ts';
 import { protectedSettingsSchema } from '#src/core/config/config.schemas.ts';
+import { readConfigDisk, readConfigContent } from '#src/core/config/config-loader.ts';
 import type {
   AppConfig,
   ConfigDisk,
@@ -129,7 +129,7 @@ export async function loadConfiguration(deps: ConfigDependencies, slot: ConfigKe
  */
 export async function configurationState(deps: ConfigDependencies, serial: string): Promise<ConfigState> {
   try {
-    const { kind } = (await readConfigDisk(deps.sources, serial)).content;
+    const { kind } = await readConfigContent(deps.sources, serial);
     return { kind: kind === 'plain' ? 'refused' : kind };
   } catch {
     return { kind: 'refused' };

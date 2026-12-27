@@ -51,7 +51,7 @@ export interface BoundConfig {
   /** Tells what is on the disk for a card; by default the given one. */
   readonly state: (serial?: string) => Promise<ConfigState>;
   /** Deletes the file of a card; by default the given one. */
-  readonly remove: (serial?: string) => Promise<void>;
+  readonly remove: (serial?: string) => Promise<ConfigState>;
   /** Destroys the sealed copy kept for the run. */
   readonly destroy: () => void;
 }
@@ -78,6 +78,8 @@ export interface FakeConfig {
   readonly setText: (path: string, text: string) => void;
   /** Makes the next rename fail, as a full disk or a crash between two writes would. */
   readonly failNextRename: () => void;
+  /** Makes the next read fail, as a disk error would. */
+  readonly failNextRead: () => void;
   /** Makes the next deletion fail, as a folder that is read-only would. */
   readonly failNextRemoval: () => void;
 }

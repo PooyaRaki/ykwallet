@@ -28,7 +28,7 @@ export function createConfigModule(sources: ConfigSources, random: RandomBytes):
     load: (slot: ConfigKeySlot): Promise<AppConfig> => loadConfiguration(deps, slot),
     update: (change: ConfigChange, slot: ConfigKeySlot): Promise<AppConfig> => updateConfiguration(deps, change, slot),
     state: (serial: string): Promise<ConfigState> => configurationState(deps, serial),
-    remove: (serial: string): Promise<void> => removeConfiguration(deps, serial),
+    remove: (serial: string): Promise<ConfigState> => removeConfiguration(deps, serial),
     setApiKey: (apiKey: string, slot: ConfigKeySlot): Promise<void> => storeApiKey(deps, apiKey, slot),
     destroy: (): void => cache.clear(),
   };

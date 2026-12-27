@@ -205,10 +205,10 @@ export interface ConfigModule {
   /** Tells what is on the disk for the card with this serial, without the card. */
   readonly state: (serial: string) => Promise<ConfigState>;
   /**
-   * Deletes the encrypted file of a card that was just wiped, since nothing can open it any more. A file that is
-   * refused stays.
+   * Deletes the encrypted file of a card that was just wiped, since nothing can open it any more, and tells
+   * what was there. It fails, and the file stays, when that is no encrypted configuration or cannot be read.
    */
-  readonly remove: (serial: string) => Promise<void>;
+  readonly remove: (serial: string) => Promise<ConfigState>;
   /** Stores the API key in the card's configuration, creating it when there is none. */
   readonly setApiKey: (apiKey: string, slot: ConfigKeySlot) => Promise<void>;
   /** Destroys the sealed copy kept for the run. */

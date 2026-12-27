@@ -226,7 +226,7 @@ export const FR = {
     remainingKeys: ['supprime toutes les autres clés OpenPGP'],
     otherKeys: ['supprime toutes les autres clés OpenPGP (chiffrement et', 'authentification)'],
     allKeys: ['supprime toutes les clés OpenPGP (signature, chiffrement', 'et authentification)'],
-    configKey: ['supprime la clé de votre configuration chiffrée, qui', 'ne pourra alors plus être lue'],
+    configKey: ['supprime votre configuration chiffrée : la clé sur la carte', 'et le fichier sur cet ordinateur'],
     pins: ['réinitialise les deux codes PIN aux valeurs d’usine'],
   },
   wipeQuestion: 'Effacer la carte maintenant ?',
@@ -237,7 +237,7 @@ export const FR = {
     'La YubiKey a été réinitialisée : toutes les clés OpenPGP qu’elle contenait ont disparu et les deux codes PIN sont ' +
     `ceux d’usine (utilisateur ${DEFAULT_USER_PIN}, administrateur ${DEFAULT_ADMIN_PIN}). Exécutez à nouveau ykwallet setup pour la configurer.`,
   configDeleted:
-    'Votre ancienne configuration ne pouvait plus être lue et a été supprimée. Les valeurs par défaut s’appliquent jusqu’à ce que vous définissiez à nouveau vos services.',
+    'Votre ancienne configuration ne pouvait plus être lue et a été supprimée, avec la clé API qu’elle contenait éventuellement. Les valeurs par défaut s’appliquent jusqu’à ce que vous définissiez à nouveau vos services et la clé API.',
   configNotDeleted: (reason: string): string =>
     `Votre ancienne configuration ne peut plus être lue et n’a pas pu être supprimée. Supprimez-la avant d’utiliser cette YubiKey : ${reason}`,
   resetRefused: 'Le code PIN administrateur n’est pas bloqué ; la carte ne sera pas réinitialisée',

@@ -21,27 +21,44 @@ function resetRun(willStartOver?: boolean): { files: FakeConfig; wiped: FakeConf
   return { files, wiped, text: files.text() ?? '' };
 }
 
+/** An API key the environment check refuses: it holds a space. */
+const MALFORMED_API_KEY = `${fakeApiKey()} ${fakeApiKey()}`;
+
 describe('config.remove', () => {
   it('deletes the file of the card, and the defaults hold again', async () => {
     const { files, wiped } = resetRun();
-    await boundConfig(files, wiped).remove();
+    expect(await boundConfig(files, wiped).remove()).toStrictEqual({ kind: 'encrypted' });
     expect(files.text()).toBeUndefined();
     expect(await boundConfig(files, wiped).load()).toMatchObject(DEFAULT_SETTINGS);
   });
 
-  it.each([
-    ['there is no file', {}],
-    ['the file is plain', { text: '{}' }],
-    ['the file is not JSON', { text: faker.lorem.paragraph() }],
-  ])('leaves the disk alone when %s', async (_name, options) => {
-    const files = fakeConfig(options);
-    await boundConfig(files).remove();
-    expect(files.text()).toBe('text' in options ? options.text : undefined);
+  it('finds and deletes the file although YKWALLET_API_KEY is malformed', async () => {
+    const files = fakeConfig({ config: {}, environment: { YKWALLET_API_KEY: MALFORMED_API_KEY } });
+    const config = boundConfig(files);
+    expect(await config.state()).toStrictEqual({ kind: 'encrypted' });
+    expect(await config.remove()).toStrictEqual({ kind: 'encrypted' });
+    expect(files.text()).toBeUndefined();
   });
 
-  it('leaves the file of another card alone', async () => {
+  it('does nothing without a file, and leaves the one of another card alone', async () => {
     const { files, text } = resetRun();
-    await boundConfig(files, new FakeConfigKeySlot()).remove();
+    expect(await boundConfig(files, new FakeConfigKeySlot()).remove()).toStrictEqual({ kind: 'none' });
+    expect(files.text()).toBe(text);
+  });
+
+  it.each([
+    ['plain', '{}', CONFIG_MESSAGES.configPlain],
+    ['not JSON', faker.lorem.paragraph(), CONFIG_MESSAGES.configNotJson],
+  ])('fails and keeps a file that is %s', async (_name, text, refusal) => {
+    const files = fakeConfig({ text });
+    await expect(boundConfig(files).remove()).rejects.toThrow(refusal(files.configPath));
+    expect(files.text()).toBe(text);
+  });
+
+  it('fails and keeps a file it cannot read', async () => {
+    const { files, wiped, text } = resetRun();
+    files.failNextRead();
+    await expect(boundConfig(files, wiped).remove()).rejects.toThrow(`EIO: read ${files.configPath}`);
     expect(files.text()).toBe(text);
   });
 });
