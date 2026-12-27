@@ -19,7 +19,8 @@ the same.
 > Windows, for example) is never touched.
 
 > [!WARNING]
-> `ykwallet setup` is the only command that **writes keys, PINs and settings to the card**. Read
+> `ykwallet setup` is the only command that **writes keys and card settings**, and only it and
+> `ykwallet config unblock-pin` set a PIN. Read
 > [Seed-backed keys](../SECURITY.md#seed-backed-keys) first, and pass the [hardware checklist](setup-hardware-checklist.md) on a spare YubiKey before you use it for a real
 > key.
 

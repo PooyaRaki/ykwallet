@@ -19,6 +19,10 @@ export const REFUSED_ARGUMENTS: readonly (readonly [args: readonly string[], mes
     ['config', 'api-key', 'extra'],
     CONFIG_COMMAND_MESSAGES.noArguments(CONFIG_COMMAND_MESSAGES.usage('config api-key')),
   ],
+  [
+    ['config', 'unblock-pin', 'extra'],
+    CONFIG_COMMAND_MESSAGES.noArguments(CONFIG_COMMAND_MESSAGES.usage('config unblock-pin')),
+  ],
   [['safe', 'sign', 'extra', 'extra'], SIGN_MESSAGES.oneTransaction(SIGN_MESSAGES.usage)],
   [['safe', 'fetch', 'extra'], FETCH_MESSAGES.noChainId(FETCH_MESSAGES.usage)],
   [['safe', 'push', 'extra'], PUSH_MESSAGES.twoArguments(PUSH_MESSAGES.usage)],

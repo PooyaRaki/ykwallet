@@ -26,10 +26,11 @@ import type { GuardedApp, GuardedRunSetup } from '#src/testing/run-fakes.types.t
  *
  * @param {GuardedApp} app - The guards and stdout.
  *
- * @returns {GroupRoute} The group, its command guarded.
+ * @returns {GroupRoute} The group, its commands guarded.
  */
 function configRoute({ guards, stdout }: GuardedApp): GroupRoute {
-  return createConfigRoute(loaderOf(createConfigCommandsModule({ stdout })), loaderOf(guards.card));
+  const module = createConfigCommandsModule({ stdout });
+  return createConfigRoute(loaderOf(module), loaderOf(guards.card), loaderOf(guards.blockedPin));
 }
 
 /**

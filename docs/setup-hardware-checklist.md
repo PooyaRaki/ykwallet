@@ -187,6 +187,18 @@ The card session is held for a whole command, and reset before a review. That ha
 10. Run it again, touch once, and let the second touch time out. Expected: the Ethereum address stays printed, then an
     error, and the exit code is `1`.
 
+## 13. A blocked user PIN
+
+Unblocking the user PIN has only been tested with a fake card.
+
+1. Set up a card with `ykwallet setup`, then run `ykwallet address` and type three wrong PINs. Expected: the last error
+   says to run `ykwallet config unblock-pin`.
+2. Run `ykwallet config unblock-pin`. Type a wrong admin PIN, then the right one, then a new user PIN twice. Expected: the
+   tries left go down by one, then it says the user PIN is unblocked, with exit code `0`.
+3. Run `ykwallet address` with the new PIN. Expected: the same address as before. A configuration saved before still opens.
+4. Run `ykwallet config unblock-pin` again. Expected: the list shows the card as unavailable since its user PIN is not
+   blocked, and it asks for no PIN.
+
 ## Result
 
 | Item                                   | Passed | Notes |
@@ -207,5 +219,6 @@ The card session is held for a whole command, and reset before a review. That ha
 | 10. Update: Windows                    |        |       |
 | 11. A card with a Resetting Code       |        |       |
 | 12. The PIN before every command       |        |       |
+| 13. A blocked user PIN                 |        |       |
 
 Only when every item has passed, use `ykwallet setup` for a real key.

@@ -2,7 +2,6 @@ import type { PinEntry } from '#src/core/card/card.types.ts';
 import type { Transmit } from '#src/core/apdu/apdu.types.ts';
 import { isPinRefusal } from '#src/core/apdu/apdu-response.ts';
 import { parsePwStatus } from '#src/core/openpgp/card-data.ts';
-import { CARD_MESSAGES } from '#src/core/card/card.messages.ts';
 import { getData } from '#src/core/openpgp/openpgp-commands.ts';
 import { DATA_OBJECT_TAG } from '#src/core/openpgp/openpgp.constants.ts';
 
@@ -30,7 +29,7 @@ async function isPinAccepted(pin: Buffer, verify: (pin: Buffer) => Promise<void>
 }
 
 /**
- * Reads the user PIN and has the card verify it, asking again after each wrong PIN while the card has tries left. The
+ * Reads a PIN and has the card verify it, asking again after each wrong PIN while the card has tries left. The
  * count goes down by at least one each time, whatever the card reports, so a faulty card cannot make this ask forever.
  *
  * @param {Transmit} transmit - Sends one raw APDU to the card.
@@ -47,10 +46,11 @@ export async function verifyTypedPin(
   let { triesLeft }: PinEntry = entry;
   while (!(await isPinAccepted(await entry.readPin(triesLeft), verify))) {
     entry.onWrongPin();
-    const { pinTriesLeft } = parsePwStatus(await getData(transmit, DATA_OBJECT_TAG.PW_STATUS));
-    triesLeft = Math.min(pinTriesLeft, triesLeft - 1);
+    const status = parsePwStatus(await getData(transmit, DATA_OBJECT_TAG.PW_STATUS));
+    const reported = entry.reference === 'user' ? status.pinTriesLeft : status.adminPinTriesLeft;
+    triesLeft = Math.min(reported, triesLeft - 1);
     if (triesLeft <= 0) {
-      throw new Error(CARD_MESSAGES.pinBlocked);
+      throw new Error(entry.blockedMessage);
     }
   }
 }

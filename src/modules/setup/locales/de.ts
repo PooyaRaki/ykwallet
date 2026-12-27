@@ -1,10 +1,5 @@
 import { PASSPHRASE_MAX_LENGTH } from '#src/modules/setup/setup.constants.ts';
-import {
-  PW3_MAX_LENGTH,
-  PW3_MIN_LENGTH,
-  DEFAULT_USER_PIN,
-  DEFAULT_ADMIN_PIN,
-} from '#src/core/openpgp/openpgp.constants.ts';
+import { DEFAULT_USER_PIN, DEFAULT_ADMIN_PIN } from '#src/core/openpgp/openpgp.constants.ts';
 
 /** The German text of `ykwallet setup`. */
 export const DE = {
@@ -118,17 +113,6 @@ export const DE = {
   cannotBeUndone: 'Dies kann nicht rückgängig gemacht werden.',
   seedDoneAnswer: 'done',
   seedDonePrompt: 'Geben Sie "done" ein, sobald die 24 Wörter auf Papier stehen: ',
-  adminPinPrompt: 'Admin-PIN des YubiKeys: ',
-  adminPinLabel: 'Admin-PIN',
-  adminPinLength: `Die Admin-PIN muss ${PW3_MIN_LENGTH} bis ${PW3_MAX_LENGTH} Bytes lang sein`,
-  pinName: { user: 'Benutzer-PIN', admin: 'Admin-PIN' },
-  newPinPrompt: (name: string): string => `Neue ${name}: `,
-  newPinRepeatPrompt: (name: string): string => `Neue ${name} wiederholen: `,
-  newPinLabel: (name: string): string => `Neue ${name}`,
-  newPinLength: (name: string, minLength: number, maxLength: number): string =>
-    `Die neue ${name} muss ${minLength} bis ${maxLength} Bytes lang sein`,
-  newPinIsFactory: (name: string): string => `Die neue ${name} darf nicht die Werksvorgabe sein`,
-  entriesDiffer: 'Die beiden Eingaben stimmen nicht überein',
   seedEntryTitle: 'Ihre Seed-Phrase',
   seedEntryExplanation:
     'Geben Sie die 24 Wörter der Reihe nach ein, eines pro Eingabe. Jeder Buchstabe erscheint als *.\n',
@@ -216,8 +200,6 @@ export const DE = {
     configKey: ['löscht den Schlüssel Ihrer verschlüsselten Konfiguration, die', 'danach nicht mehr lesbar ist'],
   },
   wipeQuestion: 'Die Karte jetzt löschen?',
-  wrongAdminPin: 'Falsche Admin-PIN',
-  adminTriesLabel: 'Verbleibende Versuche für die Admin-PIN',
   resetProgress: 'OpenPGP-Anwendung des YubiKeys wird gelöscht…',
   cardReset:
     'Der YubiKey wurde zurückgesetzt: Alle OpenPGP-Schlüssel darauf sind gelöscht, und beide PINs sind die ' +

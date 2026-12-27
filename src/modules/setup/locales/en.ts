@@ -1,10 +1,5 @@
 import { PASSPHRASE_MAX_LENGTH } from '#src/modules/setup/setup.constants.ts';
-import {
-  PW3_MAX_LENGTH,
-  PW3_MIN_LENGTH,
-  DEFAULT_USER_PIN,
-  DEFAULT_ADMIN_PIN,
-} from '#src/core/openpgp/openpgp.constants.ts';
+import { DEFAULT_USER_PIN, DEFAULT_ADMIN_PIN } from '#src/core/openpgp/openpgp.constants.ts';
 
 /** The English text of `ykwallet setup`: the reference every other locale follows. */
 export const EN = {
@@ -138,25 +133,6 @@ export const EN = {
   seedDoneAnswer: 'done',
   /** Prompt for the seed backup answer; it names {@link EN.seedDoneAnswer}. */
   seedDonePrompt: 'Type "done" once the 24 words are on paper: ',
-  /** Prompt for the admin PIN already on the card. */
-  adminPinPrompt: 'YubiKey admin PIN: ',
-  /** Name of the admin PIN, in errors about it. */
-  adminPinLabel: 'Admin PIN',
-  /** Refusal for a typed admin PIN of the wrong length; it never shows what was typed. */
-  adminPinLength: `The admin PIN must be ${PW3_MIN_LENGTH} to ${PW3_MAX_LENGTH} bytes`,
-  /** The name of each PIN, in prompts and errors. */
-  pinName: { user: 'user PIN', admin: 'admin PIN' },
-  /** Prompts for a new PIN, entered twice; its name is filled in. */
-  newPinPrompt: (name: string): string => `New ${name}: `,
-  newPinRepeatPrompt: (name: string): string => `Repeat the new ${name}: `,
-  newPinLabel: (name: string): string => `New ${name}`,
-  /** A new PIN of the wrong length: its name, then the shortest and longest length in bytes. */
-  newPinLength: (name: string, minLength: number, maxLength: number): string =>
-    `The new ${name} must be ${minLength} to ${maxLength} bytes`,
-  /** A new PIN equal to the factory one; its name follows. */
-  newPinIsFactory: (name: string): string => `The new ${name} must not be the factory default`,
-  /** The mismatch refusal; it never shows what was typed. */
-  entriesDiffer: 'The two entries do not match',
   /** Heading of the section where the words of a seed phrase are typed in. */
   seedEntryTitle: 'Your seed phrase',
   /** Explanation shown before the words are typed in. */
@@ -284,10 +260,6 @@ export const EN = {
   },
   /** Asked after the wipe warning on a card whose admin PIN is already blocked. */
   wipeQuestion: 'Wipe the card now?',
-  /** Shown after the card refuses an admin PIN. */
-  wrongAdminPin: 'Wrong admin PIN',
-  /** Label of the admin PIN tries line (a colon and the number follow). */
-  adminTriesLabel: 'Admin PIN tries left',
   /** Progress line while the card is wiped. */
   resetProgress: 'Wiping the OpenPGP app of the YubiKey…',
   /**

@@ -37,6 +37,21 @@ export const EN = {
   /** Extra prompt before the PIN when only one try is left; it names {@link EN.lastPinTryAnswer}. */
   lastPinTryPrompt:
     'Only 1 PIN try left: a wrong PIN blocks the PIN. Type "yes" to enter the PIN (anything else aborts): ',
+  /** The same prompt when the admin PIN is blocked, so that nothing can unblock the user PIN. */
+  finalPinTryPrompt:
+    'Only 1 PIN try left, and the admin PIN is blocked: a wrong PIN blocks the PIN for good, and the card, with its keys, ' +
+    'can then only be wiped. Type "yes" to enter the PIN (anything else aborts): ',
+  /**
+   * Extra prompt before the admin PIN when only one try is left; the answer is {@link EN.lastPinTryAnswer}. Unlike the
+   * user PIN, a blocked admin PIN cannot be unblocked.
+   */
+  lastAdminPinTryPrompt:
+    'Only 1 admin PIN try left: a wrong PIN blocks it for good, and the card, with its keys, can then only be wiped. ' +
+    'Type "yes" to enter the admin PIN (anything else aborts): ',
+  /** Refusal to unblock a user PIN that still has tries left. */
+  pinNotBlocked: 'The user PIN of this YubiKey is not blocked: there is nothing to unblock',
+  /** No connected YubiKey has a user PIN to unblock; the key list names the reason for each. */
+  nothingToUnblock: 'No connected YubiKey has a user PIN that can be unblocked here; the list above says why',
   /** The only answer to the last try prompt that proceeds to the PIN prompt; printable ASCII. */
   lastPinTryAnswer: 'yes',
   /** Name of the last try answer, in errors about it. */

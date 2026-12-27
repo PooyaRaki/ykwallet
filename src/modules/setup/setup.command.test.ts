@@ -10,6 +10,7 @@ import { deriveSigningKeys } from '#src/core/crypto/seed.ts';
 import { wordIndices } from '#src/testing/mnemonic-words.ts';
 import { wordlist } from '@scure/bip39/wordlists/english.js';
 import type { FakeReader } from '#src/testing/fake-reader.ts';
+import { CARD_MESSAGES } from '#src/core/card/card.messages.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
 import { areAllResetAndReleased } from '#src/testing/sign-run.ts';
 import { FakeColorOutput } from '#src/testing/fake-color-output.ts';
@@ -178,7 +179,7 @@ describe('runSetupCommand refusals before any write', () => {
     const [line] = errorLines(stderr);
     expect(line).toContain('5.4.3');
     expect(line).toContain('5.7.0');
-    expect(stderr).not.toContain(SETUP_MESSAGES.adminPinPrompt);
+    expect(stderr).not.toContain(CARD_MESSAGES.adminPinPrompt);
     expect(writeHeaders(card.headers)).toStrictEqual([]);
   });
 

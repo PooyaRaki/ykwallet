@@ -23,6 +23,17 @@ export const FR = {
   lastPinTryPrompt:
     'Il ne reste qu’un essai pour le code PIN : un code PIN incorrect le bloque. Tapez "yes" pour saisir le code PIN ' +
     '(toute autre réponse annule) : ',
+  finalPinTryPrompt:
+    'Il ne reste qu’un essai pour le code PIN, et le code PIN administrateur est bloqué : un code incorrect bloque le ' +
+    'code PIN définitivement, et la carte, avec ses clés, ne pourra plus qu’être effacée. Tapez "yes" pour saisir le ' +
+    'code PIN (toute autre réponse annule) : ',
+  lastAdminPinTryPrompt:
+    'Il ne reste qu’un essai pour le code PIN administrateur : un code incorrect le bloque définitivement, et la carte, ' +
+    'avec ses clés, ne pourra plus qu’être effacée. Tapez "yes" pour saisir le code PIN administrateur (toute autre ' +
+    'réponse annule) : ',
+  pinNotBlocked: 'Le code PIN utilisateur de cette YubiKey n’est pas bloqué : il n’y a rien à débloquer',
+  nothingToUnblock:
+    'Aucune YubiKey connectée n’a de code PIN utilisateur à débloquer ici ; la raison figure dans la liste ci-dessus',
   lastPinTryAnswer: 'yes',
   lastPinTryLabel: 'Confirmation du dernier essai du code PIN',
   pinEntryAborted: 'Saisie du code PIN annulée par l’utilisateur',

@@ -3,6 +3,7 @@ import { expect, describe, test as it } from 'vitest';
 import { FakeReader } from '#src/testing/fake-reader.ts';
 import { FakeSignals } from '#src/testing/fake-signals.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
+import { CARD_MESSAGES } from '#src/core/card/card.messages.ts';
 import { isStillPending } from '#src/testing/is-still-pending.ts';
 import { SETUP_MESSAGES } from '#src/modules/setup/setup.messages.ts';
 import { blockingOnWrongAdminPin } from '#src/testing/fake-transmits.ts';
@@ -37,7 +38,7 @@ describe('runSetupCommand final admin PIN try', () => {
     expect(errorLines(stderr)).toStrictEqual([`Error: ${SETUP_MESSAGES.cardReset}`]);
     expect(stderr.indexOf(SETUP_MESSAGES.wipeWarningTitle.lastTry)).toBeGreaterThanOrEqual(0);
     expect(stderr.indexOf(SETUP_MESSAGES.wipeWarningTitle.lastTry)).toBeLessThan(
-      stderr.indexOf(SETUP_MESSAGES.adminPinPrompt),
+      stderr.indexOf(CARD_MESSAGES.adminPinPrompt),
     );
     expect(card.state).toMatchObject({ publicKey: undefined, adminPinTries: 3, userPinTries: 3 });
     expect(stderr).not.toContain('Recovery phrase');
@@ -61,7 +62,7 @@ describe('runSetupCommand final admin PIN try', () => {
     const second = await runSetup([], [[again]], [...UNTIL_ADMIN_PIN, '\u0003']);
     expect(second.stderr.indexOf(SETUP_MESSAGES.wipeWarningTitle.lastTry)).toBeGreaterThanOrEqual(0);
     expect(second.stderr.indexOf(SETUP_MESSAGES.wipeWarningTitle.lastTry)).toBeLessThan(
-      second.stderr.indexOf(SETUP_MESSAGES.adminPinPrompt),
+      second.stderr.indexOf(CARD_MESSAGES.adminPinPrompt),
     );
   });
 });
@@ -178,7 +179,7 @@ describe('runSetupCommand reset of the configuration card', () => {
     const { stderr } = await runSetup([], [[reader]], typed, { config });
     expect(stderr.indexOf(SETUP_MESSAGES.wipeWarningItem.configKey[0] ?? '')).toBeGreaterThanOrEqual(0);
     expect(stderr.indexOf(SETUP_MESSAGES.wipeWarningItem.configKey[0] ?? '')).toBeLessThan(
-      stderr.indexOf(SETUP_MESSAGES.adminPinPrompt),
+      stderr.indexOf(CARD_MESSAGES.adminPinPrompt),
     );
   });
 });

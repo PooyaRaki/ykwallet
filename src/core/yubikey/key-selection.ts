@@ -145,7 +145,8 @@ async function pickInteractively<K extends ChoosableYubiKey>(available: readonly
  * list (a single key must be confirmed with `y`).
  *
  * @param {readonly DiscoveredYubiKey<K>[]} keys - Every discovered key, usable or not.
- * @param {KeyChoice} choice - The `--signer` address, if any, and whether two cards may hold the same key.
+ * @param {KeyChoice} choice - The `--signer` address, if any, whether two cards may hold the same key, and the error
+ * when every card is refused.
  * @param {PromptIo} io - The terminal to read from and the stream to print to.
  *
  * @returns {Promise<K>} The chosen key.
@@ -162,7 +163,7 @@ export async function selectYubiKey<K extends ChoosableYubiKey>(
   if (available.length === 0) {
     printKeyList(keys, io.stderr);
     const isRefused = keys.some((key) => !key.available && key.refused === true);
-    throw new Error(isRefused ? YUBIKEY_MESSAGES.noCompliantKey : YUBIKEY_MESSAGES.noUsable);
+    throw new Error(isRefused ? (choice.refusedMessage ?? YUBIKEY_MESSAGES.noCompliantKey) : YUBIKEY_MESSAGES.noUsable);
   }
   assertUniqueIdentities(keys, available, choice, io.stderr);
   if (choice.signer !== undefined) {

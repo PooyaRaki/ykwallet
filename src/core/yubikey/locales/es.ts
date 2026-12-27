@@ -24,6 +24,18 @@ export const ES = {
   lastPinTryPrompt:
     'Solo queda 1 intento de PIN: un PIN incorrecto bloquea el PIN. Escriba "yes" para introducir el PIN (cualquier ' +
     'otra respuesta cancela): ',
+  finalPinTryPrompt:
+    'Solo queda 1 intento de PIN y el PIN de administrador está bloqueado: un PIN incorrecto bloquea el PIN ' +
+    'definitivamente y la tarjeta, con sus claves, ya solo se podrá borrar. Escriba "yes" para introducir el PIN ' +
+    '(cualquier otra respuesta cancela): ',
+  lastAdminPinTryPrompt:
+    'Solo queda 1 intento del PIN de administrador: un PIN incorrecto lo bloquea definitivamente y la tarjeta, con sus ' +
+    'claves, ya solo se podrá borrar. Escriba "yes" para introducir el PIN de administrador (cualquier otra respuesta ' +
+    'cancela): ',
+  pinNotBlocked: 'El PIN de usuario de esta YubiKey no está bloqueado: no hay nada que desbloquear',
+  nothingToUnblock:
+    'Ninguna YubiKey conectada tiene un PIN de usuario que se pueda desbloquear aquí; el motivo aparece en la lista de ' +
+    'arriba',
   lastPinTryAnswer: 'yes',
   lastPinTryLabel: 'Confirmación del último intento de PIN',
   pinEntryAborted: 'Introducción del PIN cancelada por el usuario',

@@ -33,9 +33,10 @@ Run it in an interactive terminal. There are three ways to give the transaction:
    the card policy to each: a card that breaks it is listed as unavailable, with the reason, and cannot be picked. Only
    old firmware can be let through, with `--i-accept-old-firmware`; a blocked PIN is always refused. Pick one by
    number, or confirm the only one with `y`. With `--signer`, exactly one key must have that address.
-   A blocked user PIN: unblock it with the admin PIN (`gpg --card-edit`, then `admin`, `passwd` and option 2). A
-   blocked admin PIN, alone or with the user PIN, may mean someone tried to guess it, and the card can only be wiped:
-   run `ykwallet setup`, which offers to wipe it (this destroys the key). `ykwallet safe sign` itself never changes the card's keys or PINs.
+   For a blocked user PIN, run `ykwallet config unblock-pin`: it needs the admin PIN and keeps the keys. It refuses a
+   card without PIN hashing, and the error names the `gpg` steps instead. A blocked admin PIN, alone or with the user
+   PIN, may mean someone tried to guess it, and the card can only be wiped: run `ykwallet setup`, which offers to wipe
+   it (this destroys the key). `ykwallet safe sign` itself never changes the card's keys or PINs.
 2. **Enter the user PIN.** It opens an exclusive session and checks that the serial and address are unchanged. It shows the
    PIN tries left (with one left, type `yes` to go on). A wrong PIN is asked again until the card has no tries left, which
    blocks the PIN. An entry of the wrong length is asked again too, without using up a try. Nothing is fetched or shown

@@ -1,9 +1,9 @@
-import { join, dirname } from 'node:path';
 import { faker } from '@faker-js/faker';
 import { glob } from 'node:fs/promises';
+import { join, dirname } from 'node:path';
 import { fakeLocaleName } from '#src/testing/faker.ts';
-import type { Locale } from '#src/shared/i18n/i18n.types.ts';
 import { vi, expect, describe, test as it } from 'vitest';
+import type { Locale } from '#src/shared/i18n/i18n.types.ts';
 import { LOCALES, DEFAULT_LOCALE } from '#src/shared/i18n/i18n.constants.ts';
 
 /** The `src/` folder: this test sits at its root. */
@@ -32,6 +32,7 @@ const TYPED_ANSWERS = [
   { file: 'modules/setup/setup.messages.ts', answer: 'seedDoneAnswer', prompt: 'seedDonePrompt' },
   { file: 'modules/safe/sign/sign.messages.ts', answer: 'confirmAnswer', prompt: 'confirmPrompt' },
   { file: 'core/yubikey/yubikey.messages.ts', answer: 'lastPinTryAnswer', prompt: 'lastPinTryPrompt' },
+  { file: 'core/yubikey/yubikey.messages.ts', answer: 'lastPinTryAnswer', prompt: 'lastAdminPinTryPrompt' },
 ] as const;
 
 /**

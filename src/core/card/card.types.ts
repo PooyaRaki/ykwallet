@@ -1,7 +1,7 @@
 import type { Hex } from 'viem';
 import type { Transmit } from '#src/core/apdu/apdu.types.ts';
 import type { Version } from '#src/shared/version/version.types.ts';
-import type { PwStatus, TouchPolicy, KdfParameters } from '#src/core/openpgp/openpgp.types.ts';
+import type { PwStatus, TouchPolicy, PinReference, KdfParameters } from '#src/core/openpgp/openpgp.types.ts';
 
 /** Yubico firmware version (major.minor.patch). */
 export type FirmwareVersion = Version;
@@ -36,6 +36,14 @@ export interface SlotIdentity {
   readonly address: Hex | undefined;
 }
 
+/** What tells a card from others whatever kind of key it holds: enough for a command that uses no key. */
+export interface AnyKeyIdentity {
+  /** Read-only card facts (serial, firmware, policy-relevant settings, KDF). */
+  readonly info: CardInfo;
+  /** The signature key's public key or, for a key that is not secp256k1, its fingerprint, in hex; `undefined` if empty. */
+  readonly keyId: string | undefined;
+}
+
 /** What identifies the Bitcoin key on a card: its card info and the public key of its authentication slot. */
 export interface BitcoinKeyIdentity {
   /** Read-only card facts (serial, firmware, policy-relevant settings, KDF). */
@@ -66,12 +74,16 @@ export interface AddressIdentity {
   readonly bitcoinKey: BitcoinKeyStatus;
 }
 
-/** How unlocking a card asks for the user PIN (PW1), again after each wrong one. */
+/** How unlocking a card asks for a PIN, the user PIN (PW1) or the admin PIN (PW3), again after each wrong one. */
 export interface PinEntry {
-  /** User PIN tries the card reported before the first entry. */
+  /** Which PIN is asked for: its tries are the ones counted down. */
+  readonly reference: PinReference;
+  /** Tries of that PIN the card reported before the first entry. */
   readonly triesLeft: number;
+  /** The error once that PIN has no try left. */
+  readonly blockedMessage: string;
   /**
-   * Reads the user PIN once.
+   * Reads the PIN once.
    *
    * @param triesLeft - Tries the card has left now.
    * @returns The PIN bytes; ownership passes to `verifyTypedPin`, which zeroes them after VERIFY.
@@ -118,3 +130,13 @@ export type AuthenticationKey =
   | { readonly kind: 'bitcoin'; readonly publicKey: Buffer }
   /** Any other key, such as an RSA or Ed25519 key kept for SSH or GPG. */
   | { readonly kind: 'other' };
+
+/** What a new PIN of one kind must satisfy, and how it is prompted. */
+export interface NewPinRules {
+  /** Shortest accepted length in bytes. */
+  readonly minLength: number;
+  /** Longest accepted length in bytes. */
+  readonly maxLength: number;
+  /** The factory PIN, which is refused. */
+  readonly defaultPin: string;
+}

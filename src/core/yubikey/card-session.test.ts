@@ -9,12 +9,14 @@ import type { SlotIdentity } from '#src/core/card/card.types.ts';
 import { areAllResetAndReleased } from '#src/testing/sign-run.ts';
 import type { OpenCard } from '#src/core/yubikey/yubikey.types.ts';
 import { openCardSession } from '#src/core/yubikey/card-session.ts';
+import { readAnyKeyIdentity } from '#src/core/card/card-identity.ts';
 import { verifyUserPin } from '#src/core/openpgp/openpgp-commands.ts';
 import { YUBIKEY_MESSAGES } from '#src/core/yubikey/yubikey.messages.ts';
 import { readConfigKeyRecord } from '#src/core/openpgp/config-key-data.ts';
-import { sameKey, sameCard, sameBitcoinKey } from '#src/core/yubikey/same-card.ts';
+import { FINGERPRINT_LENGTH } from '#src/core/openpgp/openpgp.constants.ts';
 import { SIGN_COMMANDS, CONFIG_KEY_COMMANDS } from '#src/core/apdu/apdu.constants.ts';
-import { fakePin, fakeScalar, fakeVersion, fakeReaderName } from '#src/testing/faker.ts';
+import { sameKey, sameCard, sameAnyKey, sameBitcoinKey } from '#src/core/yubikey/same-card.ts';
+import { fakePin, fakeBytes, fakeScalar, fakeVersion, fakeReaderName } from '#src/testing/faker.ts';
 
 /** A session opened to a listed card, and what it runs over. */
 interface OpenedSession {
@@ -146,6 +148,7 @@ describe.each(lookalikes)('the same-card checks, for a lookalike', (cards) => {
     const checks = [
       sameCard(signer),
       sameKey(signer),
+      sameAnyKey({ ...listed, keyId: (await readAnyKeyIdentity(card.transmit)).keyId }),
       sameBitcoinKey({ ...listed, publicKey, keyId: publicKey.toString('hex') }),
     ];
 
@@ -153,5 +156,19 @@ describe.each(lookalikes)('the same-card checks, for a lookalike', (cards) => {
       expect((await check(card.transmit)).info.serial).toBe(card.serial);
       await expect(check(lookalike.transmit)).rejects.toThrow(YUBIKEY_MESSAGES.keyChanged(readerName));
     }
+  });
+});
+
+describe('sameAnyKey, for a key that is not secp256k1', () => {
+  it('tells it by its fingerprint: accepts the listed card and refuses the same serial with another key', async () => {
+    const fingerprint = fakeBytes(FINGERPRINT_LENGTH);
+    const card = fakeCard({ foreignKey: true, fingerprint });
+    const lookalike = fakeCard({ foreignKey: true, serial: card.serial });
+    const readerName = fakeReaderName();
+    const listed = { available: true, readerName, serial: card.serial, firmwareVersion: fakeVersion() } as const;
+    const check = sameAnyKey({ ...listed, keyId: fingerprint.toString('hex') });
+
+    expect((await check(card.transmit)).info.serial).toBe(card.serial);
+    await expect(check(lookalike.transmit)).rejects.toThrow(YUBIKEY_MESSAGES.keyChanged(readerName));
   });
 });

@@ -7,6 +7,7 @@ import type {
   CardInfo,
   KeyIdentity,
   SlotIdentity,
+  AnyKeyIdentity,
   AddressIdentity,
   FirmwareVersion,
   OldFirmwareRule,
@@ -71,6 +72,16 @@ export interface OpenCard<I extends IdentifiedCard> {
  * or with the one PIN typed also one signature with the signature key (`both`, modes 81 and 82).
  */
 export type PinUse = 'other' | 'both';
+
+/** What the check of a PIN's remaining tries shows. */
+export interface PinTriesText {
+  /** Label of the tries line (a colon and the number follow). */
+  readonly label: string;
+  /** Asked before the last try. */
+  readonly lastTryPrompt: string;
+  /** The error when no try is left. */
+  readonly blockedMessage: string;
+}
 
 /** How long to wait for readers. */
 export interface ReaderTiming {
@@ -184,6 +195,8 @@ export interface KeyChoice {
    * such key, so that nothing but the serial matters.
    */
   readonly canKeyRepeat?: boolean | undefined;
+  /** The error when every card that was read is refused; without it, that none meets the card policy. */
+  readonly refusedMessage?: string | undefined;
 }
 
 /** The YubiKey module: finds, chooses and opens YubiKeys, bound once to its PC/SC dependencies. */
@@ -192,6 +205,8 @@ export interface YubiKeyModule {
   readonly discoverCompliant: (oldFirmware: OldFirmwareRule) => Promise<DiscoveredYubiKey[]>;
   /** Discovers the connected YubiKeys for setup, empty slots included. */
   readonly discoverSetupCandidates: () => Promise<DiscoveredYubiKey<SelectableYubiKey>[]>;
+  /** Discovers the connected YubiKeys whatever key they hold, refuses those whose user PIN cannot be unblocked. */
+  readonly discoverBlockedPins: () => Promise<DiscoveredYubiKey<ChoosableYubiKey>[]>;
   /** Discovers the connected YubiKeys with a Bitcoin key, applies the Bitcoin card policy. */
   readonly discoverBitcoin: (oldFirmware: OldFirmwareRule) => Promise<DiscoveredYubiKey<BitcoinYubiKey>[]>;
   /** Discovers the connected YubiKeys with an Ethereum key, a Bitcoin key or both, applies the card policy. */
@@ -206,6 +221,8 @@ export interface YubiKeyModule {
   readonly withSession: <T>(key: ChoosableYubiKey, access: SessionAccess, work: SessionWork<T>) => Promise<T>;
   /** Opens a session to the chosen card, whatever its slots hold, once it is checked to be that card still. */
   readonly openCard: (key: SelectableYubiKey) => Promise<OpenCard<SlotIdentity>>;
+  /** Opens a session to the chosen card, whatever kind of key it holds, once it is checked to be that card still. */
+  readonly openAnyCard: (key: ChoosableYubiKey) => Promise<OpenCard<AnyKeyIdentity>>;
   /** Opens a session to the chosen Ethereum key, once the card is checked to hold it still. */
   readonly openKey: (key: AvailableYubiKey) => Promise<OpenCard<KeyIdentity>>;
   /** Opens a session to the chosen card, once it is checked to hold the same Ethereum and Bitcoin keys still. */
@@ -214,6 +231,10 @@ export interface YubiKeyModule {
   readonly openBitcoinKey: (key: BitcoinYubiKey) => Promise<OpenCard<BitcoinKeyIdentity>>;
   /** Asks for the user PIN and has the card check it, for the uses named. */
   readonly unlock: (card: OpenCard<IdentifiedCard>, use: PinUse, io: PromptIo) => Promise<void>;
+  /** Asks for the admin PIN and has the card check it, to set a new user PIN: only on a card whose user PIN is blocked. */
+  readonly unlockBlockedPin: (card: OpenCard<IdentifiedCard>, io: PromptIo) => Promise<void>;
+  /** Asks for a new user PIN, twice, and sets it on a card whose admin PIN was accepted. */
+  readonly replaceUserPin: (card: OpenCard<IdentifiedCard>, io: PromptIo) => Promise<void>;
   /** Signs a hash on an unlocked card, once the user touches the key. */
   readonly signHash: (card: EthereumSigningCard, hash: Hex, io: PromptIo) => Promise<Hex>;
   /** Signs each digest with the Bitcoin key of an unlocked card, one touch each. */
