@@ -171,12 +171,14 @@ export function writeHeaders(headers: readonly string[]): string[] {
  * Puts a fake setup card behind one reader, used for both discovery and the session.
  *
  * @param {FakeSetupCardOptions} [options] - The card settings.
+ * @param {string} [readerName] - The reader's name (default: a random one). Two cards present at once need two names,
+ * from `fakeReaderNames`: a name that repeats is the same reader.
  *
  * @returns {SetupCardInReader} The card and its reader.
  */
-export function cardInReader(options: FakeSetupCardOptions = {}): SetupCardInReader {
+export function cardInReader(options: FakeSetupCardOptions = {}, readerName?: string): SetupCardInReader {
   const card = fakeSetupCard(options);
-  return { card, reader: new FakeReader(fakeReaderName(), { card }) };
+  return { card, reader: new FakeReader(readerName ?? fakeReaderName(), { card }) };
 }
 
 /**
