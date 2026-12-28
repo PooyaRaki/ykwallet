@@ -8,7 +8,7 @@ export const EN = {
     '\n' +
     'Fetches a pending Safe transaction from the Safe Queue Service, which finds its chain, and prints it as the\n' +
     'transaction JSON ykwallet safe sign takes. The service is not trusted: the transaction is validated, and refused\n' +
-    'unless its fields hash to the safeTxHash you asked for.\n' +
+    'unless its fields hash to the safeTxHash you asked for. No other service is asked for the transaction.\n' +
     '\n' +
     'It asks for a YubiKey and its user PIN first: the services are in its configuration. A service not set yet\n' +
     'is asked for and saved there: the Queue Service, and the Transaction Service of the chain, which gives the\n' +

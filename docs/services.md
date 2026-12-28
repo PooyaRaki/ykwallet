@@ -145,6 +145,9 @@ same fetch among its choices.
 `ykwallet safe sign "$(cat tx.json)"` there, and carry the signature back for `ykwallet safe push 0x<safeTxHash> <signature>`. Both
 machines need a YubiKey: the connected one for its configuration, and it need not be the one that signs.
 
+`ykwallet safe fetch` and `ykwallet safe sign` ask only the Queue Service for a transaction. To sign one it does not have,
+pass its [JSON](transaction-json.md) to `ykwallet safe sign`, or enter its fields there.
+
 ## What the commands trust
 
 - **Neither Safe service is trusted.** A fetched transaction is validated with the same schema as the JSON

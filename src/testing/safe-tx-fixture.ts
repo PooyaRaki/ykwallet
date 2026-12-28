@@ -1,5 +1,6 @@
 import { fakeAddress } from '#src/testing/faker.ts';
 import { testAbi } from '#src/testing/testing.constants.ts';
+import { SAFE_TX_TYPES } from '#src/modules/safe/tx/tx.constants.ts';
 import type { SigningRequest } from '#src/modules/safe/sign/safe/safe.types.ts';
 import { MULTISEND_DEPLOYMENTS } from '#src/modules/safe/sign/safe/safe.constants.ts';
 import { parseSigningRequest } from '#src/modules/safe/sign/safe/safe-transaction.ts';
@@ -10,6 +11,7 @@ import {
   type Hex,
   zeroAddress,
   type Address,
+  hashTypedData,
   type AbiParameter,
   encodeFunctionData,
   toFunctionSelector,
@@ -104,6 +106,23 @@ export function transactionJson(fixture: SafeTxFixture, overrides: TransactionJs
  */
 export function request(fixture: SafeTxFixture, overrides: Record<string, unknown> = {}): SigningRequest {
   return parseSigningRequest(JSON.stringify(transactionJson(fixture, overrides)));
+}
+
+/**
+ * Computes the hash a Safe older than 1.3.0 gives a fixture's transaction: its EIP-712 domain has no chain id.
+ *
+ * @param {SafeTxFixture} fixture - The Safe, token, transfer and nonce to use.
+ *
+ * @returns {Hex} The 32-byte safeTxHash.
+ */
+export function oldSafeTxHash(fixture: SafeTxFixture): Hex {
+  const { transaction } = request(fixture);
+  return hashTypedData({
+    domain: { verifyingContract: transaction.safeAddress },
+    types: SAFE_TX_TYPES,
+    primaryType: 'SafeTx',
+    message: transaction,
+  });
 }
 
 /**

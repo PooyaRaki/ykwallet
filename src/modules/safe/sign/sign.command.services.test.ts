@@ -12,7 +12,7 @@ import { SAFE_API_MESSAGES } from '#src/modules/safe/api/api.messages.ts';
 import { request, transactionJson } from '#src/testing/safe-tx-fixture.ts';
 import type { FakeConfigOptions } from '#src/testing/fake-services.types.ts';
 import type { Run, FakeCard, SafeTxFixture } from '#src/testing/testing.types.ts';
-import { transactionAnswers, signatureAdded } from '#src/testing/service-answers.ts';
+import { signatureAdded, transactionAnswers } from '#src/testing/service-answers.ts';
 import {
   fakePin,
   fakeHash,

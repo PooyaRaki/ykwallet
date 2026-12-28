@@ -8,6 +8,8 @@ export interface ServiceRequest {
   readonly apiKey: string | undefined;
   /** Sent as JSON in a POST; a GET is sent when it is left out. */
   readonly body?: unknown;
+  /** Added to the error when the service does not have what was asked for, if there is something to say. */
+  readonly notFoundHint?: string;
 }
 
 /** Which pending transaction to fetch from the Queue Service, which needs no chain to find it. */

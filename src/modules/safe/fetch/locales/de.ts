@@ -6,7 +6,8 @@ export const DE = {
     '\n' +
     'Ruft eine ausstehende Safe-Transaktion vom Safe Queue Service ab, der ihre Chain kennt, und gibt sie als das\n' +
     'Transaktions-JSON aus, das ykwallet safe sign annimmt. Dem Dienst wird nicht vertraut: Die Transaktion wird\n' +
-    'geprüft und abgelehnt, wenn ihre Felder nicht den angefragten safeTxHash ergeben.\n' +
+    'geprüft und abgelehnt, wenn ihre Felder nicht den angefragten safeTxHash ergeben. Kein anderer\n' +
+    'Dienst wird nach der Transaktion gefragt.\n' +
     '\n' +
     'Zuerst werden ein YubiKey und seine Benutzer-PIN abgefragt: Die Dienste stehen in seiner Konfiguration. Nach\n' +
     'einem noch nicht eingestellten Dienst werden Sie gefragt, und er wird dort gespeichert: der Queue Service und der\n' +

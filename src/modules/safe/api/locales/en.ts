@@ -7,13 +7,16 @@ export const EN = {
   },
   /** Added to {@link EN.refused} when the status says the API key is missing or wrong. */
   apiKeyHint: ' (check the API key)',
+  /** Added to {@link EN.refused} when the Queue Service does not have the transaction. */
+  notQueuedHint:
+    '. Only the Queue Service is asked for a transaction. To sign one it does not have, pass its JSON to ykwallet safe sign, or enter its fields there',
   /** The answer is not JSON; the URL follows. */
   responseNotJson: (url: string): string => `${url} did not answer with JSON`,
   /** The transaction was executed already; its hash follows. */
   executed: (safeTxHash: string): string => `Transaction ${safeTxHash} is already executed: there is nothing to sign`,
-  /** The service's fields hash to another hash: the hash asked for, then the computed one. */
+  /** The service's fields hash to another hash, as those of a Safe before 1.3.0 do: the hash asked for, then the computed one. */
   hashMismatch: (asked: string, computed: string): string =>
-    `The Queue Service sent a transaction whose fields hash to ${computed}, not to ${asked}: refusing it`,
+    `The Queue Service sent a transaction whose fields hash to ${computed}, not to ${asked}: refusing it. A Safe older than 1.3.0 also gives another hash, and is not supported`,
   /** The transaction is on another chain than `--chain-id`: its hash, the chain asked for, then its own. */
   chainMismatch: (safeTxHash: string, asked: number, actual: number): string =>
     `Transaction ${safeTxHash} is on chain ${actual}, not on chain ${asked} given with --chain-id: refusing it`,

@@ -2,7 +2,6 @@ import { zeroAddress } from 'viem';
 import { faker } from '@faker-js/faker';
 import { FakeHttp } from '#src/testing/fake-http.ts';
 import { expect, describe, test as it } from 'vitest';
-import { request } from '#src/testing/safe-tx-fixture.ts';
 import { visiblePrompt } from '#src/testing/screen-text.ts';
 import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import { RawTerminal } from '#src/core/terminal/raw-terminal.ts';
@@ -10,6 +9,7 @@ import type { SafeTxFixture } from '#src/testing/testing.types.ts';
 import { fakeConfig, boundConfig } from '#src/testing/fake-config.ts';
 import { SAFE_TX_MESSAGES } from '#src/modules/safe/tx/tx.messages.ts';
 import { DEFAULT_SETTINGS } from '#src/core/config/config.constants.ts';
+import { request, oldSafeTxHash } from '#src/testing/safe-tx-fixture.ts';
 import { SAFE_API_MESSAGES } from '#src/modules/safe/api/api.messages.ts';
 import { InputCancelledError } from '#src/core/terminal/input-cancelled-error.ts';
 import { signatureAdded, transactionAnswers } from '#src/testing/service-answers.ts';
@@ -152,10 +152,38 @@ describe('fetchUpstreamTransaction refusals', () => {
     expect(settings()).toStrictEqual(config);
   });
 
-  it('refuses a Safe older than 1.3.0, naming the Transaction Service its version came from', async () => {
+  it('refuses a transaction of a Safe older than 1.3.0, whose hash has no chain id, and names that reason', async () => {
+    const chainId = fakeChainId();
+    const hash = oldSafeTxHash(fixture);
+    const { deps, http } = upstream(configured(chainId), transactionAnswers(fixture, chainId, {}, '1.2.0'), []);
+    const { hash: computed } = request(fixture, { chainId });
+    const fetched = fetchUpstreamTransaction(deps, { safeTxHash: hash, chainId: undefined });
+    await expect(fetched).rejects.toThrow(SAFE_API_MESSAGES.hashMismatch(hash, computed));
+    await expect(fetched).rejects.toThrow('A Safe older than 1.3.0 also gives another hash');
+    expect(http.requests).toHaveLength(1);
+  });
+
+  it('names a chain the service changed as a wrong hash, not as the chain of the transaction', async () => {
     const chainId = fakeChainId();
     const { hash } = request(fixture, { chainId });
-    const { deps } = upstream(configured(chainId), transactionAnswers(fixture, chainId, {}, '1.2.0'), []);
+    const { hash: changed } = request(fixture, { chainId: chainId + 1 });
+    const { deps } = upstream(configured(chainId), transactionAnswers(fixture, chainId + 1), []);
+    await expect(fetchUpstreamTransaction(deps, { safeTxHash: hash, chainId })).rejects.toThrow(
+      SAFE_API_MESSAGES.hashMismatch(hash, changed),
+    );
+  });
+
+  it('says how to sign a transaction the Queue Service does not have', async () => {
+    const { deps } = upstream(configured(fakeChainId()), [{ status: 404, body: '' }], []);
+    await expect(fetchUpstreamTransaction(deps, { safeTxHash: fakeHash(), chainId: undefined })).rejects.toThrow(
+      `HTTP 404${SAFE_API_MESSAGES.notQueuedHint}`,
+    );
+  });
+
+  it('refuses a Safe version it does not know, naming the Transaction Service the version came from', async () => {
+    const chainId = fakeChainId();
+    const { hash } = request(fixture, { chainId });
+    const { deps } = upstream(configured(chainId), transactionAnswers(fixture, chainId, {}, '1.6.0'), []);
     await expect(fetchUpstreamTransaction(deps, { safeTxHash: hash, chainId })).rejects.toThrow(
       `Invalid ${SAFE_API_MESSAGES.safeContext}: ✖ ${SAFE_TX_MESSAGES.safeVersionRange}`,
     );

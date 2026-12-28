@@ -26,7 +26,8 @@ export async function fetchQueuedTransaction(
   safeTxHash: Hex,
 ): Promise<ServiceTransaction> {
   const url = `${service.baseUrl}${QUEUE_TRANSACTION_PATH}${safeTxHash}`;
-  const answer = await requestJson(http, { url, apiKey: service.apiKey });
+  const notFoundHint = SAFE_API_MESSAGES.notQueuedHint;
+  const answer = await requestJson(http, { url, apiKey: service.apiKey, notFoundHint });
   const transaction = parseWith(serviceTransactionSchema, answer, SAFE_API_MESSAGES.transactionContext);
   if (transaction.isExecuted) {
     throw new Error(SAFE_API_MESSAGES.executed(safeTxHash));

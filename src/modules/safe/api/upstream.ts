@@ -159,11 +159,11 @@ export async function fetchUpstreamTransaction(
 ): Promise<TransactionJson> {
   const { safeTxHash } = request;
   const transaction = await fetchQueuedTransaction(await queueServiceAccount(deps), deps.http, safeTxHash);
-  const { chainId } = transaction;
+  const json = checkedTransactionJson(transaction, safeTxHash);
+  const { chainId } = json;
   if (request.chainId !== undefined && request.chainId !== chainId) {
     throw new Error(SAFE_API_MESSAGES.chainMismatch(safeTxHash, request.chainId, chainId));
   }
-  const json = checkedTransactionJson(transaction, safeTxHash);
   const txService = await txServiceAccount(deps, chainId);
   return withSafeVersion(json, await fetchSafeVersion(txService, deps.http, json.safeAddress));
 }

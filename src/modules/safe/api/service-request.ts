@@ -7,6 +7,7 @@ import {
   HEADER,
   BEARER_PREFIX,
   JSON_MEDIA_TYPE,
+  NOT_FOUND_STATUS,
   AUTH_FAILURE_STATUSES,
   MAX_ERROR_DETAIL_LENGTH,
 } from '#src/modules/safe/api/api.constants.ts';
@@ -46,6 +47,21 @@ function errorDetail(text: string): string {
 }
 
 /**
+ * Finds what to add to the error for a status.
+ *
+ * @param {ServiceRequest} request - The request, with its hint for something not found, if any.
+ * @param {number} status - The HTTP status of the error answer.
+ *
+ * @returns {string} The hint, or an empty string when there is nothing to add.
+ */
+function statusHint(request: ServiceRequest, status: number): string {
+  if (AUTH_FAILURE_STATUSES.has(status)) {
+    return SAFE_API_MESSAGES.apiKeyHint;
+  }
+  return status === NOT_FOUND_STATUS ? (request.notFoundHint ?? '') : '';
+}
+
+/**
  * Calls a Safe service and returns its JSON answer. The answer is untrusted: validate it before use. Error messages
  * name the URL and the service's own message, never the API key.
  *
@@ -58,8 +74,9 @@ function errorDetail(text: string): string {
 export async function requestJson(http: HttpFetch, request: ServiceRequest): Promise<unknown> {
   const { ok, status, text } = await sendHttpRequest(http, textRequest(request));
   if (!ok) {
-    const hint = AUTH_FAILURE_STATUSES.has(status) ? SAFE_API_MESSAGES.apiKeyHint : '';
-    throw new Error(`${SAFE_API_MESSAGES.refused(request.url, status, errorDetail(text))}${hint}`);
+    throw new Error(
+      `${SAFE_API_MESSAGES.refused(request.url, status, errorDetail(text))}${statusHint(request, status)}`,
+    );
   }
   try {
     return JSON.parse(text);

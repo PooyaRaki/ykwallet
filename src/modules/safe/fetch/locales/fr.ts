@@ -7,6 +7,7 @@ export const FR = {
     'Récupère une transaction Safe en attente auprès du Safe Queue Service, qui trouve sa chaîne, et l’affiche sous la\n' +
     'forme du JSON de transaction qu’accepte ykwallet safe sign. Le service n’est pas considéré comme fiable : la\n' +
     'transaction est validée, et refusée si le hash de ses champs n’est pas le safeTxHash que vous avez demandé.\n' +
+    'Aucun autre service n’est interrogé pour la transaction.\n' +
     '\n' +
     'Une YubiKey et son code PIN utilisateur sont demandés en premier : les services sont dans sa configuration. Un\n' +
     'service pas encore défini vous est demandé et y est enregistré : le Queue Service, et le Transaction Service de\n' +
