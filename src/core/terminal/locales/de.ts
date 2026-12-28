@@ -27,4 +27,5 @@ export const DE = {
   yes: 'y',
   yesNoAnswers: ['y', 'Y', 'n', 'N'],
   yesNoHint: (isDefaultYes: boolean): string => `y = ja, n = nein, Enter = ${isDefaultYes ? 'ja' : 'nein'}`,
+  entriesDiffer: 'Die beiden Eingaben stimmen nicht überein',
 };

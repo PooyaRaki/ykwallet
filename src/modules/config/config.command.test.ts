@@ -26,10 +26,11 @@ import type { GuardedApp, GuardedRunSetup } from '#src/testing/run-fakes.types.t
  *
  * @param {GuardedApp} app - The guards and stdout.
  *
- * @returns {GroupRoute} The group, its command guarded.
+ * @returns {GroupRoute} The group, its commands guarded.
  */
 function configRoute({ guards, stdout }: GuardedApp): GroupRoute {
-  return createConfigRoute(loaderOf(createConfigCommandsModule({ stdout })), loaderOf(guards.card));
+  const module = createConfigCommandsModule({ stdout });
+  return createConfigRoute(loaderOf(module), loaderOf(guards.card), loaderOf(guards.blockedPin));
 }
 
 /**
@@ -65,6 +66,20 @@ describe('ykwallet config api-key', () => {
     expect(stderr.split(YUBIKEY_MESSAGES.pinPrompt)).toHaveLength(2);
     expect(stderr.split(YUBIKEY_MESSAGES.pinPrompt)[1]).toContain(CONFIG_COMMAND_MESSAGES.apiKeyPrompt);
     expect(stderr).not.toContain(apiKey);
+    const slot = new FakeConfigKeySlot({ serial: card.serial }, card.configKeyDo());
+    expect((await createConfigModule(files.sources, fakeBytes).load(slot)).apiKey).toBe(apiKey);
+  });
+
+  it('offers to start over on a card that was reset, and stores the key on yes', async () => {
+    const [apiKey, card] = [typedApiKey(), fakeCard()];
+    const files = fakeConfig({ serial: card.serial, config: {} });
+    const { exitCode, stderr } = await runApiKey([], {
+      readerSets: [[new FakeReader(fakeReaderName(), { card })]],
+      typed: ['y\r', `${fakePin()}\r`, `${apiKey}\r`, 'y\r'],
+      fakes: { configSources: files.sources },
+    });
+    expect(exitCode).toBe(0);
+    expect(stderr).toContain(YUBIKEY_MESSAGES.configStartOver);
     const slot = new FakeConfigKeySlot({ serial: card.serial }, card.configKeyDo());
     expect((await createConfigModule(files.sources, fakeBytes).load(slot)).apiKey).toBe(apiKey);
   });

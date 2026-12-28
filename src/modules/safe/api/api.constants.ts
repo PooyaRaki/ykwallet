@@ -4,8 +4,14 @@ export const MAX_ERROR_DETAIL_LENGTH = 300;
 /** HTTP statuses that mean the API key is missing or refused. */
 export const AUTH_FAILURE_STATUSES: ReadonlySet<number> = new Set([401, 403]);
 
-/** HTTP status of a service that does not have what was asked for. */
+/** Most confirmations read from one transaction: far more than a Safe has owners, and quick to check. */
+export const MAX_CONFIRMATIONS = 500;
+
+/** HTTP status of a service that does not know what was asked for. */
 export const NOT_FOUND_STATUS = 404;
+
+/** The Queue Service's message, with a 404, for a transaction it does not know; a wrong path gets another one. */
+export const UNKNOWN_TRANSACTION_DETAIL = 'MultisigTransaction not found.';
 
 /** The request headers this tool sends. */
 export const HEADER = {

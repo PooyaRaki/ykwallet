@@ -21,7 +21,7 @@ transactions, and `ykwallet btc` to receive and send bitcoin.
 | ----------------------------- | -------------------------------------------------------------------------- |
 | `ykwallet setup`              | Creates or restores the key on a YubiKey and sets its PINs                 |
 | `ykwallet address`            | Proves both keys, then prints the Ethereum and Bitcoin addresses           |
-| `ykwallet config`             | Stores the API key in the encrypted configuration                          |
+| `ykwallet config`             | Stores the API key, or unblocks the user PIN with the admin PIN            |
 | `ykwallet update`             | Installs the latest release, once you say yes                              |
 | `ykwallet completion install` | Sets up Tab completion for zsh or bash                                     |
 | `ykwallet safe sign`          | Signs a Safe transaction, given as JSON, built in the terminal, or fetched |
@@ -39,16 +39,19 @@ The key and the card, for every command:
 
 - 🔑 **The PIN comes first.** Every command that uses a YubiKey starts with its user PIN, so nobody holding your key can use
   `ykwallet` to see its addresses or start anything without it. `ykwallet safe sign` and `ykwallet btc send` ask for it again after you
-  confirm, because it is never kept. Only `ykwallet setup` works without it, with the admin PIN.
-- 🔒 **Signing cannot change your keys.** Only `ykwallet setup` writes keys, PINs and card settings. Saving the
+  confirm, because it is never kept. Only `ykwallet setup` and `ykwallet config unblock-pin` work without it, with the
+  admin PIN.
+- 🔒 **Signing cannot change your keys.** Only `ykwallet setup` writes keys and card settings, and only it and
+  `ykwallet config unblock-pin` set a PIN. Saving the
   configuration, such as a service URL `ykwallet safe sign` asked for, writes one thing: the key that encrypts it.
 - 🛡️ **Enforces a [card policy](SECURITY.md#card-policy).** Checked once, right after the cards are found: signing and
   `ykwallet address` never offer a card that breaks it or has a blocked user or admin PIN. Only firmware older than 5.7
   can be let through, by `ykwallet safe sign --i-accept-old-firmware`.
 - 🪪 **Proven addresses.** `ykwallet address` prints the Ethereum and the Bitcoin address only after each key signs a
   random challenge, behind the user PIN, so a device cannot report an address whose key it does not hold.
-- 🔌 **Network only when a command needs it.** `ykwallet setup` and `ykwallet address`
-  never use it, nor does signing a transaction you give as JSON or build in the terminal, unless you push the signature. See [network services](docs/services.md).
+- 🔌 **Network only when a command needs it.** `ykwallet setup` and `ykwallet address` never use it, nor does signing a
+  transaction you give as JSON or build in the terminal, unless you push the signature or have set a Queue Service,
+  which is asked whether you already signed it. See [network services](docs/services.md).
 - 🔐 **An encrypted configuration.** The settings are encrypted with a key kept on your YubiKey behind its user PIN, so
   the service URLs in them cannot be read or changed without the card, and the API key can be stored there. A plain
   file is refused. Each YubiKey has its own, so you can use several. A lost or wiped card loses the configuration. See
@@ -69,8 +72,8 @@ Safe transactions, with `ykwallet safe`:
 - 🔍 **Shows what you sign.** Decodes ERC-20 calls, Safe configuration changes and MultiSend batches, and warns about
   risky calls. Refuses any DELEGATECALL except a MultiSend batch to a published Safe MultiSend contract.
 - 🌐 **Works with or without the Safe services.** Give the transaction as JSON or build it in the terminal, field by
-  field or in a form, without the network. Or `ykwallet safe sign <safeTxHash>` fetches the pending transaction
-  from the Safe Queue Service, and the signature can go straight back to it.
+  field or in a form, without the network unless a Queue Service is set. Or `ykwallet safe sign <safeTxHash>` fetches
+  the pending transaction from the Safe Queue Service, and the signature can go straight back to it.
 
 ## Language
 
@@ -141,7 +144,7 @@ ykwallet setup    # writes the key to the card, prints its address
 ykwallet address  # proves both keys with the user PIN, prints the Ethereum and Bitcoin addresses
 ```
 
-Sign a Safe transaction without the network, from JSON or built in the terminal:
+Sign a Safe transaction from JSON or built in the terminal, without the network unless a Queue Service is set:
 
 ```sh
 ykwallet safe sign "$(cat tx.json)" --signer 0x<address>  # prints the signature

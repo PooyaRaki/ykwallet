@@ -124,6 +124,11 @@ The tool assumes a YubiKey accepts TERMINATE DF once the admin PIN is blocked (a
    the red box appears at once with `Wipe the card now? (y/N)`. Answer `n`: nothing changes. Run it again and answer
    `y`: the card is wiped as in step 3.
 5. Run `ykwallet setup` a last time: it must set the blank card up normally.
+6. Store an API key with `ykwallet config api-key`, then block the admin PIN and let setup wipe the card as in step 4.
+   Expected: a line says the old configuration was deleted, and `config-<serial>.json` is gone. After the next setup,
+   `ykwallet btc balance` works with the defaults.
+7. Store an API key again, then run `ykman openpgp reset` and `ykwallet setup`. Expected: `ykwallet btc balance` stops and
+   names the file, `ykwallet config api-key` offers to start over, and after `y` both work.
 
 ## 9. The PC/SC transport, on each operating system
 
@@ -174,18 +179,32 @@ The card session is held for a whole command, and reset before a review. That ha
    it asks for the Queue Service and the Transaction Service and saves them.
 4. Run `ykwallet safe sign`, and at the `sign` prompt wait 5 minutes, then go on. Expected: the PIN is asked again, and
    the signature is made with that one entry, also when you then push it and it asks for the Queue Service.
-5. Run it again, and at the `sign` prompt swap the YubiKey for another one. Expected: the other one is refused, and never
-   asked for its PIN.
-6. With two YubiKeys, repeat step 3 with the second. Expected: each has its own `config-<serial>.json`, and the first
+5. Run it again with the transaction you pushed in step 4. Expected: one PIN, then the transaction and the same signature,
+   without a `sign` prompt, a second PIN, a touch or a push question.
+6. Run it with another transaction, and at the `sign` prompt swap the YubiKey for another one. Expected: the other one
+   is refused, and never asked for its PIN.
+7. With two YubiKeys, repeat step 3 with the second. Expected: each has its own `config-<serial>.json`, and the first
    still opens.
-7. Run `ykwallet btc send` with a small amount on signet or mainnet. Expected: the PIN at the start, the PIN again after `y`,
+8. Run `ykwallet btc send` with a small amount on signet or mainnet. Expected: the PIN at the start, the PIN again after `y`,
    and one touch per input.
-8. Run it again and unplug the YubiKey right after the last touch. Expected: the transaction id is still printed, with exit
+9. Run it again and unplug the YubiKey right after the last touch. Expected: the transaction id is still printed, with exit
    code `0`. Note whether a warning says the YubiKey could not be locked.
-9. Run `ykwallet address`, on a card with a configuration for mainnet and on one without. Expected: one PIN, the
-   Ethereum address after the first touch, the Bitcoin address after the second, the same as setup printed.
-10. Run it again, touch once, and let the second touch time out. Expected: the Ethereum address stays printed, then an
+10. Run `ykwallet address`, on a card with a configuration for mainnet and on one without. Expected: one PIN, the
+    Ethereum address after the first touch, the Bitcoin address after the second, the same as setup printed.
+11. Run it again, touch once, and let the second touch time out. Expected: the Ethereum address stays printed, then an
     error, and the exit code is `1`.
+
+## 13. A blocked user PIN
+
+Unblocking the user PIN has only been tested with a fake card.
+
+1. Set up a card with `ykwallet setup`, then run `ykwallet address` and type three wrong PINs. Expected: the last error
+   says to run `ykwallet config unblock-pin`.
+2. Run `ykwallet config unblock-pin`. Type a wrong admin PIN, then the right one, then a new user PIN twice. Expected: the
+   tries left go down by one, then it says the user PIN is unblocked, with exit code `0`.
+3. Run `ykwallet address` with the new PIN. Expected: the same address as before. A configuration saved before still opens.
+4. Run `ykwallet config unblock-pin` again. Expected: the list shows the card as unavailable since its user PIN is not
+   blocked, and it asks for no PIN.
 
 ## Result
 
@@ -207,5 +226,6 @@ The card session is held for a whole command, and reset before a review. That ha
 | 10. Update: Windows                    |        |       |
 | 11. A card with a Resetting Code       |        |       |
 | 12. The PIN before every command       |        |       |
+| 13. A blocked user PIN                 |        |       |
 
 Only when every item has passed, use `ykwallet setup` for a real key.

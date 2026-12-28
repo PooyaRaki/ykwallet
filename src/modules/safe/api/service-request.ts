@@ -2,7 +2,7 @@ import { sendHttpRequest } from '#src/shared/http/http-request.ts';
 import type { ServiceRequest } from '#src/modules/safe/api/api.types.ts';
 import { errorDetailSchema } from '#src/modules/safe/api/api.schemas.ts';
 import { SAFE_API_MESSAGES } from '#src/modules/safe/api/api.messages.ts';
-import type { HttpFetch, HttpTextRequest } from '#src/shared/http/http.types.ts';
+import type { HttpFetch, HttpTextRequest, HttpTextResponse } from '#src/shared/http/http.types.ts';
 import {
   HEADER,
   BEARER_PREFIX,
@@ -47,18 +47,24 @@ function errorDetail(text: string): string {
 }
 
 /**
- * Finds what to add to the error for a status.
+ * Reads a service's answer as JSON.
  *
- * @param {ServiceRequest} request - The request, with its hint for something not found, if any.
- * @param {number} status - The HTTP status of the error answer.
+ * @param {ServiceRequest} request - What was asked; its URL is named in errors.
+ * @param {HttpTextResponse} response - The answer.
  *
- * @returns {string} The hint, or an empty string when there is nothing to add.
+ * @returns {unknown} The parsed answer, not yet validated.
+ * @throws {Error} If the answer has an error status or is not JSON.
  */
-function statusHint(request: ServiceRequest, status: number): string {
-  if (AUTH_FAILURE_STATUSES.has(status)) {
-    return SAFE_API_MESSAGES.apiKeyHint;
+function answerJson(request: ServiceRequest, { ok, status, text }: HttpTextResponse): unknown {
+  if (!ok) {
+    const hint = AUTH_FAILURE_STATUSES.has(status) ? SAFE_API_MESSAGES.apiKeyHint : '';
+    throw new Error(`${SAFE_API_MESSAGES.refused(request.url, status, errorDetail(text))}${hint}`);
   }
-  return status === NOT_FOUND_STATUS ? (request.notFoundHint ?? '') : '';
+  try {
+    return JSON.parse(text);
+  } catch (error) {
+    throw new Error(SAFE_API_MESSAGES.responseNotJson(request.url), { cause: error });
+  }
 }
 
 /**
@@ -72,15 +78,26 @@ function statusHint(request: ServiceRequest, status: number): string {
  * @throws {Error} If the service cannot be reached, answers with an error status, or sends too much or no JSON.
  */
 export async function requestJson(http: HttpFetch, request: ServiceRequest): Promise<unknown> {
-  const { ok, status, text } = await sendHttpRequest(http, textRequest(request));
-  if (!ok) {
-    throw new Error(
-      `${SAFE_API_MESSAGES.refused(request.url, status, errorDetail(text))}${statusHint(request, status)}`,
-    );
-  }
-  try {
-    return JSON.parse(text);
-  } catch (error) {
-    throw new Error(SAFE_API_MESSAGES.responseNotJson(request.url), { cause: error });
-  }
+  return answerJson(request, await sendHttpRequest(http, textRequest(request)));
+}
+
+/**
+ * As {@link requestJson}, for something the service may not know. Only a 404 with the service's own message for that
+ * counts: any other one is a failure, such as a wrong URL.
+ *
+ * @param {HttpFetch} http - Sends the request.
+ * @param {ServiceRequest} request - The URL, the API key and the body, if any.
+ * @param {string} unknownDetail - The service's message for something it does not know.
+ *
+ * @returns {Promise<unknown>} The parsed answer, not yet validated; `undefined` when the service does not know it.
+ * @throws {Error} If the service cannot be reached, answers with another error, or sends too much or no JSON.
+ */
+export async function requestJsonIfFound(
+  http: HttpFetch,
+  request: ServiceRequest,
+  unknownDetail: string,
+): Promise<unknown> {
+  const response = await sendHttpRequest(http, textRequest(request));
+  const isUnknown = response.status === NOT_FOUND_STATUS && errorDetail(response.text) === unknownDetail;
+  return isUnknown ? undefined : answerJson(request, response);
 }

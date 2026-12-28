@@ -7,9 +7,9 @@ export const EN = {
   },
   /** Added to {@link EN.refused} when the status says the API key is missing or wrong. */
   apiKeyHint: ' (check the API key)',
-  /** Added to {@link EN.refused} when the Queue Service does not have the transaction. */
-  notQueuedHint:
-    '. Only the Queue Service is asked for a transaction. To sign one it does not have, pass its JSON to ykwallet safe sign, or enter its fields there',
+  /** The Queue Service does not have the transaction; its hash follows. */
+  notQueued: (safeTxHash: string): string =>
+    `The Queue Service does not have transaction ${safeTxHash}, and no other service is asked. To sign it, pass its JSON to ykwallet safe sign, or enter its fields there`,
   /** The answer is not JSON; the URL follows. */
   responseNotJson: (url: string): string => `${url} did not answer with JSON`,
   /** The transaction was executed already; its hash follows. */

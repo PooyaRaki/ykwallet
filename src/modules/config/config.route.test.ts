@@ -10,18 +10,20 @@ import { createConfigCommandsModule } from '#src/modules/config/config.module.ts
 
 describe('createConfigRoute', () => {
   const module = createConfigCommandsModule({ stdout: new FakeOutput() });
-  const route = createConfigRoute(loaderOf(module), loaderOf(idleGuards().card));
+  const guards = idleGuards();
+  const route = createConfigRoute(loaderOf(module), loaderOf(guards.card), loaderOf(guards.blockedPin));
 
-  it('creates the config group with api-key only', async () => {
+  it('creates the config group with api-key and unblock-pin', async () => {
     expect(route.kind).toBe('group');
     expect(route.summary).toBe(CONFIG_COMMAND_MESSAGES.summary);
     expect(await namesAndSummaries(route.children)).toStrictEqual([
       [['api-key'], CONFIG_COMMAND_MESSAGES.apiKeySummary],
+      [['unblock-pin'], CONFIG_COMMAND_MESSAGES.unblockPinSummary],
     ]);
   });
 
-  it('checks the arguments of the command, refusing an unknown flag', () => {
-    expect(() => module.apiKey.check([fakeFlag()])).toThrow();
-    expect(() => module.apiKey.check([])).not.toThrow();
+  it.each(['apiKey', 'unblockPin'] as const)('checks the arguments of %s, refusing an unknown flag', (command) => {
+    expect(() => module[command].check([fakeFlag()])).toThrow();
+    expect(() => module[command].check([])).not.toThrow();
   });
 });

@@ -23,6 +23,7 @@ function privateFiles(fileSystem: FileSystem): ConfigFiles {
       await fileSystem.writeFile(path, text, { encoding: 'utf8', mode: PRIVATE_MODE.FILE, flag: 'wx', flush: true });
     },
     rename: (from: string, to: string): Promise<void> => fileSystem.rename(from, to),
+    remove: (path: string): Promise<void> => fileSystem.rm(path, { force: true }),
     makeDirectory: async (path: string): Promise<void> => {
       await fileSystem.mkdir(path, { recursive: true, mode: PRIVATE_MODE.FOLDER });
     },

@@ -10,18 +10,26 @@ import { derivePinVerifier } from '#src/core/openpgp/kdf.ts';
 import type { FakeCard } from '#src/testing/testing.types.ts';
 import { openFakeCard } from '#src/testing/open-fake-card.ts';
 import { CARD_MESSAGES } from '#src/core/card/card.messages.ts';
-import type { PinUse } from '#src/core/yubikey/yubikey.types.ts';
+import { unlockWithPin } from '#src/core/yubikey/pin-unlock.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
+import { confirmPinTries } from '#src/core/yubikey/pin-tries.ts';
 import { readSlotIdentity } from '#src/core/card/card-identity.ts';
 import { runPrompt, withAllocations } from '#src/testing/prompt-run.ts';
 import { OPENPGP_MESSAGES } from '#src/core/openpgp/openpgp.messages.ts';
 import { VERIFY_81, VERIFY_82 } from '#src/testing/testing.constants.ts';
 import { YUBIKEY_MESSAGES } from '#src/core/yubikey/yubikey.messages.ts';
-import { unlockWithPin, confirmPinTries } from '#src/core/yubikey/pin-unlock.ts';
+import type { PinUse, PinTriesText } from '#src/core/yubikey/yubikey.types.ts';
 import { InputCancelledError } from '#src/core/terminal/input-cancelled-error.ts';
 
 const lastTryPrompt =
   'Only 1 PIN try left: a wrong PIN blocks the PIN. Type "yes" to enter the PIN (anything else aborts): ';
+
+/** What the check shows for the user PIN of a card whose admin PIN has tries left. */
+const userPinText: PinTriesText = {
+  label: YUBIKEY_MESSAGES.pinTriesLabel,
+  lastTryPrompt: YUBIKEY_MESSAGES.lastPinTryPrompt,
+  blockedMessage: CARD_MESSAGES.pinBlocked,
+};
 
 /**
  * Runs the PIN tries check with a scripted answer.
@@ -33,7 +41,7 @@ const lastTryPrompt =
  */
 async function check(triesLeft: number, answer?: string): Promise<{ outcome: unknown; screen: string }> {
   const { settled, screen } = await runPrompt(answer === undefined ? [] : [answer], (io) =>
-    confirmPinTries(triesLeft, io),
+    confirmPinTries(userPinText, triesLeft, io),
   );
   return { outcome: settled.status === 'fulfilled' ? 'proceed' : settled.reason, screen };
 }
@@ -48,7 +56,7 @@ describe('confirmPinTries', () => {
   it('refuses a blocked PIN (0 tries left) without prompting', async () => {
     const { outcome, screen } = await check(0);
     expect(asError(outcome).message).toBe(
-      'The user PIN is blocked; unblock it with the admin PIN: gpg --card-edit, then admin, passwd and option 2',
+      'The user PIN is blocked; unblock it with the admin PIN: run ykwallet config unblock-pin',
     );
     expect(screen).toBe(`${EMOJI.tries} PIN tries left: 0\n`);
   });
@@ -144,6 +152,47 @@ describe('unlockWithPin', () => {
     expect(asError(outcome).message).toBe(CARD_MESSAGES.kdfOff);
     expect(screen).toBe('');
     expect(card.verifiedPins).toStrictEqual([]);
+  });
+});
+
+describe('unlockWithPin on a card whose user PIN is blocked', () => {
+  it.each([
+    [
+      'names the wipe when the admin PIN is blocked too',
+      { pwStatus: '00 7F 7F 7F 00 00 00' },
+      CARD_MESSAGES.bothPinsBlocked,
+    ],
+    [
+      'names gpg when PIN hashing is off',
+      { pwStatus: '00 7F 7F 7F 00 00 03', kdfDo: hexBytes('81 01 00') },
+      CARD_MESSAGES.pinBlockedKdfOff,
+    ],
+  ])('%s, without asking for the PIN', async (_name, options, message) => {
+    const card = fakeCard(options);
+
+    const { outcome } = await unlock(card, 'other', []);
+
+    expect(asError(outcome).message).toBe(message);
+    expect(card.verifiedPins).toStrictEqual([]);
+  });
+});
+
+describe('unlockWithPin on a card whose admin PIN is blocked', () => {
+  it('names the wipe, not the PIN hashing setup, when PIN hashing is off', async () => {
+    const card = fakeCard({ adminPinTries: 0, kdfDo: hexBytes('81 01 00') });
+
+    const { outcome } = await unlock(card, 'other', []);
+
+    expect(asError(outcome).message).toBe(CARD_MESSAGES.adminPinBlocked);
+  });
+
+  it('says before the last user PIN try that a wrong PIN is final', async () => {
+    const card = fakeCard({ pwStatus: '00 7F 7F 7F 01 00 00' });
+
+    const { outcome, screen } = await unlock(card, 'other', ['yes\r', `${fakePin()}\r`]);
+
+    expect(outcome).toBe('unlocked');
+    expect(screen).toContain(visiblePrompt(YUBIKEY_MESSAGES.finalPinTryPrompt));
   });
 });
 

@@ -241,3 +241,15 @@ export interface BoxOptions {
   /** Colour of the border and the title. */
   readonly role: StyleRole;
 }
+
+/** The prompts and limits of a secret that is typed twice. */
+export interface ConfirmedEntryRequest {
+  /** First prompt. */
+  readonly prompt: string;
+  /** Prompt for the second entry. */
+  readonly repeatPrompt: string;
+  /** Name used in input errors. */
+  readonly label: string;
+  /** Longest input in bytes. */
+  readonly maxBytes: number;
+}

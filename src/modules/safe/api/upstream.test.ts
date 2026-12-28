@@ -12,6 +12,7 @@ import { DEFAULT_SETTINGS } from '#src/core/config/config.constants.ts';
 import { request, oldSafeTxHash } from '#src/testing/safe-tx-fixture.ts';
 import { SAFE_API_MESSAGES } from '#src/modules/safe/api/api.messages.ts';
 import { InputCancelledError } from '#src/core/terminal/input-cancelled-error.ts';
+import { UNKNOWN_TRANSACTION_DETAIL } from '#src/modules/safe/api/api.constants.ts';
 import { signatureAdded, transactionAnswers } from '#src/testing/service-answers.ts';
 import type { FakeHttpAnswer, FakeConfigOptions } from '#src/testing/fake-services.types.ts';
 import { postUpstreamSignature, fetchUpstreamTransaction } from '#src/modules/safe/api/upstream.ts';
@@ -174,9 +175,19 @@ describe('fetchUpstreamTransaction refusals', () => {
   });
 
   it('says how to sign a transaction the Queue Service does not have', async () => {
-    const { deps } = upstream(configured(fakeChainId()), [{ status: 404, body: '' }], []);
-    await expect(fetchUpstreamTransaction(deps, { safeTxHash: fakeHash(), chainId: undefined })).rejects.toThrow(
-      `HTTP 404${SAFE_API_MESSAGES.notQueuedHint}`,
+    const safeTxHash = fakeHash();
+    const answer = { status: 404, body: JSON.stringify({ detail: UNKNOWN_TRANSACTION_DETAIL }) };
+    const { deps } = upstream(configured(fakeChainId()), [answer], []);
+    await expect(fetchUpstreamTransaction(deps, { safeTxHash, chainId: undefined })).rejects.toThrow(
+      SAFE_API_MESSAGES.notQueued(safeTxHash),
+    );
+  });
+
+  it('names the URL, not a missing transaction, when the service has no such path', async () => {
+    const [safeTxHash, queueService] = [fakeHash(), fakeServiceUrl()];
+    const { deps } = upstream({ config: { queueService } }, [{ status: 404, body: '' }], []);
+    await expect(fetchUpstreamTransaction(deps, { safeTxHash, chainId: undefined })).rejects.toThrow(
+      SAFE_API_MESSAGES.refused(`${queueService}/api/v1/multisig-transactions/${safeTxHash}`, 404, ''),
     );
   });
 

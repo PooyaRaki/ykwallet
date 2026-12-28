@@ -10,6 +10,7 @@ import type {
   MissingKey,
   AddressWallet,
   BitcoinWallet,
+  BlockedWallet,
   SigningWallet,
   ProvableBitcoinKey,
   ProvableEthereumKey,
@@ -56,6 +57,18 @@ export function walletOf({ yubiKey, config }: WalletDependencies, { io, card }: 
       setApiKey: (apiKey: string): Promise<void> => config.setApiKey(apiKey, slot),
     },
   };
+}
+
+/**
+ * What a YubiKey with a blocked user PIN gives, once its admin PIN was accepted.
+ *
+ * @param {WalletDependencies} deps - The YubiKey module.
+ * @param {UnlockedSession} unlocked - The terminal and the session.
+ *
+ * @returns {BlockedWallet} The choice of a new user PIN.
+ */
+export function blockedWalletOf({ yubiKey }: WalletDependencies, { io, card }: UnlockedSession): BlockedWallet {
+  return { chooseNewPin: (): Promise<void> => yubiKey.replaceUserPin(card, io) };
 }
 
 /**

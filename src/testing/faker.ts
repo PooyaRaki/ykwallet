@@ -8,8 +8,9 @@ import { wordlist } from '@scure/bip39/wordlists/english.js';
 import { createMnemonic } from '#src/core/crypto/mnemonic.ts';
 import { mnemonicText } from '#src/testing/mnemonic-words.ts';
 import { formatVersion } from '#src/shared/version/version.ts';
+import { NEW_PIN_RULES } from '#src/core/card/card.constants.ts';
+import { SECP256K1_N } from '#src/core/crypto/crypto.constants.ts';
 import type { Version } from '#src/shared/version/version.types.ts';
-import { NEW_PIN_RULES } from '#src/modules/setup/setup.constants.ts';
 import type { PinReference } from '#src/core/openpgp/openpgp.types.ts';
 import type { BundledPackage } from '#src/packaging/packaging.types.ts';
 import type { BitcoinNetwork } from '#src/shared/bitcoin/bitcoin.types.ts';
@@ -190,6 +191,16 @@ export function fakeScalar(): Buffer {
  */
 export function fakePublicKey(): Buffer {
   return Buffer.from(secp256k1.getPublicKey(fakeScalar(), false));
+}
+
+/**
+ * A 65-byte uncompressed point that is not on secp256k1, as a card answers for a key on another curve (an SSH key on
+ * P-256, say).
+ *
+ * @returns {Buffer} `04`, then 64 random bytes.
+ */
+export function fakeForeignPoint(): Buffer {
+  return Buffer.concat([Buffer.of(0x04), fakeBytes(64)]);
 }
 
 /**
@@ -435,6 +446,38 @@ export function fakeUnhostedChainId(): number {
  */
 export function fakeOwnerSignature(): Hex {
   return `0x${fakeBytes(64).toString('hex')}${faker.helpers.arrayElement(['1b', '1c'])}`;
+}
+
+/**
+ * A signature as a YubiKey makes it: with a random nonce, so each call gives other bytes for the same hash and key.
+ *
+ * @param {Hex} hash - The 32-byte hash to sign.
+ * @param {Buffer} privateKey - The 32-byte private key.
+ *
+ * @returns {Hex} The 65-byte signature (r‖s‖v, v = 27/28), lower-case.
+ */
+export function fakeSignatureOver(hash: Hex, privateKey: Buffer): Hex {
+  const digest = Buffer.from(hash.slice(2), 'hex');
+  const signed = secp256k1.sign(digest, privateKey, {
+    prehash: false,
+    format: 'recovered',
+    extraEntropy: fakeBytes(32),
+  });
+  const v = signed[0] === 0 ? '1b' : '1c';
+  return `0x${Buffer.from(signed.subarray(1)).toString('hex')}${v}`;
+}
+
+/**
+ * The other form of a signature: `s` → `n - s` with the other `v`, which recovers to the same address. A key never gives
+ * it here, but anyone can compute it.
+ *
+ * @param {Hex} signature - A 65-byte signature (r‖s‖v, v = 27/28).
+ *
+ * @returns {Hex} The 65-byte high-s signature.
+ */
+export function otherForm(signature: Hex): Hex {
+  const s = SECP256K1_N - BigInt(`0x${signature.slice(66, 130)}`);
+  return `0x${signature.slice(2, 66)}${s.toString(16).padStart(64, '0')}${signature.endsWith('1b') ? '1c' : '1b'}`;
 }
 
 /**

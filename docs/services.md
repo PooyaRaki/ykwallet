@@ -2,7 +2,8 @@
 
 `ykwallet` uses the network only for a command that needs it. `ykwallet setup` and `ykwallet address`
 never do. `ykwallet safe sign` does not either when you give it the transaction as JSON or build
-it in the terminal, and answer no to pushing the signature: you carry it to Safe{Wallet} yourself.
+it in the terminal, no Queue Service is set, and you answer no to pushing the signature: you carry
+it to Safe{Wallet} yourself.
 
 These are the services it talks to, and the commands that do:
 
@@ -11,6 +12,8 @@ These are the services it talks to, and the commands that do:
 - The **Queue Service**, one for every chain: the same two commands get the pending transaction and its chain from it,
   so you do not have to copy its fields by hand. `ykwallet safe push`, and the question `ykwallet safe sign` asks after
   it prints a signature, add your signature to the pending transaction, so it shows in Safe{Wallet} as a confirmation.
+  When one is set, `ykwallet safe sign` also asks it whether you
+  [already signed](sign.md#signing-the-same-transaction-again) the transaction.
 - An **Esplora server** (mempool.space by default): `ykwallet btc balance` and `ykwallet btc send` read the address's
   unspent outputs from it. `btc send` also reads the fee estimates and the transactions that made the outputs it spends,
   and broadcasts through it. See [Bitcoin](btc.md).
@@ -118,7 +121,10 @@ How it works:
 Its limits:
 
 - **No backup.** A lost card, or one wiped by `ykwallet setup` or `ykman openpgp reset`, loses its configuration:
-  delete its file, then set the services and the API key again. A second YubiKey keeps its own.
+  nothing can open its file any more. `ykwallet setup` deletes that file once the wipe is done, or
+  says why it could not. After a reset with another tool, `ykwallet config api-key` offers to replace it. Until then,
+  the commands that need the services stop, and you can also delete the file yourself. Then the defaults hold: set the
+  services and the API key again. A second YubiKey keeps its own.
 - **One computer at a time.** The card remembers only the last file saved. A copy of the file works on another computer
   until either one saves: after that, the older copy is refused. Without a file there, `ykwallet` uses its defaults, and
   asks before a save replaces the key on the card.
@@ -136,9 +142,11 @@ ykwallet safe sign 0x<safeTxHash>
 ```
 
 `ykwallet safe sign` asks for the PIN, fetches the transaction from the Queue Service, which knows its chain, shows it
-and asks you to confirm it as usual. With `--chain-id <id>`, a transaction on another chain is refused. Once it has printed the
-signature, it asks whether to push it to the Queue Service; no ends there. `ykwallet safe sign` without an argument offers the
-same fetch among its choices.
+and asks you to confirm it as usual. With `--chain-id <id>`, a transaction on another chain is refused. Once it has
+printed the signature, it asks whether to push it to the Queue Service; no ends there. If the Queue Service already
+holds your signature, it shows the transaction and prints [that one](sign.md#signing-the-same-transaction-again)
+instead, without asking to confirm or to push. `ykwallet safe sign` without an argument offers the same fetch among its
+choices.
 
 `ykwallet safe fetch` and `ykwallet safe push` do the two halves on their own, for a signing machine without a network: run
 `ykwallet safe fetch 0x<safeTxHash> > tx.json` on a connected machine, carry `tx.json` over, run
@@ -155,10 +163,14 @@ pass its [JSON](transaction-json.md) to `ykwallet safe sign`, or enter its field
   asked for, so a service that changes any field is caught before anything is shown or signed. What remains is to check
   that the hash you copied is the one you mean to sign. An already executed transaction is refused, and the `+L2`
   suffix of an L2 Safe's version is dropped, as it shares the EIP-712 domain of the plain one.
-- **Only the hash and the signature go to the Queue Service.** The service checks that it comes from an owner of the Safe, and
-  the owner it was added for is printed: `ykwallet safe push` writes its address alone on stdout, for a script. A refusal, such as a signature this owner already gave, is shown with the
-  service's own message. A failed push after `ykwallet safe sign` is a warning with the `ykwallet safe push` command to retry with:
-  the signature is already printed.
+- **A reused signature is checked.** `ykwallet safe sign` takes a signature from the Queue Service only when it recovers
+  to your address over the `safeTxHash` computed from the fields. A service can hide one, and you sign again, but cannot
+  pass off another. It learns the `safeTxHash` you are about to sign.
+- **Only the `safeTxHash` and the signature go to the Queue Service.** The service checks that it comes from an owner of
+  the Safe, and the owner it was added for is printed: `ykwallet safe push` writes its address alone on stdout, for a
+  script. A refusal, such as a signature this owner already gave, is shown with the service's own message. A failed push
+  after `ykwallet safe sign` is a warning with the `ykwallet safe push` command to retry with: the signature is already
+  printed.
 - **The API key goes to every service you configure.** It is sent to each Transaction Service and to the Queue
   Service, so set only hosts you trust with it.
 - **No redirects.** A redirect is refused rather than followed, so the API key never goes to another host. Each request

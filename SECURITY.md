@@ -45,13 +45,15 @@ What the tool does about each:
 - **Card selection.** Discovery reads each YubiKey without changing it. A command then holds a single
   `SCARD_SHARE_EXCLUSIVE` connection to the one you choose. It reads the serial and address again when it connects, and
   refuses if they changed. `ykwallet safe sign` and `ykwallet btc send` reset the card before the review, which locks
-  it, with the same check. They check it once more after the review, before they ask for the PIN again. Every connection ends with `SCARD_RESET_CARD`, which clears the PIN verification: RESET on success,
-  on errors, and on SIGINT/SIGTERM/SIGHUP (the tool resets the card and then exits with 130, 143 or 129); on SIGKILL
-  or a crash, pcscd's client cleanup applies. If stdin closes or fails during a prompt, the prompt fails with
-  "Terminal input closed", so the session closes and resets the card.
+  it, with the same check; a [reused signature](docs/sign.md#signing-the-same-transaction-again) uses no key, so there
+  is no reset or review then. They check it once more after the review, before they ask for the PIN again. Every
+  connection ends with `SCARD_RESET_CARD`, which clears the PIN verification: RESET on success, on errors, and on
+  SIGINT/SIGTERM/SIGHUP (the tool resets the card and then exits with 130, 143 or 129); on SIGKILL or a crash, pcscd's
+  client cleanup applies. If stdin closes or fails during a prompt, the prompt fails with "Terminal input closed", so
+  the session closes and resets the card.
 
   If two usable devices report the same serial or the same address, the tool refuses ("possible counterfeit
-  device"). Only `ykwallet config api-key`, `ykwallet safe fetch` and `ykwallet safe push` accept two with the same
+  device"). Only `ykwallet config`, `ykwallet safe fetch` and `ykwallet safe push` accept two with the same
   address, such as two restored from one seed phrase: they don't use that key, and you pick the device by its serial.
   This check has limits: the serial and the public key are public values, so a counterfeit CCID device could replay the
   identity of your YubiKey, alone, and the tool would show it as that key. It still cannot sign for that key (the
@@ -74,17 +76,19 @@ policy](#card-policy) applies as for `ykwallet safe sign`, without the old-firmw
   choice, `y`, `Y`, `n` or `N` for the single-key confirmation, a prefix of `sign` for the transaction confirmation,
   and a prefix of `yes` for the last-PIN-try confirmation. Every other character is echoed as `*`, and the answer is
   rejected. So a PIN typed at the `sign` or `yes` prompt shows only `*`.
-- **Network.** A command opens a network connection only when what you ask of it needs one. `ykwallet setup`
-  and `ykwallet address` never do, nor does `ykwallet safe sign` with a transaction given as
-  JSON or built in the terminal, unless you answer yes to pushing the signature. `ykwallet` has no switch that blocks
-  the network: to rule it out, disconnect the machine. Only the services in the configuration are contacted (by
-  default, mempool.space for Bitcoin and no Safe service), and the public npm registry, by `ykwallet update` alone.
-  No configured service is contacted before the card has accepted the user PIN. `ykwallet safe sign` pushes a signature
-  only after you answered yes. The card stays connected, and unlocked for the configuration and the Bitcoin key, while a
-  service answers and while you are asked whether to push; a signature still needs a touch, and a Safe signature the PIN
-  again. A fetched transaction is validated as given JSON is and refused unless its fields hash to the `safeTxHash` you asked for, so a service cannot
-  change a field unnoticed. Redirects are refused, so the API key goes only to the configured host. The API key comes
-  from `YKWALLET_API_KEY`, or from the encrypted configuration, so it is never stored in plain text. See [network
+- **Network.** A command opens a network connection only when what you ask of it needs one. `ykwallet setup` and
+  `ykwallet address` never do, nor does `ykwallet safe sign` with a transaction given as JSON or built in the terminal,
+  unless you answer yes to pushing the signature or the configuration has a Queue Service. That service is then sent the
+  `safeTxHash`, before you confirm, to look for a signature you already gave; one is reused only if it recovers to your
+  address over the locally computed `safeTxHash`. `ykwallet` has no switch that blocks the network: to rule it out,
+  disconnect the machine. Only the services in the configuration are contacted (by default, mempool.space for Bitcoin
+  and no Safe service), and the public npm registry, by `ykwallet update` alone. No configured service is contacted
+  before the card has accepted the user PIN. `ykwallet safe sign` pushes a signature only after you answered yes. The
+  card stays connected, and unlocked for the configuration and the Bitcoin key, while a service answers and while you
+  are asked whether to push; a signature still needs a touch, and a Safe signature the PIN again. A fetched transaction
+  is validated as given JSON is and refused unless its fields hash to the `safeTxHash` you asked for, so a service
+  cannot change a field unnoticed. Redirects are refused, so the API key goes only to the configured host. The API key
+  comes from `YKWALLET_API_KEY`, or from the encrypted configuration, so it is never stored in plain text. See [network
 services](docs/services.md).
 - **The configuration file.** It is always encrypted, with a key kept on the YubiKey behind the user PIN next to the
   file's hash, so the service URLs and the Bitcoin settings cannot be read or changed without the card. Each
@@ -100,15 +104,18 @@ services](docs/services.md).
 
 ## The PIN
 
-**Every command that uses a YubiKey starts with its user PIN.** You choose the key, the card checks the PIN, and only then
-does the command start: before that, it only lists the connected YubiKeys, and it contacts no service. One guard in front
-of the commands does this, not each command. `ykwallet setup` is the exception, since a new card has only factory PINs: it
-needs the admin PIN to change anything. The list shows each key's serial, firmware and whether it holds a key, never an
-address. That keeps `ykwallet` from showing more, not the card: anyone holding a YubiKey can read its public keys, and so
-its addresses, with another tool.
+**Every command that uses a YubiKey starts with its user PIN.** You choose the key, the card checks the PIN, and only
+then does the command start: before that, it only lists the connected YubiKeys, and it contacts no service. One guard in
+front of the commands does this, not each command. There are two exceptions. `ykwallet setup` needs the admin PIN to
+change anything, since a new card has only factory PINs. [`ykwallet config
+unblock-pin`](#ykwallet-config-unblock-pin-sets-a-new-user-pin) starts with the admin PIN, since the user PIN is
+blocked. The list shows each key's serial, firmware and whether it holds a key, never an address. That keeps `ykwallet`
+from showing more, not the card: anyone holding a YubiKey can read its public keys, and so its addresses, with another
+tool.
 
-`ykwallet safe sign` and `ykwallet btc send` ask for the PIN twice. The card is locked while you review, and the PIN is not
-kept in memory between the two, so walking away from a review leaves a locked card.
+`ykwallet safe sign` and `ykwallet btc send` ask for the PIN twice, except when `ykwallet safe sign` prints a signature
+the Queue Service already holds: nothing is signed then, and one PIN is enough. The card is locked while you review, and
+the PIN is not kept in memory between the two, so walking away from a review leaves a locked card.
 
 The PIN is read from the raw terminal into a Buffer, without echo, and is never turned into a string. A control key
 typed into it (Tab, Esc, an arrow, a Ctrl key) stops the entry before anything is sent, so a stray key cannot turn the
@@ -133,12 +140,13 @@ gpg/card> kdf-setup
 ```
 
 **The Bitcoin key stays unlocked for a session.** The authentication key signs with INTERNAL AUTHENTICATE, which the
-card authorises with VERIFY PW1 in mode `82`. Unlike mode `81` for the signature key, that verification stays valid
-for the whole card session: the "PIN valid for one signature" setting does not cover it. So the first
-PIN of every command unlocks this key too, the `ykwallet safe` commands and `ykwallet config api-key` included, since the
-configuration needs the same mode. Only `ykwallet btc send` and `ykwallet address`, for its proof, ever ask it to sign. `ykwallet btc send` therefore resets the card before the review,
-asks for the PIN again, and signs only what it showed you, one touch per signature. A card reset ends every session and
-clears the verification. Within a session, the touch policy, not the PIN, is what stops a second, silent signature.
+card authorises with VERIFY PW1 in mode `82`. Unlike mode `81` for the signature key, that verification stays valid for
+the whole card session: the "PIN valid for one signature" setting does not cover it. So the user PIN that a command
+starts with unlocks this key too, for the `ykwallet safe` commands and `ykwallet config api-key` as well, since the
+configuration needs the same mode. Only `ykwallet btc send` and `ykwallet address`, for its proof, ever ask it to sign.
+`ykwallet btc send` therefore resets the card before the review, asks for the PIN again, and signs only what it showed
+you, one touch per signature. A card reset ends every session and clears the verification. Within a session, the touch
+policy, not the PIN, is what stops a second, silent signature.
 
 Do this before you set the PINs: switching the KDF on can return the PINs to their defaults (`123456` and
 `12345678`), so set or change them right after. Every command that needs the user PIN refuses a card without the KDF (see
@@ -152,11 +160,14 @@ Every setting below can be fixed on the card, so nothing overrides a refusal for
 upgraded, so old firmware is the one exception: `ykwallet safe sign --i-accept-old-firmware` lets such a card sign after a
 loud warning, as long as every setting is right (`ykwallet address` has no override). Do not use it for real funds.
 
-A blocked PIN is always refused, at discovery, before a key is chosen; no flag overrides
-this. A blocked user PIN points to unblocking it with the admin PIN (`gpg --card-edit`, then `admin`, `passwd` and
-option 2), which keeps the key. A blocked admin PIN may mean someone tried to guess it, and the only way out is a wipe,
-so `ykwallet safe sign` points to `ykwallet setup`, which offers it; this destroys the key. With one user PIN try left, the tool
-asks you to type `yes` right before each PIN prompt.
+These commands and the `ykwallet btc` ones refuse a blocked PIN at discovery, before a key is chosen; no flag overrides
+this. `ykwallet config api-key`, `ykwallet safe fetch` and `ykwallet safe push` need only the user PIN, so they refuse a
+blocked user PIN once the key is chosen, before asking for it. A blocked user PIN points to `ykwallet config
+unblock-pin`, which sets a new one with the admin PIN and keeps the keys (see
+[below](#ykwallet-config-unblock-pin-sets-a-new-user-pin)). Without PIN hashing it names the `gpg` steps instead. A
+blocked admin PIN may mean someone tried to guess it, and the only way out is a wipe, so `ykwallet safe sign` points to
+`ykwallet setup`, which offers it; this destroys the key. With one user PIN try left, the tool asks you to type `yes`
+right before each PIN prompt.
 
 A Resetting Code is not part of the policy. `ykwallet setup` never sets one that anyone knows, and replaces one already
 on the card, but the signing commands do not look for one: the card says only that there is a code, not whether someone
@@ -278,11 +289,19 @@ signature fingerprint is all zero and the card refuses to return the public key.
 card.
 
 **Reading and saving the configuration has a list of its own, and a save writes to the card.** Every command except
-`ykwallet setup` may use it, `ykwallet address` only to read. A save happens when you give the URL of a Safe service, for example.
-The list is the read commands, VERIFY PW1 in mode `82`, and GET DATA and PUT
-DATA of the private data object `0103` (`CA 01 03` and `DA 01 03`), which holds the configuration's key and the file's
-hash. Nothing on it can sign, and it writes nothing else: no key, PIN or card setting. See [the encrypted
+`ykwallet setup` and `ykwallet config unblock-pin` may use it, `ykwallet address` only to read. A save happens when you
+give the URL of a Safe service, for example. The list is the read commands, VERIFY PW1 in mode `82`, and GET DATA and
+PUT DATA of the private data object `0103` (`CA 01 03` and `DA 01 03`), which holds the configuration's key and the
+file's hash. Nothing on it can sign, and it writes nothing else: no key, PIN or card setting. See [the encrypted
 configuration](docs/services.md#the-encrypted-configuration).
+
+## `ykwallet config unblock-pin` sets a new user PIN
+
+It works only on a card whose user PIN is blocked, whose admin PIN is not, and that has PIN hashing on, so neither PIN
+crosses USB in plaintext. The list shows any other card as unavailable, with the reason. It uses no key, so it does not
+matter what kind of key the card holds. It shows the admin PIN tries left and asks for `yes` before the last one. Its
+list is the read commands, VERIFY PW3 (`20 00 83`) and RESET RETRY COUNTER with PW3 (`2C 02 81`), so it cannot sign,
+wipe the card, or write a key, a card setting or the admin PIN.
 
 ## `ykwallet setup` writes to the card
 

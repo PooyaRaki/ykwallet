@@ -10,7 +10,7 @@ import { readConfigKeyRecord, writeConfigKeyRecord } from '#src/core/openpgp/con
  * The card side of the encrypted configuration: private-use DO 0103 of a card unlocked for mode 82.
  *
  * @param {OpenCard<IdentifiedCard>} card - The session. The slot may send only `CONFIG_KEY_COMMANDS` through it.
- * @param {PromptIo} io - The terminal for the replace question.
+ * @param {PromptIo} io - The terminal for the questions.
  *
  * @returns {ConfigKeySlot} Reads and writes the data object; the card refuses both while it is locked.
  */
@@ -21,5 +21,6 @@ export function configSlotOf(card: OpenCard<IdentifiedCard>, io: PromptIo): Conf
     read: (): Promise<Buffer> => readConfigKeyRecord(transmit),
     write: (record: Buffer): Promise<void> => writeConfigKeyRecord(transmit, record),
     confirmReplace: (): Promise<boolean> => isAnsweredYes(YUBIKEY_MESSAGES.configKeyReplace, false, io),
+    confirmStartOver: (): Promise<boolean> => isAnsweredYes(YUBIKEY_MESSAGES.configStartOver, false, io),
   };
 }

@@ -1,7 +1,7 @@
 import { type Hex, isAddressEqual, recoverAddress } from 'viem';
 import { CRYPTO_MESSAGES } from '#src/core/crypto/crypto.messages.ts';
 import type { SignatureScalars } from '#src/core/crypto/crypto.types.ts';
-import { toPaddedHex, bufferToBigInt } from '#src/shared/encoding/hex.ts';
+import { hexToBuffer, toPaddedHex, bufferToBigInt } from '#src/shared/encoding/hex.ts';
 import {
   SECP256K1_N,
   RECOVERY_IDS,
@@ -92,4 +92,26 @@ export async function toRecoverableSignature(hash: Hex, scalars: SignatureScalar
     throw new Error(CRYPTO_MESSAGES.wrongSigner);
   }
   return signature;
+}
+
+/**
+ * Finds the signature that `signer` made over `hash` among signatures of unknown origin. Anyone can turn a signature
+ * into its high-s form, which recovers to the same address, so the low-s form is returned: the one the card gave.
+ *
+ * @param {Hex} hash - The 32-byte hash.
+ * @param {readonly Hex[]} signatures - 65-byte signatures (r‖s‖v, v = 27/28), not trusted.
+ * @param {Hex} signer - The address the signature must recover to.
+ *
+ * @returns {Promise<Hex | undefined>} The first one that recovers to `signer`, low-s; `undefined` when none does.
+ */
+export async function findSignatureBy(hash: Hex, signatures: readonly Hex[], signer: Hex): Promise<Hex | undefined> {
+  for (const signature of signatures) {
+    try {
+      const rawSignature = hexToBuffer(signature).subarray(0, RAW_SIGNATURE_BYTES);
+      return await toRecoverableSignature(hash, parseRawSignature(rawSignature), signer);
+    } catch {
+      // Another signer's, or nobody's: the next one may still be the signer's.
+    }
+  }
+  return undefined;
 }
