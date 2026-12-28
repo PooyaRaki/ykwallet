@@ -45,13 +45,13 @@ export const EN = {
   /** Before the search for an earlier signature, which can take a while. */
   reuseCheck: 'Looking on the Queue Service for a signature you already gave...',
   /** The Queue Service was asked and holds no signature of this key. */
-  reuseNotFound: 'The Queue Service holds no signature of yours for this transaction, so a new one is made.',
+  reuseNotFound: 'The Queue Service holds no signature of yours for this transaction, so signing makes a new one.',
   /** The Queue Service holds a signature of this key, which is printed instead of a new one. */
   reused:
     'You already signed this transaction: this is the same signature, taken from the Queue Service. Nothing to push.',
   /** The search for an earlier signature failed; the reason follows. The signing goes on. */
   reuseUnknown: (reason: string): string =>
-    `Could not check whether you already signed this transaction. If you did, a new signature will differ: ${reason}`,
+    `If you already signed this transaction, a new signature will differ. Could not check: ${reason}`,
   /** No Queue Service is set to look for an earlier signature on. */
   reuseNoService: 'Not checked whether you already signed this transaction: no Queue Service is set.',
   /** Prompt for the explicit confirmation of the transaction; it names {@link EN.confirmAnswer}. */
