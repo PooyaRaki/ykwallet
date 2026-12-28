@@ -9,14 +9,15 @@ ykwallet safe sign [options]                                 # choose, or build 
 Run it in an interactive terminal. There are three ways to give the transaction:
 
 - **The JSON.** Pass the [transaction JSON](transaction-json.md), in single quotes so the shell leaves it alone (it may
-  span several lines), or from a file with `ykwallet safe sign "$(cat tx.json)"`. No network is used, so this works on an
-  air-gapped machine.
+  span several lines), or from a file with `ykwallet safe sign "$(cat tx.json)"`. This works on an air-gapped machine: the
+  network is used only to look for [a signature you already gave](#signing-the-same-transaction-again), when a
+  Queue Service is set.
 - **Its hash.** Pass the `safeTxHash` from Safe{Wallet} and the chain id. The pending transaction is fetched
   from the [Transaction Service](services.md), and refused unless its fields hash to that `safeTxHash`.
 - **Nothing.** It asks how to give the transaction: fetch it by its `safeTxHash`, enter its fields one by one, or
   fill in a form, moving between the fields with ↑ and ↓ and pressing Enter to edit one. Each field is checked
   as you enter it, and the ones most transactions leave alone (`value`, `data`, `operation` and the gas fields) start
-  at their usual defaults. Building uses no network.
+  at their usual defaults. Building uses the network no more than the JSON does.
 
 | Option                    | Meaning                                                                                                                                           |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -43,6 +44,8 @@ Run it in an interactive terminal. There are three ways to give the transaction:
    before the card accepts the PIN.
 3. **Validate.** It gets the transaction as you chose (fetched, given or built), checks it and computes the
    `safeTxHash`. A `safeTxHash` in the JSON, or the one you passed, must match.
+   Then it looks for [a signature you already gave](#signing-the-same-transaction-again): if there is one, it shows the
+   transaction, prints that signature and ends here.
 4. **Review.** It locks the card, then shows the decoded transaction, the `safeTxHash`, the signer and any warnings. Type `sign` to go on;
    anything else aborts.
 5. **Sign.** It checks again that the card is the same one. Enter the user PIN a second time, since `ykwallet` does not
@@ -57,6 +60,20 @@ so `ykwallet safe sign '<safe-tx-json>' > signature.txt` works.
 
 > [!TIP]
 > No YubiKey found while GnuPG is running? scdaemon holds the card: run `gpgconf --kill scdaemon`.
+
+## Signing the same transaction again
+
+A YubiKey uses a new random number for every signature, so signing a transaction twice gives two different signatures.
+Both are valid, and the Safe counts them as one owner. To give you the same one again, `ykwallet safe sign` asks the
+[Queue Service](services.md), where signatures are pushed, for the ones it holds, and reuses yours. It needs no
+confirmation, second PIN or touch, and does not offer to push it, as the service already has it.
+
+A new signature is made, after a note on stderr, when no Queue Service is set, the lookup fails, or the service does not
+hold yours. A signature you did not push is not found, as `ykwallet` never saves one on the disk.
+
+To set a Queue Service, answer yes when `ykwallet safe sign` asks whether to push. That needs a network, and it also
+pushes the signature. The service stays set, so every later `ykwallet safe sign` asks it first: leave it unset on a
+machine without a network.
 
 ## Exit codes
 

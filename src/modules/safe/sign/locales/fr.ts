@@ -15,6 +15,7 @@ export const FR = {
     '  rien                           Choisir : la récupérer à partir de son safeTxHash, saisir ses champs un par\n' +
     '                                 un, ou remplir un formulaire parcouru avec les touches fléchées.\n' +
     '\n' +
+    'Si le Queue Service, lorsqu’il est défini, a déjà votre signature, c’est elle qui est affichée.\n' +
     'Une fois la signature affichée, la commande propose de l’ajouter au Safe Queue Service ou de s’arrêter là.\n' +
     'Voir docs/services.md.\n' +
     '\n' +
@@ -33,6 +34,14 @@ export const FR = {
     `Impossible d’ajouter la signature au Queue Service : ${reason}. Réessayez avec : ${retry}`,
   notPushed: (retry: string): string => `Non envoyée. Envoyez-la plus tard avec : ${retry}`,
   pushCommand: (safeTxHash: string, signature: string): string => `ykwallet safe push ${safeTxHash} ${signature}`,
+  reuseCheck: 'Recherche sur le Queue Service d’une signature que vous avez déjà donnée...',
+  reuseNotFound:
+    'Le Queue Service n’a aucune signature de votre part pour cette transaction : signer en créera une nouvelle.',
+  reused:
+    'Vous avez déjà signé cette transaction : voici la même signature, récupérée auprès du Queue Service. Rien à envoyer.',
+  reuseUnknown: (reason: string): string =>
+    `Si vous avez déjà signé cette transaction, une nouvelle signature sera différente. Vérification impossible : ${reason}`,
+  reuseNoService: 'Signature antérieure non recherchée : aucun Queue Service n’est défini.',
   confirmPrompt: 'Tapez "sign" pour signer cette transaction avec la YubiKey (toute autre réponse annule) : ',
   confirmAnswer: 'sign',
   confirmLabel: 'Confirmation',

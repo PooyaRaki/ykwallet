@@ -16,6 +16,7 @@ export const EN = {
     '  nothing                        Choose: fetch it by its safeTxHash, enter its fields one by one, or\n' +
     '                                 fill in a form you move through with the arrow keys.\n' +
     '\n' +
+    'If the Queue Service, when set, already holds your signature, that one is printed again.\n' +
     'After the signature is printed, it offers to add it to the Safe Queue Service, or to end there. See\n' +
     'docs/services.md.\n' +
     '\n' +
@@ -41,6 +42,18 @@ export const EN = {
   notPushed: (retry: string): string => `Not pushed. Push it later with: ${retry}`,
   /** The command that pushes a signature by hand: the hash, then the signature. */
   pushCommand: (safeTxHash: string, signature: string): string => `ykwallet safe push ${safeTxHash} ${signature}`,
+  /** Before the search for an earlier signature, which can take a while. */
+  reuseCheck: 'Looking on the Queue Service for a signature you already gave...',
+  /** The Queue Service was asked and holds no signature of this key. */
+  reuseNotFound: 'The Queue Service holds no signature of yours for this transaction, so signing makes a new one.',
+  /** The Queue Service holds a signature of this key, which is printed instead of a new one. */
+  reused:
+    'You already signed this transaction: this is the same signature, taken from the Queue Service. Nothing to push.',
+  /** The search for an earlier signature failed; the reason follows. The signing goes on. */
+  reuseUnknown: (reason: string): string =>
+    `If you already signed this transaction, a new signature will differ. Could not check: ${reason}`,
+  /** No Queue Service is set to look for an earlier signature on. */
+  reuseNoService: 'Not checked whether you already signed this transaction: no Queue Service is set.',
   /** Prompt for the explicit confirmation of the transaction; it names {@link EN.confirmAnswer}. */
   confirmPrompt: 'Type "sign" to sign this transaction with the YubiKey (anything else aborts): ',
   /** The only confirmation that goes on to sign; printable ASCII. */

@@ -179,17 +179,19 @@ The card session is held for a whole command, and reset before a review. That ha
    it asks for the Transaction Service and saves it.
 4. Run `ykwallet safe sign`, and at the `sign` prompt wait 5 minutes, then go on. Expected: the PIN is asked again, and
    the signature is made with that one entry, also when you then push it and it asks for the Queue Service.
-5. Run it again, and at the `sign` prompt swap the YubiKey for another one. Expected: the other one is refused, and never
-   asked for its PIN.
-6. With two YubiKeys, repeat step 3 with the second. Expected: each has its own `config-<serial>.json`, and the first
+5. Run it again with the transaction you pushed in step 4. Expected: one PIN, then the transaction and the same signature,
+   without a `sign` prompt, a second PIN, a touch or a push question.
+6. Run it with another transaction, and at the `sign` prompt swap the YubiKey for another one. Expected: the other one
+   is refused, and never asked for its PIN.
+7. With two YubiKeys, repeat step 3 with the second. Expected: each has its own `config-<serial>.json`, and the first
    still opens.
-7. Run `ykwallet btc send` with a small amount on signet or mainnet. Expected: the PIN at the start, the PIN again after `y`,
+8. Run `ykwallet btc send` with a small amount on signet or mainnet. Expected: the PIN at the start, the PIN again after `y`,
    and one touch per input.
-8. Run it again and unplug the YubiKey right after the last touch. Expected: the transaction id is still printed, with exit
+9. Run it again and unplug the YubiKey right after the last touch. Expected: the transaction id is still printed, with exit
    code `0`. Note whether a warning says the YubiKey could not be locked.
-9. Run `ykwallet address`, on a card with a configuration for mainnet and on one without. Expected: one PIN, the
-   Ethereum address after the first touch, the Bitcoin address after the second, the same as setup printed.
-10. Run it again, touch once, and let the second touch time out. Expected: the Ethereum address stays printed, then an
+10. Run `ykwallet address`, on a card with a configuration for mainnet and on one without. Expected: one PIN, the
+    Ethereum address after the first touch, the Bitcoin address after the second, the same as setup printed.
+11. Run it again, touch once, and let the second touch time out. Expected: the Ethereum address stays printed, then an
     error, and the exit code is `1`.
 
 ## 13. A blocked user PIN

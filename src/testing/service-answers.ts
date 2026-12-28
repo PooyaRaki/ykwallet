@@ -38,3 +38,15 @@ export function signatureAdded(owner: string, safeTxHash: string, signature: str
   const confirmation = { owner, signature, signatureType: 'EOA', created, modified: created, safeTxHash };
   return { status: 201, body: JSON.stringify([confirmation]) };
 }
+
+/**
+ * The answer of a Queue Service that knows the transaction and who signed it.
+ *
+ * @param {SafeTxFixture} fixture - The Safe, token, transfer and nonce of the transaction.
+ * @param {readonly unknown[]} confirmations - The signatures it holds, each with its `owner` and `signature`.
+ *
+ * @returns {FakeHttpAnswer} The transaction's answer.
+ */
+export function signedAnswer(fixture: SafeTxFixture, confirmations: readonly unknown[]): FakeHttpAnswer {
+  return { status: 200, body: JSON.stringify(serviceTransactionAnswer(fixture, { confirmations })) };
+}
