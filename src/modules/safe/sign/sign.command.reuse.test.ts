@@ -9,12 +9,14 @@ import { SIGN_MESSAGES } from '#src/modules/safe/sign/sign.messages.ts';
 import { YUBIKEY_MESSAGES } from '#src/core/yubikey/yubikey.messages.ts';
 import type { FakeHttpAnswer } from '#src/testing/fake-services.types.ts';
 import { request, transactionJson } from '#src/testing/safe-tx-fixture.ts';
+import { MAX_ERROR_DETAIL_LENGTH } from '#src/modules/safe/api/api.constants.ts';
 import type { Run, FakeCard, SafeTxFixture } from '#src/testing/testing.types.ts';
 import { signedAnswer, transactionAnswers } from '#src/testing/service-answers.ts';
 import {
   fakePin,
   fakeHash,
   fakeBytes,
+  otherForm,
   fakeAddress,
   fakeChainId,
   fakeReaderName,
@@ -26,19 +28,19 @@ import {
 
 const fixture: SafeTxFixture = fakeSafeTxFixture();
 const chainId = fakeChainId();
-const txService = fakeServiceUrl();
+const queueService = fakeServiceUrl();
 const txJson = JSON.stringify(transactionJson(fixture, { chainId }));
 const { hash } = request(fixture, { chainId });
 const pin = fakePin();
-const lookupUrl = `${txService}/api/v2/multisig-transactions/${hash}/`;
+const lookupUrl = `${queueService}/api/v1/multisig-transactions/${hash}`;
 
 /**
- * Runs `ykwallet safe sign` with a Transaction Service set for the transaction's chain.
+ * Runs `ykwallet safe sign` with a Queue Service set.
  *
  * @param {FakeCard} card - The card that signs.
  * @param {FakeHttp} http - The network.
  * @param {readonly string[]} [words] - How the transaction is given (default: as JSON).
- * @param {object} [settings] - The settings (default: the chain's Transaction Service).
+ * @param {object} [settings] - The settings (default: the Queue Service).
  *
  * @returns {Promise<Run>} The run; everything a new signature needs is typed.
  */
@@ -46,7 +48,7 @@ async function sign(
   card: FakeCard,
   http: FakeHttp,
   words: readonly string[] = [txJson],
-  settings: object = { txServices: { [chainId]: txService } },
+  settings: object = { queueService },
 ): Promise<Run> {
   return await runSign(
     [...words, '--signer', card.address],
@@ -82,6 +84,7 @@ describe('runSignCommand, signed before', () => {
     const { exitCode, stdout, stderr } = await sign(card, http);
     expect({ exitCode, stdout }).toStrictEqual({ exitCode: 0, stdout: `${signature}\n` });
     expect(stderr).toContain(`  safeTxHash:      ${hash}\n`);
+    expect(stderr).toContain(SIGN_MESSAGES.reuseCheck);
     expect(stderr).toContain(SIGN_MESSAGES.reused);
     expect(http.requests).toMatchObject([{ url: lookupUrl, init: { method: 'GET' } }]);
   });
@@ -101,12 +104,10 @@ describe('runSignCommand, signed before', () => {
     const privateKey = fakeBytes(32);
     const card = fakeCard({ privateKey });
     const signature = fakeSignatureOver(hash, privateKey);
-    const confirmations = [{ owner: card.address, signature }];
-    const http = new FakeHttp([
-      ...transactionAnswers(fixture, { confirmations }),
-      signedAnswer(fixture, confirmations),
-    ]);
-    const { exitCode, stdout } = await sign(card, http, [hash, '--chain-id', String(chainId)]);
+    const held = signedAnswer(fixture, [{ owner: card.address, signature }]);
+    const http = new FakeHttp([...transactionAnswers(fixture), held]);
+    const settings = { queueService, txServices: { [chainId]: fakeServiceUrl() } };
+    const { exitCode, stdout } = await sign(card, http, [hash, '--chain-id', String(chainId)], settings);
     expect({ exitCode, stdout }).toStrictEqual({ exitCode: 0, stdout: `${signature}\n` });
   });
 
@@ -115,12 +116,23 @@ describe('runSignCommand, signed before', () => {
     const card = fakeCard({ privateKey });
     const signature = fakeSignatureOver(hash, privateKey);
     const confirmations = [
+      null,
+      { owner: fakeAddress() },
       { owner: fakeAddress(), signature: null },
       { owner: fakeAddress(), signature: `0x${fakeBytes(97).toString('hex')}` },
       { owner: fakeAddress(), signature: fakeSignatureOver(hash, fakeBytes(32)) },
       { owner: card.address, signature },
     ];
     const { stdout } = await sign(card, new FakeHttp([signedAnswer(fixture, confirmations)]));
+    expect(stdout).toBe(`${signature}\n`);
+  });
+
+  it('prints the form the card gave when the service holds the other form of the signature', async () => {
+    const privateKey = fakeBytes(32);
+    const card = fakeCard({ privateKey });
+    const signature = fakeSignatureOver(hash, privateKey);
+    const held = [{ owner: card.address, signature: otherForm(signature) }];
+    const { stdout } = await sign(card, new FakeHttp([signedAnswer(fixture, held)]));
     expect(stdout).toBe(`${signature}\n`);
   });
 });
@@ -161,6 +173,14 @@ describe('runSignCommand, no signature to reuse', () => {
   it.each<[string, FakeHttpAnswer]>([
     ['cannot be reached', { error: new Error(faker.lorem.sentence()) }],
     ['answers with an error', { status: 500, body: '' }],
+    ['has no such path', { status: 404, body: `<h1>${faker.lorem.words()}</h1>` }],
+    [
+      'sends too many signatures',
+      signedAnswer(
+        fixture,
+        faker.helpers.multiple(() => ({}), { count: 501 }),
+      ),
+    ],
     ['answers with something else', { status: 200, body: JSON.stringify({ confirmations: faker.lorem.word() }) }],
   ])('warns and signs when the service %s', async (_name, answer) => {
     const card = fakeCard();
@@ -169,12 +189,19 @@ describe('runSignCommand, no signature to reuse', () => {
     expect(run.stderr).toContain(SIGN_MESSAGES.reuseUnknown(''));
   });
 
-  it('says so, uses no network and asks for no service when the chain has none', async () => {
+  it('cuts a long reason in the warning', async () => {
+    const reason = faker.string.alpha(MAX_ERROR_DETAIL_LENGTH * 2);
+    const { stderr } = await sign(fakeCard(), new FakeHttp([{ error: new Error(reason) }]));
+    expect(stderr).toContain(SIGN_MESSAGES.reuseUnknown(''));
+    expect(stderr).not.toContain(reason);
+  });
+
+  it('says so, uses no network and asks for no service when none is set', async () => {
     const card = fakeCard();
     const http = new FakeHttp([]);
     const run = await sign(card, http, [txJson], {});
     expect(await isNewlySigned(run, card)).toBe(true);
-    expect(run.stderr).toContain(SIGN_MESSAGES.reuseNoService(chainId));
+    expect(run.stderr).toContain(SIGN_MESSAGES.reuseNoService);
     expect(http.requests).toStrictEqual([]);
   });
 });

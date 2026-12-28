@@ -74,21 +74,20 @@ policy](#card-policy) applies as for `ykwallet safe sign`, without the old-firmw
   choice, `y`, `Y`, `n` or `N` for the single-key confirmation, a prefix of `sign` for the transaction confirmation,
   and a prefix of `yes` for the last-PIN-try confirmation. Every other character is echoed as `*`, and the answer is
   rejected. So a PIN typed at the `sign` or `yes` prompt shows only `*`.
-- **Network.** A command opens a network connection only when what you ask of it needs one. `ykwallet setup`
-  and `ykwallet address` never do, nor does `ykwallet safe sign` with a transaction given as
-  JSON or built in the terminal, unless you answer yes to pushing the signature or the configuration has a Transaction
-  Service for the transaction's chain. That service is then sent the `safeTxHash`, before you confirm, to look for a
-  signature you already gave; one is reused only if it recovers to your address over the locally computed
-  `safeTxHash`. `ykwallet` has no switch that blocks
-  the network: to rule it out, disconnect the machine. Only the services in the configuration are contacted (by
-  default, mempool.space for Bitcoin and no Safe service), and the public npm registry, by `ykwallet update` alone.
-  No configured service is contacted before the card has accepted the user PIN. `ykwallet safe sign` pushes a signature
-  only after you answered yes. The card stays connected, and unlocked for the configuration and the Bitcoin key, while a
-  service answers and while you are asked whether to push; a signature still needs a touch, and a Safe signature the PIN
-  again. A fetched transaction is validated as given JSON is and refused unless its fields hash to the `safeTxHash` you asked for, so a service cannot
-  change a field unnoticed. Redirects are refused, so the API key goes only to the configured host. The API key comes
-  from `YKWALLET_API_KEY`, or from the encrypted configuration, so it is never stored in plain text. See [network
-services](docs/services.md).
+- **Network.** A command opens a network connection only when what you ask of it needs one. `ykwallet setup` and
+  `ykwallet address` never do, nor does `ykwallet safe sign` with a transaction given as JSON or built in the terminal,
+  unless you answer yes to pushing the signature or the configuration has a Queue Service. That service is then sent the
+  `safeTxHash`, before you confirm, to look for a signature you already gave; one is reused only if it recovers to your
+  address over the locally computed `safeTxHash`. `ykwallet` has no switch that blocks the network: to rule it out,
+  disconnect the machine. Only the services in the configuration are contacted (by default, mempool.space for Bitcoin
+  and no Safe service), and the public npm registry, by `ykwallet update` alone. No configured service is contacted
+  before the card has accepted the user PIN. `ykwallet safe sign` pushes a signature only after you answered yes. The
+  card stays connected, and unlocked for the configuration and the Bitcoin key, while a service answers and while you
+  are asked whether to push; a signature still needs a touch, and a Safe signature the PIN again. A fetched transaction
+  is validated as given JSON is and refused unless its fields hash to the `safeTxHash` you asked for, so a service
+  cannot change a field unnoticed. Redirects are refused, so the API key goes only to the configured host. The API key
+  comes from `YKWALLET_API_KEY`, or from the encrypted configuration, so it is never stored in plain text. See [network
+  services](docs/services.md).
 - **The configuration file.** It is always encrypted, with a key kept on the YubiKey behind the user PIN next to the
   file's hash, so the service URLs and the Bitcoin settings cannot be read or changed without the card. Each
   card has its own file. Only the card's serial stays readable. A plain file is always refused, and no command writes the settings out decrypted. The

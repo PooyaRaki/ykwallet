@@ -1,12 +1,11 @@
 // The flow of `ykwallet safe sign`, from the transaction to the signature, then the offer to push it. It knows nothing of
 // arguments or stdout.
 import type { Hex } from 'viem';
-import { toPrintable } from '#src/shared/text/printable.ts';
 import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
-import { errorMessage } from '#src/shared/text/error-message.ts';
 import { readVisibleLine } from '#src/core/terminal/tty-input.ts';
 import { isAnsweredYes } from '#src/core/terminal/yes-no-prompt.ts';
 import type { PromptIo } from '#src/core/terminal/terminal.types.ts';
+import { printableError } from '#src/shared/text/printable-error.ts';
 import { writeLine, painterFor } from '#src/core/terminal/painter.ts';
 import { SIGN_MESSAGES } from '#src/modules/safe/sign/sign.messages.ts';
 import type { Wallet, SigningWallet } from '#src/core/wallet/wallet.types.ts';
@@ -34,7 +33,7 @@ import type {
  */
 function pushWarning(error: unknown, retry: string): string {
   const wasSkipped = error instanceof InvalidAnswerError || error instanceof InputCancelledError;
-  const reason = toPrintable(errorMessage(error).replaceAll(/\s*\n\s*/gu, ' '));
+  const reason = printableError(error);
   return wasSkipped ? SIGN_MESSAGES.notPushed(retry) : SIGN_MESSAGES.pushFailed(reason, retry);
 }
 
@@ -104,8 +103,8 @@ export async function confirmSigningRequest(request: SigningRequest, signer: Hex
  * 1. Load the settings: refused ones stop here, before anything is shown to sign.
  * 2. Take the transaction JSON, have the user build it, or fetch it by its hash from the Transaction Service. Validate it
  *    and compute its safeTxHash locally.
- * 3. Look for a signature this wallet already gave for it. If there is one, show the transaction and stop here with
- *    that signature: it is public already, so there is nothing to confirm.
+ * 3. Look on the Queue Service for a signature this wallet already gave for it. If there is one, show the transaction and
+ *    stop here with that signature: it is public already, so there is nothing to confirm.
  * 4. Show the decoded transaction and require the user to type `sign`.
  * 5. Sign the locally computed hash.
  *
@@ -124,7 +123,7 @@ export async function signTransaction(
   const { io, address } = wallet;
   await wallet.settings.load();
   const request = parseSigningRequest(await transactionJson(source, wallet, deps));
-  const reusable = await findReusableSignature(request, wallet, deps);
+  const reusable = await findReusableSignature(request.hash, wallet, deps);
   if (reusable !== undefined) {
     showSigningRequest(request, address, io);
     writeLine(io.stderr, `${EMOJI.success} ${SIGN_MESSAGES.reused}`, 'success');

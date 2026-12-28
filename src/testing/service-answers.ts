@@ -40,13 +40,13 @@ export function signatureAdded(owner: string, safeTxHash: string, signature: str
 }
 
 /**
- * The answer of a Transaction Service that knows the transaction and who signed it.
+ * The answer of a Queue Service that knows the transaction and who signed it.
  *
  * @param {SafeTxFixture} fixture - The Safe, token, transfer and nonce of the transaction.
- * @param {readonly object[]} confirmations - The signatures it holds, each with its `owner` and `signature`.
+ * @param {readonly unknown[]} confirmations - The signatures it holds, each with its `owner` and `signature`.
  *
  * @returns {FakeHttpAnswer} The transaction's answer.
  */
-export function signedAnswer(fixture: SafeTxFixture, confirmations: readonly object[]): FakeHttpAnswer {
+export function signedAnswer(fixture: SafeTxFixture, confirmations: readonly unknown[]): FakeHttpAnswer {
   return { status: 200, body: JSON.stringify(serviceTransactionAnswer(fixture, { confirmations })) };
 }

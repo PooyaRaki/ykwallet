@@ -6,6 +6,7 @@ import type { ServiceTransaction } from '#src/modules/safe/api/api.types.ts';
 import { addressSchema } from '#src/shared/validation/validation.schemas.ts';
 import {
   L2_VERSION_SUFFIX,
+  MAX_CONFIRMATIONS,
   SERVICE_VERSION_PATTERN,
   SIGNATURE_DIGITS_PATTERN,
 } from '#src/modules/safe/api/api.constants.ts';
@@ -51,17 +52,19 @@ export const signatureSchema: z.ZodType<Hex, unknown> = z
   .templateLiteral(['0x', z.string().regex(SIGNATURE_DIGITS_PATTERN)], { message: SAFE_API_MESSAGES.signatureFormat })
   .transform(lowerCaseHex);
 
+/** A confirmation with a signature like the ones `ykwallet safe sign` prints. */
+const heldSignatureSchema: z.ZodType<{ readonly signature: Hex }, unknown> = z.object({ signature: signatureSchema });
+
 /**
- * A multisig transaction from the Transaction Service (v2), transformed to the signatures it holds that look like the
- * ones `ykwallet safe sign` prints; the others (a contract's, an on-chain approval) are left out. Whose they are is not
- * checked.
+ * A multisig transaction from the Queue Service, transformed to the signatures it holds. Every confirmation of another
+ * kind (a contract's, an on-chain approval) is left out. Whose the signatures are is not checked.
  */
 export const heldSignaturesSchema: z.ZodType<readonly Hex[], unknown> = z
-  .object({ confirmations: z.array(z.object({ signature: z.unknown() })) })
+  .object({ confirmations: z.array(z.unknown()).max(MAX_CONFIRMATIONS) })
   .transform(({ confirmations }) =>
-    confirmations.flatMap(({ signature }): readonly Hex[] => {
-      const result = signatureSchema.safeParse(signature);
-      return result.success ? [result.data] : [];
+    confirmations.flatMap((confirmation): readonly Hex[] => {
+      const result = heldSignatureSchema.safeParse(confirmation);
+      return result.success ? [result.data.signature] : [];
     }),
   );
 

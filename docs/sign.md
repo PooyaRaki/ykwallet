@@ -11,7 +11,7 @@ Run it in an interactive terminal. There are three ways to give the transaction:
 - **The JSON.** Pass the [transaction JSON](transaction-json.md), in single quotes so the shell leaves it alone (it may
   span several lines), or from a file with `ykwallet safe sign "$(cat tx.json)"`. This works on an air-gapped machine: the
   network is used only to look for [a signature you already gave](#signing-the-same-transaction-again), when a
-  Transaction Service is set for the chain.
+  Queue Service is set.
 - **Its hash.** Pass the `safeTxHash` from Safe{Wallet} and the chain id. The pending transaction is fetched
   from the [Transaction Service](services.md), and refused unless its fields hash to that `safeTxHash`.
 - **Nothing.** It asks how to give the transaction: fetch it by its `safeTxHash`, enter its fields one by one, or
@@ -61,12 +61,12 @@ so `ykwallet safe sign '<safe-tx-json>' > signature.txt` works.
 
 A YubiKey uses a new random number for every signature, so signing a transaction twice gives two different signatures.
 Both are valid, and the Safe counts them as one owner. To give you the same one again, `ykwallet safe sign` asks the
-Transaction Service of the chain for the signatures it holds, and reuses yours. It needs no second PIN or touch, and
-does not offer to push it, as the service already has it.
+[Queue Service](services.md), where signatures are pushed, for the ones it holds, and reuses yours. It needs no
+confirmation, second PIN or touch, and does not offer to push it, as the service already has it.
 
-A new signature is made, after a note on stderr, when no Transaction Service is set for the chain (it is not asked for)
-or the service cannot be reached. It is also made when the service does not hold yours: a signature you did not push,
-for example, is not saved anywhere.
+A new signature is made, after a note on stderr, when no Queue Service is set or the lookup fails. To set one, answer
+yes when `ykwallet safe sign` asks whether to push. A new one is also made, without a note, when the service does not
+hold yours: a signature you did not push is not found, as `ykwallet` never saves one on the disk.
 
 > [!TIP]
 > No YubiKey found while GnuPG is running? scdaemon holds the card: run `gpgconf --kill scdaemon`.

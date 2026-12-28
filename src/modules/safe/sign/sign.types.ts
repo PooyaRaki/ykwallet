@@ -30,7 +30,7 @@ export interface SignedTransaction {
   readonly safeTxHash: Hex;
   /** The 65-byte Safe owner signature over it. */
   readonly signature: Hex;
-  /** Whether the Transaction Service already held the signature, so the card made no new one. */
+  /** Whether the Queue Service already held the signature, so the card made no new one. */
   readonly isReused: boolean;
 }
 

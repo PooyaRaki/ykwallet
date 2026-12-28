@@ -82,15 +82,17 @@ export async function requestJson(http: HttpFetch, request: ServiceRequest): Pro
 }
 
 /**
- * As {@link requestJson}, for something the service may not know.
+ * As {@link requestJson}, for something the service may not know. Only a 404 with the service's own error message says
+ * so: any other one comes from a server that is not the service, such as a wrong URL.
  *
  * @param {HttpFetch} http - Sends the request.
  * @param {ServiceRequest} request - The URL, the API key and the body, if any.
  *
- * @returns {Promise<unknown>} The parsed answer, not yet validated; `undefined` when the service answers 404.
+ * @returns {Promise<unknown>} The parsed answer, not yet validated; `undefined` when the service does not know it.
  * @throws {Error} If the service cannot be reached, answers with another error status, or sends too much or no JSON.
  */
 export async function requestJsonIfFound(http: HttpFetch, request: ServiceRequest): Promise<unknown> {
   const response = await sendHttpRequest(http, textRequest(request));
-  return response.status === NOT_FOUND_STATUS ? undefined : answerJson(request, response);
+  const isUnknown = response.status === NOT_FOUND_STATUS && errorDetail(response.text) !== '';
+  return isUnknown ? undefined : answerJson(request, response);
 }

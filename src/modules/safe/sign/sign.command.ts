@@ -49,7 +49,7 @@ export function chooseSigner(args: readonly string[]): SignerChoice {
 
 /**
  * The `ykwallet safe sign` command: runs {@link signTransaction}, prints the signature to stdout,
- * then runs {@link offerPush}, unless the Safe service already holds the signature. The signature is printed before the push is offered, so it is never lost to a failed push.
+ * then runs {@link offerPush}, unless the Queue Service already holds the signature. The signature is printed before the push is offered, so it is never lost to a failed push.
  *
  * @param {readonly string[]} args - The arguments after `sign`.
  * @param {SigningWallet} wallet - The wallet the command works with.

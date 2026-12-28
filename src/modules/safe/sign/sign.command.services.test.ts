@@ -57,7 +57,7 @@ describe('runSignCommand, by safeTxHash', () => {
     const txService = fakeServiceUrl();
     const { hash: safeTxHash } = request(fixture, { chainId });
     const card = fakeCard();
-    const http = new FakeHttp([...transactionAnswers(fixture), signedAnswer(fixture, [])]);
+    const http = new FakeHttp(transactionAnswers(fixture));
     const { exitCode, stdout, contexts } = await runSign(
       [safeTxHash, '--chain-id', String(chainId), '--signer', card.address],
       [[new FakeReader(fakeReaderName(), { card })]],
@@ -69,7 +69,6 @@ describe('runSignCommand, by safeTxHash', () => {
     expect(http.requests.map(({ url }) => url)).toStrictEqual([
       `${txService}/api/v2/multisig-transactions/${safeTxHash}/`,
       `${txService}/api/v1/safes/${fixture.safeAddress}/`,
-      `${txService}/api/v2/multisig-transactions/${safeTxHash}/`,
     ]);
     expect(contexts).toHaveLength(3);
   });
@@ -95,7 +94,7 @@ describe('runSignCommand, push offer', () => {
   it('adds the printed signature to the Queue Service on yes, and names the owner it is from', async () => {
     const card = fakeCard();
     const queueService = fakeServiceUrl();
-    const http = new FakeHttp([signatureAdded(card.address, hash, fakeOwnerSignature())]);
+    const http = new FakeHttp([signedAnswer(fixture, []), signatureAdded(card.address, hash, fakeOwnerSignature())]);
     const config = { config: { queueService } };
     const { exitCode, stdout, stderr } = await signThenPush(card, ['y\r'], { http, config });
     expect(exitCode).toBe(0);
@@ -103,6 +102,7 @@ describe('runSignCommand, push offer', () => {
     expect(stderr).toContain(`${pushPrompt}y\n`);
     expect(stderr).toEndWith(`${EMOJI.success} ${SIGN_MESSAGES.pushed(card.address)}\n`);
     expect(http.requests).toMatchObject([
+      { url: `${queueService}/api/v1/multisig-transactions/${hash}` },
       {
         url: `${queueService}/api/v1/multisig-transactions/${hash}/signatures`,
         init: { body: JSON.stringify({ signatures: [stdout.trim()] }) },
@@ -150,7 +150,7 @@ describe('runSignCommand, push offer', () => {
 
 describe('runSignCommand, push offer failed', () => {
   it('warns with the command to retry when the push fails, and still succeeds', async () => {
-    const http = new FakeHttp([{ error: new Error(faker.lorem.sentence()) }]);
+    const http = new FakeHttp([signedAnswer(fixture, []), { error: new Error(faker.lorem.sentence()) }]);
     const config = { config: { queueService: fakeServiceUrl() } };
     const { exitCode, stdout, stderr } = await signThenPush(fakeCard(), ['y\r'], { http, config });
     expect(exitCode).toBe(0);

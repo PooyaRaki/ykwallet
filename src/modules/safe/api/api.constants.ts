@@ -4,6 +4,9 @@ export const MAX_ERROR_DETAIL_LENGTH = 300;
 /** HTTP statuses that mean the API key is missing or refused. */
 export const AUTH_FAILURE_STATUSES: ReadonlySet<number> = new Set([401, 403]);
 
+/** Most confirmations read from one transaction: far more than a Safe has owners, and quick to check. */
+export const MAX_CONFIRMATIONS = 500;
+
 /** HTTP status of a service that does not know what was asked for. */
 export const NOT_FOUND_STATUS = 404;
 
@@ -32,7 +35,7 @@ export const SERVICE_VERSION_PATTERN = /^\d+\.\d+\.\d+(?:\+L2)?$/u;
 /** The `+L2` suffix of an L2 deployment's version, which shares the EIP-712 domain of the plain one. */
 export const L2_VERSION_SUFFIX = /\+L2$/u;
 
-/** Path of a multisig transaction on the Queue Service; the safeTxHash and {@link SIGNATURES_SUFFIX} follow. */
+/** Path of a multisig transaction on the Queue Service; the safeTxHash follows, without a final `/`. */
 export const QUEUE_TRANSACTION_PATH = '/api/v1/multisig-transactions/';
 
 /** Ends the path that adds signatures to a transaction (no final `/` on the Queue Service). */
