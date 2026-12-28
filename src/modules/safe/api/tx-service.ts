@@ -1,114 +1,25 @@
-// The Safe Transaction Service: a pending transaction, fetched and checked, as the transaction JSON `ykwallet safe sign` takes.
-import { zeroAddress } from 'viem';
+// The Safe Transaction Service of a chain, asked only for what the Queue Service does not send: the version of a Safe.
+import type { Address } from 'viem';
 import type { HttpFetch } from '#src/shared/http/http.types.ts';
 import { parseWith } from '#src/shared/validation/validation.ts';
-import { computeSafeTxHash } from '#src/modules/safe/tx/tx-hash.ts';
+import { SAFE_PATH } from '#src/modules/safe/api/api.constants.ts';
 import { requestJson } from '#src/modules/safe/api/service-request.ts';
+import type { ServiceAccount } from '#src/modules/safe/api/api.types.ts';
+import { safeVersionSchema } from '#src/modules/safe/api/api.schemas.ts';
 import { SAFE_API_MESSAGES } from '#src/modules/safe/api/api.messages.ts';
-import { safeTransactionSchema } from '#src/modules/safe/tx/tx.schemas.ts';
-import { SAFE_PATH, TX_SERVICE_TRANSACTION_PATH } from '#src/modules/safe/api/api.constants.ts';
-import { safeVersionSchema, serviceTransactionSchema } from '#src/modules/safe/api/api.schemas.ts';
-import type {
-  ServiceAccount,
-  TransactionJson,
-  ServiceTransaction,
-  TransactionRequest,
-} from '#src/modules/safe/api/api.types.ts';
 
 /**
- * Turns the service's transaction into the transaction JSON, filling in what the service leaves `null`.
- *
- * @param {ServiceTransaction} transaction - The transaction the service sent.
- * @param {TransactionRequest} args - The hash and the chain asked for: the JSON carries these, not the service's.
- * @param {string} safeVersion - The Safe's version, without the `+L2` suffix.
- *
- * @returns {TransactionJson} The transaction JSON.
- */
-function toTransactionJson(
-  transaction: ServiceTransaction,
-  args: TransactionRequest,
-  safeVersion: string,
-): TransactionJson {
-  return {
-    safeAddress: transaction.safe,
-    chainId: args.chainId,
-    safeVersion,
-    to: transaction.to,
-    value: transaction.value,
-    data: transaction.data ?? '0x',
-    operation: transaction.operation,
-    safeTxGas: transaction.safeTxGas,
-    baseGas: transaction.baseGas,
-    gasPrice: transaction.gasPrice,
-    gasToken: transaction.gasToken ?? zeroAddress,
-    refundReceiver: transaction.refundReceiver ?? zeroAddress,
-    nonce: transaction.nonce,
-    safeTxHash: args.safeTxHash,
-  };
-}
-
-/**
- * Checks the transaction JSON as `ykwallet safe sign` will: every field against the Safe transaction schema, and the hash
- * computed from the fields against the hash that was asked for. The service is not trusted, so a transaction it changed
- * is refused here, before it is printed.
- *
- * @param {TransactionJson} json - The transaction JSON, carrying the hash that was asked for.
- *
- * @throws {Error} If a field is invalid, or the fields do not hash to the hash that was asked for.
- */
-function assertValidTransaction(json: TransactionJson): void {
-  const transaction = parseWith(safeTransactionSchema, json, SAFE_API_MESSAGES.transactionContext);
-  const computed = computeSafeTxHash(transaction);
-  if (computed !== json.safeTxHash) {
-    throw new Error(SAFE_API_MESSAGES.hashMismatch(json.safeTxHash, computed));
-  }
-}
-
-/**
- * Fetches a transaction from the chain's Transaction Service and refuses one already executed.
+ * Fetches the version of a Safe from the chain's Transaction Service.
  *
  * @param {ServiceAccount} service - The chain's Transaction Service and the API key.
  * @param {HttpFetch} http - Sends the request.
- * @param {TransactionRequest} args - The safeTxHash and the chain.
+ * @param {Address} safe - The Safe, checksummed.
  *
- * @returns {Promise<ServiceTransaction>} The pending transaction, as the service describes it.
- * @throws {Error} If the answer is invalid or the transaction is already executed.
+ * @returns {Promise<string>} The version, without the `+L2` suffix.
+ * @throws {Error} If the service does not know the Safe, its answer is invalid, or the Safe is too old for this tool.
  */
-async function fetchPendingTransaction(
-  service: ServiceAccount,
-  http: HttpFetch,
-  args: TransactionRequest,
-): Promise<ServiceTransaction> {
-  const transactionUrl = `${service.baseUrl}${TX_SERVICE_TRANSACTION_PATH}${args.safeTxHash}/`;
-  const answer = await requestJson(http, { url: transactionUrl, apiKey: service.apiKey });
-  const transaction = parseWith(serviceTransactionSchema, answer, SAFE_API_MESSAGES.transactionContext);
-  if (transaction.isExecuted) {
-    throw new Error(SAFE_API_MESSAGES.executed(args.safeTxHash));
-  }
-  return transaction;
-}
-
-/**
- * Fetches a pending transaction and its Safe's version from the chain's Transaction Service, and checks them. The
- * service is not trusted: the transaction is validated as `ykwallet safe sign` validates it, and refused unless its fields
- * hash to the hash that was asked for.
- *
- * @param {ServiceAccount} service - The chain's Transaction Service and the API key.
- * @param {HttpFetch} http - Sends the requests.
- * @param {TransactionRequest} args - The safeTxHash and the chain.
- *
- * @returns {Promise<TransactionJson>} The transaction JSON for `ykwallet safe sign`.
- * @throws {Error} If a service answer is invalid, the transaction is already executed, or its fields do not hash to the hash that was asked for.
- */
-export async function fetchTransaction(
-  service: ServiceAccount,
-  http: HttpFetch,
-  args: TransactionRequest,
-): Promise<TransactionJson> {
-  const transaction = await fetchPendingTransaction(service, http, args);
-  const safeUrl = `${service.baseUrl}${SAFE_PATH}${transaction.safe}/`;
-  const safe = await requestJson(http, { url: safeUrl, apiKey: service.apiKey });
-  const json = toTransactionJson(transaction, args, parseWith(safeVersionSchema, safe, SAFE_API_MESSAGES.safeContext));
-  assertValidTransaction(json);
-  return json;
+export async function fetchSafeVersion(service: ServiceAccount, http: HttpFetch, safe: Address): Promise<string> {
+  const url = `${service.baseUrl}${SAFE_PATH}${safe}/`;
+  const answer = await requestJson(http, { url, apiKey: service.apiKey });
+  return parseWith(safeVersionSchema, answer, SAFE_API_MESSAGES.safeContext);
 }

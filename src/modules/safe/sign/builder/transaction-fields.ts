@@ -104,11 +104,8 @@ export function transactionFields(): readonly FormField[] {
 /**
  * The fields that name a pending transaction to fetch.
  *
- * @returns {readonly FormField[]} The safeTxHash and the chain id.
+ * @returns {readonly FormField[]} The safeTxHash.
  */
 export function pendingTransactionFields(): readonly FormField[] {
-  return [
-    field('safeTxHash', BUILDER_MESSAGES.hashHint, checkWith(hash32Schema)),
-    field('chainId', BUILDER_MESSAGES.chainIdHint, checkWith(chainIdSchema)),
-  ];
+  return [field('safeTxHash', BUILDER_MESSAGES.hashHint, checkWith(hash32Schema))];
 }

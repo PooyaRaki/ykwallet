@@ -24,7 +24,7 @@ export const REFUSED_ARGUMENTS: readonly (readonly [args: readonly string[], mes
     CONFIG_COMMAND_MESSAGES.noArguments(CONFIG_COMMAND_MESSAGES.usage('config unblock-pin')),
   ],
   [['safe', 'sign', 'extra', 'extra'], SIGN_MESSAGES.oneTransaction(SIGN_MESSAGES.usage)],
-  [['safe', 'fetch', 'extra'], FETCH_MESSAGES.noChainId(FETCH_MESSAGES.usage)],
+  [['safe', 'fetch', 'extra', 'extra'], FETCH_MESSAGES.oneHash(FETCH_MESSAGES.usage)],
   [['safe', 'push', 'extra'], PUSH_MESSAGES.twoArguments(PUSH_MESSAGES.usage)],
   [['completion', 'install', 'zsh', 'extra'], COMPLETION_MESSAGES.oneShell(COMPLETION_MESSAGES.usage)],
   [['update', 'extra'], UPDATE_MESSAGES.noArguments(UPDATE_MESSAGES.usage)],

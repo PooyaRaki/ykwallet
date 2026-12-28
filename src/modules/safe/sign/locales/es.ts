@@ -1,8 +1,8 @@
 /** The Spanish text of `ykwallet safe sign`. */
 export const ES = {
-  usage: "Uso: ykwallet safe sign ['<json-tx-safe>' | <safeTxHash> --chain-id <id>] [opciones]",
+  usage: "Uso: ykwallet safe sign ['<json-tx-safe>' | <safeTxHash> [--chain-id <id>]] [opciones]",
   help:
-    "Uso: ykwallet safe sign ['<json-tx-safe>' | <safeTxHash> --chain-id <id>] [opciones]\n" +
+    "Uso: ykwallet safe sign ['<json-tx-safe>' | <safeTxHash> [--chain-id <id>]] [opciones]\n" +
     '\n' +
     'Muestra una transacción de Safe, le pide que la confirme y firma su hash con la clave OpenPGP de una YubiKey.\n' +
     'El PIN de usuario se pide al principio y otra vez cuando confirma.\n' +
@@ -10,8 +10,8 @@ export const ES = {
     'Formas de indicar la transacción:\n' +
     "  '<json-tx-safe>'               El JSON de la transacción (consulte docs/transaction-json.md). Funciona sin\n" +
     '                                 conexión.\n' +
-    '  <safeTxHash> --chain-id <id>   Obtener la transacción pendiente del Transaction Service;\n' +
-    '                                 se rechaza si su hash no es ese safeTxHash.\n' +
+    '  <safeTxHash>                   Obtener la transacción pendiente del Queue Service, que averigua su\n' +
+    '                                 cadena; se rechaza si su hash no es ese safeTxHash.\n' +
     '  nada                           Elegir: obtenerla mediante su safeTxHash, introducir sus campos uno por uno\n' +
     '                                 o rellenar un formulario que se recorre con las teclas de flecha.\n' +
     '\n' +
@@ -20,13 +20,12 @@ export const ES = {
     'docs/services.md.\n' +
     '\n' +
     'Opciones:\n' +
-    '  --chain-id <id>           La cadena del Safe (solo con un safeTxHash)\n' +
+    '  --chain-id <id>           Rechazar una transacción de otra cadena (solo con un safeTxHash)\n' +
     '  --signer 0x<dirección>    Firmar solo con la YubiKey cuya clave tiene esta dirección\n' +
     '  --i-accept-old-firmware   Firmar incluso con un firmware cuya clave se puede extraer (EUCLEAK)\n' +
     '  -h, --help                Mostrar esta ayuda',
   oneTransaction: (usage: string): string =>
     `Se esperaba como máximo un argumento: el JSON de la transacción o un safeTxHash. ${usage}`,
-  noChainId: (usage: string): string => `Un safeTxHash necesita --chain-id. ${usage}`,
   chainIdWithJson: (usage: string): string => `--chain-id solo se usa con un safeTxHash. ${usage}`,
   pushQuestion: '¿Enviar la firma al Safe Queue Service? Si responde no, se termina aquí',
   pushed: (owner: string): string => `Firma del propietario ${owner} añadida al Queue Service`,
@@ -47,7 +46,7 @@ export const ES = {
   signingAborted: 'Firma cancelada por el usuario',
   options: {
     signer: 'Firmar solo con la YubiKey cuya clave tiene esta dirección',
-    'chain-id': 'La cadena del Safe (solo con un safeTxHash)',
+    'chain-id': 'Rechazar una transacción de otra cadena (solo con un safeTxHash)',
     'i-accept-old-firmware': 'Firmar incluso con un firmware cuya clave se puede extraer (EUCLEAK)',
   },
   summary: 'Firmar una transacción de Safe con una YubiKey',

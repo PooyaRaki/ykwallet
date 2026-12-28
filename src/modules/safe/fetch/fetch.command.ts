@@ -8,11 +8,11 @@ import type { FetchModuleDependencies } from '#src/modules/safe/fetch/fetch.type
 import { FETCH_PATH, FETCH_OPTIONS } from '#src/modules/safe/fetch/fetch.constants.ts';
 
 /**
- * Parses and validates the command-line arguments: exactly one safeTxHash and `--chain-id`.
+ * Parses and validates the command-line arguments: exactly one safeTxHash, and an optional `--chain-id`.
  *
  * @param {readonly string[]} args - Arguments after `fetch`.
  *
- * @returns {TransactionRequest} The lower-case hash and the chain id.
+ * @returns {TransactionRequest} The lower-case hash, and the chain id if given.
  * @throws {Error} If the arguments are malformed (the message includes the usage line).
  */
 export function parseFetchArguments(args: readonly string[]): TransactionRequest {
@@ -21,7 +21,7 @@ export function parseFetchArguments(args: readonly string[]): TransactionRequest
 
 /**
  * The `ykwallet safe fetch` command: runs {@link fetchPendingTransaction} and prints the transaction JSON on one line to
- * stdout. A missing Transaction Service is asked for.
+ * stdout. A missing service is asked for.
  *
  * @param {readonly string[]} args - The arguments after `fetch`.
  * @param {Wallet} wallet - The wallet the command works with.

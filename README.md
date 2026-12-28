@@ -73,8 +73,7 @@ Safe transactions, with `ykwallet safe`:
   risky calls. Refuses any DELEGATECALL except a MultiSend batch to a published Safe MultiSend contract.
 - 🌐 **Works with or without the Safe services.** Give the transaction as JSON or build it in the terminal, field by
   field or in a form, without the network unless a Queue Service is set. Or `ykwallet safe sign <safeTxHash>` fetches
-  the pending transaction from the Safe Transaction Service, and the signature can go straight to the Safe Queue
-  Service.
+  the pending transaction from the Safe Queue Service, and the signature can go straight back to it.
 
 ## Language
 
@@ -156,7 +155,7 @@ Or let the Safe services carry the transaction and the signature ([network servi
 for the first time they are needed:
 
 ```sh
-ykwallet safe sign 0x<safeTxHash> --chain-id 1  # fetches, signs, then offers to push the signature
+ykwallet safe sign 0x<safeTxHash>  # fetches, signs, then offers to push the signature
 ```
 
 Receive and send bitcoin ([Bitcoin](docs/btc.md)):

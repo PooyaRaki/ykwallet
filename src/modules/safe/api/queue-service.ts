@@ -1,16 +1,76 @@
-// The Safe Queue Service: the signatures of a pending transaction, read and added.
+// The Safe Queue Service, which serves every chain: a pending transaction, and its signatures, read and added.
 import type { Hex, Address } from 'viem';
 import type { HttpFetch } from '#src/shared/http/http.types.ts';
 import { parseWith } from '#src/shared/validation/validation.ts';
 import { SAFE_API_MESSAGES } from '#src/modules/safe/api/api.messages.ts';
-import type { ServiceAccount, SignatureRequest } from '#src/modules/safe/api/api.types.ts';
 import { requestJson, requestJsonIfFound } from '#src/modules/safe/api/service-request.ts';
-import { confirmationsSchema, heldSignaturesSchema } from '#src/modules/safe/api/api.schemas.ts';
+import type { ServiceAccount, SignatureRequest, ServiceTransaction } from '#src/modules/safe/api/api.types.ts';
+import {
+  confirmationsSchema,
+  heldSignaturesSchema,
+  serviceTransactionSchema,
+} from '#src/modules/safe/api/api.schemas.ts';
 import {
   SIGNATURES_SUFFIX,
   QUEUE_TRANSACTION_PATH,
   UNKNOWN_TRANSACTION_DETAIL,
 } from '#src/modules/safe/api/api.constants.ts';
+
+/**
+ * Asks the Queue Service for a transaction, which it finds on any chain by its hash.
+ *
+ * @param {ServiceAccount} service - The Queue Service and the API key.
+ * @param {HttpFetch} http - Sends the request.
+ * @param {Hex} safeTxHash - The transaction, lower-case.
+ *
+ * @returns {Promise<unknown>} The answer, not yet validated; `undefined` when the service does not know the transaction.
+ * @throws {Error} If the service cannot be reached or answers with an error.
+ */
+async function requestTransaction(service: ServiceAccount, http: HttpFetch, safeTxHash: Hex): Promise<unknown> {
+  const url = `${service.baseUrl}${QUEUE_TRANSACTION_PATH}${safeTxHash}`;
+  return await requestJsonIfFound(http, { url, apiKey: service.apiKey }, UNKNOWN_TRANSACTION_DETAIL);
+}
+
+/**
+ * Fetches a transaction from the Queue Service, which finds it by its hash alone and says which chain it is on, and
+ * refuses one already executed.
+ *
+ * @param {ServiceAccount} service - The Queue Service and the API key.
+ * @param {HttpFetch} http - Sends the request.
+ * @param {Hex} safeTxHash - The transaction's hash, lower-case.
+ *
+ * @returns {Promise<ServiceTransaction>} The transaction and its chain, as the service describes them: not checked
+ * against the hash yet.
+ * @throws {Error} If the service does not know the transaction, its answer is invalid, or it is already executed.
+ */
+export async function fetchQueuedTransaction(
+  service: ServiceAccount,
+  http: HttpFetch,
+  safeTxHash: Hex,
+): Promise<ServiceTransaction> {
+  const answer = await requestTransaction(service, http, safeTxHash);
+  if (answer === undefined) {
+    throw new Error(SAFE_API_MESSAGES.notQueued(safeTxHash));
+  }
+  const transaction = parseWith(serviceTransactionSchema, answer, SAFE_API_MESSAGES.transactionContext);
+  if (transaction.isExecuted) {
+    throw new Error(SAFE_API_MESSAGES.executed(safeTxHash));
+  }
+  return transaction;
+}
+
+/**
+ * Reads the signatures in the Queue Service's answer for a transaction. The service is not trusted: check whose each one
+ * is before using it.
+ *
+ * @param {unknown} answer - The answer, or its `confirmations` alone, as {@link fetchQueuedTransaction} passes them on.
+ *
+ * @returns {readonly Hex[]} The 65-byte signatures.
+ * @throws {Error} If the confirmations are invalid.
+ */
+export function readSignatures(answer: unknown): readonly Hex[] {
+  return parseWith(heldSignaturesSchema, answer, SAFE_API_MESSAGES.confirmationsContext);
+}
 
 /**
  * Fetches the signatures the Queue Service holds for a transaction, which it finds on any chain by its hash. The
@@ -28,9 +88,8 @@ export async function fetchSignatures(
   http: HttpFetch,
   safeTxHash: Hex,
 ): Promise<readonly Hex[]> {
-  const url = `${service.baseUrl}${QUEUE_TRANSACTION_PATH}${safeTxHash}`;
-  const answer = await requestJsonIfFound(http, { url, apiKey: service.apiKey }, UNKNOWN_TRANSACTION_DETAIL);
-  return answer === undefined ? [] : parseWith(heldSignaturesSchema, answer, SAFE_API_MESSAGES.confirmationsContext);
+  const answer = await requestTransaction(service, http, safeTxHash);
+  return answer === undefined ? [] : readSignatures(answer);
 }
 
 /**

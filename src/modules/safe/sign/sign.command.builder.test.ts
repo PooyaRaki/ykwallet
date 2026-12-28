@@ -41,12 +41,12 @@ async function signBuilt(
 }
 
 describe('runSignCommand without a transaction', () => {
-  it('fetches it by the safeTxHash and chain typed', async () => {
+  it('fetches it by the safeTxHash typed, asking for no chain', async () => {
     const chainId = fakeChainId();
     const { hash } = request(fixture, { chainId });
-    const config = { txServices: { [chainId]: fakeServiceUrl() } };
-    const http = new FakeHttp(transactionAnswers(fixture));
-    const { run, address } = await signBuilt([`${BUILD_METHOD.FETCH}\r`, `${hash}\r`, `${chainId}\r`], {
+    const config = { queueService: fakeServiceUrl(), txServices: { [chainId]: fakeServiceUrl() } };
+    const http = new FakeHttp(transactionAnswers(fixture, chainId));
+    const { run, address } = await signBuilt([`${BUILD_METHOD.FETCH}\r`, `${hash}\r`], {
       http,
       config,
     });

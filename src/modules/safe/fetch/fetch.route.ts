@@ -11,7 +11,7 @@ import type { RouteGuard, CommandRoute } from '#src/core/router/router.types.ts'
  * Registers the `fetch` module as the route `fetch`, behind its guard.
  *
  * @param {Loader<FetchModule>} load - Loads the `fetch` module.
- * @param {Loader<RouteGuard<Wallet>>} loadGuard - Loads the guard, which gives the wallet whose settings name the Transaction Service.
+ * @param {Loader<RouteGuard<Wallet>>} loadGuard - Loads the guard, which gives the wallet whose settings name the services.
  *
  * @returns {CommandRoute} The route, with its summary and its help.
  */

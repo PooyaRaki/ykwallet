@@ -6,12 +6,12 @@ import { expect, describe, test as it } from 'vitest';
 import { afterPin } from '#src/testing/screen-text.ts';
 import { errorLine } from '#src/testing/screen-text.ts';
 import { cardReader } from '#src/testing/card-reader.ts';
-import { request } from '#src/testing/safe-tx-fixture.ts';
 import { transactionAnswers } from '#src/testing/service-answers.ts';
 import { CONFIG_MESSAGES } from '#src/core/config/config.messages.ts';
 import { ROUTER_MESSAGES } from '#src/core/router/router.messages.ts';
 import { SAFE_TX_MESSAGES } from '#src/modules/safe/tx/tx.messages.ts';
 import { FETCH_PATH } from '#src/modules/safe/fetch/fetch.constants.ts';
+import { request, oldSafeTxHash } from '#src/testing/safe-tx-fixture.ts';
 import type { FakeHttpAnswer } from '#src/testing/fake-services.types.ts';
 import { SAFE_API_MESSAGES } from '#src/modules/safe/api/api.messages.ts';
 import { FETCH_MESSAGES } from '#src/modules/safe/fetch/fetch.messages.ts';
@@ -60,19 +60,19 @@ async function runFetch(
 describe('runFetchCommand', () => {
   it('prints the pending transaction as JSON that ykwallet safe sign accepts, with the hash asked for', async () => {
     const chainId = fakeChainId();
-    const service = fakeServiceUrl();
+    const [queueService, txService] = [fakeServiceUrl(), fakeServiceUrl()];
     const { hash } = request(fixture, { chainId });
     const { exitCode, stdout, stderr, urls } = await runFetch(
-      [hash, '--chain-id', String(chainId)],
-      transactionAnswers(fixture),
-      { txServices: { [chainId]: service } },
+      [hash],
+      transactionAnswers(fixture, chainId),
+      { queueService, txServices: { [chainId]: txService } },
       fakeApiKey(),
     );
     expect(stderr).toBe('');
     expect(exitCode).toBe(0);
     expect(urls).toStrictEqual([
-      `${service}/api/v2/multisig-transactions/${hash}/`,
-      `${service}/api/v1/safes/${fixture.safeAddress}/`,
+      `${queueService}/api/v1/multisig-transactions/${hash}`,
+      `${txService}/api/v1/safes/${fixture.safeAddress}/`,
     ]);
     expect(stdout).toEndWith('}\n');
     expect(JSON.parse(stdout)).toMatchObject({
@@ -89,9 +89,9 @@ describe('runFetchCommand validation', () => {
   it('refuses a transaction the service changed, before printing it', async () => {
     const chainId = fakeChainId();
     const { hash } = request(fixture, { chainId });
-    const config = { txServices: { [chainId]: fakeServiceUrl() } };
+    const config = { queueService: fakeServiceUrl(), txServices: { [chainId]: fakeServiceUrl() } };
     const to = fakeAddress();
-    const answers = transactionAnswers(fixture, { to });
+    const answers = transactionAnswers(fixture, chainId, { to });
     const { exitCode, stdout, stderr } = await runFetch([hash, '--chain-id', String(chainId)], answers, config);
     const changed = request(fixture, { chainId, to }).hash;
     expect(exitCode).toBe(1);
@@ -105,8 +105,8 @@ describe('runFetchCommand validation', () => {
     ['an unknown operation', { operation: 2 }, 'operation'],
   ])('refuses a transaction with %s, before printing it', async (_name, overrides, field) => {
     const chainId = fakeChainId();
-    const config = { txServices: { [chainId]: fakeServiceUrl() } };
-    const answers = transactionAnswers(fixture, overrides);
+    const config = { queueService: fakeServiceUrl(), txServices: { [chainId]: fakeServiceUrl() } };
+    const answers = transactionAnswers(fixture, chainId, overrides);
     const { exitCode, stdout, stderr } = await runFetch([fakeHash(), '--chain-id', String(chainId)], answers, config);
     expect(exitCode).toBe(1);
     expect(stdout).toBe('');
@@ -114,22 +114,33 @@ describe('runFetchCommand validation', () => {
     expect(stderr).toContain(`→ at ${field}`);
   });
 
-  it('refuses a Safe older than 1.3.0, whose hash this tool cannot compute', async () => {
+  it('refuses a transaction of a Safe older than 1.3.0, whose hash has no chain id, and names that reason', async () => {
     const chainId = fakeChainId();
-    const config = { txServices: { [chainId]: fakeServiceUrl() } };
-    const answers = transactionAnswers(fixture, {}, '1.2.0');
-    const { exitCode, stdout, stderr } = await runFetch([fakeHash(), '--chain-id', String(chainId)], answers, config);
+    const hash = oldSafeTxHash(fixture);
+    const config = { queueService: fakeServiceUrl(), txServices: { [chainId]: fakeServiceUrl() } };
+    const answers = transactionAnswers(fixture, chainId, {}, '1.2.0');
+    const { exitCode, stdout, stderr } = await runFetch([hash], answers, config);
+    expect({ exitCode, stdout }).toStrictEqual({ exitCode: 1, stdout: '' });
+    expect(stderr).toBe(errorLine(SAFE_API_MESSAGES.hashMismatch(hash, request(fixture, { chainId }).hash)));
+  });
+
+  it('refuses a Safe version it does not know', async () => {
+    const chainId = fakeChainId();
+    const { hash } = request(fixture, { chainId });
+    const config = { queueService: fakeServiceUrl(), txServices: { [chainId]: fakeServiceUrl() } };
+    const answers = transactionAnswers(fixture, chainId, {}, '1.6.0');
+    const { exitCode, stdout, stderr } = await runFetch([hash, '--chain-id', String(chainId)], answers, config);
     expect(exitCode).toBe(1);
     expect(stdout).toBe('');
-    expect(stderr).toContain(SAFE_TX_MESSAGES.safeVersionRange);
+    expect(stderr).toContain(`Invalid ${SAFE_API_MESSAGES.safeContext}: ✖ ${SAFE_TX_MESSAGES.safeVersionRange}`);
   });
 
   it('drops the +L2 suffix of an L2 Safe version, and fills in empty calldata', async () => {
     const chainId = fakeChainId();
     const value = faker.number.bigInt({ min: 1n, max: 10n ** 20n }).toString();
     const { hash } = request(fixture, { chainId, safeVersion: '1.3.0', data: '0x', value });
-    const config = { txServices: { [chainId]: fakeServiceUrl() } };
-    const answers = transactionAnswers(fixture, { data: null, value }, '1.3.0+L2');
+    const config = { queueService: fakeServiceUrl(), txServices: { [chainId]: fakeServiceUrl() } };
+    const answers = transactionAnswers(fixture, chainId, { data: null, value }, '1.3.0+L2');
     const { exitCode, stdout } = await runFetch([hash, '--chain-id', String(chainId)], answers, config);
     expect(exitCode).toBe(0);
     expect(JSON.parse(stdout)).toMatchObject({ safeVersion: '1.3.0', data: '0x' });
@@ -138,11 +149,22 @@ describe('runFetchCommand validation', () => {
 });
 
 describe('runFetchCommand refusals', () => {
+  it('refuses a transaction on another chain than --chain-id', async () => {
+    const chainId = fakeChainId();
+    const { hash } = request(fixture, { chainId });
+    const config = { queueService: fakeServiceUrl() };
+    const args = [hash, '--chain-id', String(chainId + 1)];
+    const { exitCode, stdout, stderr, urls } = await runFetch(args, transactionAnswers(fixture, chainId), config);
+    expect({ exitCode, stdout }).toStrictEqual({ exitCode: 1, stdout: '' });
+    expect(stderr).toBe(errorLine(SAFE_API_MESSAGES.chainMismatch(hash, chainId + 1, chainId)));
+    expect(urls).toHaveLength(1);
+  });
+
   it('refuses a transaction that is already executed', async () => {
     const chainId = fakeChainId();
     const hash = fakeHash();
-    const config = { txServices: { [chainId]: fakeServiceUrl() } };
-    const answers = transactionAnswers(fixture, { isExecuted: true });
+    const config = { queueService: fakeServiceUrl(), txServices: { [chainId]: fakeServiceUrl() } };
+    const answers = transactionAnswers(fixture, chainId, { txHash: fakeHash() });
     const { exitCode, stdout, stderr, urls } = await runFetch([hash, '--chain-id', String(chainId)], answers, config);
     expect(exitCode).toBe(1);
     expect(stdout).toBe('');
@@ -152,9 +174,10 @@ describe('runFetchCommand refusals', () => {
 
   it.each([null, '1.4', faker.lorem.word()])('refuses a Safe whose version is %j', async (version) => {
     const chainId = fakeChainId();
-    const config = { txServices: { [chainId]: fakeServiceUrl() } };
-    const answers = transactionAnswers(fixture, {}, version);
-    const { exitCode, stdout, stderr } = await runFetch([fakeHash(), '--chain-id', String(chainId)], answers, config);
+    const { hash } = request(fixture, { chainId });
+    const config = { queueService: fakeServiceUrl(), txServices: { [chainId]: fakeServiceUrl() } };
+    const answers = transactionAnswers(fixture, chainId, {}, version);
+    const { exitCode, stdout, stderr } = await runFetch([hash, '--chain-id', String(chainId)], answers, config);
     expect(exitCode).toBe(1);
     expect(stdout).toBe('');
     expect(stderr).toContain(`Invalid ${SAFE_API_MESSAGES.safeContext}: ✖ ${SAFE_API_MESSAGES.safeVersionFormat}`);
@@ -162,8 +185,8 @@ describe('runFetchCommand refusals', () => {
 
   it('refuses a transaction answer without the fields it needs', async () => {
     const chainId = fakeChainId();
-    const config = { txServices: { [chainId]: fakeServiceUrl() } };
-    const answers = transactionAnswers(fixture, { nonce: Number(fixture.nonce) });
+    const config = { queueService: fakeServiceUrl(), txServices: { [chainId]: fakeServiceUrl() } };
+    const answers = transactionAnswers(fixture, chainId, { nonce: Number(fixture.nonce) });
     const { exitCode, stderr } = await runFetch([fakeHash(), '--chain-id', String(chainId)], answers, config);
     expect(exitCode).toBe(1);
     expect(stderr).toContain(`Invalid ${SAFE_API_MESSAGES.transactionContext}`);
@@ -174,7 +197,6 @@ describe('runFetchCommand arguments', () => {
   it.each([
     ['no hash', ['--chain-id', '1'], FETCH_MESSAGES.oneHash(FETCH_MESSAGES.usage)],
     ['two hashes', [fakeHash(), fakeHash(), '--chain-id', '1'], FETCH_MESSAGES.oneHash(FETCH_MESSAGES.usage)],
-    ['no chain id', [fakeHash()], FETCH_MESSAGES.noChainId(FETCH_MESSAGES.usage)],
   ])('refuses %s before reading the configuration', async (_name, args, message) => {
     const { exitCode, stdout, stderr } = await runFetch(args, []);
     expect(exitCode).toBe(1);

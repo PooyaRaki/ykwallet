@@ -44,7 +44,7 @@ response for a multisig transaction, and in the transaction details in Safe{Wall
 field, `chainId` is the network, and `safeVersion` is shown in Safe{Wallet} under Settings.
 
 `ykwallet safe sign` without an argument lets you enter them one by one or in a form, each checked as you go, and
-`ykwallet safe sign <safeTxHash>` or `ykwallet safe fetch` gets them from the Transaction Service for you (see
+`ykwallet safe sign <safeTxHash>` or `ykwallet safe fetch` gets them from the Safe services for you (see
 [network services](services.md)). To copy them by hand instead, get them on another machine and copy them
 over. From the API, write numbers as decimal strings, a `null` `data` as `"0x"`, and leave out the other fields.
 

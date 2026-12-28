@@ -5,22 +5,37 @@ import type { FakeHttpAnswer } from '#src/testing/fake-services.types.ts';
 import { serviceTransactionAnswer } from '#src/testing/safe-tx-fixture.ts';
 
 /**
- * The answers of a Transaction Service that knows the transaction and its Safe.
+ * The Transaction Service's answer for a Safe.
+ *
+ * @param {SafeTxFixture} fixture - The Safe.
+ * @param {unknown} version - Its version, as the service reports it.
+ *
+ * @returns {FakeHttpAnswer} A 200 with the Safe.
+ */
+function safeAnswer(fixture: SafeTxFixture, version: unknown): FakeHttpAnswer {
+  return { status: 200, body: JSON.stringify({ address: fixture.safeAddress, version, threshold: 1 }) };
+}
+
+/**
+ * The answers to a transaction fetched by its hash alone: the Queue Service's, then the Transaction Service's for the
+ * Safe.
  *
  * @param {SafeTxFixture} fixture - The Safe, token, transfer and nonce of the transaction.
+ * @param {number} chainId - The chain the Queue Service says the transaction is on.
  * @param {Record<string, unknown>} [overrides] - Fields of the transaction to replace or add.
- * @param {unknown} [version] - The Safe's version, as the service reports it (default `1.4.1`).
+ * @param {unknown} [version] - The Safe's version, as the Transaction Service reports it (default `1.4.1`).
  *
  * @returns {FakeHttpAnswer[]} The transaction's answer, then the Safe's.
  */
 export function transactionAnswers(
   fixture: SafeTxFixture,
+  chainId: number,
   overrides: Record<string, unknown> = {},
   version: unknown = '1.4.1',
 ): FakeHttpAnswer[] {
   return [
-    { status: 200, body: JSON.stringify(serviceTransactionAnswer(fixture, overrides)) },
-    { status: 200, body: JSON.stringify({ address: fixture.safeAddress, version, threshold: 1 }) },
+    { status: 200, body: JSON.stringify(serviceTransactionAnswer(fixture, chainId, overrides)) },
+    safeAnswer(fixture, version),
   ];
 }
 
@@ -43,10 +58,15 @@ export function signatureAdded(owner: string, safeTxHash: string, signature: str
  * The answer of a Queue Service that knows the transaction and who signed it.
  *
  * @param {SafeTxFixture} fixture - The Safe, token, transfer and nonce of the transaction.
+ * @param {number} chainId - The chain the transaction is on.
  * @param {readonly unknown[]} confirmations - The signatures it holds, each with its `owner` and `signature`.
  *
  * @returns {FakeHttpAnswer} The transaction's answer.
  */
-export function signedAnswer(fixture: SafeTxFixture, confirmations: readonly unknown[]): FakeHttpAnswer {
-  return { status: 200, body: JSON.stringify(serviceTransactionAnswer(fixture, { confirmations })) };
+export function signedAnswer(
+  fixture: SafeTxFixture,
+  chainId: number,
+  confirmations: readonly unknown[],
+): FakeHttpAnswer {
+  return { status: 200, body: JSON.stringify(serviceTransactionAnswer(fixture, chainId, { confirmations })) };
 }

@@ -1,6 +1,6 @@
-import { faker } from '@faker-js/faker';
 import { fakeAddress } from '#src/testing/faker.ts';
 import { testAbi } from '#src/testing/testing.constants.ts';
+import { SAFE_TX_TYPES } from '#src/modules/safe/tx/tx.constants.ts';
 import type { SigningRequest } from '#src/modules/safe/sign/safe/safe.types.ts';
 import { MULTISEND_DEPLOYMENTS } from '#src/modules/safe/sign/safe/safe.constants.ts';
 import { parseSigningRequest } from '#src/modules/safe/sign/safe/safe-transaction.ts';
@@ -11,6 +11,7 @@ import {
   type Hex,
   zeroAddress,
   type Address,
+  hashTypedData,
   type AbiParameter,
   encodeFunctionData,
   toFunctionSelector,
@@ -108,6 +109,23 @@ export function request(fixture: SafeTxFixture, overrides: Record<string, unknow
 }
 
 /**
+ * Computes the hash a Safe older than 1.3.0 gives a fixture's transaction: its EIP-712 domain has no chain id.
+ *
+ * @param {SafeTxFixture} fixture - The Safe, token, transfer and nonce to use.
+ *
+ * @returns {Hex} The 32-byte safeTxHash.
+ */
+export function oldSafeTxHash(fixture: SafeTxFixture): Hex {
+  const { transaction } = request(fixture);
+  return hashTypedData({
+    domain: { verifyingContract: transaction.safeAddress },
+    types: SAFE_TX_TYPES,
+    primaryType: 'SafeTx',
+    message: transaction,
+  });
+}
+
+/**
  * Lists the warnings for a transaction (they do not depend on the signer).
  *
  * @param {SafeTxFixture} fixture - The Safe, token, transfer and nonce to use.
@@ -131,19 +149,21 @@ export function deploymentLabel(address: Address): string {
 }
 
 /**
- * The Transaction Service's answer for a fixture's transaction (v2 multisig transaction), with fields this tool
- * ignores.
+ * The Queue Service's answer for a fixture's pending transaction, with fields this tool ignores.
  *
  * @param {SafeTxFixture} fixture - The Safe, token, transfer and nonce to use.
+ * @param {number} chainId - The chain the transaction is on.
  * @param {Record<string, unknown>} [overrides] - Fields to replace or add.
  *
  * @returns {Record<string, unknown>} The answer, as JSON values.
  */
 export function serviceTransactionAnswer(
   fixture: SafeTxFixture,
+  chainId: number,
   overrides: Record<string, unknown> = {},
 ): Record<string, unknown> {
   return {
+    chainId: String(chainId),
     safe: fixture.safeAddress,
     to: fixture.tokenAddress,
     value: '0',
@@ -155,10 +175,11 @@ export function serviceTransactionAnswer(
     gasPrice: '0',
     refundReceiver: null,
     nonce: fixture.nonce,
-    isExecuted: false,
-    confirmationsRequired: faker.number.int({ min: 1, max: 9 }),
+    txHash: null,
+    failed: null,
     confirmations: [],
     proposer: fakeAddress(),
+    proposedVia: 'OWNER',
     ...overrides,
   };
 }

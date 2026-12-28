@@ -3,7 +3,6 @@ import { writeLine } from '#src/core/terminal/painter.ts';
 import { parseWith } from '#src/shared/validation/validation.ts';
 import { hash32Schema } from '#src/core/crypto/crypto.schemas.ts';
 import { readVisibleLine } from '#src/core/terminal/tty-input.ts';
-import { chainIdSchema } from '#src/core/config/config.schemas.ts';
 import type { TerminalIo } from '#src/core/terminal/terminal.types.ts';
 import type { TransactionSource } from '#src/modules/safe/sign/sign.types.ts';
 import { editForm, askFieldByField } from '#src/core/terminal/form-prompt.ts';
@@ -46,31 +45,28 @@ async function askMethod(io: TerminalIo): Promise<string> {
 }
 
 /**
- * Asks for the safeTxHash and chain of a pending transaction to fetch.
+ * Asks for the safeTxHash of a pending transaction to fetch; the service says which chain it is on.
  *
  * @param {TerminalIo} io - The terminal and stderr.
  *
- * @returns {Promise<TransactionSource>} The hash to fetch, and its chain.
- * @throws {Error} If a value is invalid.
+ * @returns {Promise<TransactionSource>} The hash to fetch.
+ * @throws {Error} If the hash is invalid.
  * @throws {InputCancelledError} On Ctrl+C or Ctrl+D.
  */
 async function askPendingTransaction(io: TerminalIo): Promise<TransactionSource> {
-  const { safeTxHash, chainId } = await askFieldByField(pendingTransactionFields(), io);
-  const request = {
-    safeTxHash: parseWith(hash32Schema, safeTxHash, 'safeTxHash'),
-    chainId: parseWith(chainIdSchema, chainId, 'chainId'),
-  };
+  const { safeTxHash } = await askFieldByField(pendingTransactionFields(), io);
+  const request = { safeTxHash: parseWith(hash32Schema, safeTxHash, 'safeTxHash'), chainId: undefined };
   return { kind: 'service', request };
 }
 
 /**
- * Asks how to give the transaction, then gets it that way: the safeTxHash and chain to fetch, or the fields of a
- * transaction built here (one by one, or in a form).
+ * Asks how to give the transaction, then gets it that way: the safeTxHash to fetch, or the fields of a transaction
+ * built here (one by one, or in a form).
  *
  * @param {TerminalIo} io - The terminal and stderr.
  *
  * @returns {Promise<TransactionSource>} The hash to fetch, or the transaction JSON.
- * @throws {Error} If no choice is made, or a value of the fetch is invalid.
+ * @throws {Error} If no choice is made, or the safeTxHash is invalid.
  * @throws {InputCancelledError} On Ctrl+C or Ctrl+D.
  */
 export async function askTransactionSource(io: TerminalIo): Promise<TransactionSource> {

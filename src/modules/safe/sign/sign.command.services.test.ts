@@ -52,22 +52,22 @@ async function signThenPush(
 }
 
 describe('runSignCommand, by safeTxHash', () => {
-  it('fetches the transaction, then signs that hash', async () => {
+  it('asks the Queue Service once for the transaction and its signatures, and the other service only for the Safe', async () => {
     const chainId = fakeChainId();
-    const txService = fakeServiceUrl();
+    const [queueService, txService] = [fakeServiceUrl(), fakeServiceUrl()];
     const { hash: safeTxHash } = request(fixture, { chainId });
     const card = fakeCard();
-    const http = new FakeHttp(transactionAnswers(fixture));
+    const http = new FakeHttp(transactionAnswers(fixture, chainId));
     const { exitCode, stdout, contexts } = await runSign(
-      [safeTxHash, '--chain-id', String(chainId), '--signer', card.address],
+      [safeTxHash, '--signer', card.address],
       [[new FakeReader(fakeReaderName(), { card })]],
       [`${pin}\r`, 'sign\r', `${pin}\r`],
-      { http, config: { config: { txServices: { [chainId]: txService } }, serial: card.serial } },
+      { http, config: { config: { queueService, txServices: { [chainId]: txService } }, serial: card.serial } },
     );
     expect(exitCode).toBe(0);
     expect(await signerOf(stdout, safeTxHash)).toBe(card.address);
     expect(http.requests.map(({ url }) => url)).toStrictEqual([
-      `${txService}/api/v2/multisig-transactions/${safeTxHash}/`,
+      `${queueService}/api/v1/multisig-transactions/${safeTxHash}`,
       `${txService}/api/v1/safes/${fixture.safeAddress}/`,
     ]);
     expect(contexts).toHaveLength(3);
@@ -78,10 +78,9 @@ describe('runSignCommand, by safeTxHash', () => {
     const { hash: computed } = request(fixture, { chainId });
     const card = fakeCard();
     const readers = [new FakeReader(fakeReaderName(), { card })];
-    const config = { config: { txServices: { [chainId]: fakeServiceUrl() } } };
-    const words = [asked, '--chain-id', String(chainId)];
-    const { exitCode, stdout, stderr } = await runSign(words, [readers], ['y\r', `${pin}\r`], {
-      http: new FakeHttp(transactionAnswers(fixture)),
+    const config = { config: { queueService: fakeServiceUrl(), txServices: { [chainId]: fakeServiceUrl() } } };
+    const { exitCode, stdout, stderr } = await runSign([asked], [readers], ['y\r', `${pin}\r`], {
+      http: new FakeHttp(transactionAnswers(fixture, chainId)),
       config,
     });
     expect({ exitCode, stdout }).toStrictEqual({ exitCode: 1, stdout: '' });
@@ -94,7 +93,7 @@ describe('runSignCommand, push offer', () => {
   it('adds the printed signature to the Queue Service on yes, and names the owner it is from', async () => {
     const card = fakeCard();
     const queueService = fakeServiceUrl();
-    const http = new FakeHttp([signedAnswer(fixture, []), signatureAdded(card.address, hash, fakeOwnerSignature())]);
+    const http = new FakeHttp([signedAnswer(fixture, 1, []), signatureAdded(card.address, hash, fakeOwnerSignature())]);
     const config = { config: { queueService } };
     const { exitCode, stdout, stderr } = await signThenPush(card, ['y\r'], { http, config });
     expect(exitCode).toBe(0);
@@ -150,7 +149,7 @@ describe('runSignCommand, push offer', () => {
 
 describe('runSignCommand, push offer failed', () => {
   it('warns with the command to retry when the push fails, and still succeeds', async () => {
-    const http = new FakeHttp([signedAnswer(fixture, []), { error: new Error(faker.lorem.sentence()) }]);
+    const http = new FakeHttp([signedAnswer(fixture, 1, []), { error: new Error(faker.lorem.sentence()) }]);
     const config = { config: { queueService: fakeServiceUrl() } };
     const { exitCode, stdout, stderr } = await signThenPush(fakeCard(), ['y\r'], { http, config });
     expect(exitCode).toBe(0);

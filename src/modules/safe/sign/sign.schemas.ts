@@ -9,8 +9,8 @@ import { transactionSource } from '#src/modules/safe/sign/transaction-source.ts'
 import { SIGN_PATH, SIGN_OPTIONS } from '#src/modules/safe/sign/sign.constants.ts';
 
 /**
- * The arguments of `ykwallet safe sign`: at most one transaction JSON or safeTxHash, `--chain-id` with a hash only,
- * an optional `--signer` address and the old-firmware override.
+ * The arguments of `ykwallet safe sign`: at most one transaction JSON or safeTxHash, an optional `--chain-id` with
+ * a hash only, an optional `--signer` address and the old-firmware override.
  */
 export const signArgumentsSchema: z.ZodType<CliArguments> = z
   .object({ options: optionsSchema(SIGN_PATH, SIGN_OPTIONS), positionals: z.array(z.string()) })

@@ -7,12 +7,13 @@ it to Safe{Wallet} yourself.
 
 These are the services it talks to, and the commands that do:
 
-- The **Transaction Service**: `ykwallet safe fetch`, and `ykwallet safe sign <safeTxHash>`, get a pending transaction from it, so you
-  do not have to copy its fields by hand.
-- The **Queue Service**: `ykwallet safe push`, and the question `ykwallet safe sign` asks after it prints a signature,
-  add your signature to the pending transaction, so it shows in Safe{Wallet} as a confirmation. When one is set,
-  `ykwallet safe sign` also asks it whether you [already signed](sign.md#signing-the-same-transaction-again) the
-  transaction.
+- The **Transaction Service**, one per chain: `ykwallet safe fetch` and `ykwallet safe sign <safeTxHash>` get the version
+  of the Safe from it, which the Queue Service does not send.
+- The **Queue Service**, one for every chain: the same two commands get the pending transaction and its chain from it,
+  so you do not have to copy its fields by hand. `ykwallet safe push`, and the question `ykwallet safe sign` asks after
+  it prints a signature, add your signature to the pending transaction, so it shows in Safe{Wallet} as a confirmation.
+  When one is set, `ykwallet safe sign` also asks it whether you
+  [already signed](sign.md#signing-the-same-transaction-again) the transaction.
 - An **Esplora server** (mempool.space by default): `ykwallet btc balance` and `ykwallet btc send` read the address's
   unspent outputs from it. `btc send` also reads the fee estimates and the transactions that made the outputs it spends,
   and broadcasts through it. See [Bitcoin](btc.md).
@@ -137,24 +138,28 @@ Its limits:
 Copy the `safeTxHash` from the transaction details in Safe{Wallet}, then:
 
 ```sh
-ykwallet safe sign 0x<safeTxHash> --chain-id 1
+ykwallet safe sign 0x<safeTxHash>
 ```
 
-`ykwallet safe sign` asks for the PIN, fetches the transaction, shows it and asks you to confirm it as usual. Once it
-has printed the signature, it asks whether to push it to the Queue Service; no ends there. If the Queue Service already
+`ykwallet safe sign` asks for the PIN, fetches the transaction from the Queue Service, which knows its chain, shows it
+and asks you to confirm it as usual. With `--chain-id <id>`, a transaction on another chain is refused. Once it has
+printed the signature, it asks whether to push it to the Queue Service; no ends there. If the Queue Service already
 holds your signature, it shows the transaction and prints [that one](sign.md#signing-the-same-transaction-again)
 instead, without asking to confirm or to push. `ykwallet safe sign` without an argument offers the same fetch among its
 choices.
 
 `ykwallet safe fetch` and `ykwallet safe push` do the two halves on their own, for a signing machine without a network: run
-`ykwallet safe fetch 0x<safeTxHash> --chain-id 1 > tx.json` on a connected machine, carry `tx.json` over, run
+`ykwallet safe fetch 0x<safeTxHash> > tx.json` on a connected machine, carry `tx.json` over, run
 `ykwallet safe sign "$(cat tx.json)"` there, and carry the signature back for `ykwallet safe push 0x<safeTxHash> <signature>`. Both
 machines need a YubiKey: the connected one for its configuration, and it need not be the one that signs.
 
+`ykwallet safe fetch` and `ykwallet safe sign` ask only the Queue Service for a transaction. To sign one it does not have,
+pass its [JSON](transaction-json.md) to `ykwallet safe sign`, or enter its fields there.
+
 ## What the commands trust
 
-- **The Transaction Service is not trusted.** A fetched transaction is validated with the same schema as the JSON
-  `ykwallet safe sign` takes, its `safeTxHash` is computed from the fields, and it is refused unless that is the hash you
+- **Neither Safe service is trusted.** A fetched transaction is validated with the same schema as the JSON
+  `ykwallet safe sign` takes, its `safeTxHash` is computed from the fields and the chain, and it is refused unless that is the hash you
   asked for, so a service that changes any field is caught before anything is shown or signed. What remains is to check
   that the hash you copied is the one you mean to sign. An already executed transaction is refused, and the `+L2`
   suffix of an L2 Safe's version is dropped, as it shares the EIP-712 domain of the plain one.

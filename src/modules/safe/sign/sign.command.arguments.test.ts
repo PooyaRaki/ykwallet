@@ -67,8 +67,12 @@ describe('parseCliArguments, from the safeTxHash', () => {
     });
   });
 
-  it('rejects a safeTxHash without --chain-id', () => {
-    expect(() => parseCliArguments([fakeHash()])).toThrow(SIGN_MESSAGES.noChainId(SIGN_MESSAGES.usage));
+  it('reads a safeTxHash alone, leaving its chain to the service', () => {
+    const safeTxHash = fakeHash();
+    expect(parseCliArguments([safeTxHash]).source).toStrictEqual({
+      kind: 'service',
+      request: { safeTxHash, chainId: undefined },
+    });
   });
 
   it.each(['0', '-1', '1.5', 'mainnet'])('rejects the chain id %s', (chainId) => {

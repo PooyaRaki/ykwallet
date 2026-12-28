@@ -6,10 +6,10 @@ import type { FetchModuleDependencies } from '#src/modules/safe/fetch/fetch.type
 import type { TransactionJson, TransactionRequest } from '#src/modules/safe/api/api.types.ts';
 
 /**
- * Fetches and checks the pending transaction from the Transaction Service (see `fetchUpstreamTransaction`).
+ * Fetches and checks the pending transaction from the Queue Service (see `fetchUpstreamTransaction`).
  *
- * @param {TransactionRequest} args - The safeTxHash and the chain.
- * @param {Wallet} wallet - The wallet, whose terminal asks for a missing Transaction Service.
+ * @param {TransactionRequest} args - The safeTxHash, and the chain it must be on, if given.
+ * @param {Wallet} wallet - The wallet, whose terminal asks for a missing service.
  * @param {FetchModuleDependencies} deps - The network.
  *
  * @returns {Promise<TransactionJson>} The transaction JSON for `ykwallet safe sign`.
@@ -20,5 +20,6 @@ export async function fetchPendingTransaction(
   wallet: Wallet,
   deps: FetchModuleDependencies,
 ): Promise<TransactionJson> {
-  return await fetchUpstreamTransaction({ http: deps.http, wallet }, args);
+  const { json } = await fetchUpstreamTransaction({ http: deps.http, wallet }, args);
+  return json;
 }

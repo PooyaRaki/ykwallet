@@ -1,7 +1,10 @@
 import { z } from 'zod';
-import type { Hex, Address } from 'viem';
 import { lowerCaseHex } from '#src/shared/encoding/hex.ts';
+import { type Hex, zeroAddress, type Address } from 'viem';
+import { chainIdSchema } from '#src/core/config/config.schemas.ts';
+import type { SafeVersion } from '#src/modules/safe/tx/tx.types.ts';
 import { SAFE_API_MESSAGES } from '#src/modules/safe/api/api.messages.ts';
+import { supportedVersionSchema } from '#src/modules/safe/tx/tx.schemas.ts';
 import type { ServiceTransaction } from '#src/modules/safe/api/api.types.ts';
 import { addressSchema } from '#src/shared/validation/validation.schemas.ts';
 import {
@@ -22,30 +25,44 @@ export const errorDetailSchema: z.ZodType<string, unknown> = z.union([
   z.object({ message: z.string() }).transform(({ message }) => message),
 ]);
 
-/** A multisig transaction from the Transaction Service (v2): the fields this command uses; the others are ignored. */
-export const serviceTransactionSchema: z.ZodType<ServiceTransaction, unknown> = z.object({
-  safe: addressSchema,
-  to: addressSchema,
-  value: z.string(),
-  data: z.string().nullable(),
-  operation: z.number(),
-  safeTxGas: z.string(),
-  baseGas: z.string(),
-  gasPrice: z.string(),
-  gasToken: addressSchema.nullable(),
-  refundReceiver: addressSchema.nullable(),
-  nonce: z.string(),
-  isExecuted: z.boolean(),
-});
+/**
+ * A multisig transaction from the Queue Service: the fields this tool uses; the others are ignored. The chain id comes
+ * as decimal text, `to` is `null` for the zero address, and an executed transaction is one with a `txHash`. Nothing about the
+ * `confirmations` is checked, not even that they are there: fetching does not need them.
+ */
+export const serviceTransactionSchema: z.ZodType<ServiceTransaction, unknown> = z
+  .object({
+    chainId: chainIdSchema,
+    safe: addressSchema,
+    to: addressSchema.nullable(),
+    value: z.string(),
+    data: z.string().nullable(),
+    operation: z.number(),
+    safeTxGas: z.string(),
+    baseGas: z.string(),
+    gasPrice: z.string(),
+    gasToken: addressSchema.nullable(),
+    refundReceiver: addressSchema.nullable(),
+    nonce: z.string(),
+    txHash: z.string().nullable(),
+    confirmations: z.unknown().optional(),
+  })
+  .transform(({ to, txHash, confirmations, ...transaction }) => ({
+    ...transaction,
+    confirmations,
+    to: to ?? zeroAddress,
+    isExecuted: txHash !== null,
+  }));
 
-/** A Safe from the Transaction Service, transformed to its version without the `+L2` suffix. */
-export const safeVersionSchema: z.ZodType<string, unknown> = z
+/** A Safe from the Transaction Service, transformed to its version without the `+L2` suffix; an older Safe is refused. */
+export const safeVersionSchema: z.ZodType<SafeVersion, unknown> = z
   .object({
     version: z
       .string({ message: SAFE_API_MESSAGES.safeVersionFormat })
       .regex(SERVICE_VERSION_PATTERN, { message: SAFE_API_MESSAGES.safeVersionFormat }),
   })
-  .transform(({ version }) => version.replace(L2_VERSION_SUFFIX, ''));
+  .transform(({ version }) => version.replace(L2_VERSION_SUFFIX, ''))
+  .pipe(supportedVersionSchema);
 
 /** An owner signature as `ykwallet safe sign` prints it: 65 bytes, `v` 27 or 28; lower-cased. */
 export const signatureSchema: z.ZodType<Hex, unknown> = z

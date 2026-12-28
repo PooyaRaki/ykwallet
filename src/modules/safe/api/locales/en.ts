@@ -7,15 +7,21 @@ export const EN = {
   },
   /** Added to {@link EN.refused} when the status says the API key is missing or wrong. */
   apiKeyHint: ' (check the API key)',
+  /** The Queue Service does not have the transaction; its hash follows. */
+  notQueued: (safeTxHash: string): string =>
+    `The Queue Service does not have transaction ${safeTxHash}, and no other service is asked. Check that this is the safeTxHash from Safe{Wallet}. To sign the transaction anyway, pass its JSON to ykwallet safe sign, or enter its fields there`,
   /** The answer is not JSON; the URL follows. */
   responseNotJson: (url: string): string => `${url} did not answer with JSON`,
   /** The transaction was executed already; its hash follows. */
   executed: (safeTxHash: string): string => `Transaction ${safeTxHash} is already executed: there is nothing to sign`,
-  /** The service's fields hash to another hash: the hash asked for, then the computed one. */
+  /** The service's fields hash to another hash, as those of a Safe before 1.3.0 do: the hash asked for, then the computed one. */
   hashMismatch: (asked: string, computed: string): string =>
-    `The Transaction Service sent a transaction whose fields hash to ${computed}, not to ${asked}: refusing it`,
-  /** Name of the transaction the service sent, in errors about it. */
-  transactionContext: 'transaction from the Transaction Service',
+    `The Queue Service sent a transaction whose fields hash to ${computed}, not to ${asked}: refusing it. A Safe older than 1.3.0 also gives another hash, and is not supported`,
+  /** The transaction is on another chain than `--chain-id`: its hash, the chain asked for, then its own. */
+  chainMismatch: (safeTxHash: string, asked: number, actual: number): string =>
+    `Transaction ${safeTxHash} is on chain ${actual}, not on chain ${asked} given with --chain-id: refusing it`,
+  /** Name of the transaction the Queue Service sent, in errors about it. */
+  transactionContext: 'transaction from the Queue Service',
   /** Name of the Safe the service sent, in errors about it. */
   safeContext: 'Safe from the Transaction Service',
   /** The service reports no version, or one in another format. */
@@ -24,6 +30,8 @@ export const EN = {
   signatureFormat: 'must be 0x and 130 hex digits ending in 1b or 1c, as ykwallet safe sign prints it',
   /** No Transaction Service is set for the chain yet, before asking for one; its id follows. */
   txServiceMissing: (chainId: number): string => `No Transaction Service is set for chain ${chainId} yet.`,
+  /** Why a Transaction Service is asked for. */
+  safeVersionNeeded: 'It gives the version of the Safe, which the Queue Service does not send.',
   /** Asks for the Transaction Service of a chain; its id follows. */
   txServicePrompt: (chainId: number): string => `Transaction Service URL for chain ${chainId}`,
   /** No Queue Service is set yet, before asking for one. */

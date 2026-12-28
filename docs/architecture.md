@@ -25,7 +25,7 @@ src/
     help/            ykwallet --help at every level: the overview of a level, or one command's help
     version/         ykwallet --version
     safe/            ykwallet safe: a module grouping the Safe commands; nothing outside it imports its folders
-      fetch/         ykwallet safe fetch: a pending transaction from the Transaction Service, as JSON for safe sign
+      fetch/         ykwallet safe fetch: a pending transaction from the Queue Service, as JSON for safe sign
       sign/          ykwallet safe sign; safe/: what it shows of a Safe transaction (decoding, display, DELEGATECALL
                      policy); builder/: the transaction asked for in the terminal, field by field or in a form
       push/          ykwallet safe push: a signature added to a pending transaction on the Queue Service

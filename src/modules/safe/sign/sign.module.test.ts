@@ -21,7 +21,10 @@ describe('createSignModule', () => {
   it('checks the arguments without touching the network', () => {
     const { module, http } = signModule();
     expect(() => module.check([fakeHash(), '--chain-id', String(fakeChainId())])).not.toThrow();
-    expect(() => module.check([fakeHash()])).toThrow(SIGN_MESSAGES.noChainId(SIGN_MESSAGES.usage));
+    expect(() => module.check([fakeHash()])).not.toThrow();
+    expect(() => module.check(['--chain-id', String(fakeChainId())])).toThrow(
+      SIGN_MESSAGES.chainIdWithJson(SIGN_MESSAGES.usage),
+    );
     expect(http.requests).toStrictEqual([]);
   });
 

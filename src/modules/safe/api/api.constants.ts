@@ -26,9 +26,6 @@ export const JSON_MEDIA_TYPE = 'application/json';
 /** Starts the `Authorization` header; the API key follows. */
 export const BEARER_PREFIX = 'Bearer ';
 
-/** Path of one multisig transaction on the Transaction Service; the safeTxHash and a final `/` follow. */
-export const TX_SERVICE_TRANSACTION_PATH = '/api/v2/multisig-transactions/';
-
 /** Path of one Safe on the Transaction Service; the checksummed address and a final `/` follow. */
 export const SAFE_PATH = '/api/v1/safes/';
 
@@ -41,7 +38,7 @@ export const L2_VERSION_SUFFIX = /\+L2$/u;
 /** Path of a multisig transaction on the Queue Service; the safeTxHash follows, without a final `/`. */
 export const QUEUE_TRANSACTION_PATH = '/api/v1/multisig-transactions/';
 
-/** Ends the path that adds signatures to a transaction (no final `/` on the Queue Service). */
+/** After {@link QUEUE_TRANSACTION_PATH} and the safeTxHash, the path that adds signatures (no final `/`). */
 export const SIGNATURES_SUFFIX = '/signatures';
 
 /** The hex digits of an owner signature after `0x`: r and s (64 bytes), then v as 27 (`1b`) or 28 (`1c`). */
