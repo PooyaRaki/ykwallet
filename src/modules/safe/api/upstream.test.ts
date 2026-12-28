@@ -8,6 +8,7 @@ import { FakeTerminal } from '#src/testing/fake-terminal.ts';
 import { RawTerminal } from '#src/core/terminal/raw-terminal.ts';
 import type { SafeTxFixture } from '#src/testing/testing.types.ts';
 import { fakeConfig, boundConfig } from '#src/testing/fake-config.ts';
+import { SAFE_TX_MESSAGES } from '#src/modules/safe/tx/tx.messages.ts';
 import { DEFAULT_SETTINGS } from '#src/core/config/config.constants.ts';
 import { SAFE_API_MESSAGES } from '#src/modules/safe/api/api.messages.ts';
 import { InputCancelledError } from '#src/core/terminal/input-cancelled-error.ts';
@@ -114,9 +115,10 @@ describe('fetchUpstreamTransaction', () => {
 describe('fetchUpstreamQueuedTransaction', () => {
   it('asks for the Queue Service, then for the Transaction Service of the chain it names, and saves both', async () => {
     const { hash } = request(fixture, { chainId: 1 });
-    const { deps, http, settings } = upstream({ config: {} }, queuedAnswers(fixture, 1), ['\r', '\r']);
+    const { deps, http, screen, settings } = upstream({ config: {} }, queuedAnswers(fixture, 1), ['\r', '\r']);
     const json = await fetchUpstreamQueuedTransaction(deps, { safeTxHash: hash, chainId: undefined });
     expect(json).toMatchObject({ chainId: 1, safeVersion: '1.4.1', safeTxHash: hash });
+    expect(screen()).toContain(`${SAFE_API_MESSAGES.txServiceMissing(1)}\n${SAFE_API_MESSAGES.safeVersionNeeded}\n`);
     expect(http.requests.map(({ url }) => url)).toStrictEqual([
       `https://api.safe.global/queue/api/v1/multisig-transactions/${hash}`,
       `https://api.safe.global/tx-service/eth/api/v1/safes/${fixture.safeAddress}/`,
@@ -147,13 +149,26 @@ describe('fetchUpstreamQueuedTransaction refusals', () => {
     expect(http.requests).toHaveLength(1);
   });
 
-  it('refuses a chain id the service changed, as the fields then hash to another hash', async () => {
+  it('refuses a chain id the service changed, before asking for, saving or calling a service of that chain', async () => {
     const chainId = fakeChainId();
     const { hash } = request(fixture, { chainId });
     const { hash: changed } = request(fixture, { chainId: chainId + 1 });
-    const { deps } = upstream(configured(chainId + 1), queuedAnswers(fixture, chainId + 1), []);
+    const config = { queueService: fakeServiceUrl() };
+    const { deps, http, screen, settings } = upstream({ config }, queuedAnswers(fixture, chainId + 1), []);
     await expect(fetchUpstreamQueuedTransaction(deps, { safeTxHash: hash, chainId: undefined })).rejects.toThrow(
-      SAFE_API_MESSAGES.hashMismatch(hash, changed),
+      SAFE_API_MESSAGES.hashMismatch(SAFE_API_MESSAGES.queueServiceName, hash, changed),
+    );
+    expect(http.requests).toHaveLength(1);
+    expect(screen()).toBe('');
+    expect(settings()).toStrictEqual(config);
+  });
+
+  it('refuses a Safe older than 1.3.0, naming the Transaction Service its version came from', async () => {
+    const chainId = fakeChainId();
+    const { hash } = request(fixture, { chainId });
+    const { deps } = upstream(configured(chainId), queuedAnswers(fixture, chainId, {}, '1.2.0'), []);
+    await expect(fetchUpstreamQueuedTransaction(deps, { safeTxHash: hash, chainId })).rejects.toThrow(
+      `Invalid ${SAFE_API_MESSAGES.safeContext}: ✖ ${SAFE_TX_MESSAGES.safeVersionRange}`,
     );
   });
 
@@ -175,7 +190,7 @@ describe('fetchUpstreamQueuedTransaction refusals', () => {
     const { deps } = upstream(configured(chainId), queuedAnswers(fixture, chainId, overrides), []);
     const asked = { safeTxHash: fakeHash(), chainId: undefined };
     await expect(fetchUpstreamQueuedTransaction(deps, asked)).rejects.toThrow(
-      `Invalid ${SAFE_API_MESSAGES.queuedTransactionContext}: `,
+      `Invalid ${SAFE_API_MESSAGES.transactionContext(SAFE_API_MESSAGES.queueServiceName)}: `,
     );
   });
 });

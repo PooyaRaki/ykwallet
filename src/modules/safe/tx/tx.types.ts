@@ -7,11 +7,10 @@ export type SafeVersion = (typeof SUPPORTED_SAFE_VERSIONS)[number];
 /** Safe operation: 0 CALL, 1 DELEGATECALL. */
 export type SafeOperation = 0 | 1;
 
-/** A validated Safe transaction, as parsed from the transaction JSON. */
-export interface SafeTransaction {
+/** The validated fields a safeTxHash is computed from, and the hash claimed for them. */
+export interface HashedTransaction {
   readonly safeAddress: Address;
   readonly chainId: number;
-  readonly safeVersion: SafeVersion;
   readonly to: Address;
   /** Wei. */
   readonly value: bigint;
@@ -26,4 +25,10 @@ export interface SafeTransaction {
   readonly nonce: bigint;
   /** The hash the JSON claims (lower-case); it must equal the locally computed one. */
   readonly safeTxHash?: Hex | undefined;
+}
+
+/** A validated Safe transaction, as parsed from the transaction JSON. */
+export interface SafeTransaction extends HashedTransaction {
+  /** Not part of the hash, but it tells whether the Safe hashes the way this tool does. */
+  readonly safeVersion: SafeVersion;
 }

@@ -76,6 +76,9 @@ export interface TransactionJson {
   readonly safeTxHash: Hex;
 }
 
+/** The transaction JSON before the Safe's version is known: every field its hash covers. */
+export type UnversionedTransactionJson = Omit<TransactionJson, 'safeVersion'>;
+
 /** A service the settings lack: the Transaction Service of a chain, or the Queue Service. */
 export type MissingService =
   { readonly kind: 'txService'; readonly chainId: number } | { readonly kind: 'queueService' };

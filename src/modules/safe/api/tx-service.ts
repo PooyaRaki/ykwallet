@@ -6,7 +6,7 @@ import { requestJson } from '#src/modules/safe/api/service-request.ts';
 import { SAFE_API_MESSAGES } from '#src/modules/safe/api/api.messages.ts';
 import { SAFE_PATH, TX_SERVICE_TRANSACTION_PATH } from '#src/modules/safe/api/api.constants.ts';
 import { safeVersionSchema, serviceTransactionSchema } from '#src/modules/safe/api/api.schemas.ts';
-import { toTransactionJson, assertValidTransaction } from '#src/modules/safe/api/transaction-json.ts';
+import { withSafeVersion, checkedTransactionJson } from '#src/modules/safe/api/transaction-json.ts';
 import type {
   ServiceAccount,
   TransactionJson,
@@ -31,7 +31,11 @@ async function fetchPendingTransaction(
 ): Promise<ServiceTransaction> {
   const transactionUrl = `${service.baseUrl}${TX_SERVICE_TRANSACTION_PATH}${args.safeTxHash}/`;
   const answer = await requestJson(http, { url: transactionUrl, apiKey: service.apiKey });
-  const transaction = parseWith(serviceTransactionSchema, answer, SAFE_API_MESSAGES.transactionContext);
+  const transaction = parseWith(
+    serviceTransactionSchema,
+    answer,
+    SAFE_API_MESSAGES.transactionContext(SAFE_API_MESSAGES.txServiceName),
+  );
   if (transaction.isExecuted) {
     throw new Error(SAFE_API_MESSAGES.executed(args.safeTxHash));
   }
@@ -46,7 +50,7 @@ async function fetchPendingTransaction(
  * @param {Address} safe - The Safe, checksummed.
  *
  * @returns {Promise<string>} The version, without the `+L2` suffix.
- * @throws {Error} If the service does not know the Safe, or its answer is invalid.
+ * @throws {Error} If the service does not know the Safe, its answer is invalid, or the Safe is too old for this tool.
  */
 export async function fetchSafeVersion(service: ServiceAccount, http: HttpFetch, safe: Address): Promise<string> {
   const url = `${service.baseUrl}${SAFE_PATH}${safe}/`;
@@ -72,7 +76,6 @@ export async function fetchTransaction(
   args: TransactionRequest,
 ): Promise<TransactionJson> {
   const transaction = await fetchPendingTransaction(service, http, args);
-  const json = toTransactionJson(transaction, args, await fetchSafeVersion(service, http, transaction.safe));
-  assertValidTransaction(json, SAFE_API_MESSAGES.transactionContext);
-  return json;
+  const json = checkedTransactionJson(transaction, args, SAFE_API_MESSAGES.txServiceName);
+  return withSafeVersion(json, await fetchSafeVersion(service, http, json.safeAddress));
 }

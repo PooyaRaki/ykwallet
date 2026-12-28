@@ -27,7 +27,11 @@ export async function fetchQueuedTransaction(
 ): Promise<QueuedTransaction> {
   const url = `${service.baseUrl}${QUEUE_TRANSACTION_PATH}${safeTxHash}`;
   const answer = await requestJson(http, { url, apiKey: service.apiKey });
-  const transaction = parseWith(queuedTransactionSchema, answer, SAFE_API_MESSAGES.queuedTransactionContext);
+  const transaction = parseWith(
+    queuedTransactionSchema,
+    answer,
+    SAFE_API_MESSAGES.transactionContext(SAFE_API_MESSAGES.queueServiceName),
+  );
   if (transaction.isExecuted) {
     throw new Error(SAFE_API_MESSAGES.executed(safeTxHash));
   }

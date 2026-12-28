@@ -9,7 +9,7 @@ import type { ConfigSettings } from '#src/core/config/config.types.ts';
 import { SAFE_API_MESSAGES } from '#src/modules/safe/api/api.messages.ts';
 import { fetchSafeVersion, fetchTransaction } from '#src/modules/safe/api/tx-service.ts';
 import { postSignature, fetchQueuedTransaction } from '#src/modules/safe/api/queue-service.ts';
-import { toTransactionJson, assertValidTransaction } from '#src/modules/safe/api/transaction-json.ts';
+import { withSafeVersion, checkedTransactionJson } from '#src/modules/safe/api/transaction-json.ts';
 import {
   MAX_URL_LENGTH,
   HOSTED_CHAIN_NAMES,
@@ -72,23 +72,38 @@ function withService(settings: ConfigSettings, service: MissingService, url: str
 }
 
 /**
- * Says a service is missing, asks for it, offering Safe's hosted one when there is one, and saves it in the
- * settings of the wallet.
+ * Says which service is missing, and why it is needed.
  *
- * @param {UpstreamDependencies} deps - The network and the wallet.
+ * @param {PromptIo} io - The terminal and stderr.
  * @param {MissingService} service - Which service is missing.
- *
- * @returns {Promise<string>} Its URL, without a final `/`.
- * @throws {Error} If the settings cannot be saved.
- * @throws {InputCancelledError} On Ctrl+C or Ctrl+D.
+ * @param {string | undefined} reason - Why it is needed, or `undefined` when the command makes that plain.
  */
-async function askAndSave(deps: UpstreamDependencies, service: MissingService): Promise<string> {
-  const { io, settings } = deps.wallet;
+function announceMissing(io: PromptIo, service: MissingService, reason: string | undefined): void {
   const missing =
     service.kind === 'queueService'
       ? SAFE_API_MESSAGES.queueServiceMissing
       : SAFE_API_MESSAGES.txServiceMissing(service.chainId);
   writeLine(io.stderr, `${EMOJI.settings} ${missing}`, 'heading');
+  if (reason !== undefined) {
+    writeLine(io.stderr, reason, 'muted');
+  }
+}
+
+/**
+ * Says a service is missing, asks for it, offering Safe's hosted one when there is one, and saves it in the
+ * settings of the wallet.
+ *
+ * @param {UpstreamDependencies} deps - The network and the wallet.
+ * @param {MissingService} service - Which service is missing.
+ * @param {string} [reason] - Why it is needed, when the command does not make that plain.
+ *
+ * @returns {Promise<string>} Its URL, without a final `/`.
+ * @throws {Error} If the settings cannot be saved.
+ * @throws {InputCancelledError} On Ctrl+C or Ctrl+D.
+ */
+async function askAndSave(deps: UpstreamDependencies, service: MissingService, reason?: string): Promise<string> {
+  const { io, settings } = deps.wallet;
+  announceMissing(io, service, reason);
   const url = await askServiceUrl(io, service);
   const saved = await settings.update((current) => withService(current, service, url));
   writeLine(io.stderr, `${EMOJI.write} ${SAFE_API_MESSAGES.saved(saved.path)}`, 'success');
@@ -103,14 +118,15 @@ async function askAndSave(deps: UpstreamDependencies, service: MissingService): 
  *
  * @param {UpstreamDependencies} deps - The network and the wallet.
  * @param {number} chainId - The chain.
+ * @param {string} [reason] - Why it is needed, said when it is asked for.
  *
  * @returns {Promise<ServiceAccount>} The service and the API key.
  * @throws {Error} If the settings are invalid or cannot be saved.
  * @throws {InputCancelledError} On Ctrl+C or Ctrl+D at the question.
  */
-async function txServiceAccount(deps: UpstreamDependencies, chainId: number): Promise<ServiceAccount> {
+async function txServiceAccount(deps: UpstreamDependencies, chainId: number, reason?: string): Promise<ServiceAccount> {
   const { apiKey, txServices } = await deps.wallet.settings.load();
-  const baseUrl = txServices[String(chainId)] ?? (await askAndSave(deps, { kind: 'txService', chainId }));
+  const baseUrl = txServices[String(chainId)] ?? (await askAndSave(deps, { kind: 'txService', chainId }, reason));
   return { baseUrl, apiKey };
 }
 
@@ -149,7 +165,7 @@ export async function fetchUpstreamTransaction(
  * Fetches and checks a pending transaction by its hash alone. The Queue Service, which serves every chain, sends the
  * transaction and its chain; the Safe's version, which it does not send, comes from the Transaction Service of that
  * chain. A service not set yet is asked for and saved first. Neither is trusted: the transaction is refused unless its
- * fields, the chain included, hash to the hash that was asked for.
+ * fields, the chain included, hash to the hash that was asked for, and that is checked before the chain is used.
  *
  * @param {UpstreamDependencies} deps - The network and the wallet.
  * @param {QueuedTransactionRequest} request - The safeTxHash, and the chain it must be on, if the user named one.
@@ -164,14 +180,13 @@ export async function fetchUpstreamQueuedTransaction(
 ): Promise<TransactionJson> {
   const { safeTxHash } = request;
   const transaction = await fetchQueuedTransaction(await queueServiceAccount(deps), deps.http, safeTxHash);
-  const { chainId, safe } = transaction;
+  const { chainId } = transaction;
   if (request.chainId !== undefined && request.chainId !== chainId) {
     throw new Error(SAFE_API_MESSAGES.chainMismatch(safeTxHash, request.chainId, chainId));
   }
-  const safeVersion = await fetchSafeVersion(await txServiceAccount(deps, chainId), deps.http, safe);
-  const json = toTransactionJson(transaction, { safeTxHash, chainId }, safeVersion);
-  assertValidTransaction(json, SAFE_API_MESSAGES.queuedTransactionContext);
-  return json;
+  const json = checkedTransactionJson(transaction, { safeTxHash, chainId }, SAFE_API_MESSAGES.queueServiceName);
+  const txService = await txServiceAccount(deps, chainId, SAFE_API_MESSAGES.safeVersionNeeded);
+  return withSafeVersion(json, await fetchSafeVersion(txService, deps.http, json.safeAddress));
 }
 
 /**

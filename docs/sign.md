@@ -14,6 +14,7 @@ Run it in an interactive terminal. There are three ways to give the transaction:
 - **Its hash.** Pass the `safeTxHash` from Safe{Wallet}. The pending transaction is fetched from the
   [Queue Service](services.md), which serves every chain and says which one it is on, and refused unless its fields,
   the chain included, hash to that `safeTxHash`. The version of the Safe comes from the Transaction Service of that chain.
+  Only the Queue Service is asked for the transaction: one it does not have can only be signed from its JSON.
 - **Nothing.** It asks how to give the transaction: fetch it by its `safeTxHash`, enter its fields one by one, or
   fill in a form, moving between the fields with ↑ and ↓ and pressing Enter to edit one. Each field is checked
   as you enter it, and the ones most transactions leave alone (`value`, `data`, `operation` and the gas fields) start

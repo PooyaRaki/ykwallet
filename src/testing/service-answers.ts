@@ -43,6 +43,7 @@ export function transactionAnswers(
  * @param {SafeTxFixture} fixture - The Safe, token, transfer and nonce of the transaction.
  * @param {number} chainId - The chain the Queue Service says the transaction is on.
  * @param {Record<string, unknown>} [overrides] - Fields of the transaction to replace or add.
+ * @param {unknown} [version] - The Safe's version, as the Transaction Service reports it (default `1.4.1`).
  *
  * @returns {FakeHttpAnswer[]} The transaction's answer, then the Safe's.
  */
@@ -50,10 +51,11 @@ export function queuedAnswers(
   fixture: SafeTxFixture,
   chainId: number,
   overrides: Record<string, unknown> = {},
+  version: unknown = '1.4.1',
 ): FakeHttpAnswer[] {
   return [
     { status: 200, body: JSON.stringify(queuedTransactionAnswer(fixture, chainId, overrides)) },
-    safeAnswer(fixture, '1.4.1'),
+    safeAnswer(fixture, version),
   ];
 }
 

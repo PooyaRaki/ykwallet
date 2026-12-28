@@ -11,16 +11,18 @@ export const EN = {
   responseNotJson: (url: string): string => `${url} did not answer with JSON`,
   /** The transaction was executed already; its hash follows. */
   executed: (safeTxHash: string): string => `Transaction ${safeTxHash} is already executed: there is nothing to sign`,
-  /** The service's fields hash to another hash: the hash asked for, then the computed one. */
-  hashMismatch: (asked: string, computed: string): string =>
-    `The service sent a transaction whose fields hash to ${computed}, not to ${asked}: refusing it`,
+  /** The service's fields hash to another hash: the service, the hash asked for, then the computed one. */
+  hashMismatch: (service: string, asked: string, computed: string): string =>
+    `The ${service} sent a transaction whose fields hash to ${computed}, not to ${asked}: refusing it`,
   /** The transaction is on another chain than `--chain-id`: its hash, the chain asked for, then its own. */
   chainMismatch: (safeTxHash: string, asked: number, actual: number): string =>
     `Transaction ${safeTxHash} is on chain ${actual}, not on chain ${asked} given with --chain-id: refusing it`,
-  /** Name of the transaction the Transaction Service sent, in errors about it. */
-  transactionContext: 'transaction from the Transaction Service',
-  /** Name of the transaction the Queue Service sent, in errors about it. */
-  queuedTransactionContext: 'transaction from the Queue Service',
+  /** Name of the Transaction Service, in errors about what it sent. */
+  txServiceName: 'Transaction Service',
+  /** Name of the Queue Service, in errors about what it sent. */
+  queueServiceName: 'Queue Service',
+  /** Name of a transaction a service sent, in errors about it; the name of the service follows. */
+  transactionContext: (service: string): string => `transaction from the ${service}`,
   /** Name of the Safe the service sent, in errors about it. */
   safeContext: 'Safe from the Transaction Service',
   /** The service reports no version, or one in another format. */
@@ -29,6 +31,8 @@ export const EN = {
   signatureFormat: 'must be 0x and 130 hex digits ending in 1b or 1c, as ykwallet safe sign prints it',
   /** No Transaction Service is set for the chain yet, before asking for one; its id follows. */
   txServiceMissing: (chainId: number): string => `No Transaction Service is set for chain ${chainId} yet.`,
+  /** Why a Transaction Service is asked for when the transaction came from the Queue Service. */
+  safeVersionNeeded: 'It gives the version of the Safe, which the Queue Service does not send.',
   /** Asks for the Transaction Service of a chain; its id follows. */
   txServicePrompt: (chainId: number): string => `Transaction Service URL for chain ${chainId}`,
   /** No Queue Service is set yet, before asking for one. */

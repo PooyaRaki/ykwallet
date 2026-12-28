@@ -84,7 +84,7 @@ describe('runSignCommand, by safeTxHash', () => {
       config,
     });
     expect({ exitCode, stdout }).toStrictEqual({ exitCode: 1, stdout: '' });
-    expect(stderr).toContain(SAFE_API_MESSAGES.hashMismatch(asked, computed));
+    expect(stderr).toContain(SAFE_API_MESSAGES.hashMismatch(SAFE_API_MESSAGES.queueServiceName, asked, computed));
     expect(card.verifiedPins).toHaveLength(1);
   });
 });

@@ -3,8 +3,8 @@ import { type Hex, maxUint256 } from 'viem';
 import { lowerCaseHex } from '#src/shared/encoding/hex.ts';
 import { hash32Schema } from '#src/core/crypto/crypto.schemas.ts';
 import { SAFE_TX_MESSAGES } from '#src/modules/safe/tx/tx.messages.ts';
-import type { SafeTransaction } from '#src/modules/safe/tx/tx.types.ts';
 import { addressSchema } from '#src/shared/validation/validation.schemas.ts';
+import type { SafeVersion, SafeTransaction, HashedTransaction } from '#src/modules/safe/tx/tx.types.ts';
 import {
   OPERATION,
   DECIMAL_PATTERN,
@@ -26,13 +26,14 @@ export const hexDataSchema: z.ZodType<Hex, string> = z
   .templateLiteral(['0x', z.string().regex(HEX_BYTES_DIGITS_PATTERN)], { message: SAFE_TX_MESSAGES.hexData })
   .transform(lowerCaseHex);
 
-/** A Safe transaction: every field the safeTxHash covers, plus the Safe, chain and version. Unknown keys fail. */
-export const safeTransactionSchema: z.ZodType<SafeTransaction> = z.strictObject({
+/** A Safe version this tool can hash for. */
+export const supportedVersionSchema: z.ZodType<SafeVersion, string> = z.enum(SUPPORTED_SAFE_VERSIONS, {
+  message: SAFE_TX_MESSAGES.safeVersionRange,
+});
+
+const hashedTransactionObject = z.strictObject({
   safeAddress: addressSchema,
   chainId: z.number().int().positive(),
-  safeVersion: z.enum(SUPPORTED_SAFE_VERSIONS, {
-    message: SAFE_TX_MESSAGES.safeVersionRange,
-  }),
   to: addressSchema,
   value: decimalUint256Schema,
   data: hexDataSchema,
@@ -46,4 +47,12 @@ export const safeTransactionSchema: z.ZodType<SafeTransaction> = z.strictObject(
   refundReceiver: addressSchema,
   nonce: decimalUint256Schema,
   safeTxHash: hash32Schema.optional(),
+});
+
+/** Every field the safeTxHash covers, the Safe and the chain included, but not the Safe's version. Unknown keys fail. */
+export const hashedTransactionSchema: z.ZodType<HashedTransaction> = hashedTransactionObject;
+
+/** A Safe transaction: every field the safeTxHash covers, plus the Safe's version. Unknown keys fail. */
+export const safeTransactionSchema: z.ZodType<SafeTransaction> = hashedTransactionObject.extend({
+  safeVersion: supportedVersionSchema,
 });

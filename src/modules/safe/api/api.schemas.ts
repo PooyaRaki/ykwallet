@@ -2,7 +2,9 @@ import { z } from 'zod';
 import { lowerCaseHex } from '#src/shared/encoding/hex.ts';
 import { type Hex, zeroAddress, type Address } from 'viem';
 import { chainIdSchema } from '#src/core/config/config.schemas.ts';
+import type { SafeVersion } from '#src/modules/safe/tx/tx.types.ts';
 import { SAFE_API_MESSAGES } from '#src/modules/safe/api/api.messages.ts';
+import { supportedVersionSchema } from '#src/modules/safe/tx/tx.schemas.ts';
 import { addressSchema } from '#src/shared/validation/validation.schemas.ts';
 import type { QueuedTransaction, ServiceTransaction } from '#src/modules/safe/api/api.types.ts';
 import {
@@ -58,14 +60,15 @@ export const queuedTransactionSchema: z.ZodType<QueuedTransaction, unknown> = sh
     isExecuted: txHash !== null,
   }));
 
-/** A Safe from the Transaction Service, transformed to its version without the `+L2` suffix. */
-export const safeVersionSchema: z.ZodType<string, unknown> = z
+/** A Safe from the Transaction Service, transformed to its version without the `+L2` suffix; an older Safe is refused. */
+export const safeVersionSchema: z.ZodType<SafeVersion, unknown> = z
   .object({
     version: z
       .string({ message: SAFE_API_MESSAGES.safeVersionFormat })
       .regex(SERVICE_VERSION_PATTERN, { message: SAFE_API_MESSAGES.safeVersionFormat }),
   })
-  .transform(({ version }) => version.replace(L2_VERSION_SUFFIX, ''));
+  .transform(({ version }) => version.replace(L2_VERSION_SUFFIX, ''))
+  .pipe(supportedVersionSchema);
 
 /** An owner signature as `ykwallet safe sign` prints it: 65 bytes, `v` 27 or 28; lower-cased. */
 export const signatureSchema: z.ZodType<Hex, unknown> = z
