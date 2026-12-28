@@ -1,9 +1,9 @@
-import type { Wallet } from '#src/core/wallet/wallet.types.ts';
 import { readArguments } from '#src/core/router/read-arguments.ts';
 import { parseArguments } from '#src/core/router/parse-arguments.ts';
 import { CONFIG_OPTIONS } from '#src/modules/config/config.constants.ts';
 import { storeTypedApiKey } from '#src/modules/config/config.service.ts';
 import { noArgumentsSchema } from '#src/modules/config/config.schemas.ts';
+import type { Wallet, BlockedWallet } from '#src/core/wallet/wallet.types.ts';
 import { CONFIG_COMMAND_MESSAGES } from '#src/modules/config/config.messages.ts';
 import type { ConfigCommandsDependencies } from '#src/modules/config/config.types.ts';
 
@@ -30,4 +30,17 @@ export function parseConfigArguments(args: readonly string[], path: readonly str
 export async function runApiKeyCommand(wallet: Wallet, deps: ConfigCommandsDependencies): Promise<void> {
   await storeTypedApiKey(wallet);
   deps.stdout.write(`${CONFIG_COMMAND_MESSAGES.apiKeySaved}\n`);
+}
+
+/**
+ * The `ykwallet config unblock-pin` command: has the user choose a new user PIN in place of the blocked one.
+ *
+ * @param {BlockedWallet} wallet - The wallet whose user PIN is blocked.
+ * @param {ConfigCommandsDependencies} deps - Stdout.
+ *
+ * @throws {Error} If no new PIN is chosen, or it cannot be set.
+ */
+export async function runUnblockPinCommand(wallet: BlockedWallet, deps: ConfigCommandsDependencies): Promise<void> {
+  await wallet.chooseNewPin();
+  deps.stdout.write(`${CONFIG_COMMAND_MESSAGES.pinUnblocked}\n`);
 }

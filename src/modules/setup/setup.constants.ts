@@ -1,15 +1,6 @@
+import type { KeyOrigin } from '#src/modules/setup/setup.types.ts';
 import type { OptionTypes } from '#src/core/router/router.types.ts';
-import type { PinReference } from '#src/core/openpgp/openpgp.types.ts';
 import { SEED_WORD_MAX_BYTES } from '#src/core/crypto/crypto.constants.ts';
-import type { KeyOrigin, NewPinRules } from '#src/modules/setup/setup.types.ts';
-import {
-  PW1_MAX_LENGTH,
-  PW1_MIN_LENGTH,
-  PW3_MAX_LENGTH,
-  PW3_MIN_LENGTH,
-  DEFAULT_USER_PIN,
-  DEFAULT_ADMIN_PIN,
-} from '#src/core/openpgp/openpgp.constants.ts';
 
 /** UIF value of the signature key that setup writes: touch `fixed` (02), then the button feature byte (20). */
 export const TOUCH_FIXED_UIF = Buffer.from([0x02, 0x20]);
@@ -28,12 +19,6 @@ export const FACTORY_PIN_TRIES = 3;
 
 /** Longest passphrase in bytes. */
 export const PASSPHRASE_MAX_LENGTH = 256;
-
-/** Rules for a new PIN, by which PIN it is. */
-export const NEW_PIN_RULES: Readonly<Record<PinReference, NewPinRules>> = {
-  user: { minLength: PW1_MIN_LENGTH, maxLength: PW1_MAX_LENGTH, defaultPin: DEFAULT_USER_PIN },
-  admin: { minLength: PW3_MIN_LENGTH, maxLength: PW3_MAX_LENGTH, defaultPin: DEFAULT_ADMIN_PIN },
-};
 
 /** Words per row of the seed grid. */
 export const SEED_COLUMNS = 4;

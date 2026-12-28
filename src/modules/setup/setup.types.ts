@@ -1,9 +1,9 @@
 import type { Address } from 'viem';
 import type { DerivedKeys } from '#src/core/crypto/crypto.types.ts';
-import type { ConfigModule } from '#src/core/config/config.types.ts';
 import type { CommandHandler } from '#src/core/router/router.types.ts';
 import type { RandomBytes } from '#src/shared/secrets/secrets.types.ts';
 import type { KeySlot, KdfParameters } from '#src/core/openpgp/openpgp.types.ts';
+import type { ConfigState, ConfigModule } from '#src/core/config/config.types.ts';
 import type { SlotIdentity, AuthenticationKey } from '#src/core/card/card.types.ts';
 import type { YubiKeyModule, SelectableYubiKey } from '#src/core/yubikey/yubikey.types.ts';
 import type { CommandIo, TerminalIo, SignalHandlers } from '#src/core/terminal/terminal.types.ts';
@@ -31,28 +31,6 @@ export interface PinPlan {
   readonly newAdminPin: Buffer;
   /** The user PIN to set. */
   readonly newUserPin: Buffer;
-}
-
-/** What a new PIN of one kind must satisfy, and how it is prompted. */
-export interface NewPinRules {
-  /** Shortest accepted length in bytes. */
-  readonly minLength: number;
-  /** Longest accepted length in bytes. */
-  readonly maxLength: number;
-  /** The factory PIN, which is refused. */
-  readonly defaultPin: string;
-}
-
-/** The prompts and limits of a secret that is typed twice. */
-export interface ConfirmedEntryRequest {
-  /** First prompt. */
-  readonly prompt: string;
-  /** Prompt for the second entry. */
-  readonly repeatPrompt: string;
-  /** Name used in input errors. */
-  readonly label: string;
-  /** Longest input in bytes. */
-  readonly maxBytes: number;
 }
 
 /** What a PIN on the card is during the write: as before the run, reset to its factory default, or the new one. */
@@ -142,7 +120,7 @@ export interface SetupModuleDependencies extends CommandIo {
   readonly random: RandomBytes;
   /** The current time in milliseconds since the Unix epoch, for the key creation time (`Date.now` in production). */
   readonly now: () => number;
-  /** The configuration, never opened: whether the card has one, and whether it is encrypted. */
+  /** The configuration, never opened: whether the card has one, whether it is encrypted, and deleting it. */
   readonly config: ConfigModule;
 }
 
@@ -170,6 +148,8 @@ export interface SetupSessionContext {
   readonly hasConfig: boolean;
   /** Whether that configuration is encrypted, so the card holds its key. */
   readonly holdsConfigKey: boolean;
+  /** Deletes the encrypted configuration of the wiped card, and tells what was there. */
+  readonly removeConfig: () => Promise<ConfigState>;
 }
 
 /** The keys setup put on the card, as the check after the write compares them. */

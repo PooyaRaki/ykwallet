@@ -26,6 +26,15 @@ export function createAppRoutes(modules: AppModules, loadGuards: Loader<GuardMod
   }
 
   /**
+   * Loads the guard of the command that unblocks the user PIN.
+   *
+   * @returns {Promise<GuardModule['blockedPin']>} The guard.
+   */
+  async function loadBlockedPin(): Promise<GuardModule['blockedPin']> {
+    return (await loadGuards()).blockedPin;
+  }
+
+  /**
    * Loads the guard of the proof of the addresses.
    *
    * @returns {Promise<GuardModule['proof']>} The guard.
@@ -61,7 +70,11 @@ export function createAppRoutes(modules: AppModules, loadGuards: Loader<GuardMod
     {
       names: ['config'],
       load: async (): Promise<Route> =>
-        (await import('#src/modules/config/config.route.ts')).createConfigRoute(modules.config, loadCard),
+        (await import('#src/modules/config/config.route.ts')).createConfigRoute(
+          modules.config,
+          loadCard,
+          loadBlockedPin,
+        ),
     },
     {
       names: ['update'],

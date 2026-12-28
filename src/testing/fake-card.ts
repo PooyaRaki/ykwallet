@@ -6,8 +6,8 @@ import { parseKdfDo } from '#src/core/openpgp/card-data.ts';
 import type { Transmit } from '#src/core/apdu/apdu.types.ts';
 import { SECP256K1_N } from '#src/core/crypto/crypto.constants.ts';
 import { FAKE_CARD_RESPONSE } from '#src/testing/testing.constants.ts';
-import { fakeBytes, fakeScalar, fakeSerial } from '#src/testing/faker.ts';
 import { applicationRelatedData } from '#src/testing/application-related-data.ts';
+import { fakeBytes, fakeScalar, fakeSerial, fakeForeignPoint } from '#src/testing/faker.ts';
 import { PW_STATUS_LAYOUT, FINGERPRINT_LENGTH } from '#src/core/openpgp/openpgp.constants.ts';
 import type { FakeCard, PinScript, FakeCardMemory, FakeCardOptions } from '#src/testing/testing.types.ts';
 
@@ -42,16 +42,6 @@ function withHighS(signature: Uint8Array): Buffer {
     signature.subarray(0, 32),
     Buffer.from((SECP256K1_N - s).toString(16).padStart(64, '0'), 'hex'),
   ]);
-}
-
-/**
- * A 65-byte uncompressed point that is not on secp256k1, as a card answers for a key on another curve (an SSH key on
- * P-256, say).
- *
- * @returns {Buffer} `04`, then 64 random bytes.
- */
-function foreignPoint(): Buffer {
-  return Buffer.concat([hexBytes('04'), fakeBytes(64)]);
 }
 
 /**
@@ -104,10 +94,10 @@ function fixedResponses(
     options.pwStatus ?? `00 7F 7F 7F 03 00 ${(options.adminPinTries ?? 3).toString(16).padStart(2, '0')}`;
   return new Map<string, Buffer>([
     ['00A40400', hexBytes('90 00')],
-    ['00478100B600', publicKeyReply(options.foreignKey === true ? foreignPoint() : publicKey, options.emptySlot)],
+    ['00478100B600', publicKeyReply(options.foreignKey === true ? fakeForeignPoint() : publicKey, options.emptySlot)],
     [
       '00478100A400',
-      publicKeyReply(options.foreignAuthKey === true ? foreignPoint() : authPublicKey, options.emptyAuthSlot),
+      publicKeyReply(options.foreignAuthKey === true ? fakeForeignPoint() : authPublicKey, options.emptyAuthSlot),
     ],
     ['00CA004F', hexBytes(`D2 76 00 01 24 01 03 04 00 06 ${serial} 00 00 90 00`)],
     ['00F10000', hexBytes(`${options.firmware ?? '05 07 02'} 90 00`)],

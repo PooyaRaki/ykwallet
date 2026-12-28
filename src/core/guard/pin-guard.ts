@@ -39,14 +39,15 @@ async function runThenClose(
 }
 
 /**
- * Builds a guard that lets a command start only once the user chose a YubiKey and that card accepted its user PIN.
+ * Builds a guard that lets a command start only once the user chose a YubiKey and that card accepted the PIN its
+ * kind asks for.
  *
  * In order: check the arguments, open the raw terminal, list the YubiKeys, let the user choose, open one exclusive
  * session, ask for the PIN, run the command, and close the session with a card reset. A signal does the same reset. The
  * PIN itself is never kept: only the card remembers it was right, until the reset.
  *
  * @param {GuardModuleDependencies} deps - The process streams and signals, and the YubiKey module.
- * @param {GuardKind<K, I, Context>} kind - Which YubiKeys, what the PIN unlocks, and what the command gets.
+ * @param {GuardKind<K, I, Context>} kind - Which YubiKeys, which PIN, and what the command gets.
  *
  * @returns {RouteGuard<Context>} The guard, to attach to routes with `guardRoute`.
  */
@@ -71,13 +72,14 @@ export function createPinGuard<K extends ChoosableYubiKey, I extends IdentifiedC
     command: ContextCommand<Context>,
   ): Promise<void> {
     const io = { terminal: phase.terminal, stderr };
-    const choice = { signer: kind.signerOf?.(args), canKeyRepeat: kind.canKeyRepeat };
+    const { canKeyRepeat, refusedMessage }: GuardKind<K, I, Context> = kind;
+    const choice = { signer: kind.signerOf?.(args), canKeyRepeat, refusedMessage };
     const key = await yubiKey.select(await kind.discover(args), choice, io);
     const card = await kind.open(key);
     const release = phase.signalHandlers.guardSession(card.close);
     try {
       await runThenClose(card, stderr, async () => {
-        await yubiKey.unlock(card, kind.use, io);
+        await kind.unlock(card, io);
         await command.run(args, kind.contextOf({ io, key, card }));
       });
     } finally {

@@ -70,6 +70,16 @@ describe.runIf(process.platform !== 'win32')('createSourcesModule file modes', (
 });
 
 describe('createSourcesModule files', () => {
+  it('deletes a file, and does nothing when it is gone already', () =>
+    withTempFolder(async (root) => {
+      const { files } = realSources();
+      const file = join(root, faker.string.uuid());
+      await files.writeText(file, faker.lorem.sentence());
+      await files.remove(file);
+      await files.remove(file);
+      await expect(files.readText(file)).rejects.toThrow('ENOENT');
+    }));
+
   it('flushes a file to the disk, so a power cut cannot lose it once the card has its key', () =>
     withTempFolder(async (root) => {
       const writeFile = vi.fn(fileSystem.writeFile);

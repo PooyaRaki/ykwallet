@@ -8,6 +8,7 @@ import {
   READ_COMMANDS,
   SIGN_COMMANDS,
   SETUP_COMMANDS,
+  PIN_RESET_COMMANDS,
   CONFIG_KEY_COMMANDS,
   BITCOIN_SIGN_COMMANDS,
 } from '#src/core/apdu/apdu.constants.ts';
@@ -108,6 +109,16 @@ describe('per-session allowlists', () => {
     ['ACTIVATE FILE', '00 44 00 00'],
   ])('sign refuses %s', (_name, header) => {
     expect(() => assertAllowedApdu(hexBytes(header), SIGN_COMMANDS)).toThrow('APDU not allowed');
+  });
+});
+
+describe('the allowlist that unblocks the user PIN', () => {
+  it('adds only the admin PIN check and the new user PIN to the read-only list', () => {
+    const added = PIN_RESET_COMMANDS.filter((entry) => !READ_COMMANDS.includes(entry));
+    expect(added).toStrictEqual([
+      { ins: 0x20, p1: 0x00, p2: 0x83 },
+      { ins: 0x2c, p1: 0x02, p2: 0x81 },
+    ]);
   });
 });
 

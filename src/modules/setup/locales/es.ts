@@ -1,10 +1,5 @@
 import { PASSPHRASE_MAX_LENGTH } from '#src/modules/setup/setup.constants.ts';
-import {
-  PW3_MAX_LENGTH,
-  PW3_MIN_LENGTH,
-  DEFAULT_USER_PIN,
-  DEFAULT_ADMIN_PIN,
-} from '#src/core/openpgp/openpgp.constants.ts';
+import { DEFAULT_USER_PIN, DEFAULT_ADMIN_PIN } from '#src/core/openpgp/openpgp.constants.ts';
 
 /** The Spanish text of `ykwallet setup`. */
 export const ES = {
@@ -123,17 +118,6 @@ export const ES = {
   cannotBeUndone: 'Esto no se puede deshacer.',
   seedDoneAnswer: 'done',
   seedDonePrompt: 'Escriba "done" cuando las 24 palabras estén en papel: ',
-  adminPinPrompt: 'PIN de administrador de la YubiKey: ',
-  adminPinLabel: 'PIN de administrador',
-  adminPinLength: `El PIN de administrador debe tener entre ${PW3_MIN_LENGTH} y ${PW3_MAX_LENGTH} bytes`,
-  pinName: { user: 'PIN de usuario', admin: 'PIN de administrador' },
-  newPinPrompt: (name: string): string => `Nuevo ${name}: `,
-  newPinRepeatPrompt: (name: string): string => `Repita el nuevo ${name}: `,
-  newPinLabel: (name: string): string => `Nuevo ${name}`,
-  newPinLength: (name: string, minLength: number, maxLength: number): string =>
-    `El nuevo ${name} debe tener entre ${minLength} y ${maxLength} bytes`,
-  newPinIsFactory: (name: string): string => `El nuevo ${name} no debe ser el de fábrica`,
-  entriesDiffer: 'Las dos entradas no coinciden',
   seedEntryTitle: 'Su frase semilla',
   seedEntryExplanation: 'Escriba las 24 palabras en orden, una cada vez que se le pida. Cada letra aparece como *.\n',
   seedWordPrompt: (position: number, count: number): string => `Palabra ${position} de ${count}: `,
@@ -219,16 +203,18 @@ export const ES = {
     remainingKeys: ['elimina todas las demás claves OpenPGP'],
     otherKeys: ['elimina todas las demás claves OpenPGP (cifrado y', 'autenticación)'],
     allKeys: ['elimina todas las claves OpenPGP (firma, cifrado y', 'autenticación)'],
-    configKey: ['elimina la clave de su configuración cifrada, que', 'después ya no se podrá leer'],
+    configKey: ['elimina su configuración cifrada: la clave de la tarjeta y', 'el archivo de este ordenador'],
     pins: ['restablece ambos PIN a los valores de fábrica'],
   },
   wipeQuestion: '¿Borrar la tarjeta ahora?',
-  wrongAdminPin: 'PIN de administrador incorrecto',
-  adminTriesLabel: 'Intentos restantes del PIN de administrador',
   resetProgress: 'Borrando la aplicación OpenPGP de la YubiKey…',
   cardReset:
     'La YubiKey se ha restablecido: todas las claves OpenPGP que contenía han desaparecido y ambos PIN son los de ' +
     `fábrica (usuario ${DEFAULT_USER_PIN}, administrador ${DEFAULT_ADMIN_PIN}). Vuelva a ejecutar ykwallet setup para configurarla.`,
+  configDeleted:
+    'Su configuración anterior ya no se podía leer y se ha eliminado, junto con la clave de API que pudiera contener. Se usan los valores predeterminados hasta que vuelva a configurar sus servicios y la clave de API.',
+  configNotDeleted: (reason: string): string =>
+    `Su configuración anterior ya no se puede leer y no se ha podido eliminar. Elimínela antes de usar esta YubiKey: ${reason}`,
   resetRefused: 'El PIN de administrador no está bloqueado; no se restablecerá la tarjeta',
   resetStopped:
     'El restablecimiento de la tarjeta se ha detenido antes de eliminar nada: la tarjeta no ha bloqueado su PIN de ' +

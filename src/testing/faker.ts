@@ -8,9 +8,9 @@ import { wordlist } from '@scure/bip39/wordlists/english.js';
 import { createMnemonic } from '#src/core/crypto/mnemonic.ts';
 import { mnemonicText } from '#src/testing/mnemonic-words.ts';
 import { formatVersion } from '#src/shared/version/version.ts';
+import { NEW_PIN_RULES } from '#src/core/card/card.constants.ts';
 import { SECP256K1_N } from '#src/core/crypto/crypto.constants.ts';
 import type { Version } from '#src/shared/version/version.types.ts';
-import { NEW_PIN_RULES } from '#src/modules/setup/setup.constants.ts';
 import type { PinReference } from '#src/core/openpgp/openpgp.types.ts';
 import type { BundledPackage } from '#src/packaging/packaging.types.ts';
 import type { BitcoinNetwork } from '#src/shared/bitcoin/bitcoin.types.ts';
@@ -191,6 +191,16 @@ export function fakeScalar(): Buffer {
  */
 export function fakePublicKey(): Buffer {
   return Buffer.from(secp256k1.getPublicKey(fakeScalar(), false));
+}
+
+/**
+ * A 65-byte uncompressed point that is not on secp256k1, as a card answers for a key on another curve (an SSH key on
+ * P-256, say).
+ *
+ * @returns {Buffer} `04`, then 64 random bytes.
+ */
+export function fakeForeignPoint(): Buffer {
+  return Buffer.concat([Buffer.of(0x04), fakeBytes(64)]);
 }
 
 /**

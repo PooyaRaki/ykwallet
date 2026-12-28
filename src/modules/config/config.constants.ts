@@ -7,6 +7,7 @@ export const CONFIG_GROUP = 'config';
 /** The word that reaches each command of the group, after `config`. */
 export const CONFIG_COMMAND_NAMES: Readonly<Record<keyof ConfigCommandsModule, string>> = {
   apiKey: 'api-key',
+  unblockPin: 'unblock-pin',
 };
 
 /** The options every `ykwallet config` command declares: none. */

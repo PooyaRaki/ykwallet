@@ -121,6 +121,18 @@ export const BITCOIN_SIGN_COMMANDS: readonly AllowedCommand[] = [
 ];
 
 /**
+ * The commands that unblock the user PIN may send: the read-only list plus VERIFY PW3 and RESET RETRY COUNTER. They
+ * reach no key, no signature and no data object.
+ */
+export const PIN_RESET_COMMANDS: readonly AllowedCommand[] = [
+  ...READ_COMMANDS,
+  /** VERIFY PW3 (admin PIN). */
+  { ins: 0x20, p1: 0x00, p2: 0x83 },
+  /** RESET RETRY COUNTER with the admin PIN, setting a new PW1. */
+  { ins: 0x2c, p1: 0x02, p2: 0x81 },
+];
+
+/**
  * The commands `setup` may send: the read-only list plus what it takes to provision the signature and authentication
  * keys, set the PINs and reset a card whose admin PIN is blocked (VERIFY PW1, TERMINATE DF, ACTIVATE FILE). It cannot
  * sign, and it can generate only the signature and authentication keys.

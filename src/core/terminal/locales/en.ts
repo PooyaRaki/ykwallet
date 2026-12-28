@@ -50,4 +50,6 @@ export const EN = {
   yesNoAnswers: ['y', 'Y', 'n', 'N'],
   /** The answer hint of a yes/no question, with the default as the capital letter. */
   yesNoHint: (isDefaultYes: boolean): string => (isDefaultYes ? 'Y/n' : 'y/N'),
+  /** The mismatch refusal; it never shows what was typed. */
+  entriesDiffer: 'The two entries do not match',
 };

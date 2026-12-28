@@ -15,6 +15,8 @@ export interface ConfigFiles {
   readonly makeDirectory: (path: string) => Promise<void>;
   /** Moves a file over another in one step, replacing it. */
   readonly rename: (from: string, to: string) => Promise<void>;
+  /** Deletes a file; does nothing when there is none. */
+  readonly remove: (path: string) => Promise<void>;
 }
 
 /** Where the configuration comes from: the process environment, the home directory and the files. */
@@ -146,6 +148,8 @@ export interface ConfigKeySlot {
   readonly write: (record: Buffer) => Promise<void>;
   /** Asks whether to replace a data object that already holds something; `false` keeps it. */
   readonly confirmReplace: () => Promise<boolean>;
+  /** Asks whether to start over from the defaults when the card holds no key for the file; `false` keeps the file. */
+  readonly confirmStartOver: () => Promise<boolean>;
 }
 
 /** What reading or writing the encrypted file needs besides the card. */
@@ -194,11 +198,17 @@ export interface ConfigModule {
   readonly load: (slot: ConfigKeySlot) => Promise<AppConfig>;
   /**
    * Changes the card's configuration: applies `change`, validates the result and writes it encrypted under a new key.
-   * Without a file it starts from the defaults. A plain file is refused.
+   * Without a file it starts from the defaults, and so it does, once the person agrees, when the card was reset and
+   * holds no key for the file. A plain file is refused.
    */
   readonly update: (change: ConfigChange, slot: ConfigKeySlot) => Promise<AppConfig>;
   /** Tells what is on the disk for the card with this serial, without the card. */
   readonly state: (serial: string) => Promise<ConfigState>;
+  /**
+   * Deletes the encrypted file of a card that was just wiped, since nothing can open it any more, and tells
+   * what was there. It fails, and the file stays, when that is no encrypted configuration or cannot be read.
+   */
+  readonly remove: (serial: string) => Promise<ConfigState>;
   /** Stores the API key in the card's configuration, creating it when there is none. */
   readonly setApiKey: (apiKey: string, slot: ConfigKeySlot) => Promise<void>;
   /** Destroys the sealed copy kept for the run. */

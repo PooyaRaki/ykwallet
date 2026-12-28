@@ -28,4 +28,5 @@ export const FR = {
   yes: 'y',
   yesNoAnswers: ['y', 'Y', 'n', 'N'],
   yesNoHint: (isDefaultYes: boolean): string => `y = oui, n = non, Entrée = ${isDefaultYes ? 'oui' : 'non'}`,
+  entriesDiffer: 'Les deux saisies ne correspondent pas',
 };
