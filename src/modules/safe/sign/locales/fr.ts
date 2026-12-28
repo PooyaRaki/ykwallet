@@ -35,12 +35,13 @@ export const FR = {
   notPushed: (retry: string): string => `Non envoyée. Envoyez-la plus tard avec : ${retry}`,
   pushCommand: (safeTxHash: string, signature: string): string => `ykwallet safe push ${safeTxHash} ${signature}`,
   reuseCheck: 'Recherche sur le Queue Service d’une signature que vous avez déjà donnée...',
+  reuseNotFound:
+    'Le Queue Service n’a aucune signature de votre part pour cette transaction : une nouvelle sera créée.',
   reused:
     'Vous avez déjà signé cette transaction : voici la même signature, récupérée auprès du Queue Service. Rien à envoyer.',
   reuseUnknown: (reason: string): string =>
     `Impossible de vérifier si vous avez déjà signé cette transaction. Si oui, une nouvelle signature sera différente : ${reason}`,
-  reuseNoService:
-    'Signature antérieure non recherchée : aucun Queue Service n’est défini. Répondez oui à la question d’envoi pour en définir un.',
+  reuseNoService: 'Signature antérieure non recherchée : aucun Queue Service n’est défini.',
   confirmPrompt: 'Tapez "sign" pour signer cette transaction avec la YubiKey (toute autre réponse annule) : ',
   confirmAnswer: 'sign',
   confirmLabel: 'Confirmation',

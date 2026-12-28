@@ -58,6 +58,9 @@ Run it in an interactive terminal. There are three ways to give the transaction:
 Only the signature (`0x` and 130 hex digits) goes to stdout; prompts, the transaction details and errors go to stderr,
 so `ykwallet safe sign '<safe-tx-json>' > signature.txt` works.
 
+> [!TIP]
+> No YubiKey found while GnuPG is running? scdaemon holds the card: run `gpgconf --kill scdaemon`.
+
 ## Signing the same transaction again
 
 A YubiKey uses a new random number for every signature, so signing a transaction twice gives two different signatures.
@@ -65,12 +68,12 @@ Both are valid, and the Safe counts them as one owner. To give you the same one 
 [Queue Service](services.md), where signatures are pushed, for the ones it holds, and reuses yours. It needs no
 confirmation, second PIN or touch, and does not offer to push it, as the service already has it.
 
-A new signature is made, after a note on stderr, when no Queue Service is set or the lookup fails. To set one, answer
-yes when `ykwallet safe sign` asks whether to push. A new one is also made, without a note, when the service does not
-hold yours: a signature you did not push is not found, as `ykwallet` never saves one on the disk.
+A new signature is made, after a note on stderr, when no Queue Service is set, the lookup fails, or the service does not
+hold yours. A signature you did not push is not found, as `ykwallet` never saves one on the disk.
 
-> [!TIP]
-> No YubiKey found while GnuPG is running? scdaemon holds the card: run `gpgconf --kill scdaemon`.
+To set a Queue Service, answer yes when `ykwallet safe sign` asks whether to push. That needs a network, and it also
+pushes the signature. The service stays set, so every later `ykwallet safe sign` asks it first: leave it unset on a
+machine without a network.
 
 ## Exit codes
 

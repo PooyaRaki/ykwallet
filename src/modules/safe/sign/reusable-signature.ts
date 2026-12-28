@@ -7,51 +7,41 @@ import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
 import { printableError } from '#src/shared/text/printable-error.ts';
 import type { SigningWallet } from '#src/core/wallet/wallet.types.ts';
 import { SIGN_MESSAGES } from '#src/modules/safe/sign/sign.messages.ts';
+import type { ServiceAccount } from '#src/modules/safe/api/api.types.ts';
 import { fetchSignatures } from '#src/modules/safe/api/queue-service.ts';
-import { MAX_ERROR_DETAIL_LENGTH } from '#src/modules/safe/api/api.constants.ts';
 import type { SignModuleDependencies } from '#src/modules/safe/sign/sign.types.ts';
 
 /**
- * Words the warning for a lookup that failed.
+ * Asks the Queue Service for the signature the wallet already gave for a transaction, telling on stderr that it looks and
+ * when it finds none.
  *
- * @param {unknown} error - Why it failed.
- *
- * @returns {string} The warning, on one line, its reason cut to a readable length.
- */
-function lookupWarning(error: unknown): string {
-  const reason = printableError(error).slice(0, MAX_ERROR_DETAIL_LENGTH);
-  return `${EMOJI.alert} ${SIGN_MESSAGES.reuseUnknown(reason)}`;
-}
-
-/**
- * Fetches the signatures the Queue Service holds for a transaction, telling on stderr what it does. A Queue Service that
- * is not set is not asked for: no network is used then.
- *
+ * @param {ServiceAccount} service - The Queue Service and the API key.
  * @param {Hex} hash - The locally computed safeTxHash.
- * @param {SigningWallet} wallet - The wallet that would sign, and its settings.
+ * @param {SigningWallet} wallet - The wallet that would sign.
  * @param {SignModuleDependencies} deps - The network.
  *
- * @returns {Promise<readonly Hex[]>} The signatures, not checked; none without a Queue Service.
- * @throws {Error} If the settings are invalid, the service cannot be reached, or its answer is invalid.
+ * @returns {Promise<Hex | undefined>} The signature, checked; `undefined` when the service holds none of the wallet's.
+ * @throws {Error} If the service cannot be reached or its answer is invalid.
  */
-async function heldSignatures(
+async function searchQueue(
+  service: ServiceAccount,
   hash: Hex,
-  { io, settings }: SigningWallet,
+  { io, address }: SigningWallet,
   { http }: SignModuleDependencies,
-): Promise<readonly Hex[]> {
-  const { apiKey, queueService } = await settings.load();
-  if (queueService === undefined) {
-    writeLine(io.stderr, SIGN_MESSAGES.reuseNoService, 'muted');
-    return [];
-  }
+): Promise<Hex | undefined> {
   writeLine(io.stderr, SIGN_MESSAGES.reuseCheck, 'muted');
-  return await fetchSignatures({ baseUrl: queueService, apiKey }, http, hash);
+  const signature = await findSignatureBy(hash, await fetchSignatures(service, http, hash), address);
+  if (signature === undefined) {
+    writeLine(io.stderr, SIGN_MESSAGES.reuseNotFound, 'muted');
+  }
+  return signature;
 }
 
 /**
  * Looks on the Queue Service, where signatures are pushed, for the one the wallet already gave for this transaction. The
  * service is not trusted: only a signature over the locally computed hash that recovers to the wallet's address counts.
- * A Queue Service that is not set, or a lookup that fails, is told on stderr and never stops the signing.
+ * Every reason for a new signature is told on stderr, and none stops the signing. A Queue Service that is not set is not
+ * asked for: no network is used then.
  *
  * @param {Hex} hash - The locally computed safeTxHash.
  * @param {SigningWallet} wallet - The wallet that would sign.
@@ -64,10 +54,15 @@ export async function findReusableSignature(
   wallet: SigningWallet,
   deps: SignModuleDependencies,
 ): Promise<Hex | undefined> {
+  const { stderr } = wallet.io;
   try {
-    return await findSignatureBy(hash, await heldSignatures(hash, wallet, deps), wallet.address);
+    const { apiKey, queueService } = await wallet.settings.load();
+    if (queueService !== undefined) {
+      return await searchQueue({ baseUrl: queueService, apiKey }, hash, wallet, deps);
+    }
+    writeLine(stderr, SIGN_MESSAGES.reuseNoService, 'muted');
   } catch (error) {
-    writeLine(wallet.io.stderr, lookupWarning(error), 'warning');
-    return undefined;
+    writeLine(stderr, `${EMOJI.alert} ${SIGN_MESSAGES.reuseUnknown(printableError(error))}`, 'warning');
   }
+  return undefined;
 }

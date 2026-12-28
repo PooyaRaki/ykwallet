@@ -34,12 +34,13 @@ export const DE = {
   notPushed: (retry: string): string => `Nicht übermittelt. Später übermitteln mit: ${retry}`,
   pushCommand: (safeTxHash: string, signature: string): string => `ykwallet safe push ${safeTxHash} ${signature}`,
   reuseCheck: 'Auf dem Queue Service wird nach einer Signatur gesucht, die Sie bereits gegeben haben...',
+  reuseNotFound: 'Der Queue Service hat keine Signatur von Ihnen für diese Transaktion, daher wird eine neue erstellt.',
   reused:
     'Sie haben diese Transaktion bereits signiert: Dies ist dieselbe Signatur, vom Queue Service abgerufen. Es gibt nichts zu übermitteln.',
   reuseUnknown: (reason: string): string =>
     `Es konnte nicht geprüft werden, ob Sie diese Transaktion bereits signiert haben. Falls ja, weicht eine neue Signatur davon ab: ${reason}`,
   reuseNoService:
-    'Nicht geprüft, ob Sie diese Transaktion bereits signiert haben: Es ist kein Queue Service eingestellt. Beantworten Sie die Frage nach dem Übermitteln mit Ja, um einen einzustellen.',
+    'Nicht geprüft, ob Sie diese Transaktion bereits signiert haben: Es ist kein Queue Service eingestellt.',
   confirmPrompt: 'Geben Sie "sign" ein, um diese Transaktion mit dem YubiKey zu signieren (alles andere bricht ab): ',
   confirmAnswer: 'sign',
   confirmLabel: 'Bestätigung',

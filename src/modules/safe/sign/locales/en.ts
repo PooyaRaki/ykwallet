@@ -44,6 +44,8 @@ export const EN = {
   pushCommand: (safeTxHash: string, signature: string): string => `ykwallet safe push ${safeTxHash} ${signature}`,
   /** Before the search for an earlier signature, which can take a while. */
   reuseCheck: 'Looking on the Queue Service for a signature you already gave...',
+  /** The Queue Service was asked and holds no signature of this key. */
+  reuseNotFound: 'The Queue Service holds no signature of yours for this transaction, so a new one is made.',
   /** The Queue Service holds a signature of this key, which is printed instead of a new one. */
   reused:
     'You already signed this transaction: this is the same signature, taken from the Queue Service. Nothing to push.',
@@ -51,8 +53,7 @@ export const EN = {
   reuseUnknown: (reason: string): string =>
     `Could not check whether you already signed this transaction. If you did, a new signature will differ: ${reason}`,
   /** No Queue Service is set to look for an earlier signature on. */
-  reuseNoService:
-    'Not checked whether you already signed this transaction: no Queue Service is set. Answer yes to the push question to set one.',
+  reuseNoService: 'Not checked whether you already signed this transaction: no Queue Service is set.',
   /** Prompt for the explicit confirmation of the transaction; it names {@link EN.confirmAnswer}. */
   confirmPrompt: 'Type "sign" to sign this transaction with the YubiKey (anything else aborts): ',
   /** The only confirmation that goes on to sign; printable ASCII. */

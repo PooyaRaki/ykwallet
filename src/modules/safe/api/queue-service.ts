@@ -6,7 +6,11 @@ import { SAFE_API_MESSAGES } from '#src/modules/safe/api/api.messages.ts';
 import type { ServiceAccount, SignatureRequest } from '#src/modules/safe/api/api.types.ts';
 import { requestJson, requestJsonIfFound } from '#src/modules/safe/api/service-request.ts';
 import { confirmationsSchema, heldSignaturesSchema } from '#src/modules/safe/api/api.schemas.ts';
-import { SIGNATURES_SUFFIX, QUEUE_TRANSACTION_PATH } from '#src/modules/safe/api/api.constants.ts';
+import {
+  SIGNATURES_SUFFIX,
+  QUEUE_TRANSACTION_PATH,
+  UNKNOWN_TRANSACTION_DETAIL,
+} from '#src/modules/safe/api/api.constants.ts';
 
 /**
  * Fetches the signatures the Queue Service holds for a transaction, which it finds on any chain by its hash. The
@@ -25,7 +29,7 @@ export async function fetchSignatures(
   safeTxHash: Hex,
 ): Promise<readonly Hex[]> {
   const url = `${service.baseUrl}${QUEUE_TRANSACTION_PATH}${safeTxHash}`;
-  const answer = await requestJsonIfFound(http, { url, apiKey: service.apiKey });
+  const answer = await requestJsonIfFound(http, { url, apiKey: service.apiKey }, UNKNOWN_TRANSACTION_DETAIL);
   return answer === undefined ? [] : parseWith(heldSignaturesSchema, answer, SAFE_API_MESSAGES.confirmationsContext);
 }
 

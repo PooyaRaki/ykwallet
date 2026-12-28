@@ -8,6 +8,7 @@ import { runSign, signerOf } from '#src/testing/sign-run.ts';
 import { SIGN_MESSAGES } from '#src/modules/safe/sign/sign.messages.ts';
 import { YUBIKEY_MESSAGES } from '#src/core/yubikey/yubikey.messages.ts';
 import type { FakeHttpAnswer } from '#src/testing/fake-services.types.ts';
+import { SAFE_API_MESSAGES } from '#src/modules/safe/api/api.messages.ts';
 import { request, transactionJson } from '#src/testing/safe-tx-fixture.ts';
 import { MAX_ERROR_DETAIL_LENGTH } from '#src/modules/safe/api/api.constants.ts';
 import type { Run, FakeCard, SafeTxFixture } from '#src/testing/testing.types.ts';
@@ -160,12 +161,16 @@ describe('runSignCommand, no signature to reuse', () => {
     const privateKey = fakeBytes(32);
     const card = fakeCard({ privateKey });
     const http = new FakeHttp([signedAnswer(fixture, confirmations(card.address, privateKey))]);
-    expect(await isNewlySigned(await sign(card, http), card)).toBe(true);
+    const run = await sign(card, http);
+    expect(await isNewlySigned(run, card)).toBe(true);
+    expect(run.stderr).toContain(SIGN_MESSAGES.reuseNotFound);
   });
 
-  it('signs without a warning when the service does not know the transaction', async () => {
+  it('says that it holds none when the service does not know the transaction', async () => {
     const card = fakeCard();
-    const run = await sign(card, new FakeHttp([{ status: 404, body: JSON.stringify({ detail: 'Not found.' }) }]));
+    const body = JSON.stringify({ detail: 'MultisigTransaction not found.' });
+    const run = await sign(card, new FakeHttp([{ status: 404, body }]));
+    expect(run.stderr).toContain(SIGN_MESSAGES.reuseNotFound);
     expect(await isNewlySigned(run, card)).toBe(true);
     expect(run.stderr).not.toContain(SIGN_MESSAGES.reuseUnknown(''));
   });
@@ -173,7 +178,8 @@ describe('runSignCommand, no signature to reuse', () => {
   it.each<[string, FakeHttpAnswer]>([
     ['cannot be reached', { error: new Error(faker.lorem.sentence()) }],
     ['answers with an error', { status: 500, body: '' }],
-    ['has no such path', { status: 404, body: `<h1>${faker.lorem.words()}</h1>` }],
+    ['has no such path', { status: 404, body: JSON.stringify({ detail: 'Not Found' }) }],
+    ['is another server', { status: 404, body: `<h1>${faker.lorem.words()}</h1>` }],
     [
       'sends too many signatures',
       signedAnswer(
@@ -189,11 +195,10 @@ describe('runSignCommand, no signature to reuse', () => {
     expect(run.stderr).toContain(SIGN_MESSAGES.reuseUnknown(''));
   });
 
-  it('cuts a long reason in the warning', async () => {
-    const reason = faker.string.alpha(MAX_ERROR_DETAIL_LENGTH * 2);
-    const { stderr } = await sign(fakeCard(), new FakeHttp([{ error: new Error(reason) }]));
-    expect(stderr).toContain(SIGN_MESSAGES.reuseUnknown(''));
-    expect(stderr).not.toContain(reason);
+  it('keeps the hint to check the API key after a long answer', async () => {
+    const body = JSON.stringify({ message: faker.string.alpha(MAX_ERROR_DETAIL_LENGTH) });
+    const { stderr } = await sign(fakeCard(), new FakeHttp([{ status: 401, body }]));
+    expect(stderr).toContain(SAFE_API_MESSAGES.apiKeyHint);
   });
 
   it('says so, uses no network and asks for no service when none is set', async () => {

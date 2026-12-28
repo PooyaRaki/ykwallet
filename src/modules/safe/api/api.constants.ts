@@ -10,6 +10,9 @@ export const MAX_CONFIRMATIONS = 500;
 /** HTTP status of a service that does not know what was asked for. */
 export const NOT_FOUND_STATUS = 404;
 
+/** The Queue Service's message, with a 404, for a transaction it does not know; a wrong path gets another one. */
+export const UNKNOWN_TRANSACTION_DETAIL = 'MultisigTransaction not found.';
+
 /** The request headers this tool sends. */
 export const HEADER = {
   ACCEPT: 'accept',

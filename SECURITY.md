@@ -45,10 +45,12 @@ What the tool does about each:
 - **Card selection.** Discovery reads each YubiKey without changing it. A command then holds a single
   `SCARD_SHARE_EXCLUSIVE` connection to the one you choose. It reads the serial and address again when it connects, and
   refuses if they changed. `ykwallet safe sign` and `ykwallet btc send` reset the card before the review, which locks
-  it, with the same check. They check it once more after the review, before they ask for the PIN again. Every connection ends with `SCARD_RESET_CARD`, which clears the PIN verification: RESET on success,
-  on errors, and on SIGINT/SIGTERM/SIGHUP (the tool resets the card and then exits with 130, 143 or 129); on SIGKILL
-  or a crash, pcscd's client cleanup applies. If stdin closes or fails during a prompt, the prompt fails with
-  "Terminal input closed", so the session closes and resets the card.
+  it, with the same check; a [reused signature](docs/sign.md#signing-the-same-transaction-again) uses no key, so there
+  is no reset or review then. They check it once more after the review, before they ask for the PIN again. Every
+  connection ends with `SCARD_RESET_CARD`, which clears the PIN verification: RESET on success, on errors, and on
+  SIGINT/SIGTERM/SIGHUP (the tool resets the card and then exits with 130, 143 or 129); on SIGKILL or a crash, pcscd's
+  client cleanup applies. If stdin closes or fails during a prompt, the prompt fails with "Terminal input closed", so
+  the session closes and resets the card.
 
   If two usable devices report the same serial or the same address, the tool refuses ("possible counterfeit
   device"). Only `ykwallet config`, `ykwallet safe fetch` and `ykwallet safe push` accept two with the same
@@ -111,8 +113,9 @@ blocked. The list shows each key's serial, firmware and whether it holds a key, 
 from showing more, not the card: anyone holding a YubiKey can read its public keys, and so its addresses, with another
 tool.
 
-`ykwallet safe sign` and `ykwallet btc send` ask for the PIN twice. The card is locked while you review, and the PIN is not
-kept in memory between the two, so walking away from a review leaves a locked card.
+`ykwallet safe sign` and `ykwallet btc send` ask for the PIN twice, except when `ykwallet safe sign` prints a signature
+the Queue Service already holds: nothing is signed then, and one PIN is enough. The card is locked while you review, and
+the PIN is not kept in memory between the two, so walking away from a review leaves a locked card.
 
 The PIN is read from the raw terminal into a Buffer, without echo, and is never turned into a string. A control key
 typed into it (Tab, Esc, an arrow, a Ctrl key) stops the entry before anything is sent, so a stray key cannot turn the
