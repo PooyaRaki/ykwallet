@@ -21,7 +21,14 @@ import { CONFIG_COMMAND_MESSAGES } from '#src/modules/config/config.messages.ts'
 import { createConfigCommandsModule } from '#src/modules/config/config.module.ts';
 import type { GuardedApp, GuardedRunSetup } from '#src/testing/run-fakes.types.ts';
 import type { SetupCardInReader, FakeSetupCardOptions } from '#src/testing/testing.types.ts';
-import { fakeFlag, fakeBytes, fakeNewPin, fakePublicKey, fakeForeignPoint } from '#src/testing/faker.ts';
+import {
+  fakeFlag,
+  fakeBytes,
+  fakeNewPin,
+  fakePublicKey,
+  fakeReaderNames,
+  fakeForeignPoint,
+} from '#src/testing/faker.ts';
 
 /** The headers of the commands that check the admin PIN and set the user PIN. */
 const VERIFY_ADMIN = '00200083';
@@ -31,17 +38,21 @@ const RESET_USER_PIN = '002C0281';
  * A card set up with PIN hashing and a random admin PIN, its user PIN blocked.
  *
  * @param {FakeSetupCardOptions} [options] - Settings that differ.
+ * @param {string} [readerName] - The reader's name (default: a random one).
  *
  * @returns {SetupCardInReader} The card and its reader.
  */
-function blockedCard(options: FakeSetupCardOptions = {}): SetupCardInReader {
-  return cardInReader({
-    adminPin: Buffer.from(fakeNewPin('admin')),
-    kdfDo: createKdfDo(fakeBytes).encoded,
-    publicKey: fakePublicKey(),
-    userPinTries: 0,
-    ...options,
-  });
+function blockedCard(options: FakeSetupCardOptions = {}, readerName?: string): SetupCardInReader {
+  return cardInReader(
+    {
+      adminPin: Buffer.from(fakeNewPin('admin')),
+      kdfDo: createKdfDo(fakeBytes).encoded,
+      publicKey: fakePublicKey(),
+      userPinTries: 0,
+      ...options,
+    },
+    readerName,
+  );
 }
 
 /**
@@ -222,19 +233,20 @@ describe('ykwallet config unblock-pin on any card', () => {
 
   it('lets the user choose between two cards with the same key, and sends the PINs only to that one', async () => {
     const shared = { publicKey: fakePublicKey(), adminPin: Buffer.from(fakeNewPin('admin')) };
-    const cards = [blockedCard(shared), blockedCard(shared)];
+    const cards = fakeReaderNames(2).map((name) => blockedCard(shared, name));
     const typed = ['2\r', ...goodAnswers(shared.adminPin)];
 
     const run = await runUnblock({ readerSets: [cards.map(({ reader }) => reader)], typed });
-    const listed = cards.toSorted((left, right) => left.reader.name.localeCompare(right.reader.name));
 
     expect(run.exitCode).toBe(0);
     expect(run.stderr).not.toContain(YUBIKEY_MESSAGES.duplicateIdentity);
-    expect(listed.map(pinCommands)).toStrictEqual([[], [VERIFY_ADMIN, RESET_USER_PIN]]);
+    expect(cards.map(pinCommands)).toStrictEqual([[], [VERIFY_ADMIN, RESET_USER_PIN]]);
   });
 
   it('offers only the card with the blocked PIN when two are connected', async () => {
-    const [blocked, working] = [blockedCard(), blockedCard({ userPinTries: faker.number.int({ min: 1, max: 3 }) })];
+    const [first, second] = faker.helpers.shuffle(fakeReaderNames(2));
+    const blocked = blockedCard({}, first);
+    const working = blockedCard({ userPinTries: faker.number.int({ min: 1, max: 3 }) }, second);
     const readerSets = [[working.reader, blocked.reader]];
 
     const run = await runUnblock({ readerSets, typed: ['y\r', ...goodAnswers(blocked.card.adminPin)] });
