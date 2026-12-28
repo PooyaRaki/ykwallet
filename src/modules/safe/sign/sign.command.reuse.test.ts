@@ -105,8 +105,8 @@ describe('runSignCommand, signed before', () => {
     const privateKey = fakeBytes(32);
     const card = fakeCard({ privateKey });
     const signature = fakeSignatureOver(hash, privateKey);
-    const held = signedAnswer(fixture, chainId, [{ owner: card.address, signature }]);
-    const http = new FakeHttp([...transactionAnswers(fixture, chainId), held]);
+    const confirmations = [{ owner: card.address, signature }];
+    const http = new FakeHttp(transactionAnswers(fixture, chainId, { confirmations }));
     const settings = { queueService, txServices: { [chainId]: fakeServiceUrl() } };
     const { exitCode, stdout } = await sign(card, http, [hash], settings);
     expect({ exitCode, stdout }).toStrictEqual({ exitCode: 0, stdout: `${signature}\n` });
@@ -194,6 +194,20 @@ describe('runSignCommand, no signature to reuse', () => {
     const run = await sign(card, new FakeHttp([answer]));
     expect(await isNewlySigned(run, card)).toBe(true);
     expect(run.stderr).toContain(SIGN_MESSAGES.reuseUnknown(''));
+  });
+
+  it.each<[string, unknown, string]>([
+    ['hold none of its own', [{ owner: fakeAddress(), signature: fakeOwnerSignature() }], SIGN_MESSAGES.reuseNotFound],
+    ['are missing', undefined, SIGN_MESSAGES.reuseUnknown('')],
+    ['are something else', faker.lorem.word(), SIGN_MESSAGES.reuseUnknown('')],
+  ])('signs a fetched transaction when the signatures sent with it %s', async (_name, confirmations, note) => {
+    const card = fakeCard();
+    const http = new FakeHttp(transactionAnswers(fixture, chainId, { confirmations }));
+    const settings = { queueService, txServices: { [chainId]: fakeServiceUrl() } };
+    const run = await sign(card, http, [hash], settings);
+    expect(await isNewlySigned(run, card)).toBe(true);
+    expect(run.stderr).toContain(note);
+    expect(http.requests).toHaveLength(2);
   });
 
   it('keeps the hint to check the API key after a long answer', async () => {

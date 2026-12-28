@@ -45,7 +45,12 @@ export interface ServiceTransaction {
   readonly isExecuted: boolean;
   /** The service serves every chain, and says which one the transaction is on. */
   readonly chainId: number;
+  /** The signatures the service holds, not validated: only signing reads them (see `readSignatures`). */
+  readonly confirmations: unknown;
 }
+
+/** The part of the Queue Service's answer that holds the signatures, not validated. */
+export type HeldConfirmations = Pick<ServiceTransaction, 'confirmations'>;
 
 /** The transaction JSON `ykwallet safe sign` takes (see docs/transaction-json.md), in its field order. */
 export interface TransactionJson {
@@ -68,6 +73,11 @@ export interface TransactionJson {
 
 /** The transaction JSON before the Safe's version is known: every field its hash covers. */
 export type UnversionedTransactionJson = Omit<TransactionJson, 'safeVersion'>;
+
+/** A pending transaction fetched by its hash and checked against it, with the signatures that came along. */
+export interface FetchedTransaction extends HeldConfirmations {
+  readonly json: TransactionJson;
+}
 
 /** A service the settings lack: the Transaction Service of a chain, or the Queue Service. */
 export type MissingService =

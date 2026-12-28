@@ -52,12 +52,12 @@ async function signThenPush(
 }
 
 describe('runSignCommand, by safeTxHash', () => {
-  it('fetches the transaction and its signatures from the Queue Service, and only the Safe from the Transaction Service', async () => {
+  it('asks the Queue Service once for the transaction and its signatures, and the other service only for the Safe', async () => {
     const chainId = fakeChainId();
     const [queueService, txService] = [fakeServiceUrl(), fakeServiceUrl()];
     const { hash: safeTxHash } = request(fixture, { chainId });
     const card = fakeCard();
-    const http = new FakeHttp([...transactionAnswers(fixture, chainId), signedAnswer(fixture, chainId, [])]);
+    const http = new FakeHttp(transactionAnswers(fixture, chainId));
     const { exitCode, stdout, contexts } = await runSign(
       [safeTxHash, '--signer', card.address],
       [[new FakeReader(fakeReaderName(), { card })]],
@@ -69,7 +69,6 @@ describe('runSignCommand, by safeTxHash', () => {
     expect(http.requests.map(({ url }) => url)).toStrictEqual([
       `${queueService}/api/v1/multisig-transactions/${safeTxHash}`,
       `${txService}/api/v1/safes/${fixture.safeAddress}/`,
-      `${queueService}/api/v1/multisig-transactions/${safeTxHash}`,
     ]);
     expect(contexts).toHaveLength(3);
   });

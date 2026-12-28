@@ -9,7 +9,7 @@ export const EN = {
   apiKeyHint: ' (check the API key)',
   /** The Queue Service does not have the transaction; its hash follows. */
   notQueued: (safeTxHash: string): string =>
-    `The Queue Service does not have transaction ${safeTxHash}, and no other service is asked. To sign it, pass its JSON to ykwallet safe sign, or enter its fields there`,
+    `The Queue Service does not have transaction ${safeTxHash}, and no other service is asked. Check that this is the safeTxHash from Safe{Wallet}. To sign the transaction anyway, pass its JSON to ykwallet safe sign, or enter its fields there`,
   /** The answer is not JSON; the URL follows. */
   responseNotJson: (url: string): string => `${url} did not answer with JSON`,
   /** The transaction was executed already; its hash follows. */

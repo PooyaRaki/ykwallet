@@ -18,6 +18,7 @@ import { askTransactionSource } from '#src/modules/safe/sign/builder/transaction
 import { postUpstreamSignature, fetchUpstreamTransaction } from '#src/modules/safe/api/upstream.ts';
 import { describeTransaction, renderTransactionReport } from '#src/modules/safe/sign/safe/transaction-display.ts';
 import type {
+  GivenTransaction,
   SignedTransaction,
   TransactionSource,
   SignModuleDependencies,
@@ -38,7 +39,7 @@ function pushWarning(error: unknown, retry: string): string {
 }
 
 /**
- * Gets the transaction JSON: as given, built by the user (asked how first), or fetched from the Queue Service and
+ * Gets the transaction: its JSON as given, built by the user (asked how first), or fetched from the Queue Service and
  * checked to hash to the hash asked for (see `fetchUpstreamTransaction`).
  *
  * @param {TransactionSource} source - The JSON, the hash to fetch, or nothing yet.
@@ -46,22 +47,24 @@ function pushWarning(error: unknown, retry: string): string {
  * service.
  * @param {SignModuleDependencies} deps - The network.
  *
- * @returns {Promise<string>} The transaction JSON, still to be validated by `parseSigningRequest`.
+ * @returns {Promise<GivenTransaction>} The transaction JSON, still to be validated by `parseSigningRequest`, and the
+ * signatures that came with a fetched one.
  * @throws {Error} If the settings are invalid, or the transaction cannot be fetched or is refused.
  */
-async function transactionJson(
+async function givenTransaction(
   source: TransactionSource,
   wallet: Wallet,
   deps: SignModuleDependencies,
-): Promise<string> {
+): Promise<GivenTransaction> {
   if (source.kind === 'ask') {
-    return await transactionJson(await askTransactionSource(wallet.io), wallet, deps);
+    return await givenTransaction(await askTransactionSource(wallet.io), wallet, deps);
   }
   if (source.kind === 'json') {
-    return source.json;
+    return { json: source.json, held: undefined };
   }
   const upstream = { http: deps.http, wallet };
-  return JSON.stringify(await fetchUpstreamTransaction(upstream, source.request));
+  const { json, confirmations } = await fetchUpstreamTransaction(upstream, source.request);
+  return { json: JSON.stringify(json), held: { confirmations } };
 }
 
 /**
@@ -103,7 +106,8 @@ export async function confirmSigningRequest(request: SigningRequest, signer: Hex
  * 1. Load the settings: refused ones stop here, before anything is shown to sign.
  * 2. Take the transaction JSON, have the user build it, or fetch it by its hash from the Queue Service. Validate it
  *    and compute its safeTxHash locally.
- * 3. Look on the Queue Service for a signature this wallet already gave for it. If there is one, show the transaction and
+ * 3. Look among the signatures the Queue Service holds, asked for unless they came with the transaction, for one this
+ *    wallet already gave. If there is one, show the transaction and
  *    stop here with that signature: it is public already, so there is nothing to confirm.
  * 4. Show the decoded transaction and require the user to type `sign`.
  * 5. Sign the locally computed hash.
@@ -120,16 +124,16 @@ export async function signTransaction(
   wallet: SigningWallet,
   deps: SignModuleDependencies,
 ): Promise<SignedTransaction> {
-  const { io, address } = wallet;
   await wallet.settings.load();
-  const request = parseSigningRequest(await transactionJson(source, wallet, deps));
-  const reusable = await findReusableSignature(request.hash, wallet, deps);
+  const { json, held } = await givenTransaction(source, wallet, deps);
+  const request = parseSigningRequest(json);
+  const reusable = await findReusableSignature({ hash: request.hash, held }, wallet, deps);
   if (reusable !== undefined) {
-    showSigningRequest(request, address, io);
-    writeLine(io.stderr, `${EMOJI.success} ${SIGN_MESSAGES.reused}`, 'success');
+    showSigningRequest(request, wallet.address, wallet.io);
+    writeLine(wallet.io.stderr, `${EMOJI.success} ${SIGN_MESSAGES.reused}`, 'success');
     return { safeTxHash: request.hash, signature: reusable, isReused: true };
   }
-  const signature = await wallet.sign(request.hash, () => confirmSigningRequest(request, address, io));
+  const signature = await wallet.sign(request.hash, () => confirmSigningRequest(request, wallet.address, wallet.io));
   return { safeTxHash: request.hash, signature, isReused: false };
 }
 

@@ -7,62 +7,63 @@ import { EMOJI } from '#src/core/terminal/terminal.constants.ts';
 import { printableError } from '#src/shared/text/printable-error.ts';
 import type { SigningWallet } from '#src/core/wallet/wallet.types.ts';
 import { SIGN_MESSAGES } from '#src/modules/safe/sign/sign.messages.ts';
-import type { ServiceAccount } from '#src/modules/safe/api/api.types.ts';
-import { fetchSignatures } from '#src/modules/safe/api/queue-service.ts';
-import type { SignModuleDependencies } from '#src/modules/safe/sign/sign.types.ts';
+import { readSignatures, fetchSignatures } from '#src/modules/safe/api/queue-service.ts';
+import type { SignatureLookup, SignModuleDependencies } from '#src/modules/safe/sign/sign.types.ts';
 
 /**
- * Asks the Queue Service for the signature the wallet already gave for a transaction, telling on stderr that it looks and
- * when it finds none.
+ * Gets the signatures the Queue Service holds for a transaction: those that came with a fetched one, or the service's
+ * answer to a request of its own, told on stderr. A Queue Service that is not set is not asked for: no network is used
+ * then.
  *
- * @param {ServiceAccount} service - The Queue Service and the API key.
- * @param {Hex} hash - The locally computed safeTxHash.
+ * @param {SignatureLookup} lookup - The safeTxHash, and the signatures that came with the transaction, if it was fetched.
  * @param {SigningWallet} wallet - The wallet that would sign.
  * @param {SignModuleDependencies} deps - The network.
  *
- * @returns {Promise<Hex | undefined>} The signature, checked; `undefined` when the service holds none of the wallet's.
- * @throws {Error} If the service cannot be reached or its answer is invalid.
+ * @returns {Promise<readonly Hex[] | undefined>} The signatures, whoever they are from; `undefined` without a service.
+ * @throws {Error} If the settings are invalid, the service cannot be reached or its answer is invalid.
  */
-async function searchQueue(
-  service: ServiceAccount,
-  hash: Hex,
-  { io, address }: SigningWallet,
+async function queuedSignatures(
+  { hash, held }: SignatureLookup,
+  { io, settings }: SigningWallet,
   { http }: SignModuleDependencies,
-): Promise<Hex | undefined> {
-  writeLine(io.stderr, SIGN_MESSAGES.reuseCheck, 'muted');
-  const signature = await findSignatureBy(hash, await fetchSignatures(service, http, hash), address);
-  if (signature === undefined) {
-    writeLine(io.stderr, SIGN_MESSAGES.reuseNotFound, 'muted');
+): Promise<readonly Hex[] | undefined> {
+  if (held !== undefined) {
+    return readSignatures(held);
   }
-  return signature;
+  const { apiKey, queueService } = await settings.load();
+  if (queueService === undefined) {
+    return undefined;
+  }
+  writeLine(io.stderr, SIGN_MESSAGES.reuseCheck, 'muted');
+  return await fetchSignatures({ baseUrl: queueService, apiKey }, http, hash);
 }
 
 /**
- * Looks on the Queue Service, where signatures are pushed, for the one the wallet already gave for this transaction. The
- * service is not trusted: only a signature over the locally computed hash that recovers to the wallet's address counts.
- * Every reason for a new signature is told on stderr, and none stops the signing. A Queue Service that is not set is not
- * asked for: no network is used then.
+ * Looks among the signatures on the Queue Service, where they are pushed, for the one the wallet already gave for this
+ * transaction. The service is not trusted: only a signature over the locally computed hash that recovers to the wallet's
+ * address counts. Every reason for a new signature is told on stderr, and none stops the signing.
  *
- * @param {Hex} hash - The locally computed safeTxHash.
+ * @param {SignatureLookup} lookup - The safeTxHash, and the signatures that came with the transaction, if it was fetched.
  * @param {SigningWallet} wallet - The wallet that would sign.
  * @param {SignModuleDependencies} deps - The network.
  *
  * @returns {Promise<Hex | undefined>} The signature; `undefined` when a new one is needed.
  */
 export async function findReusableSignature(
-  hash: Hex,
+  lookup: SignatureLookup,
   wallet: SigningWallet,
   deps: SignModuleDependencies,
 ): Promise<Hex | undefined> {
   const { stderr } = wallet.io;
   try {
-    const { apiKey, queueService } = await wallet.settings.load();
-    if (queueService !== undefined) {
-      return await searchQueue({ baseUrl: queueService, apiKey }, hash, wallet, deps);
+    const signatures = await queuedSignatures(lookup, wallet, deps);
+    const signature = signatures && (await findSignatureBy(lookup.hash, signatures, wallet.address));
+    if (signature === undefined) {
+      writeLine(stderr, signatures ? SIGN_MESSAGES.reuseNotFound : SIGN_MESSAGES.reuseNoService, 'muted');
     }
-    writeLine(stderr, SIGN_MESSAGES.reuseNoService, 'muted');
+    return signature;
   } catch (error) {
     writeLine(stderr, `${EMOJI.alert} ${SIGN_MESSAGES.reuseUnknown(printableError(error))}`, 'warning');
+    return undefined;
   }
-  return undefined;
 }

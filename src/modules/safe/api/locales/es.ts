@@ -6,7 +6,7 @@ export const ES = {
   },
   apiKeyHint: ' (compruebe la clave de API)',
   notQueued: (safeTxHash: string): string =>
-    `El Queue Service no tiene la transacción ${safeTxHash}, y no se consulta ningún otro servicio. Para firmarla, pase su JSON a ykwallet safe sign o introduzca ahí sus campos`,
+    `El Queue Service no tiene la transacción ${safeTxHash}, y no se consulta ningún otro servicio. Compruebe que este es el safeTxHash de Safe{Wallet}. Para firmar la transacción de todos modos, pase su JSON a ykwallet safe sign o introduzca ahí sus campos`,
   responseNotJson: (url: string): string => `${url} no ha respondido con JSON`,
   executed: (safeTxHash: string): string => `La transacción ${safeTxHash} ya se ha ejecutado: no hay nada que firmar`,
   hashMismatch: (asked: string, computed: string): string =>

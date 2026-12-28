@@ -27,7 +27,8 @@ export const errorDetailSchema: z.ZodType<string, unknown> = z.union([
 
 /**
  * A multisig transaction from the Queue Service: the fields this tool uses; the others are ignored. The chain id comes
- * as decimal text, `to` is `null` for the zero address, and an executed transaction is one with a `txHash`.
+ * as decimal text, `to` is `null` for the zero address, and an executed transaction is one with a `txHash`. Nothing about the
+ * `confirmations` is checked, not even that they are there: fetching does not need them.
  */
 export const serviceTransactionSchema: z.ZodType<ServiceTransaction, unknown> = z
   .object({
@@ -44,9 +45,11 @@ export const serviceTransactionSchema: z.ZodType<ServiceTransaction, unknown> = 
     refundReceiver: addressSchema.nullable(),
     nonce: z.string(),
     txHash: z.string().nullable(),
+    confirmations: z.unknown().optional(),
   })
-  .transform(({ to, txHash, ...transaction }) => ({
+  .transform(({ to, txHash, confirmations, ...transaction }) => ({
     ...transaction,
+    confirmations,
     to: to ?? zeroAddress,
     isExecuted: txHash !== null,
   }));

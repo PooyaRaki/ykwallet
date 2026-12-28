@@ -100,7 +100,7 @@ describe('fetchUpstreamTransaction', () => {
   it('asks for the Queue Service, then for the Transaction Service of the chain it names, and saves both', async () => {
     const { hash } = request(fixture, { chainId: 1 });
     const { deps, http, screen, settings } = upstream({ config: {} }, transactionAnswers(fixture, 1), ['\r', '\r']);
-    const json = await fetchUpstreamTransaction(deps, { safeTxHash: hash, chainId: undefined });
+    const { json } = await fetchUpstreamTransaction(deps, { safeTxHash: hash, chainId: undefined });
     expect(json).toMatchObject({ chainId: 1, safeVersion: '1.4.1', safeTxHash: hash });
     expect(screen()).toContain(`${SAFE_API_MESSAGES.txServiceMissing(1)}\n${SAFE_API_MESSAGES.safeVersionNeeded}\n`);
     expect(http.requests.map(({ url }) => url)).toStrictEqual([
@@ -123,7 +123,7 @@ describe('fetchUpstreamTransaction', () => {
     const chainId = fakeChainId();
     const { hash } = request(fixture, { chainId, to: zeroAddress });
     const { deps } = upstream(configured(chainId), transactionAnswers(fixture, chainId, { to: null }), []);
-    const json = await fetchUpstreamTransaction(deps, { safeTxHash: hash, chainId });
+    const { json } = await fetchUpstreamTransaction(deps, { safeTxHash: hash, chainId });
     expect(json).toMatchObject({ chainId, to: zeroAddress, safeTxHash: hash });
   });
 });

@@ -19,8 +19,8 @@ import {
 import type {
   MissingService,
   ServiceAccount,
-  TransactionJson,
   SignatureRequest,
+  FetchedTransaction,
   TransactionRequest,
   UpstreamDependencies,
 } from '#src/modules/safe/api/api.types.ts';
@@ -149,14 +149,15 @@ async function queueServiceAccount(deps: UpstreamDependencies): Promise<ServiceA
  * @param {UpstreamDependencies} deps - The network and the wallet.
  * @param {TransactionRequest} request - The safeTxHash, and the chain it must be on, if the user named one.
  *
- * @returns {Promise<TransactionJson>} The transaction JSON for `ykwallet safe sign`.
+ * @returns {Promise<FetchedTransaction>} The transaction JSON for `ykwallet safe sign`, and the signatures the Queue Service
+ * holds, not validated.
  * @throws {Error} If the settings are invalid, or the transaction cannot be fetched, is on another chain than the one
  * named, or is refused.
  */
 export async function fetchUpstreamTransaction(
   deps: UpstreamDependencies,
   request: TransactionRequest,
-): Promise<TransactionJson> {
+): Promise<FetchedTransaction> {
   const { safeTxHash } = request;
   const transaction = await fetchQueuedTransaction(await queueServiceAccount(deps), deps.http, safeTxHash);
   const json = checkedTransactionJson(transaction, safeTxHash);
@@ -165,7 +166,8 @@ export async function fetchUpstreamTransaction(
     throw new Error(SAFE_API_MESSAGES.chainMismatch(safeTxHash, request.chainId, chainId));
   }
   const txService = await txServiceAccount(deps, chainId);
-  return withSafeVersion(json, await fetchSafeVersion(txService, deps.http, json.safeAddress));
+  const safeVersion = await fetchSafeVersion(txService, deps.http, json.safeAddress);
+  return { json: withSafeVersion(json, safeVersion), confirmations: transaction.confirmations };
 }
 
 /**

@@ -2,8 +2,8 @@ import type { Hex } from 'viem';
 import type { HttpFetch } from '#src/shared/http/http.types.ts';
 import type { ContextCommand } from '#src/core/router/router.types.ts';
 import type { TextOutput } from '#src/core/terminal/terminal.types.ts';
-import type { TransactionRequest } from '#src/modules/safe/api/api.types.ts';
 import type { SignerChoice, SigningWallet } from '#src/core/wallet/wallet.types.ts';
+import type { HeldConfirmations, TransactionRequest } from '#src/modules/safe/api/api.types.ts';
 
 /** Where the transaction to sign comes from. */
 export type TransactionSource =
@@ -13,6 +13,20 @@ export type TransactionSource =
   | { readonly kind: 'service'; readonly request: TransactionRequest }
   /** No transaction on the command line: the user is asked how to give it. */
   | { readonly kind: 'ask' };
+
+/** The transaction to sign, as it came from its source. */
+export interface GivenTransaction {
+  /** The transaction JSON, still to be validated. */
+  readonly json: string;
+  /** The signatures the Queue Service sent with it; `undefined` when the transaction did not come from there. */
+  readonly held: HeldConfirmations | undefined;
+}
+
+/** What to look for an earlier signature with. */
+export interface SignatureLookup extends Pick<GivenTransaction, 'held'> {
+  /** The locally computed safeTxHash. */
+  readonly hash: Hex;
+}
 
 /** Validated command-line arguments. */
 export interface CliArguments {

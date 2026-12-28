@@ -20,5 +20,6 @@ export async function fetchPendingTransaction(
   wallet: Wallet,
   deps: FetchModuleDependencies,
 ): Promise<TransactionJson> {
-  return await fetchUpstreamTransaction({ http: deps.http, wallet }, args);
+  const { json } = await fetchUpstreamTransaction({ http: deps.http, wallet }, args);
+  return json;
 }

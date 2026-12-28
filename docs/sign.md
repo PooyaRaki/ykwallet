@@ -74,9 +74,10 @@ confirmation, second PIN or touch, and does not offer to push it, as the service
 A new signature is made, after a note on stderr, when no Queue Service is set, the lookup fails, or the service does not
 hold yours. A signature you did not push is not found, as `ykwallet` never saves one on the disk.
 
-To set a Queue Service, answer yes when `ykwallet safe sign` asks whether to push. That needs a network, and it also
-pushes the signature. The service stays set, so every later `ykwallet safe sign` asks it first: leave it unset on a
-machine without a network.
+A Queue Service is asked for and saved the first time one is needed: when you give `ykwallet safe sign` or
+`ykwallet safe fetch` a `safeTxHash`, answer yes to the question whether to push, or run `ykwallet safe push`. The
+service stays set, so every later `ykwallet safe sign` asks it for your signature: leave it unset on a machine without a
+network. With a `safeTxHash`, the signatures come with the transaction, so there is no second request.
 
 ## Exit codes
 
