@@ -17,9 +17,6 @@ export const JSON_MEDIA_TYPE = 'application/json';
 /** Starts the `Authorization` header; the API key follows. */
 export const BEARER_PREFIX = 'Bearer ';
 
-/** Path of one multisig transaction on the Transaction Service; the safeTxHash and a final `/` follow. */
-export const TX_SERVICE_TRANSACTION_PATH = '/api/v2/multisig-transactions/';
-
 /** Path of one Safe on the Transaction Service; the checksummed address and a final `/` follow. */
 export const SAFE_PATH = '/api/v1/safes/';
 

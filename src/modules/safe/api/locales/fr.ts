@@ -7,13 +7,11 @@ export const FR = {
   apiKeyHint: ' (vérifiez la clé d’API)',
   responseNotJson: (url: string): string => `${url} n’a pas répondu en JSON`,
   executed: (safeTxHash: string): string => `La transaction ${safeTxHash} est déjà exécutée : il n’y a rien à signer`,
-  hashMismatch: (service: string, asked: string, computed: string): string =>
-    `Le ${service} a envoyé une transaction dont les champs donnent le hash ${computed}, et non ${asked} : elle est refusée`,
+  hashMismatch: (asked: string, computed: string): string =>
+    `Le Queue Service a envoyé une transaction dont les champs donnent le hash ${computed}, et non ${asked} : elle est refusée`,
   chainMismatch: (safeTxHash: string, asked: number, actual: number): string =>
     `La transaction ${safeTxHash} est sur la chaîne ${actual}, et non sur la chaîne ${asked} indiquée avec --chain-id : elle est refusée`,
-  txServiceName: 'Transaction Service',
-  queueServiceName: 'Queue Service',
-  transactionContext: (service: string): string => `transaction du ${service}`,
+  transactionContext: 'transaction du Queue Service',
   safeContext: 'Safe du Transaction Service',
   safeVersionFormat: 'version doit être une version de Safe comme 1.4.1',
   signatureFormat:

@@ -5,8 +5,8 @@ import { chainIdSchema } from '#src/core/config/config.schemas.ts';
 import type { SafeVersion } from '#src/modules/safe/tx/tx.types.ts';
 import { SAFE_API_MESSAGES } from '#src/modules/safe/api/api.messages.ts';
 import { supportedVersionSchema } from '#src/modules/safe/tx/tx.schemas.ts';
+import type { ServiceTransaction } from '#src/modules/safe/api/api.types.ts';
 import { addressSchema } from '#src/shared/validation/validation.schemas.ts';
-import type { QueuedTransaction, ServiceTransaction } from '#src/modules/safe/api/api.types.ts';
 import {
   L2_VERSION_SUFFIX,
   SERVICE_VERSION_PATTERN,
@@ -24,34 +24,24 @@ export const errorDetailSchema: z.ZodType<string, unknown> = z.union([
   z.object({ message: z.string() }).transform(({ message }) => message),
 ]);
 
-/** The fields both services send alike: the ones this tool uses. */
-const sharedTransactionSchema = z.object({
-  safe: addressSchema,
-  value: z.string(),
-  data: z.string().nullable(),
-  operation: z.number(),
-  safeTxGas: z.string(),
-  baseGas: z.string(),
-  gasPrice: z.string(),
-  gasToken: addressSchema.nullable(),
-  refundReceiver: addressSchema.nullable(),
-  nonce: z.string(),
-});
-
-/** A multisig transaction from the Transaction Service (v2): the fields this tool uses; the others are ignored. */
-export const serviceTransactionSchema: z.ZodType<ServiceTransaction, unknown> = sharedTransactionSchema.extend({
-  to: addressSchema,
-  isExecuted: z.boolean(),
-});
-
 /**
  * A multisig transaction from the Queue Service: the fields this tool uses; the others are ignored. The chain id comes
  * as decimal text, `to` is `null` for the zero address, and an executed transaction is one with a `txHash`.
  */
-export const queuedTransactionSchema: z.ZodType<QueuedTransaction, unknown> = sharedTransactionSchema
-  .extend({
+export const serviceTransactionSchema: z.ZodType<ServiceTransaction, unknown> = z
+  .object({
     chainId: chainIdSchema,
+    safe: addressSchema,
     to: addressSchema.nullable(),
+    value: z.string(),
+    data: z.string().nullable(),
+    operation: z.number(),
+    safeTxGas: z.string(),
+    baseGas: z.string(),
+    gasPrice: z.string(),
+    gasToken: addressSchema.nullable(),
+    refundReceiver: addressSchema.nullable(),
+    nonce: z.string(),
     txHash: z.string().nullable(),
   })
   .transform(({ to, txHash, ...transaction }) => ({

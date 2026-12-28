@@ -170,8 +170,8 @@ The card session is held for a whole command, and reset before a review. That ha
 
 1. Run `ykwallet btc balance` and press Ctrl+C at the PIN prompt. Expected: no address, balance or network name was shown.
 2. Run it again with the PIN. Expected: one PIN, then the balance.
-3. Run `ykwallet safe fetch 0x<safeTxHash> --chain-id 1` with a card without a configuration. Expected: one PIN, also when
-   it asks for the Transaction Service and saves it.
+3. Run `ykwallet safe fetch 0x<safeTxHash>` with a card without a configuration. Expected: one PIN, also when
+   it asks for the Queue Service and the Transaction Service and saves them.
 4. Run `ykwallet safe sign`, and at the `sign` prompt wait 5 minutes, then go on. Expected: the PIN is asked again, and
    the signature is made with that one entry, also when you then push it and it asks for the Queue Service.
 5. Run it again, and at the `sign` prompt swap the YubiKey for another one. Expected: the other one is refused, and never

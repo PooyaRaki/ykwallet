@@ -15,7 +15,7 @@ export interface SafeModuleDependencies {
 
 /** The Safe module: its three commands, each loaded when it runs. */
 export interface SafeModule {
-  /** `fetch`: a pending transaction from the Transaction Service. */
+  /** `fetch`: a pending transaction from the Queue Service. */
   readonly fetch: Loader<FetchModule>;
   /** `sign`: a Safe transaction signed with the wallet. */
   readonly sign: Loader<SignModule>;

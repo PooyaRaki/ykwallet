@@ -6,12 +6,11 @@ it in the terminal, and answer no to pushing the signature: you carry it to Safe
 
 These are the services it talks to, and the commands that do:
 
-- The **Transaction Service**, one per chain: `ykwallet safe fetch` gets a pending transaction from it, and
-  `ykwallet safe sign <safeTxHash>` the version of the Safe, which the Queue Service does not send.
-- The **Queue Service**, one for every chain: `ykwallet safe sign <safeTxHash>` gets the pending transaction and its
-  chain from it, so you do not have to copy its fields by hand. `ykwallet safe push`, and the question
-  `ykwallet safe sign` asks after it prints a signature, add your signature to the pending transaction, so it shows in
-  Safe{Wallet} as a confirmation.
+- The **Transaction Service**, one per chain: `ykwallet safe fetch` and `ykwallet safe sign <safeTxHash>` get the version
+  of the Safe from it, which the Queue Service does not send.
+- The **Queue Service**, one for every chain: the same two commands get the pending transaction and its chain from it,
+  so you do not have to copy its fields by hand. `ykwallet safe push`, and the question `ykwallet safe sign` asks after
+  it prints a signature, add your signature to the pending transaction, so it shows in Safe{Wallet} as a confirmation.
 - An **Esplora server** (mempool.space by default): `ykwallet btc balance` and `ykwallet btc send` read the address's
   unspent outputs from it. `btc send` also reads the fee estimates and the transactions that made the outputs it spends,
   and broadcasts through it. See [Bitcoin](btc.md).
@@ -142,7 +141,7 @@ signature, it asks whether to push it to the Queue Service; no ends there. `ykwa
 same fetch among its choices.
 
 `ykwallet safe fetch` and `ykwallet safe push` do the two halves on their own, for a signing machine without a network: run
-`ykwallet safe fetch 0x<safeTxHash> --chain-id 1 > tx.json` on a connected machine, carry `tx.json` over, run
+`ykwallet safe fetch 0x<safeTxHash> > tx.json` on a connected machine, carry `tx.json` over, run
 `ykwallet safe sign "$(cat tx.json)"` there, and carry the signature back for `ykwallet safe push 0x<safeTxHash> <signature>`. Both
 machines need a YubiKey: the connected one for its configuration, and it need not be the one that signs.
 

@@ -2,7 +2,7 @@
 import { faker } from '@faker-js/faker';
 import type { SafeTxFixture } from '#src/testing/testing.types.ts';
 import type { FakeHttpAnswer } from '#src/testing/fake-services.types.ts';
-import { queuedTransactionAnswer, serviceTransactionAnswer } from '#src/testing/safe-tx-fixture.ts';
+import { serviceTransactionAnswer } from '#src/testing/safe-tx-fixture.ts';
 
 /**
  * The Transaction Service's answer for a Safe.
@@ -17,26 +17,6 @@ function safeAnswer(fixture: SafeTxFixture, version: unknown): FakeHttpAnswer {
 }
 
 /**
- * The answers of a Transaction Service that knows the transaction and its Safe.
- *
- * @param {SafeTxFixture} fixture - The Safe, token, transfer and nonce of the transaction.
- * @param {Record<string, unknown>} [overrides] - Fields of the transaction to replace or add.
- * @param {unknown} [version] - The Safe's version, as the service reports it (default `1.4.1`).
- *
- * @returns {FakeHttpAnswer[]} The transaction's answer, then the Safe's.
- */
-export function transactionAnswers(
-  fixture: SafeTxFixture,
-  overrides: Record<string, unknown> = {},
-  version: unknown = '1.4.1',
-): FakeHttpAnswer[] {
-  return [
-    { status: 200, body: JSON.stringify(serviceTransactionAnswer(fixture, overrides)) },
-    safeAnswer(fixture, version),
-  ];
-}
-
-/**
  * The answers to a transaction fetched by its hash alone: the Queue Service's, then the Transaction Service's for the
  * Safe.
  *
@@ -47,14 +27,14 @@ export function transactionAnswers(
  *
  * @returns {FakeHttpAnswer[]} The transaction's answer, then the Safe's.
  */
-export function queuedAnswers(
+export function transactionAnswers(
   fixture: SafeTxFixture,
   chainId: number,
   overrides: Record<string, unknown> = {},
   version: unknown = '1.4.1',
 ): FakeHttpAnswer[] {
   return [
-    { status: 200, body: JSON.stringify(queuedTransactionAnswer(fixture, chainId, overrides)) },
+    { status: 200, body: JSON.stringify(serviceTransactionAnswer(fixture, chainId, overrides)) },
     safeAnswer(fixture, version),
   ];
 }

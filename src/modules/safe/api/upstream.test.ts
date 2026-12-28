@@ -12,13 +12,9 @@ import { SAFE_TX_MESSAGES } from '#src/modules/safe/tx/tx.messages.ts';
 import { DEFAULT_SETTINGS } from '#src/core/config/config.constants.ts';
 import { SAFE_API_MESSAGES } from '#src/modules/safe/api/api.messages.ts';
 import { InputCancelledError } from '#src/core/terminal/input-cancelled-error.ts';
+import { signatureAdded, transactionAnswers } from '#src/testing/service-answers.ts';
 import type { FakeHttpAnswer, FakeConfigOptions } from '#src/testing/fake-services.types.ts';
-import { queuedAnswers, signatureAdded, transactionAnswers } from '#src/testing/service-answers.ts';
-import {
-  postUpstreamSignature,
-  fetchUpstreamTransaction,
-  fetchUpstreamQueuedTransaction,
-} from '#src/modules/safe/api/upstream.ts';
+import { postUpstreamSignature, fetchUpstreamTransaction } from '#src/modules/safe/api/upstream.ts';
 import {
   fakeHash,
   fakeApiKey,
@@ -76,74 +72,67 @@ function configured(chainId: number): FakeConfigOptions {
   return { config: { queueService: fakeServiceUrl(), txServices: { [chainId]: fakeServiceUrl() } } };
 }
 
-describe('fetchUpstreamTransaction', () => {
-  it("offers Safe's hosted service for a known chain, and saves it", async () => {
-    const { hash } = request(fixture, { chainId: 1 });
-    const { deps, http, screen, settings } = upstream({ config: {} }, transactionAnswers(fixture), ['\r']);
-    const service = 'https://api.safe.global/tx-service/eth';
-    expect((await fetchUpstreamTransaction(deps, { safeTxHash: hash, chainId: 1 })).safeTxHash).toBe(hash);
-    expect(screen()).toContain(
-      visiblePrompt(SAFE_API_MESSAGES.urlPrompt(SAFE_API_MESSAGES.txServicePrompt(1), service)),
-    );
-    expect(http.requests[0]?.url).toStartWith(`${service}/`);
-    expect(settings()).toStrictEqual({
-      txServices: { 1: service },
-      bitcoin: DEFAULT_SETTINGS.bitcoin,
-    });
-  });
-
+describe('fetchUpstreamTransaction asking for a service', () => {
   it('asks again after a URL it refuses, and reminds of the API key', async () => {
     const chainId = fakeUnhostedChainId();
     const service = fakeServiceUrl();
     const { hash } = request(fixture, { chainId });
     const typed = [`ftp://${faker.internet.domainName()}\r`, `${service}\r`];
-    const { deps, screen, settings } = upstream({ config: {} }, transactionAnswers(fixture), typed);
+    const options = { config: { queueService: fakeServiceUrl() } };
+    const { deps, screen, settings } = upstream(options, transactionAnswers(fixture, chainId), typed);
     await fetchUpstreamTransaction(deps, { safeTxHash: hash, chainId });
     expect(screen()).toContain(SAFE_API_MESSAGES.invalidUrl('must be an https URL (plain http only for localhost)'));
     expect(screen()).toContain(SAFE_API_MESSAGES.apiKeyReminder);
     expect(settings()).toMatchObject({ txServices: { [chainId]: service } });
   });
 
-  it('saves nothing when the question is cancelled', async () => {
-    const { deps, settings } = upstream({ config: {} }, [], ['\u0003']);
-    const asked = { safeTxHash: fakeHash(), chainId: fakeUnhostedChainId() };
+  it('saves and requests nothing when the question is cancelled', async () => {
+    const { deps, http, settings } = upstream({ config: {} }, [], ['\u0003']);
+    const asked = { safeTxHash: fakeHash(), chainId: undefined };
     await expect(fetchUpstreamTransaction(deps, asked)).rejects.toBeInstanceOf(InputCancelledError);
     expect(settings()).toStrictEqual({});
+    expect(http.requests).toStrictEqual([]);
   });
 });
 
-describe('fetchUpstreamQueuedTransaction', () => {
+describe('fetchUpstreamTransaction', () => {
   it('asks for the Queue Service, then for the Transaction Service of the chain it names, and saves both', async () => {
     const { hash } = request(fixture, { chainId: 1 });
-    const { deps, http, screen, settings } = upstream({ config: {} }, queuedAnswers(fixture, 1), ['\r', '\r']);
-    const json = await fetchUpstreamQueuedTransaction(deps, { safeTxHash: hash, chainId: undefined });
+    const { deps, http, screen, settings } = upstream({ config: {} }, transactionAnswers(fixture, 1), ['\r', '\r']);
+    const json = await fetchUpstreamTransaction(deps, { safeTxHash: hash, chainId: undefined });
     expect(json).toMatchObject({ chainId: 1, safeVersion: '1.4.1', safeTxHash: hash });
     expect(screen()).toContain(`${SAFE_API_MESSAGES.txServiceMissing(1)}\n${SAFE_API_MESSAGES.safeVersionNeeded}\n`);
     expect(http.requests.map(({ url }) => url)).toStrictEqual([
       `https://api.safe.global/queue/api/v1/multisig-transactions/${hash}`,
       `https://api.safe.global/tx-service/eth/api/v1/safes/${fixture.safeAddress}/`,
     ]);
-    expect(settings()).toMatchObject({
+    expect(screen()).toContain(
+      visiblePrompt(
+        SAFE_API_MESSAGES.urlPrompt(SAFE_API_MESSAGES.txServicePrompt(1), 'https://api.safe.global/tx-service/eth'),
+      ),
+    );
+    expect(settings()).toStrictEqual({
       queueService: 'https://api.safe.global/queue',
       txServices: { 1: 'https://api.safe.global/tx-service/eth' },
+      bitcoin: DEFAULT_SETTINGS.bitcoin,
     });
   });
 
   it('takes a transaction on the chain named, and reads a null recipient as the zero address', async () => {
     const chainId = fakeChainId();
     const { hash } = request(fixture, { chainId, to: zeroAddress });
-    const { deps } = upstream(configured(chainId), queuedAnswers(fixture, chainId, { to: null }), []);
-    const json = await fetchUpstreamQueuedTransaction(deps, { safeTxHash: hash, chainId });
+    const { deps } = upstream(configured(chainId), transactionAnswers(fixture, chainId, { to: null }), []);
+    const json = await fetchUpstreamTransaction(deps, { safeTxHash: hash, chainId });
     expect(json).toMatchObject({ chainId, to: zeroAddress, safeTxHash: hash });
   });
 });
 
-describe('fetchUpstreamQueuedTransaction refusals', () => {
+describe('fetchUpstreamTransaction refusals', () => {
   it('refuses a transaction on another chain than the one named, before asking its Transaction Service', async () => {
     const chainId = fakeChainId();
     const { hash } = request(fixture, { chainId });
-    const { deps, http } = upstream(configured(chainId), queuedAnswers(fixture, chainId), []);
-    await expect(fetchUpstreamQueuedTransaction(deps, { safeTxHash: hash, chainId: chainId + 1 })).rejects.toThrow(
+    const { deps, http } = upstream(configured(chainId), transactionAnswers(fixture, chainId), []);
+    await expect(fetchUpstreamTransaction(deps, { safeTxHash: hash, chainId: chainId + 1 })).rejects.toThrow(
       SAFE_API_MESSAGES.chainMismatch(hash, chainId + 1, chainId),
     );
     expect(http.requests).toHaveLength(1);
@@ -154,9 +143,9 @@ describe('fetchUpstreamQueuedTransaction refusals', () => {
     const { hash } = request(fixture, { chainId });
     const { hash: changed } = request(fixture, { chainId: chainId + 1 });
     const config = { queueService: fakeServiceUrl() };
-    const { deps, http, screen, settings } = upstream({ config }, queuedAnswers(fixture, chainId + 1), []);
-    await expect(fetchUpstreamQueuedTransaction(deps, { safeTxHash: hash, chainId: undefined })).rejects.toThrow(
-      SAFE_API_MESSAGES.hashMismatch(SAFE_API_MESSAGES.queueServiceName, hash, changed),
+    const { deps, http, screen, settings } = upstream({ config }, transactionAnswers(fixture, chainId + 1), []);
+    await expect(fetchUpstreamTransaction(deps, { safeTxHash: hash, chainId: undefined })).rejects.toThrow(
+      SAFE_API_MESSAGES.hashMismatch(hash, changed),
     );
     expect(http.requests).toHaveLength(1);
     expect(screen()).toBe('');
@@ -166,17 +155,17 @@ describe('fetchUpstreamQueuedTransaction refusals', () => {
   it('refuses a Safe older than 1.3.0, naming the Transaction Service its version came from', async () => {
     const chainId = fakeChainId();
     const { hash } = request(fixture, { chainId });
-    const { deps } = upstream(configured(chainId), queuedAnswers(fixture, chainId, {}, '1.2.0'), []);
-    await expect(fetchUpstreamQueuedTransaction(deps, { safeTxHash: hash, chainId })).rejects.toThrow(
+    const { deps } = upstream(configured(chainId), transactionAnswers(fixture, chainId, {}, '1.2.0'), []);
+    await expect(fetchUpstreamTransaction(deps, { safeTxHash: hash, chainId })).rejects.toThrow(
       `Invalid ${SAFE_API_MESSAGES.safeContext}: ✖ ${SAFE_TX_MESSAGES.safeVersionRange}`,
     );
   });
 
   it('refuses a transaction that is already executed', async () => {
     const [chainId, safeTxHash] = [fakeChainId(), fakeHash()];
-    const answers = queuedAnswers(fixture, chainId, { txHash: fakeHash() });
+    const answers = transactionAnswers(fixture, chainId, { txHash: fakeHash() });
     const { deps, http } = upstream(configured(chainId), answers, []);
-    await expect(fetchUpstreamQueuedTransaction(deps, { safeTxHash, chainId: undefined })).rejects.toThrow(
+    await expect(fetchUpstreamTransaction(deps, { safeTxHash, chainId: undefined })).rejects.toThrow(
       SAFE_API_MESSAGES.executed(safeTxHash),
     );
     expect(http.requests).toHaveLength(1);
@@ -187,10 +176,10 @@ describe('fetchUpstreamQueuedTransaction refusals', () => {
     ['a chain id that is no number', { chainId: faker.lorem.word() }],
   ])('refuses an answer with %s', async (_name, overrides) => {
     const chainId = fakeChainId();
-    const { deps } = upstream(configured(chainId), queuedAnswers(fixture, chainId, overrides), []);
+    const { deps } = upstream(configured(chainId), transactionAnswers(fixture, chainId, overrides), []);
     const asked = { safeTxHash: fakeHash(), chainId: undefined };
-    await expect(fetchUpstreamQueuedTransaction(deps, asked)).rejects.toThrow(
-      `Invalid ${SAFE_API_MESSAGES.transactionContext(SAFE_API_MESSAGES.queueServiceName)}: `,
+    await expect(fetchUpstreamTransaction(deps, asked)).rejects.toThrow(
+      `Invalid ${SAFE_API_MESSAGES.transactionContext}: `,
     );
   });
 });

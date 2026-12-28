@@ -5,8 +5,8 @@ import { parseWith } from '#src/shared/validation/validation.ts';
 import { requestJson } from '#src/modules/safe/api/service-request.ts';
 import { SAFE_API_MESSAGES } from '#src/modules/safe/api/api.messages.ts';
 import { SIGNATURES_SUFFIX, QUEUE_TRANSACTION_PATH } from '#src/modules/safe/api/api.constants.ts';
-import { confirmationsSchema, queuedTransactionSchema } from '#src/modules/safe/api/api.schemas.ts';
-import type { ServiceAccount, SignatureRequest, QueuedTransaction } from '#src/modules/safe/api/api.types.ts';
+import { confirmationsSchema, serviceTransactionSchema } from '#src/modules/safe/api/api.schemas.ts';
+import type { ServiceAccount, SignatureRequest, ServiceTransaction } from '#src/modules/safe/api/api.types.ts';
 
 /**
  * Fetches a transaction from the Queue Service, which finds it by its hash alone and says which chain it is on, and
@@ -16,7 +16,7 @@ import type { ServiceAccount, SignatureRequest, QueuedTransaction } from '#src/m
  * @param {HttpFetch} http - Sends the request.
  * @param {Hex} safeTxHash - The transaction's hash, lower-case.
  *
- * @returns {Promise<QueuedTransaction>} The transaction and its chain, as the service describes them: not checked
+ * @returns {Promise<ServiceTransaction>} The transaction and its chain, as the service describes them: not checked
  * against the hash yet.
  * @throws {Error} If the service does not know the transaction, its answer is invalid, or it is already executed.
  */
@@ -24,14 +24,10 @@ export async function fetchQueuedTransaction(
   service: ServiceAccount,
   http: HttpFetch,
   safeTxHash: Hex,
-): Promise<QueuedTransaction> {
+): Promise<ServiceTransaction> {
   const url = `${service.baseUrl}${QUEUE_TRANSACTION_PATH}${safeTxHash}`;
   const answer = await requestJson(http, { url, apiKey: service.apiKey });
-  const transaction = parseWith(
-    queuedTransactionSchema,
-    answer,
-    SAFE_API_MESSAGES.transactionContext(SAFE_API_MESSAGES.queueServiceName),
-  );
+  const transaction = parseWith(serviceTransactionSchema, answer, SAFE_API_MESSAGES.transactionContext);
   if (transaction.isExecuted) {
     throw new Error(SAFE_API_MESSAGES.executed(safeTxHash));
   }

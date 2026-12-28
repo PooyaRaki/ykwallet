@@ -15,7 +15,7 @@ import { InvalidAnswerError } from '#src/core/terminal/invalid-answer-error.ts';
 import { InputCancelledError } from '#src/core/terminal/input-cancelled-error.ts';
 import { parseSigningRequest } from '#src/modules/safe/sign/safe/safe-transaction.ts';
 import { askTransactionSource } from '#src/modules/safe/sign/builder/transaction-builder.ts';
-import { postUpstreamSignature, fetchUpstreamQueuedTransaction } from '#src/modules/safe/api/upstream.ts';
+import { postUpstreamSignature, fetchUpstreamTransaction } from '#src/modules/safe/api/upstream.ts';
 import { describeTransaction, renderTransactionReport } from '#src/modules/safe/sign/safe/transaction-display.ts';
 import type {
   SignedTransaction,
@@ -39,7 +39,7 @@ function pushWarning(error: unknown, retry: string): string {
 
 /**
  * Gets the transaction JSON: as given, built by the user (asked how first), or fetched from the Queue Service and
- * checked to hash to the hash asked for (see `fetchUpstreamQueuedTransaction`).
+ * checked to hash to the hash asked for (see `fetchUpstreamTransaction`).
  *
  * @param {TransactionSource} source - The JSON, the hash to fetch, or nothing yet.
  * @param {Wallet} wallet - The wallet, whose terminal asks how to give the transaction or for a missing
@@ -61,7 +61,7 @@ async function transactionJson(
     return source.json;
   }
   const upstream = { http: deps.http, wallet };
-  return JSON.stringify(await fetchUpstreamQueuedTransaction(upstream, source.request));
+  return JSON.stringify(await fetchUpstreamTransaction(upstream, source.request));
 }
 
 /**

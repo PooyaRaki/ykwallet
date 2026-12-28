@@ -83,7 +83,8 @@ describe('createSafeRoute', () => {
     const { check: checkFetch } = await fetch();
     const { check: checkPush } = await push();
     expect(() => checkFetch([fakeHash(), '--chain-id', String(fakeChainId())])).not.toThrow();
-    expect(() => checkFetch([fakeHash()])).toThrow(FETCH_MESSAGES.noChainId(FETCH_MESSAGES.usage));
+    expect(() => checkFetch([fakeHash()])).not.toThrow();
+    expect(() => checkFetch([])).toThrow(FETCH_MESSAGES.oneHash(FETCH_MESSAGES.usage));
     expect(() => checkPush([fakeHash(), fakeOwnerSignature()])).not.toThrow();
     expect(() => checkPush([fakeHash()])).toThrow(PUSH_MESSAGES.twoArguments(PUSH_MESSAGES.usage));
   });
@@ -124,14 +125,15 @@ function cardBesideConfigured(): { readers: FakeReader[]; card: FakeCard; other:
 }
 
 describe('ykwallet safe fetch and push without their service', () => {
-  it('fetch asks for the Transaction Service, saves it and goes on, with one PIN', async () => {
+  it('fetch asks for both services, saves them and goes on, with one PIN', async () => {
     const fixture = fakeSafeTxFixture();
     const { hash } = request(fixture, { chainId: 1 });
-    const typed = ['y\r', `${fakePin()}\r`, '\r'];
-    const http = new FakeHttp(transactionAnswers(fixture));
-    const run = await runSafe(['fetch', hash, '--chain-id', '1'], [[cardReader()]], typed, { http });
+    const typed = ['y\r', `${fakePin()}\r`, '\r', '\r'];
+    const http = new FakeHttp(transactionAnswers(fixture, 1));
+    const run = await runSafe(['fetch', hash], [[cardReader()]], typed, { http });
     expect(run.exitCode).toBe(0);
     expect(run.stderr.split(YUBIKEY_MESSAGES.pinPrompt)).toHaveLength(2);
+    expect(run.stderr).toContain(SAFE_API_MESSAGES.queueServiceMissing);
     expect(run.stderr).toContain(SAFE_API_MESSAGES.txServiceMissing(1));
   });
 

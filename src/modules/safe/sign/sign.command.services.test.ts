@@ -11,8 +11,8 @@ import { YUBIKEY_MESSAGES } from '#src/core/yubikey/yubikey.messages.ts';
 import { SAFE_API_MESSAGES } from '#src/modules/safe/api/api.messages.ts';
 import { request, transactionJson } from '#src/testing/safe-tx-fixture.ts';
 import type { FakeConfigOptions } from '#src/testing/fake-services.types.ts';
-import { queuedAnswers, signatureAdded } from '#src/testing/service-answers.ts';
 import type { Run, FakeCard, SafeTxFixture } from '#src/testing/testing.types.ts';
+import { transactionAnswers, signatureAdded } from '#src/testing/service-answers.ts';
 import {
   fakePin,
   fakeHash,
@@ -57,7 +57,7 @@ describe('runSignCommand, by safeTxHash', () => {
     const [queueService, txService] = [fakeServiceUrl(), fakeServiceUrl()];
     const { hash: safeTxHash } = request(fixture, { chainId });
     const card = fakeCard();
-    const http = new FakeHttp(queuedAnswers(fixture, chainId));
+    const http = new FakeHttp(transactionAnswers(fixture, chainId));
     const { exitCode, stdout, contexts } = await runSign(
       [safeTxHash, '--signer', card.address],
       [[new FakeReader(fakeReaderName(), { card })]],
@@ -80,11 +80,11 @@ describe('runSignCommand, by safeTxHash', () => {
     const readers = [new FakeReader(fakeReaderName(), { card })];
     const config = { config: { queueService: fakeServiceUrl(), txServices: { [chainId]: fakeServiceUrl() } } };
     const { exitCode, stdout, stderr } = await runSign([asked], [readers], ['y\r', `${pin}\r`], {
-      http: new FakeHttp(queuedAnswers(fixture, chainId)),
+      http: new FakeHttp(transactionAnswers(fixture, chainId)),
       config,
     });
     expect({ exitCode, stdout }).toStrictEqual({ exitCode: 1, stdout: '' });
-    expect(stderr).toContain(SAFE_API_MESSAGES.hashMismatch(SAFE_API_MESSAGES.queueServiceName, asked, computed));
+    expect(stderr).toContain(SAFE_API_MESSAGES.hashMismatch(asked, computed));
     expect(card.verifiedPins).toHaveLength(1);
   });
 });
