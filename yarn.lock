@@ -248,6 +248,15 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@noble/curves@npm:2.5.1":
+  version: 2.5.1
+  resolution: "@noble/curves@npm:2.5.1"
+  dependencies:
+    "@noble/hashes": "npm:2.5.1"
+  checksum: 10c0/530467f93a2bd72f99fd8188af6b0a32a9d5f65bd40ec55865af1fcb799e0e036b6592bb5821c399392bb7bd0ba1f495d478a8f3848652aba18241625614af74
+  languageName: node
+  linkType: hard
+
 "@noble/curves@npm:~1.9.0":
   version: 1.9.7
   resolution: "@noble/curves@npm:1.9.7"
@@ -268,6 +277,13 @@ __metadata:
   version: 2.5.0
   resolution: "@noble/hashes@npm:2.5.0"
   checksum: 10c0/107dc0923367948e8ef08a61c1c86c60577ad355e6a551602c65cc63bbbc394c8be99ceb9d9615d4a2b4d990696df04ef7def58340ed64cef4e1357091ffb150
+  languageName: node
+  linkType: hard
+
+"@noble/hashes@npm:2.5.1":
+  version: 2.5.1
+  resolution: "@noble/hashes@npm:2.5.1"
+  checksum: 10c0/bfaff549b81b7e8f3c16fc8c4fd38d6c98f5e126d4f3c790c1f991a6f112a45185c5fcb625520a5fb318720941aa10ca596f7dead2f2ff13b8bc8e466fa91d5f
   languageName: node
   linkType: hard
 
@@ -1614,7 +1630,7 @@ __metadata:
     "@biomejs/biome": "npm:2.6.11"
     "@faker-js/faker": "npm:10.6.0"
     "@noble/ciphers": "npm:2.5.0"
-    "@noble/curves": "npm:2.5.0"
+    "@noble/curves": "npm:2.5.1"
     "@noble/hashes": "npm:2.5.0"
     "@scure/bip32": "npm:2.5.0"
     "@scure/bip39": "npm:2.5.0"
